@@ -1,0 +1,326 @@
+/* Backdrop Overlay */
+.li-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 10px;
+  animation: li-fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes li-fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Modal Card */
+.li-modal {
+  background: #ffffff;
+  border-radius: 10px;
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  animation: li-slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes li-slideUp {
+  from { transform: translateY(12px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* Modal Header */
+.li-modal-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 16px;
+  background: #0B2239;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  position: relative;
+}
+
+.li-modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.li-close-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 3px;
+  border-radius: 5px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.li-close-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Form Container */
+.li-modal-form {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.li-form-body {
+  padding: 14px;
+}
+
+.li-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.li-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.li-form-row .li-form-group {
+  margin-bottom: 0;
+}
+
+.li-form-group label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #334155;
+}
+
+.li-form-group label .required {
+  color: #ef4444;
+  font-size: 1rem;
+}
+
+.li-form-group input,
+.li-form-group select,
+.li-form-group textarea {
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  transition: all 0.15s ease-in-out;
+  background: #ffffff;
+  color: #0f172a;
+  outline: none;
+  width: 100%;
+  font-family: inherit;
+}
+
+.li-form-group input:focus,
+.li-form-group select:focus,
+.li-form-group textarea:focus {
+  border-color: #0B2239;
+  box-shadow: 0 0 0 2px rgba(11, 34, 57, 0.12);
+}
+
+.li-form-group input::placeholder,
+.li-form-group textarea::placeholder {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.li-form-group textarea {
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.4;
+  font-size: 0.9rem;
+}
+
+/* Currency Prefix Styling */
+.li-input-prefix-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.li-input-prefix {
+  position: absolute;
+  left: 10px;
+  color: #64748b;
+  font-weight: 500;
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.li-input-prefixed {
+  padding-left: 22px !important;
+}
+
+/* Modal Actions Footer */
+.li-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.li-cancel-btn,
+.li-submit-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.li-cancel-btn {
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.li-cancel-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #1e293b;
+}
+
+.li-submit-btn {
+  background: #0B2239;
+  color: #ffffff;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.li-submit-btn:hover:not(:disabled) {
+  background: #143556;
+}
+
+.li-cancel-btn:active,
+.li-submit-btn:active {
+  transform: translateY(1px);
+}
+
+.li-submit-btn:disabled,
+.li-cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Loading Spinner */
+.li-spinner-container {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.li-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: li-spin 0.6s linear infinite;
+}
+
+@keyframes li-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .li-form-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .li-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .li-cancel-btn,
+  .li-submit-btn {
+    width: 100%;
+  }
+}
+
+/* Due Date Display */
+.li-due-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.li-due-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #0B2239;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.li-due-note {
+  font-size: 0.9rem;
+  color: #64748b;
+}
+
+/* Penalty Auto Display */
+.li-penalty-display {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.li-penalty-value {
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #92400e;
+  background: #fffbeb;
+}
+
+.li-penalty-medium {
+  font-size: 1.1rem;
+}
+
+.li-penalty-large {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.li-penalty-hint {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  font-style: italic;
+}

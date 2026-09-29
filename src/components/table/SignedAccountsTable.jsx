@@ -1,0 +1,134 @@
+import React, { useState } from 'react';
+import './ViolationTable.css';
+import Button from '../buttons/Button';
+
+function SignedAccountsTable({
+  accounts = [],
+  loading = false,
+  initialLoadDone = false,
+  onApprove,
+  onReject,
+  onView,
+  onRowClick,
+  showActions = true,
+  showHeader = true
+}) {
+  const [selectedId, setSelectedId] = useState(null);
+
+  const handleRowClick = (id) => {
+    setSelectedId(prev => prev === id ? null : id);
+    if (onRowClick) {
+      onRowClick(selectedId === id ? null : accounts.find(a => a.id === id) || null);
+    }
+  };
+
+  const showViewButton = !!onView;
+  const colCount = showActions || showViewButton ? 7 : 6;
+
+  return (
+    <div className="vt-table-container">
+      <table className="vt-table">
+        <colgroup>
+          <col style={{ width: '24%' }} />
+          <col style={{ width: '14%' }} />
+          <col style={{ width: '12%' }} />
+          <col style={{ width: '20%' }} />
+          <col style={{ width: '16%' }} />
+          <col style={{ width: '14%' }} />
+          {(showActions || showViewButton) && <col style={{ width: '14%' }} />}
+        </colgroup>
+        {!loading && accounts.length > 0 && (
+        <thead>
+          <tr>
+            <th>Full Name</th>
+            <th>Block</th>
+            <th>Lot</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Status</th>
+            {(showActions || showViewButton) && <th>Actions</th>}
+          </tr>
+        </thead>
+        )}
+        <tbody>
+          {loading ? (
+            <tr>
+              <td colSpan={colCount} className="vt-loading-cell">
+                <div className="vt-loading-state">
+                  <div className="vt-spinner"></div>
+                  <span>Loading signed accounts...</span>
+                </div>
+              </td>
+            </tr>
+          ) : !initialLoadDone ? (
+            <tr>
+              <td colSpan={colCount} className="vt-empty-row">
+                <div className="vt-empty-state-in-table">
+                  <div className="vt-empty-check-icon">✓</div>
+                  <div className="vt-empty-text">
+                    <p className="vt-empty-title">No signed accounts yet</p>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          ) : accounts.length === 0 ? (
+            <tr>
+              <td colSpan={colCount} className="vt-empty-row">
+                <div className="vt-empty-state-in-table">
+                  <div className="vt-empty-check-icon">✓</div>
+                  <div className="vt-empty-text">
+                    <p className="vt-empty-title">No signed accounts found</p>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          ) : (
+            accounts.map((acc) => (
+              <tr
+                key={acc.id}
+                onClick={() => handleRowClick(acc.id)}
+                className={selectedId === acc.id ? 'sat-row-selected' : ''}
+              >
+                <td>{acc.fullName || '-'}</td>
+                <td>{acc.block || '-'}</td>
+                <td>{acc.lotNumber || '-'}</td>
+                <td>{acc.email || '-'}</td>
+                <td>{acc.phone || '-'}</td>
+                <td>
+                  <span className={`vt-status-badge vt-status-${acc.status || 'unknown'}`}>
+                    {acc.status || 'unknown'}
+                  </span>
+                </td>
+                {showActions ? (
+                  <td className="vt-actions" onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      item={acc}
+                      showView={false}
+                      showApprove={acc.status === 'pending'}
+                      showReject={acc.status === 'pending'}
+                      onApprove={onApprove}
+                      onReject={onReject}
+                      onView={onView}
+                      variant="signed"
+                    />
+                  </td>
+                ) : (
+                  <td className="vt-actions" onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      item={acc}
+                      showView={true}
+                      onView={onView}
+                      variant="signed"
+                    />
+                  </td>
+                )}
+              </tr>
+            ))
+          )}
+         </tbody>
+       </table>
+     </div>
+   );
+}
+
+export default SignedAccountsTable;

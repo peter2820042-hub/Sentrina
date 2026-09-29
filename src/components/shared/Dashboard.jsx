@@ -1,0 +1,105 @@
+import React, { useState, useEffect } from 'react';
+import './Dashboard.css';
+import KpiCards from '../dashboard/KpiCards';
+import QuickActions from '../dashboard/QuickActions';
+import DashboardCharts from '../dashboard/DashboardCharts';
+
+const Dashboard = ({ user }) => {
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [kpis, setKpis] = useState({
+    totalResidents: 0,
+    totalPayments: 0,
+    pendingBill: 0,
+    pendingViolation: 0,
+  });
+  const [chartData, setChartData] = useState(null);
+  const [dashboardError, setDashboardError] = useState('');
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentDate(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-PH', {
+      style: 'currency',
+      currency: 'PHP'
+    }).format(amount || 0);
+  };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setDashboardError('');
+        const response = await fetch('/api/dashboard/data');
+
+        if (!response.ok) {
+          const text = await response.text();
+          let message = `HTTP ${response.status}`;
+          try {
+            const parsed = JSON.parse(text);
+            message = parsed.error || message;
+          } catch {
+            message = text || message;
+          }
+          throw new Error(message);
+        }
+
+        const data = await response.json();
+        setKpis({
+          totalResidents: data.kpis?.totalResidents || 0,
+          totalPayments: data.kpis?.totalPayments || 0,
+          pendingBill: data.kpis?.pendingBills || 0,
+          pendingViolation: data.kpis?.pendingViolations || 0,
+        });
+        setChartData(data);
+      } catch (err) {
+        console.error('Dashboard fetch error:', err);
+        setDashboardError(err.message || 'Failed to load dashboard data');
+      }
+    };
+        fetchData();
+
+    window.addEventListener('dashboard_update', fetchData);
+    return () => {
+      window.removeEventListener('dashboard_update', fetchData);
+    };
+  }, []);
+
+  const role = user?.role || 'admin';
+  const fallbackName = role.charAt(0).toUpperCase() + role.slice(1);
+
+  return (
+    <div className="adm-dashboard-container">
+      <div className="adm-dashboard-header">
+        <div className="adm-header-text">
+          <h1 className="adm-dashboard-title">Welcome back, {user?.username || fallbackName}!</h1>
+          <p className="adm-dashboard-subtitle">Community Fiscal Operations, Resident Governance, &amp; Security Overview</p>
+        </div>
+        <div className="adm-datetime-section">
+          <div className="adm-date-section">
+            <span className="adm-current-date">
+              {currentDate.toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+            </span>
+            <span className="adm-current-time">
+              {currentDate.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <KpiCards kpis={{ ...kpis, formatCurrency }} type="dashboard" />
+
+      <QuickActions role={role} />
+
+      {dashboardError && (
+        <div className="adm-chart-card">
+          <div className="adm-no-data">{dashboardError}</div>
+        </div>
+      )}
+      {!dashboardError && <DashboardCharts data={chartData} />}
+    </div>
+  );
+};
+
+export default Dashboard;

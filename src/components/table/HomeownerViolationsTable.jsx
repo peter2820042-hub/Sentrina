@@ -1,0 +1,87 @@
+import React from 'react';
+import './HomeownerViolationsTable.css';
+import Button from '../buttons/Button';
+
+function HomeownerViolationsTable({ violations, formatDate, formatCurrency, onView }) {
+  if (!violations || violations.length === 0) {
+    return (
+      <div className="vt-table-container">
+        <table className="vt-table">
+          <tbody>
+            <tr>
+              <td colSpan="7" className="vt-empty-row">
+                <div className="vt-empty-state-in-table">
+                  <div className="vt-empty-check-icon">✓</div>
+                  <div className="vt-empty-text">
+                    <p className="vt-empty-title">No violation records</p>
+                    <p className="vt-empty-message">Thank you for following community guidelines.</p>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  return (
+    <div className="vt-table-container">
+      <table className="vt-table">
+        <thead>
+          <tr>
+            <th>Ticket / Ref No.</th>
+            <th>Violation Type</th>
+            <th>Description</th>
+            <th>Date Issued</th>
+            <th>Penalty / Fine</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {violations.map((v) => {
+            const isPaidOrResolved = v.status?.toLowerCase() === 'resolved' || v.status?.toLowerCase() === 'paid';
+            return (
+              <tr key={v.id} className={!isPaidOrResolved ? 'row-pending' : ''}>
+                <td className="vt-ref-cell">
+                  <span className="vt-ref-number" style={{fontFamily:'monospace', color:'#64748b'}}>{v.referenceNumber || `VIO-${v.id}`}</span>
+                </td>
+                <td>
+                  <span className="vt-type-badge">{v.violationType}</span>
+                </td>
+                <td className="desc-cell" title={v.description} style={{maxWidth:'200px', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis'}}>
+                  {v.description || 'No additional details provided'}
+                </td>
+                <td>{formatDate(v.dateIssued)}</td>
+                <td className="penalty-cell">
+                  {Number(v.penalty) > 0 ? (
+                    <span className="penalty-amount" style={{fontWeight:600, color:'#b91c1c'}}>{formatCurrency(v.penalty)}</span>
+                  ) : (
+                    <span className="vt-warning-text">Warning Only</span>
+                  )}
+                </td>
+                <td>
+                  <span className={`vt-status-badge ${isPaidOrResolved ? 'vt-status-paid' : 'vt-status-pending'}`}>
+                    {v.status || 'Pending'}
+                  </span>
+                </td>
+                <td>
+                  <button
+                    className="vt-action-btn"
+                    style={{padding:'4px 10px', borderRadius:'6px', background:'#eff6ff', color:'#1d4ed8', border:'none', cursor:'pointer', fontWeight:'600'}}
+                    onClick={() => onView(v)}
+                  >
+                    View
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default HomeownerViolationsTable;

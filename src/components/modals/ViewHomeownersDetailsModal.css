@@ -1,0 +1,597 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* Reset & Box Sizing */
+.vhm-overlay * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Modal Overlay */
+.vhm-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+  animation: vhmFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes vhmFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Modal Box Container */
+.vhm-modal {
+  background: #ffffff;
+  width: 100%;
+  max-width: 900px;
+  max-height: 90vh;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: vhmSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes vhmSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Profile Banner Header */
+.vhm-header {
+  background: #0b132b;
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffffff;
+  position: relative;
+}
+
+.vhm-profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.vhm-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+
+.vhm-profile-text h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.vhm-address-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.vhm-close-btn {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s;
+}
+
+.vhm-close-btn:hover {
+  color: #ffffff;
+}
+
+/* Navigation Tabs */
+.vhm-nav-tabs {
+  display: flex;
+  justify-content: center;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0 16px;
+  gap: 8px;
+}
+
+.vhm-nav-tab {
+  border: none;
+  background: transparent;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.vhm-nav-tab:hover {
+  color: #0f172a;
+}
+
+.vhm-nav-tab.active {
+  color: #2563eb;
+  border-bottom: 2px solid #2563eb;
+}
+
+.vhm-tab-badge {
+  padding: 2px 6px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.vhm-tab-badge.warning {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.vhm-tab-badge.danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* Modal Body */
+.vhm-body {
+  padding: 20px 22px;
+  overflow-y: auto;
+  max-height: calc(90vh - 170px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Quick Overview Stats */
+.vhm-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.vhm-stat-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vhm-stat-card.stat-blue {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.vhm-stat-card.stat-amber {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.vhm-stat-card.stat-slate {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.vhm-stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.vhm-stat-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* Sections */
+.vhm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vhm-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vhm-section-header h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.vhm-count-badge {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.vhm-count-badge.warning {
+  background: #fef3c7;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.vhm-count-badge.danger {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.vhm-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vhm-member-card, .vhm-vehicle-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.vhm-member-icon, .vhm-vehicle-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vhm-member-icon svg, .vhm-vehicle-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.vhm-member-details, .vhm-vehicle-details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.vhm-member-name, .vhm-vehicle-type {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.vhm-member-sub, .vhm-vehicle-meta {
+  font-size: 12px;
+  color: #64748b;
+  display: flex;
+  gap: 10px;
+}
+
+.vhm-badges {
+  display: flex;
+  gap: 4px;
+}
+
+.vhm-badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.vhm-badge.badge-amber {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.vhm-badge.badge-blue {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* Emergency Card */
+.vhm-emergency-card {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+
+.vhm-emergency-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.vhm-emergency-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffe4e6;
+  color: #e11d48;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vhm-emergency-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.vhm-emergency-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #9f1239;
+}
+
+.vhm-emergency-relation {
+  font-size: 12px;
+  color: #be123c;
+  margin-left: 4px;
+}
+
+.vhm-emergency-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #fecdd3;
+}
+
+.vhm-emergency-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.vhm-emergency-item .label {
+  font-size: 10px;
+  font-weight: 600;
+  color: #9f1239;
+  text-transform: uppercase;
+}
+
+.vhm-emergency-item .value {
+  font-size: 12px;
+  color: #881337;
+  font-weight: 500;
+}
+
+/* Summary Banners in Tabs */
+.vhm-summary-banner {
+  display: flex;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+
+.banner-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.banner-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.banner-val {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 2px 0;
+}
+
+.banner-val.danger {
+  color: #dc2626;
+}
+
+.banner-val.success {
+  color: #16a34a;
+}
+
+.banner-sub {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* Items Table */
+.vhm-items-table-wrapper {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.vhm-items-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.vhm-items-table th, .vhm-items-table td {
+  padding: 10px 14px;
+  font-size: 12px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.vhm-items-table thead {
+  background: #f8fafc;
+}
+
+.vhm-items-table th {
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.vhm-items-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.amt-cell {
+  font-weight: 700;
+}
+
+.amt-cell.danger {
+  color: #dc2626;
+}
+
+.text-muted {
+  color: #94a3b8;
+  display: block;
+}
+
+.status-pill {
+  padding: 3px 8px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.status-pill.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-pill.overdue {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.status-pill.settled {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+/* Empty States */
+.vhm-empty-state {
+  font-size: 13px;
+  color: #64748b;
+  padding: 24px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.vhm-empty-state.positive {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-weight: 500;
+}
+
+/* Footer */
+.vhm-footer {
+  padding: 14px 22px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.vhm-close-bottom-btn {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.vhm-close-bottom-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* Property Info Grid */
+.vhm-property-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+
+.vhm-property-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.vhm-property-item .label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.vhm-property-item .value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 2px;
+}
+

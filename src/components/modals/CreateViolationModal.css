@@ -1,0 +1,326 @@
+/* Backdrop Overlay */
+.av-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 10px;
+  animation: av-fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes av-fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Modal Card */
+.av-modal {
+  background: #ffffff;
+  border-radius: 10px;
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  animation: av-slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes av-slideUp {
+  from { transform: translateY(12px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* Modal Header */
+.av-modal-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 16px;
+  background: #0B2239;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  position: relative;
+}
+
+.av-modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.av-close-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 3px;
+  border-radius: 5px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.av-close-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Form Container */
+.av-modal-form {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.av-form-body {
+  padding: 14px;
+}
+
+.av-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.av-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.av-form-row .av-form-group {
+  margin-bottom: 0;
+}
+
+.av-form-group label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #334155;
+}
+
+.av-form-group label .required {
+  color: #ef4444;
+  font-size: 1rem;
+}
+
+.av-form-group input,
+.av-form-group select,
+.av-form-group textarea {
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  transition: all 0.15s ease-in-out;
+  background: #ffffff;
+  color: #0f172a;
+  outline: none;
+  width: 100%;
+  font-family: inherit;
+}
+
+.av-form-group input:focus,
+.av-form-group select:focus,
+.av-form-group textarea:focus {
+  border-color: #0B2239;
+  box-shadow: 0 0 0 2px rgba(11, 34, 57, 0.12);
+}
+
+.av-form-group input::placeholder,
+.av-form-group textarea::placeholder {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.av-form-group textarea {
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.4;
+  font-size: 0.9rem;
+}
+
+/* Currency Prefix Styling */
+.av-input-prefix-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.av-input-prefix {
+  position: absolute;
+  left: 10px;
+  color: #64748b;
+  font-weight: 500;
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.av-input-prefixed {
+  padding-left: 22px !important;
+}
+
+/* Modal Actions Footer */
+.av-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.av-cancel-btn,
+.av-submit-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.av-cancel-btn {
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.av-cancel-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #1e293b;
+}
+
+.av-submit-btn {
+  background: #0B2239;
+  color: #ffffff;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.av-submit-btn:hover:not(:disabled) {
+  background: #143556;
+}
+
+.av-cancel-btn:active,
+.av-submit-btn:active {
+  transform: translateY(1px);
+}
+
+.av-submit-btn:disabled,
+.av-cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Loading Spinner */
+.av-spinner-container {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.av-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: av-spin 0.6s linear infinite;
+}
+
+@keyframes av-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .av-form-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .av-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .av-cancel-btn,
+  .av-submit-btn {
+    width: 100%;
+  }
+}
+
+/* Due Date Display */
+.av-due-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.av-due-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #0B2239;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.av-due-note {
+  font-size: 0.9rem;
+  color: #64748b;
+}
+
+/* Penalty Auto Display */
+.av-penalty-display {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.av-penalty-value {
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #92400e;
+  background: #fffbeb;
+}
+
+.av-penalty-medium {
+  font-size: 1.1rem;
+}
+
+.av-penalty-large {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.av-penalty-hint {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  font-style: italic;
+}

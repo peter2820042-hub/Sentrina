@@ -1,0 +1,646 @@
+// ============ BILLS ROUTES ============
+// CRUD operations for bills
+
+import express from 'express';
+import pool from '../config/db.js';
+import { createNotification, broadcastToAdminsAndStaff } from './notifications.js';
+import { getHomeownerByLotBlock } from '../utils/helpers.js';
+import { requireAdminStaffOrGuard, requireAdmin } from '../middlewares/auth.js';
+import { billCreateSchema, billUpdateSchema, generateDuesSchema, validate } from '../utils/validate.js';
+
+const router = express.Router();
+
+const mapBill = (b) => ({
+  id: b.id,
+  billReference: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
+  lotNumber: b.lot_number,
+  block: b.block,
+  residentName: b.full_name,
+  billType: b.bill_type,
+  billingPeriod: b.billing_period || 'N/A',
+  amount: parseFloat(b.amount),
+  dateIssued: b.date_issued,
+  dueDate: b.due_date,
+  status: b.status,
+  datePaid: b.date_paid || null,
+  paymentMethod: b.payment_method || null,
+  amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null
+});
+
+const mapBillSummary = (b) => ({
+  id: b.id,
+  billNumber: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
+  description: b.bill_type,
+  lotNumber: b.lot_number,
+  residentName: b.full_name,
+  billType: b.bill_type,
+  billingPeriod: b.billing_period || 'N/A',
+  amount: parseFloat(b.amount),
+  dueDate: b.due_date,
+  status: b.status,
+  paidDate: b.date_paid || null,
+  paymentMethod: b.payment_method || null,
+  amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null
+});
+
+// ============ GET ALL BILLS (admin/staff) ============
+router.get('/', async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
+    const offset = (page - 1) * limit;
+
+    const conditions = ['b.deleted_at IS NULL'];
+    const values = [];
+    let idx = 1;
+
+    if (req.query.block) {
+      conditions.push(`h.block = $${idx++}`);
+      values.push(req.query.block);
+    }
+    if (req.query.lotNumber) {
+      conditions.push(`h.lot_number = $${idx++}`);
+      values.push(req.query.lotNumber);
+    }
+    if (req.query.type) {
+      conditions.push(`b.bill_type = $${idx++}`);
+      values.push(req.query.type);
+    }
+    if (req.query.status) {
+      conditions.push(`LOWER(b.status) = LOWER($${idx++})`);
+      values.push(req.query.status);
+    }
+    if (req.query.date) {
+      conditions.push(`b.date_issued = $${idx++}`);
+      values.push(req.query.date);
+    }
+    if (req.query.q && req.query.q.trim()) {
+      const q = `%${req.query.q.trim().toLowerCase()}%`;
+      conditions.push(`(
+        LOWER(h.full_name) LIKE $${idx++} OR
+        LOWER(h.block) LIKE $${idx++} OR
+        LOWER(h.lot_number) LIKE $${idx++} OR
+        LOWER(b.bill_type) LIKE $${idx++} OR
+        LOWER(COALESCE(b.date_issued::text, '')) LIKE $${idx++} OR
+        LOWER(COALESCE(b.due_date::text, '')) LIKE $${idx++} OR
+        LOWER(COALESCE(b.billing_period, '')) LIKE $${idx++} OR
+        LOWER(COALESCE(b.bill_reference, '')) LIKE $${idx++}
+      )`);
+      values.push(q, q, q, q, q, q, q, q);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const countSql = `SELECT COUNT(*) as count FROM bills b JOIN homeowners h ON b.homeowner_id = h.id ${whereClause}`;
+    const countResult = await pool.query(countSql, values);
+    const total = parseInt(countResult.rows[0].count);
+
+    const dataSql = `
+      SELECT b.*, h.lot_number, h.block, h.full_name
+      FROM bills b
+      JOIN homeowners h ON b.homeowner_id = h.id
+      ${whereClause}
+      ORDER BY b.id DESC
+      LIMIT $${idx++} OFFSET $${idx++}
+    `;
+    const result = await pool.query(dataSql, [...values, limit, offset]);
+
+    const mapped = result.rows.map(mapBill);
+
+    res.json({
+      data: mapped,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 }
+    });
+  } catch (error) {
+    console.error('Error fetching bills:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ GET BILLS FOR SPECIFIC USER (by lot_number) ============
+router.get('/user/:lotNumber', async (req, res) => {
+  try {
+    const { lotNumber } = req.params;
+    const result = await pool.query(
+      `SELECT b.*, h.lot_number, h.block, h.full_name
+       FROM bills b
+       JOIN homeowners h ON b.homeowner_id = h.id
+       WHERE h.lot_number = $1 AND b.deleted_at IS NULL
+       ORDER BY b.due_date DESC`,
+      [lotNumber]
+    );
+    const mapped = result.rows.map(b => ({
+      id: b.id,
+      billNumber: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
+      description: b.bill_type,
+      lotNumber: b.lot_number,
+      residentName: b.full_name,
+      billType: b.bill_type,
+      billingPeriod: b.billing_period || 'N/A',
+      amount: parseFloat(b.amount),
+      dueDate: b.due_date,
+      status: b.status,
+      paidDate: b.date_paid || null,
+      paymentMethod: b.payment_method || null,
+      amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null
+    }));
+    res.json(mapped);
+  } catch (error) {
+    console.error('Error fetching user bills:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ GET UNPAID BILLS FOR USER ============
+router.get('/user/:lotNumber/unpaid', async (req, res) => {
+  try {
+    const { lotNumber } = req.params;
+    const result = await pool.query(
+      `SELECT b.*, h.lot_number, h.block, h.full_name
+       FROM bills b
+       JOIN homeowners h ON b.homeowner_id = h.id
+       WHERE h.lot_number = $1 AND b.status IN ('pending', 'unpaid', 'overdue') AND b.deleted_at IS NULL
+         AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
+       ORDER BY b.due_date ASC`,
+      [lotNumber]
+    );
+    const mapped = result.rows.map(b => ({
+      id: b.id,
+      billNumber: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
+      description: b.bill_type,
+      lotNumber: b.lot_number,
+      residentName: b.full_name,
+      billType: b.bill_type,
+      billingPeriod: b.billing_period || 'N/A',
+      amount: parseFloat(b.amount),
+      dueDate: b.due_date,
+      status: b.status,
+      paidDate: b.date_paid || null,
+      paymentMethod: b.payment_method || null,
+      amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null
+    }));
+    res.json(mapped);
+  } catch (error) {
+    console.error('Error fetching unpaid bills:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ CREATE BILL ============
+router.post('/', validate(billCreateSchema), async (req, res) => {
+  const { lot_number, block, resident_name, bill_type, amount, due_date, dueDate, date_issued, dateIssued, status, billing_period,
+        lotNumber, residentName, billType, billingPeriod } = req.validatedBody;
+
+  const normalizedLotNumber = lot_number || lotNumber;
+  const normalizedBlock = block;
+  const normalizedResidentName = resident_name || residentName;
+  const normalizedBillType = bill_type || billType;
+  const normalizedDueDate = due_date || dueDate;
+  const normalizedDateIssued = date_issued || dateIssued;
+  const normalizedBillingPeriod = billing_period || billingPeriod || null;
+
+  const normalizeDate = (value) => {
+    if (!value) return null;
+    const date = new Date(`${value}T00:00:00`);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().split('T')[0];
+  };
+
+  const toBillingPeriod = (dateStr) => {
+    if (!dateStr) return null;
+    const d = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return null;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+
+  try {
+    if (!normalizedLotNumber) {
+      return res.status(400).json({ error: 'Lot number is required' });
+    }
+    if (!normalizedBlock) {
+      return res.status(400).json({ error: 'Block is required' });
+    }
+    if (!amount) {
+      return res.status(400).json({ error: 'Amount is required' });
+    }
+
+    const homeowner = await getHomeownerByLotBlock(normalizedLotNumber, normalizedBlock, 'active');
+    if (!homeowner) {
+      return res.status(404).json({ error: 'Homeowner not found for the given lot and block' });
+    }
+
+    const dateIssuedValue = normalizeDate(normalizedDateIssued);
+    const dueDateValue = normalizeDate(normalizedDueDate);
+    const billingPeriodValue = toBillingPeriod(normalizedBillingPeriod || normalizedDateIssued);
+
+    const duplicateCheck = await pool.query(
+      `SELECT id FROM bills WHERE homeowner_id = $1 AND bill_type = $2 AND billing_period = $3 AND deleted_at IS NULL`,
+      [homeowner.id, normalizedBillType, billingPeriodValue]
+    );
+    if (duplicateCheck.rows.length > 0) {
+      return res.status(409).json({ error: `A ${normalizedBillType} bill for ${billingPeriodValue} already exists for this homeowner` });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO bills (homeowner_id, bill_type, billing_period, amount, date_issued, due_date, status)
+       VALUES ($1, $2, $3, $4, COALESCE($5::date, CURRENT_DATE), $6, $7) RETURNING *`,
+       [homeowner.id, normalizedBillType, billingPeriodValue, amount, dateIssuedValue, dueDateValue, status || 'pending']
+    );
+
+    const newBill = result.rows[0];
+
+    await createNotification(pool, {
+      userId: homeowner.id,
+      type: 'bill',
+      title: `New Bill: ${normalizedBillType || 'Bill'}`,
+      message: `A new bill of ₱${amount} has been issued for ${billingPeriodValue || 'this period'}. Due date: ${normalizedDueDate || 'not set'}.`,
+      relatedId: newBill.id,
+      relatedType: 'bill'
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Bill created successfully',
+      bill: newBill
+    });
+  } catch (error) {
+    console.error('Error creating bill:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ GENERATE MONTHLY DUES ============
+router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => {
+  const { billingPeriod, dueDate, amount, billType, block, idempotencyKey } = req.validatedBody;
+
+  if (!billingPeriod || !dueDate || amount == null || amount === '') {
+    return res.status(400).json({ error: 'billingPeriod, dueDate, and amount are required' });
+  }
+
+  const numericAmount = parseFloat(amount);
+  if (isNaN(numericAmount) || numericAmount <= 0) {
+    return res.status(400).json({ error: 'Amount must be a positive number' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const generationKey = idempotencyKey || `${billingPeriod}:${billType || 'Monthly Dues'}:${block && block !== 'ALL' ? block : 'ALL'}`;
+    const actor = req.authUser?.username || 'System';
+
+    let homeownersQuery = `SELECT id, lot_number, block, full_name FROM homeowners WHERE status = 'active'`;
+    const queryParams = [];
+    let paramIdx = 1;
+
+    if (block && block !== 'ALL') {
+      homeownersQuery += ` AND block = ${paramIdx++}`;
+      queryParams.push(block);
+    }
+    homeownersQuery += ` ORDER BY id`;
+
+    const homeowners = await client.query(homeownersQuery, queryParams);
+
+    if (homeowners.rows.length === 0) {
+      await client.query('COMMIT');
+      return res.status(404).json({ error: block ? `No active homeowners found in Block ${block}` : 'No active homeowners found' });
+    }
+
+    const finalBillType = billType || 'Monthly Dues';
+    const inserted = [];
+    const skipped = [];
+
+    if (homeowners.rows.length > 0) {
+      const lotNumbers = homeowners.rows.map(h => h.lot_number);
+      const existingBills = await client.query(
+        `SELECT homeowner_id FROM bills WHERE billing_period = $1 AND bill_type = $2 AND deleted_at IS NULL AND homeowner_id = ANY($3)`,
+        [billingPeriod, finalBillType, homeowners.rows.map(h => h.id)]
+      );
+      const existingHomeownerSet = new Set(existingBills.rows.map(r => r.homeowner_id));
+
+      for (const h of homeowners.rows) {
+        if (existingHomeownerSet.has(h.id)) {
+          skipped.push(h.lot_number);
+        }
+      }
+
+      const toInsert = homeowners.rows.filter(h => !existingHomeownerSet.has(h.id));
+      if (toInsert.length > 0) {
+        const values = [];
+        const args = [];
+        let argIdx = 1;
+        for (const h of toInsert) {
+          values.push(
+            `($${argIdx++}, $${argIdx++}, $${argIdx++}, $${argIdx++}, CURRENT_DATE, $${argIdx++}, 'pending', $${argIdx++})`
+          );
+          args.push(
+            h.id,
+            finalBillType,
+            billingPeriod,
+            numericAmount,
+            dueDate,
+            generationKey
+          );
+        }
+        const batchSql = `
+          INSERT INTO bills (homeowner_id, bill_type, billing_period, amount, date_issued, due_date, status, generation_key)
+          VALUES ${values.join(', ')}
+          ON CONFLICT (homeowner_id, generation_key) DO NOTHING
+          RETURNING id, homeowner_id, bill_type, billing_period, amount, due_date, bill_reference
+        `;
+        const batchResult = await client.query(batchSql, args);
+        batchResult.rows.forEach(row => {
+          const h = toInsert.find(th => th.id === row.homeowner_id);
+          inserted.push({ ...row, lot_number: h.lot_number, block: h.block, full_name: h.full_name });
+        });
+      }
+    }
+
+    await client.query(
+      `INSERT INTO bill_generation_runs (generation_key, billing_period, bill_type, block_filter, amount, due_date, generated_count, skipped_count, skipped_lots, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         ON CONFLICT (generation_key) DO UPDATE SET 
+            generated_count = bill_generation_runs.generated_count + EXCLUDED.generated_count,
+            skipped_count = EXCLUDED.skipped_count,
+            skipped_lots = EXCLUDED.skipped_lots,
+            created_at = CURRENT_TIMESTAMP`,
+      [
+        generationKey,
+        billingPeriod,
+        finalBillType,
+        block && block !== 'ALL' ? block : null,
+        numericAmount,
+        dueDate,
+        inserted.length,
+        skipped.length,
+        JSON.stringify(skipped),
+        actor,
+      ]
+    );
+
+    await client.query('COMMIT');
+
+    if (inserted.length > 0) {
+      try {
+        await broadcastToAdminsAndStaff(pool, {
+          type: 'new_bill',
+          title: 'Monthly Dues Generated',
+          message: `${inserted.length} ${finalBillType} bill(s) generated for ${billingPeriod}${block && block !== 'ALL' ? ` Block ${block}` : ''}. (by ${actor})`,
+          relatedId: null,
+          relatedType: 'bill',
+          actorName: actor,
+        });
+      } catch (notifError) {
+        console.error('Broadcast notification error:', notifError.message);
+      }
+
+      const BATCH_SIZE = 50;
+      for (let i = 0; i < inserted.length; i += BATCH_SIZE) {
+        const batch = inserted.slice(i, i + BATCH_SIZE);
+        await Promise.allSettled(
+          batch.map(async (bill) => {
+            try {
+              const resident = await getHomeownerByLotBlock(bill.lot_number, bill.block, 'active');
+              if (resident) {
+                await createNotification(pool, {
+                  userId: resident.id,
+                  type: 'bill',
+                  title: `New Bill: ${bill.bill_type}`,
+                  message: `A new ${bill.bill_type} of ₱${numericAmount.toFixed(2)} has been issued for ${billingPeriod}. Due: ${dueDate}. Ref: ${bill.bill_reference}`,
+                  relatedId: bill.id,
+                  relatedType: 'bill',
+                });
+              }
+            } catch (err) {
+              console.error(`Notification error for lot ${bill.lot_number}:`, err.message);
+            }
+          })
+        );
+      }
+    }
+
+    try {
+      await logAudit({
+        userName: actor,
+        userRole: req.authUser?.role || 'system',
+        action: 'Generate Monthly Dues',
+        module: 'Billing',
+        description: `Generated ${inserted.length} bills for ${billingPeriod}${block && block !== 'ALL' ? ` Block ${block}` : ''}. Skipped ${skipped.length}.`,
+      });
+    } catch (auditError) {
+      console.error('Audit log error:', auditError.message);
+    }
+
+    res.json({
+      success: true,
+      generated: inserted.length,
+      skipped: skipped.length,
+      skippedLots: skipped,
+      message: `Generated ${inserted.length} bill(s) for ${billingPeriod}${block && block !== 'ALL' ? ` in Block ${block}` : ''}.`,
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error generating bills:', error);
+    res.status(500).json({ error: 'Database error: ' + error.message });
+  } finally {
+    client.release();
+  }
+});
+
+// ============ UPDATE BILL ============
+router.put('/:id', requireAdminStaffOrGuard, validate(billUpdateSchema), async (req, res) => {
+  const { lot_number, block, resident_name, bill_type, amount, due_date, dueDate, date_issued, dateIssued, status, billingPeriod, billing_period, cash_tendered, change_amount } = req.validatedBody;
+
+  try {
+    const current = await pool.query('SELECT b.*, h.lot_number, h.block, h.full_name FROM bills b JOIN homeowners h ON b.homeowner_id = h.id WHERE b.id = $1 AND b.deleted_at IS NULL', [req.params.id]);
+    if (current.rows.length === 0) {
+      return res.status(404).json({ error: 'Bill not found' });
+    }
+
+    const currentBill = current.rows[0];
+    const targetHomeownerId = currentBill.homeowner_id;
+
+    if (lot_number || block) {
+      const resident = await getHomeownerByLotBlock(lot_number || currentBill.lot_number, block || currentBill.block, 'active');
+      if (!resident) {
+        return res.status(404).json({ error: 'Homeowner not found for the given lot and block' });
+      }
+    }
+
+    const normalizedDueDate = due_date || dueDate;
+    const normalizedDateIssued = date_issued || dateIssued;
+    const result = await pool.query(
+      `UPDATE bills SET bill_type = $1, amount = $2, date_issued = $3, due_date = $4, status = $5, billing_period = COALESCE($6, billing_period), updated_at = CURRENT_TIMESTAMP WHERE id = $7 AND deleted_at IS NULL RETURNING *`,
+      [bill_type || currentBill.bill_type, amount || currentBill.amount, normalizedDateIssued || currentBill.date_issued, normalizedDueDate || currentBill.due_date, status || currentBill.status, billing_period || billingPeriod || null, req.params.id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Bill not found' });
+    }
+    
+    const updatedBillRow = result.rows[0];
+
+    if (status === 'paid' && currentBill.status !== 'paid') {
+      if (cash_tendered == null || change_amount == null) {
+        return res.status(400).json({ error: 'Cash tendered and change amount are required when marking a bill as paid' });
+      }
+      const existingPayment = await pool.query(
+        `SELECT p.id FROM payments p JOIN payment_items pi ON p.id = pi.payment_id WHERE pi.item_type = 'bill' AND pi.item_id = $1 AND p.status = 'paid' LIMIT 1`,
+        [updatedBillRow.id]
+      );
+      if (existingPayment.rows.length === 0) {
+        const payRes = await pool.query(
+          `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date, cash_tendered, change_amount) VALUES ($1, $2, CURRENT_TIMESTAMP, 'Cash', 'paid', 'cash_payment', CURRENT_TIMESTAMP, $3, $4) RETURNING id`,
+          [targetHomeownerId, updatedBillRow.amount, cash_tendered, change_amount]
+        );
+        const paymentId = payRes.rows[0].id;
+        await pool.query(
+          `INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, 'bill', $2, $3)`,
+          [paymentId, updatedBillRow.id, updatedBillRow.amount]
+        );
+      }
+      await pool.query(
+        `UPDATE bills SET payment_method = 'Cash', amount_paid = amount, date_paid = CURRENT_TIMESTAMP, cash_tendered = $2, change_amount = $3 WHERE id = $1`,
+        [updatedBillRow.id, cash_tendered, change_amount]
+      );
+    }
+
+    const fullBill = await pool.query('SELECT b.*, h.lot_number, h.block, h.full_name FROM bills b JOIN homeowners h ON b.homeowner_id = h.id WHERE b.id = $1', [updatedBillRow.id]);
+    const updatedBill = mapBill(fullBill.rows[0]);
+
+    const targetLot = lot_number || currentBill.lot_number;
+    const targetBlock = block || currentBill.block;
+    const resident = await getHomeownerByLotBlock(targetLot, targetBlock, 'active');
+    
+    if (resident) {
+      try {
+        await createNotification(pool, {
+          userId: resident.id,
+          type: 'bill_update',
+          title: `Bill Updated: ${updatedBill.billReference || `B - ${updatedBill.id.toString().padStart(2, '0')}`}`,
+          message: `Your bill has been updated. New status: ${status || updatedBill.status}, Amount: ₱${amount || updatedBill.amount}.`,
+          relatedId: updatedBill.id,
+          relatedType: 'bill'
+        });
+      } catch (notifError) {
+        console.error('Failed to create bill update notification:', notifError.message);
+      }
+    }
+
+    try {
+      await broadcastToAdminsAndStaff(pool, {
+        type: 'bill_update',
+        title: 'Bill Updated',
+        message: `Bill ${updatedBill.billReference || `B - ${updatedBill.id.toString().padStart(2, '0')}`} for Lot ${updatedBill.block || 'N/A'}-${updatedBill.lotNumber || 'N/A'} has been updated. New status: ${status || updatedBill.status}. (by ${req.authUser?.username || 'System'})`,
+        relatedId: updatedBill.id,
+        relatedType: 'bill',
+        actorName: req.authUser?.username || 'System'
+      });
+    } catch (notifError) {
+      console.error('Failed to create admin/staff notification:', notifError.message);
+    }
+    
+    res.json(updatedBill);
+  } catch (error) {
+    console.error('Error updating bill:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ SOFT DELETE OVERDUE BILLS ============
+router.delete('/overdue', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query("UPDATE bills SET deleted_at = CURRENT_TIMESTAMP WHERE status = 'overdue' AND deleted_at IS NULL RETURNING *");
+    res.json({ success: true, message: `${result.rowCount} overdue bill(s) soft deleted` });
+  } catch (error) {
+    console.error('Error soft deleting overdue bills:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ SOFT DELETE BILL ============
+router.delete('/:id', requireAdminStaffOrGuard, async (req, res) => {
+  try {
+    const result = await pool.query('UPDATE bills SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1 AND deleted_at IS NULL RETURNING *', [req.params.id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Bill not found or already deleted' });
+    }
+    res.json({ success: true, message: 'Bill soft deleted' });
+  } catch (error) {
+    console.error('Error soft deleting bill:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ SOFT DELETE ALL BILLS ============
+router.delete('/', requireAdmin, async (req, res) => {
+  try {
+    await pool.query('UPDATE bills SET deleted_at = CURRENT_TIMESTAMP WHERE deleted_at IS NULL');
+    res.json({ success: true, message: 'All bills soft deleted' });
+  } catch (error) {
+    console.error('Error soft deleting bills:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ AUTOMATION: MARK OVERDUE BILLS ============
+// Updates bills whose due_date has passed and are still pending/unpaid.
+// Intended to be called by a scheduled task/cron job.
+router.post('/run-overdue', requireAdminStaffOrGuard, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `UPDATE bills
+       SET status = 'overdue', updated_at = CURRENT_TIMESTAMP
+       WHERE status IN ('pending', 'unpaid')
+         AND due_date IS NOT NULL
+         AND due_date < CURRENT_DATE
+         AND deleted_at IS NULL
+       RETURNING id, homeowner_id, bill_type, amount, due_date, bill_reference`
+    );
+
+    const updated = result.rows;
+
+    for (const bill of updated) {
+      try {
+        const resident = await pool.query('SELECT id, lot_number, block, full_name FROM homeowners WHERE id = $1 LIMIT 1', [bill.homeowner_id]);
+        if (resident.rows.length > 0) {
+          await createNotification(pool, {
+            userId: resident.rows[0].id,
+            type: 'bill',
+            title: 'Bill Overdue',
+            message: `Your bill ${bill.bill_reference || `B - ${bill.id.toString().padStart(2, '0')}`} for ${bill.bill_type} (₱${bill.amount}) was due on ${bill.due_date} and is now overdue.`,
+            relatedId: bill.id,
+            relatedType: 'bill'
+          });
+        }
+      } catch (notifErr) {
+        console.error('Overdue notification error:', notifErr.message);
+      }
+    }
+
+    if (updated.length > 0) {
+      try {
+        await broadcastToAdminsAndStaff(pool, {
+          type: 'bill_overdue',
+          title: 'Bills Marked Overdue',
+          message: `${updated.length} bill(s) have been marked as overdue. (by ${req.authUser?.username || 'System'})`,
+          relatedId: null,
+          relatedType: 'bill',
+          actorName: req.authUser?.username || 'System'
+        });
+      } catch (notifError) {
+        console.error('Failed to create admin/staff notification:', notifError.message);
+      }
+    }
+
+    res.json({
+      success: true,
+      updatedCount: updated.length,
+      bills: updated
+    });
+  } catch (error) {
+    console.error('Error running overdue automation:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+export default router;
+

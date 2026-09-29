@@ -1,0 +1,436 @@
+import React, { useState, useEffect, useMemo } from 'react';
+
+import Button from '../../components/buttons/Button';
+import './Accounts.css';
+import CreateHomeownerModal from '../../components/modals/CreateHomeownerModal';
+import HomeownerTable from '../../components/table/HomeownerTable';
+import ViewHomeownersDetailsModal from '../../components/modals/ViewHomeownersDetailsModal';
+import ViewSignedAccountModal from '../../components/modals/ViewSignedAccountModal';
+import SignedAccountsTable from '../../components/table/SignedAccountsTable';
+import PageHeader from '../../layouts/PageHeader';
+import { useToast } from '../../contexts/ToastContext';
+import SearchFilter from '../../components/shared/SearchFilter';
+
+function Accounts() {
+  const [residents, setResidents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [selectedResident, setSelectedResident] = useState(null);
+  const [selectedHouseInfo, setSelectedHouseInfo] = useState(null);
+  const [selectedBills, setSelectedBills] = useState([]);
+  const [selectedViolations, setSelectedViolations] = useState([]);
+  const [formData, setFormData] = useState({
+    username: '',
+    password: '',
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone: '',
+    block: '',
+    lot_number: ''
+  });
+
+  const [signedAccounts, setSignedAccounts] = useState([]);
+  const [signedAccountsLoading, setSignedAccountsLoading] = useState(true);
+  const [accountTab, setAccountTab] = useState('homeowners');
+  const [selectedSignedAccount, setSelectedSignedAccount] = useState(null);
+  const [showViewSignedAccount, setShowViewSignedAccount] = useState(false);
+  const [selectedSignedAccountForView, setSelectedSignedAccountForView] = useState(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterBlock, setFilterBlock] = useState('');
+  const [filterLot, setFilterLot] = useState('');
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setFilterBlock('');
+    setFilterLot('');
+  };
+
+  const { showToast } = useToast();
+
+  const [initialLoadDone, setInitialLoadDone] = useState(false);
+  const [submittingHomeowner, setSubmittingHomeowner] = useState(false);
+
+  const fetchResidents = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('/api/homeowners');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+      }
+      const data = await response.json();
+      const residentsData = Array.isArray(data) ? data : (data.homeowners || []);
+      setResidents(residentsData);
+    } catch (error) {
+      console.error('Error fetching residents:', error);
+      showToast('error', error.message === 'Failed to fetch'
+        ? 'Cannot connect to server. Please ensure the backend is running on port 3001.'
+        : error.message);
+    } finally {
+      setLoading(false);
+      setInitialLoadDone(true);
+    }
+  };
+
+  useEffect(() => {
+    fetchResidents();
+  }, []);
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleUsernameGenerated = (username) => {
+    setFormData(prev => ({ ...prev, username }));
+  };
+
+  const handlePasswordGenerated = (password) => {
+    setFormData(prev => ({ ...prev, password }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (submittingHomeowner) return;
+    setSubmittingHomeowner(true);
+
+    try {
+      const response = await fetch('/api/homeowners', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...formData,
+          full_name: `${formData.first_name} ${formData.last_name}`.trim()
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        showToast('success', 'Resident added successfully!');
+        setFormData({ username: '', password: '', first_name: '', last_name: '', email: '', phone: '', block: '', lot_number: '' });
+        fetchResidents();
+        setTimeout(() => setShowModal(false), 1500);
+      } else {
+        showToast('error', data.error || data.message || 'Failed to Add Resident');
+      }
+    } catch (error) {
+      console.error('Error adding resident:', error);
+      showToast('error', 'An error occurred. Please try again.');
+    } finally {
+      setSubmittingHomeowner(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this resident? This action cannot be undone.')) {
+      return;
+    }
+    try {
+      const response = await fetch(`/api/homeowners/${id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        showToast('success', 'Resident deleted successfully!');
+        fetchResidents();
+      } else {
+        showToast('error', data.error || 'Failed to delete resident');
+      }
+    } catch (error) {
+      console.error('Error deleting resident:', error);
+      showToast('error', 'An error occurred. Please try again.');
+    }
+  };
+
+  const handleView = async (resident) => {
+    setSelectedResident(resident);
+    setSelectedHouseInfo(null);
+    setSelectedBills([]);
+    setSelectedViolations([]);
+    setShowViewModal(true);
+    try {
+      const [billsRes, violationsRes, houseRes] = await Promise.all([
+        fetch(`/api/bills/user/${resident.lotNumber}`),
+        fetch(`/api/violations/user/${resident.lotNumber}`),
+        fetch(`/api/profile/house/${resident.id}`)
+      ]);
+
+      if (billsRes.ok) {
+        const billsData = await billsRes.json();
+        setSelectedBills(Array.isArray(billsData) ? billsData : []);
+      }
+      if (violationsRes.ok) {
+        const violationsData = await violationsRes.json();
+        setSelectedViolations(Array.isArray(violationsData) ? violationsData : []);
+      }
+      if (houseRes.ok) {
+        const houseData = await houseRes.json();
+        setSelectedHouseInfo(houseData.houseInfo || null);
+      }
+    } catch (error) {
+      console.error('Error fetching resident details:', error);
+    }
+  };
+
+  const fetchSignedAccounts = async () => {
+    try {
+      const response = await fetch('/api/signed-accounts');
+      if (!response.ok) {
+        throw new Error('Failed to fetch signed accounts');
+      }
+      const data = await response.json();
+      const allAccounts = Array.isArray(data.accounts) ? data.accounts : [];
+      setSignedAccounts(allAccounts);
+    } catch (error) {
+      console.error('Error fetching signed accounts:', error);
+    } finally {
+      setSignedAccountsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSignedAccounts();
+  }, []);
+
+  const pendingCount = signedAccounts.filter(acc => acc.status === 'pending').length;
+  const approvedCount = signedAccounts.filter(acc => acc.status === 'approved').length;
+  const rejectedCount = signedAccounts.filter(acc => acc.status === 'rejected').length;
+
+  const handleApprove = async (account) => {
+    try {
+      const response = await fetch(`/api/signed-accounts/${account.id}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        showToast('success', data.message || 'Account approved successfully!');
+        fetchSignedAccounts();
+      } else {
+        showToast('error', data.error || 'Failed to approve account');
+      }
+    } catch (error) {
+      console.error('Error approving account:', error);
+      showToast('error', 'An error occurred. Please try again.');
+    }
+  };
+
+  const handleReject = async (account) => {
+    if (!window.confirm('Are you sure you want to reject this account?')) {
+      return;
+    }
+    try {
+      const response = await fetch(`/api/signed-accounts/${account.id}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        showToast('success', data.message || 'Account rejected successfully!');
+        fetchSignedAccounts();
+      } else {
+        showToast('error', data.error || 'Failed to reject account');
+      }
+    } catch (error) {
+      console.error('Error rejecting account:', error);
+      showToast('error', 'An error occurred. Please try again.');
+    }
+  };
+
+  const handleViewSignedAccount = (account) => {
+    setSelectedSignedAccountForView(account);
+    setShowViewSignedAccount(true);
+  };
+
+  const filteredResidents = useMemo(() => {
+    let result = residents;
+    if (filterBlock) result = result.filter(r => r.block === filterBlock);
+    if (filterLot) result = result.filter(r => r.lotNumber === filterLot);
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      result = result.filter(r =>
+        (r.fullName || '').toLowerCase().includes(q) ||
+        (r.block || '').toLowerCase().includes(q) ||
+        (r.lotNumber || '').toLowerCase().includes(q) ||
+        (r.email || '').toLowerCase().includes(q) ||
+        (r.phone || '').toLowerCase().includes(q)
+      );
+    }
+    return result;
+  }, [residents, searchQuery, filterBlock, filterLot]);
+
+  const filteredSignedAccounts = useMemo(() => {
+    let result = signedAccounts;
+    if (filterBlock) result = result.filter(a => a.block === filterBlock);
+    if (filterLot) result = result.filter(a => a.lotNumber === filterLot);
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      result = result.filter(a =>
+        (a.fullName || '').toLowerCase().includes(q) ||
+        (a.block || '').toLowerCase().includes(q) ||
+        (a.lotNumber || '').toLowerCase().includes(q) ||
+        (a.email || '').toLowerCase().includes(q) ||
+        (a.phone || '').toLowerCase().includes(q) ||
+        (a.status || '').toLowerCase().includes(q)
+      );
+    }
+    return result;
+  }, [signedAccounts, searchQuery, filterBlock, filterLot]);
+
+  const displayedSignedAccounts = useMemo(() => {
+    let result = filteredSignedAccounts;
+    if (accountTab === 'pending') {
+      result = result.filter(a => a.status === 'pending');
+    } else if (accountTab === 'approved') {
+      result = result.filter(a => a.status === 'approved');
+    } else if (accountTab === 'rejected') {
+      result = result.filter(a => a.status === 'rejected');
+    }
+    return result;
+  }, [filteredSignedAccounts, accountTab]);
+
+  const accountTabs = [
+    { id: 'homeowners', label: 'Homeowners' },
+    { id: 'pending', label: 'Signed Accounts' },
+    { id: 'approved', label: 'Approved' },
+    { id: 'rejected', label: 'Rejected' }
+  ];
+
+  return (
+    <div className="adm-reports-container">
+      <PageHeader
+        icon={
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        }
+        title="Accounts"
+        subtitle="Manage and view all registered residents and their account information"
+        actions={
+          <Button onClick={() => setShowModal(true)} icon={null}>Create Owner</Button>
+        }
+      />
+
+      <div className="account-tabs-row">
+        <div className="account-tabs">
+          {accountTabs.filter(tab => ['homeowners', 'pending'].includes(tab.id)).map(tab => (
+            <button
+              key={tab.id}
+              className={`account-tab ${accountTab === tab.id ? 'active' : ''}`}
+              onClick={() => { setAccountTab(tab.id); setSelectedSignedAccount(null); }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div className="account-tabs">
+          {accountTabs.filter(tab => ['approved', 'rejected'].includes(tab.id)).map(tab => (
+            <button
+              key={tab.id}
+              className={`account-tab ${accountTab === tab.id ? 'active' : ''}`}
+              onClick={() => { setAccountTab(tab.id); setSelectedSignedAccount(null); }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        {accountTab === 'pending' && selectedSignedAccount && (
+          <div className="account-actions">
+            <button className="account-action-btn approve" onClick={() => { handleApprove(selectedSignedAccount); setSelectedSignedAccount(null); }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              Approve
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="account-filters-row">
+        <SearchFilter
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder={`Search ${accountTab === 'homeowners' ? 'residents' : 'accounts'}...`}
+          filters={[
+            {
+              type: 'select',
+              label: 'Block',
+              value: filterBlock,
+              onChange: setFilterBlock,
+              options: [...new Set((accountTab === 'homeowners' ? residents : signedAccounts).map(r => r.block).filter(Boolean))].sort()
+            },
+            {
+              type: 'select',
+              label: 'Lot',
+              value: filterLot,
+              onChange: setFilterLot,
+              options: filterBlock
+                ? [...new Set((accountTab === 'homeowners' ? residents : signedAccounts).filter(r => r.block === filterBlock).map(r => r.lotNumber).filter(Boolean))].sort()
+                : [],
+              disabled: !filterBlock
+            }
+          ]}
+          onClear={clearFilters}
+        />
+      </div>
+
+      <div className="sr-table-card">
+        {accountTab === 'homeowners' && (
+          <HomeownerTable
+            items={filteredResidents}
+            loading={loading}
+            initialLoadDone={initialLoadDone}
+            onView={handleView}
+            onDelete={handleDelete}
+          />
+        )}
+        {(accountTab === 'pending' || accountTab === 'approved' || accountTab === 'rejected') && (
+          <SignedAccountsTable
+            accounts={displayedSignedAccounts}
+            loading={signedAccountsLoading}
+            initialLoadDone={!signedAccountsLoading}
+            onApprove={handleApprove}
+            onReject={handleReject}
+            onView={handleViewSignedAccount}
+            onRowClick={setSelectedSignedAccount}
+            showActions={accountTab === 'pending'}
+          />
+        )}
+      </div>
+
+        <CreateHomeownerModal
+          show={showModal}
+          formData={formData}
+          onInputChange={handleInputChange}
+          onSubmit={handleSubmit}
+          onClose={() => setShowModal(false)}
+          loading={submittingHomeowner}
+          onUsernameGenerated={handleUsernameGenerated}
+          onPasswordGenerated={handlePasswordGenerated}
+        />
+
+            <ViewHomeownersDetailsModal
+            show={showViewModal}
+            resident={selectedResident}
+            houseInfo={selectedHouseInfo}
+            bills={selectedBills}
+            violations={selectedViolations}
+            onClose={() => setShowViewModal(false)}
+          />
+         <ViewSignedAccountModal
+           show={showViewSignedAccount}
+           account={selectedSignedAccountForView}
+           onClose={() => setShowViewSignedAccount(false)}
+         />
+      </div>
+    );
+  }
+export default Accounts;

@@ -1,0 +1,44 @@
+@import url('./Login.css');
+
+.signup-page .auth-card {
+  max-width: 520px;
+}
+
+.signup-page .signin-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.signup-page .auth-form {
+  gap: 18px;
+}
+
+.signup-page .auth-field-group {
+  gap: 6px;
+}
+
+.signup-page .auth-field-group label {
+  font-size: 0.8rem;
+}
+
+.signup-page .auth-input-wrapper input {
+  padding: 12px 14px;
+}
+
+@media (max-width: 640px) {
+  .signup-page .auth-card {
+    max-width: 100%;
+  }
+
+  .signup-page .signin-form-row {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+@media (min-width: 768px) {
+  .signup-page .auth-card {
+    padding: 44px 36px;
+  }
+}

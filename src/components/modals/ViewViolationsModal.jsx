@@ -1,0 +1,272 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import './ViewViolationsModal.css';
+
+function ViewViolationsModal({
+  show,
+  violation,
+  variant = 'admin',
+  formatDate,
+  onClose,
+  onMarkAsPaid,
+  onSendNotice,
+  onReject,
+  payment
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleEscape = useCallback((e) => {
+    if (e.key === 'Escape') onClose();
+  }, [onClose]);
+
+  useEffect(() => {
+    if (show) {
+      window.addEventListener('keydown', handleEscape);
+      return () => window.removeEventListener('keydown', handleEscape);
+    }
+  }, [show, handleEscape]);
+
+  if (!show || !violation) return null;
+
+  const formatDateFn =
+    formatDate ||
+    ((dateString) => {
+      if (!dateString) return '-';
+      return new Date(dateString).toLocaleDateString('en-PH', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    });
+
+  const handleCopyRef = (ref) => {
+    if (!ref) return;
+    navigator.clipboard.writeText(ref);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const peso = (val) => {
+    const num = parseFloat(val);
+    return new Intl.NumberFormat('en-PH', {
+      style: 'currency',
+      currency: 'PHP'
+    }).format(num || 0);
+  };
+
+  const status = (violation.status || 'pending').toLowerCase();
+  const isPaid = status === 'paid';
+  const hasPayment = payment && (payment.status === 'paid' || payment.status === 'rejected');
+  const paymentStatus = payment?.status ? payment.status.toLowerCase() : null;
+
+  const penaltyAmount = parseFloat(violation.penalty || violation.fine || 0);
+  const penaltySizeClass = penaltyAmount >= 2000 ? 'vvm-fine-large' : penaltyAmount >= 500 ? 'vvm-fine-medium' : '';
+
+  return (
+    <div className="vvm-overlay" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="vvm-modal" onClick={(e) => e.stopPropagation()}>
+        
+        {/* Header Section */}
+        <div className="vvm-header">
+          <div className="vvm-header-info">
+            <div className="vvm-title-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              <span>Violation Record</span>
+            </div>
+            <h3 className="vvm-title">{violation.violationType || 'Notice of Violation'}</h3>
+            
+            {violation.referenceNumber && (
+              <div className="vvm-ref-wrapper" onClick={() => handleCopyRef(violation.referenceNumber)}>
+                <span className="vvm-ref-label">Ref:</span>
+                <span className="vvm-ref-value">{violation.referenceNumber}</span>
+                <svg className="vvm-copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                  <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                </svg>
+                {copied && <span className="vvm-copied-toast">Copied!</span>}
+              </div>
+            )}
+          </div>
+          <button className="vvm-close" onClick={onClose} type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="vvm-body">
+          
+          {/* Fine & Status Banner */}
+          <div className="vvm-alert-box">
+           <div className="vvm-fine-details">
+               <span className="vvm-fine-label">Penalty / Fine Amount</span>
+                <div className={`vvm-fine-amount ${penaltySizeClass}`}>
+                  {(() => {
+                    const p = parseFloat(violation.penalty || violation.fine || 0);
+                    if (!p || p === 0) return 'Warning';
+                    return peso(p);
+                  })()}
+                </div>
+             </div>
+            <div className={`vvm-status-pill vvm-status-${status}`}>
+              <span className="vvm-status-dot"></span>
+              {status}
+            </div>
+          </div>
+
+          {/* Payment Verification Section */}
+          {hasPayment && (
+            <div className="vvm-card vvm-payment-card">
+              <div className="vvm-card-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                  <line x1="1" y1="10" x2="23" y2="10"></line>
+                </svg>
+                <span>Payment Verification</span>
+                <span className={`vvm-verification-badge vvm-verification-${paymentStatus}`}>
+                  {paymentStatus === 'paid' ? 'Verified' : paymentStatus === 'rejected' ? 'Rejected' : paymentStatus}
+                </span>
+              </div>
+              <div className="vvm-card-body">
+                <div className="vvm-data-row">
+                  <span className="vvm-label">Payment Method</span>
+                  <span className="vvm-value">Cash</span>
+                </div>
+                <div className="vvm-data-row">
+                  <span className="vvm-label">Payment Date</span>
+                  <span className="vvm-value">{payment.paymentDate ? formatDateFn(payment.paymentDate) : 'N/A'}</span>
+                </div>
+                {payment.approvedDate && (
+                  <div className="vvm-data-row">
+                    <span className="vvm-label">Verified Date</span>
+                    <span className="vvm-value">{formatDateFn(payment.approvedDate)}</span>
+                  </div>
+                )}
+                {payment.paymongoNetAmount && (
+                  <div className="vvm-data-row">
+                    <span className="vvm-label">Net Received</span>
+                    <span className="vvm-value highlight">{peso(payment.paymongoNetAmount)}</span>
+                  </div>
+                )}
+                {payment.paymongoFeeAmount && (
+                  <div className="vvm-data-row">
+                    <span className="vvm-label">Gateway Fee</span>
+                    <span className="vvm-value">{peso(payment.paymongoFeeAmount)}</span>
+                  </div>
+                )}
+                {payment.isOnlinePayment && (
+                  <div className="vvm-data-row">
+                    <span className="vvm-label">Payment Type</span>
+                    <span className="vvm-value">Online (PayMongo)</span>
+                  </div>
+                )}
+                {payment.paymongoReferenceNumber && (
+                  <div className="vvm-data-row">
+                    <span className="vvm-label">Reference</span>
+                    <span className="vvm-value" style={{fontSize: 12, wordBreak: 'break-all'}}>{payment.paymongoReferenceNumber}</span>
+                  </div>
+                )}
+                {paymentStatus === 'rejected' && (
+                  <div className="vvm-alert-box vvm-alert-rejected">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="15" y1="9" x2="9" y2="15"></line>
+                      <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                    <span>This payment was rejected. Please contact the homeowner to resubmit.</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Details Grid */}
+          <div className="vvm-sections-grid">
+            
+            {/* Resident Card */}
+            <div className="vvm-card">
+              <div className="vvm-card-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>Offender Details</span>
+              </div>
+              <div className="vvm-card-body">
+                <div className="vvm-data-row">
+                  <span className="vvm-label">Resident Name</span>
+                  <span className="vvm-value highlight">{violation.residentName || 'N/A'}</span>
+                </div>
+                <div className="vvm-data-row">
+                  <span className="vvm-label">Location</span>
+                  <span className="vvm-value">
+                    Block {violation.block || 'N/A'}, Lot {violation.lotNumber || 'N/A'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Violation Description & Info */}
+            <div className="vvm-card">
+              <div className="vvm-card-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <span>Violation Record Details</span>
+              </div>
+              <div className="vvm-card-body">
+                <div className="vvm-data-row">
+                  <span className="vvm-label">Date Issued</span>
+                  <span className="vvm-value">{violation.dateIssued ? formatDateFn(violation.dateIssued) : 'N/A'}</span>
+                </div>
+                <div className="vvm-data-row">
+                  <span className="vvm-label">Due Date</span>
+                  <span className="vvm-value">{violation.dueDate ? formatDateFn(violation.dueDate) : 'N/A'}</span>
+                </div>
+                <div className="vvm-data-block">
+                  <span className="vvm-label">Description / Particulars</span>
+                  <p className="vvm-description">{violation.description || 'No description provided.'}</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="vvm-footer">
+          {onReject && !isPaid && !hasPayment && (
+            <button className="vvm-btn reject-btn" onClick={() => onReject(violation)}>
+              Reject
+            </button>
+          )}
+          {onSendNotice && !isPaid && (
+            <button className="vvm-btn warning" onClick={() => onSendNotice(violation)}>
+              Notice
+            </button>
+          )}
+          {onMarkAsPaid && !isPaid && !hasPayment && (
+            <button className="vvm-btn primary" onClick={() => onMarkAsPaid(violation.id || violation)}>
+              Paid
+            </button>
+          )}
+
+          {onMarkAsPaid && !isPaid && hasPayment && paymentStatus === 'rejected' && (
+            <span className="vvm-footer-hint">Payment was rejected. Ask homeowner to resubmit.</span>
+          )}
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+export default ViewViolationsModal;

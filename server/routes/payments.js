@@ -1,0 +1,829 @@
+// ============ PAYMENTS ROUTES ============
+// CRUD operations for payments
+
+import express from 'express';
+import crypto from 'crypto';
+import pool from '../config/db.js';
+import { createNotification, broadcastToAdminsAndStaff } from './notifications.js';
+import { getHomeownerByLotBlock } from '../utils/helpers.js';
+import { paymentCreateSchema, paymentUpdateSchema, paymentMultiSchema, validate } from '../utils/validate.js';
+
+const router = express.Router();
+
+// ============ GET PAYMENT BY BILL ID ============
+router.get('/bill/:billId', async (req, res) => {
+  try {
+    const { billId } = req.params;
+    const result = await pool.query(
+      `SELECT p.* FROM payments p 
+       JOIN payment_items pi ON p.id = pi.payment_id 
+       WHERE pi.item_type = 'bill' AND pi.item_id = $1 
+       ORDER BY p.id DESC LIMIT 1`,
+      [billId]
+    );
+    if (result.rows.length === 0) {
+      return res.json(null);
+    }
+    const p = result.rows[0];
+    res.json({
+       id: p.id,
+       amount: parseFloat(p.amount),
+       paymentDate: p.payment_date,
+       paymentMethod: p.payment_method,
+       status: p.status,
+       approvedDate: p.approved_date,
+       paymentType: p.payment_type,
+       isOnlinePayment: p.payment_type === 'online_payment',
+       paymongoCheckoutSessionId: p.paymongo_checkout_session_id || null,
+       paymongoReferenceNumber: p.paymongo_reference_number || null,
+       paymongoNetAmount: p.paymongo_net_amount ? parseFloat(p.paymongo_net_amount) : null,
+       paymongoFeeAmount: p.paymongo_fee_amount ? parseFloat(p.paymongo_fee_amount) : null,
+       homeownerId: p.homeowner_id,
+       cashTendered: p.cash_tendered ? parseFloat(p.cash_tendered) : null,
+       changeAmount: p.change_amount ? parseFloat(p.change_amount) : null
+    });
+  } catch (error) {
+    console.error('Error fetching payment by bill ID:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+
+const mapPayment = (p) => ({
+  id: p.id,
+  amount: parseFloat(p.amount),
+  paymentDate: p.payment_date,
+  paymentMethod: p.payment_method,
+  status: p.status,
+  approvedDate: p.approved_date,
+  paymentType: p.payment_type,
+  isOnlinePayment: p.payment_type === 'online_payment',
+  paymongoCheckoutSessionId: p.paymongo_checkout_session_id || null,
+  paymongoReferenceNumber: p.paymongo_reference_number || null,
+  paymongoNetAmount: p.paymongo_net_amount ? parseFloat(p.paymongo_net_amount) : null,
+  paymongoFeeAmount: p.paymongo_fee_amount ? parseFloat(p.paymongo_fee_amount) : null,
+  homeownerId: p.homeowner_id
+});
+
+// Resolve homeowner id + block from lot_number (lot_number is unique per homeowner).
+async function getHomeownerRef(lotNumber) {
+  if (!lotNumber) return { homeownerId: null, block: null };
+  const r = await pool.query(
+    'SELECT id, block FROM homeowners WHERE lot_number = $1 LIMIT 1',
+    [lotNumber]
+  );
+  if (r.rows.length === 0) return { homeownerId: null, block: null };
+  return { homeownerId: r.rows[0].id, block: r.rows[0].block };
+}
+
+// ============ GET ALL PAYMENTS (admin) ============
+// Returns one row per bill item (not grouped)
+router.get('/', async (req, res) => {
+
+  try {
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 50));
+    const offset = (page - 1) * limit;
+
+    const conditions = [];
+    const values = [];
+    let idx = 1;
+
+    const statusParam = req.query.status;
+    if (statusParam) {
+      const statuses = statusParam.split(',').map(s => s.trim()).filter(Boolean);
+      if (statuses.length > 0) {
+        conditions.push(`p.status = ANY($${idx++})`);
+        values.push(statuses);
+      }
+    }
+
+    if (req.query.method) {
+      conditions.push(`LOWER(p.payment_method) = LOWER($${idx++})`);
+      values.push(req.query.method);
+    }
+    if (req.query.q && req.query.q.trim()) {
+      const q = `%${req.query.q.trim().toLowerCase()}%`;
+      conditions.push(`(
+        LOWER(h.full_name) LIKE $${idx++} OR
+        LOWER(h.lot_number) LIKE $${idx++} OR
+        LOWER(COALESCE(h.block, '')) LIKE $${idx++} OR
+        LOWER(p.payment_method) LIKE $${idx++} OR
+        LOWER(p.status) LIKE $${idx++}
+      )`);
+      values.push(q, q, q, q, q);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const countSql = `SELECT COUNT(*) as count FROM payments p JOIN homeowners h ON p.homeowner_id = h.id ${whereClause}`;
+    const countResult = await pool.query(countSql, values);
+    const total = parseInt(countResult.rows[0].count);
+
+    const dataSql = `
+      SELECT p.id, p.homeowner_id, p.amount, p.payment_date,
+             p.payment_method, p.status, p.approved_date, p.payment_type,
+             p.paymongo_checkout_session_id, p.paymongo_reference_number,
+             p.paymongo_net_amount, p.paymongo_fee_amount,
+             h.lot_number, h.block, h.full_name AS resident_name
+      FROM payments p
+      JOIN homeowners h ON p.homeowner_id = h.id
+      ${whereClause}
+      ORDER BY p.id DESC
+      LIMIT $${idx++} OFFSET $${idx++}
+    `;
+    const result = await pool.query(dataSql, [...values, limit, offset]);
+
+
+    if (result.rows.length === 0) {
+      return res.json({ data: [], pagination: { page, limit, total: 0, totalPages: 1 } });
+    }
+
+    const paymentIds = result.rows.map(p => p.id);
+    const itemRows = await pool.query(
+      'SELECT pi.*, b.bill_reference, b.bill_type FROM payment_items pi LEFT JOIN bills b ON pi.item_type = \'bill\' AND pi.item_id = b.id WHERE pi.payment_id = ANY($1)',
+      [paymentIds]
+    );
+
+    const itemsByPayment = new Map();
+    for (const item of itemRows.rows) {
+      if (!itemsByPayment.has(item.payment_id)) {
+        itemsByPayment.set(item.payment_id, []);
+      }
+      itemsByPayment.get(item.payment_id).push(item);
+    }
+
+    const expandedItems = [];
+
+    for (const payment of result.rows) {
+      const items = itemsByPayment.get(payment.id) || [];
+      const hasItems = items.length > 0;
+
+      if (!hasItems) {
+        expandedItems.push({
+          paymentId: payment.id,
+          id: `${payment.id}-unknown`,
+          lotNumber: payment.lot_number,
+          block: payment.block || null,
+          residentName: payment.resident_name,
+          totalAmount: parseFloat(payment.amount),
+          paymentDate: payment.payment_date,
+          paymentMethod: payment.payment_method,
+          status: payment.status,
+          approvedDate: payment.approved_date,
+          itemType: 'unknown',
+          itemReference: null,
+          itemId: null,
+          amount: (payment.status.toLowerCase() === 'paid' && payment.paymongo_net_amount) ? parseFloat(payment.paymongo_net_amount) : parseFloat(payment.amount),
+          description: null,
+          dueDate: null,
+          isOnlinePayment: payment.payment_type === 'online_payment' ? true : null,
+          paymongoCheckoutSessionId: payment.paymongo_checkout_session_id || null,
+          paymongoReferenceNumber: payment.paymongo_reference_number || null,
+        });
+        continue;
+      }
+
+      const feeAmount = (payment.status.toLowerCase() === 'paid' && payment.paymongo_fee_amount) ? parseFloat(payment.paymongo_fee_amount) : 0;
+      const feePerItem = items.length > 0 ? (feeAmount / items.length) : 0;
+
+      for (const item of items) {
+        const itemRef = item.bill_reference || `B - ${item.item_id.toString().padStart(2, '0')}`;
+
+        const itemGross = parseFloat(item.amount_applied);
+        const itemNet = Math.max(0, itemGross - feePerItem);
+
+        expandedItems.push({
+          paymentId: payment.id,
+          id: `${payment.id}-${itemRef}`,
+          lotNumber: payment.lot_number,
+          block: payment.block || null,
+          residentName: payment.resident_name,
+          totalAmount: parseFloat(payment.amount),
+          paymentDate: payment.payment_date,
+          paymentMethod: payment.payment_method,
+          status: payment.status,
+          approvedDate: payment.approved_date,
+          itemType: item.item_type,
+          itemReference: itemRef,
+          itemId: item.item_id,
+          amount: itemNet,
+          billType: item.bill_type || null,
+          description: null,
+          dueDate: null,
+          isOnlinePayment: payment.payment_type === 'online_payment' ? true : null,
+          paymongoCheckoutSessionId: payment.paymongo_checkout_session_id || null,
+          paymongoReferenceNumber: payment.paymongo_reference_number || null,
+        });
+      }
+    }
+
+    res.json({
+      data: expandedItems,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 }
+    });
+  } catch (error) {
+    console.error('Error fetching payments:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ GET PAYMENTS/TRANSACTIONS FOR USER ============
+router.get('/user/:lotNumber', async (req, res) => {
+  try {
+    const { lotNumber } = req.params;
+    const result = await pool.query(
+      `SELECT p.*, h.lot_number, h.block, h.full_name AS resident_name
+       FROM payments p
+       JOIN homeowners h ON p.homeowner_id = h.id
+       WHERE h.lot_number = $1 AND p.status != 'pending' 
+       ORDER BY p.payment_date DESC`,
+      [lotNumber]
+    );
+    const mapped = result.rows.map(p => ({
+      id: p.id,
+      description: 'Payment',
+      lotNumber: p.lot_number,
+      residentName: p.resident_name,
+      amount: (p.status.toLowerCase() === 'paid' && p.paymongo_net_amount) ? parseFloat(p.paymongo_net_amount) : parseFloat(p.amount),
+      date: p.payment_date,
+      paymentDate: p.payment_date,
+      paymentMethod: p.payment_method,
+      status: p.status,
+      isOnlinePayment: p.payment_type === 'online_payment',
+      paymongoCheckoutSessionId: p.paymongo_checkout_session_id,
+      paymongoReferenceNumber: p.paymongo_reference_number,
+      paymongoNetAmount: p.paymongo_net_amount,
+      paymongoFeeAmount: p.paymongo_fee_amount,
+    }));
+    res.json(mapped);
+  } catch (error) {
+    console.error('Error fetching user payments:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ CREATE PAYMENT ============
+router.post('/', validate(paymentCreateSchema), async (req, res) => {
+  const { lot_number, resident_name, bill_reference, amount, payment_date, payment_method, status } = req.validatedBody;
+
+  try {
+    const ref = await getHomeownerRef(lot_number);
+    const result = await pool.query(
+      `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type, block)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [ref.homeownerId, amount, payment_date, payment_method, status || 'pending', 'bill_payment', ref.block || null]
+    );
+
+    const newPayment = result.rows[0];
+    const fullPayment = await pool.query(
+      'SELECT p.*, h.lot_number, h.block, h.full_name AS resident_name FROM payments p JOIN homeowners h ON p.homeowner_id = h.id WHERE p.id = $1',
+      [newPayment.id]
+    );
+
+    await broadcastToAdminsAndStaff(pool, {
+      type: 'new_payment',
+      title: 'New Payment Received',
+      message: `A new payment of ₱${amount} has been received from Lot ${ref.block || 'N/A'}-${lot_number || 'N/A'}. Status: ${status || 'pending'}.`,
+      relatedId: result.rows[0].id,
+      relatedType: 'payment',
+      actorName: 'System'
+    });
+
+    const responsePayment = { ...mapPayment(fullPayment.rows[0]), lotNumber: fullPayment.rows[0].lot_number, block: fullPayment.rows[0].block, residentName: fullPayment.rows[0].resident_name };
+    res.json(responsePayment);
+  } catch (error) {
+    console.error('Error creating payment:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ UPDATE PAYMENT (Approve/Reject) ============
+router.put('/:id', validate(paymentUpdateSchema), async (req, res) => {
+  const { lot_number, resident_name, bill_reference, amount, payment_date, payment_method, status, approved_date } = req.validatedBody;
+  
+  try {
+    const currentPayment = await pool.query('SELECT * FROM payments WHERE id = $1 ', [req.params.id]);
+    if (currentPayment.rows.length === 0) {
+      return res.status(404).json({ error: 'Payment not found' });
+    }
+    const oldStatus = currentPayment.rows[0].status;
+    const newStatus = status;
+    const payment = currentPayment.rows[0];
+    
+    const ref = await getHomeownerRef(lot_number);
+    
+    const result = await pool.query(
+      `UPDATE payments SET amount = $1, payment_date = $2, payment_method = $3, status = $4, approved_date = $5, updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $6 RETURNING *`,
+      [amount, payment_date, payment_method, status, approved_date, req.params.id]
+    );
+    
+     if (newStatus === 'paid' && oldStatus !== 'paid') {
+       const itemRows = await pool.query(
+         'SELECT item_type, item_id, amount_applied FROM payment_items WHERE payment_id = $1',
+         [payment.id]
+       );
+
+        const billIds = itemRows.rows.filter(r => r.item_type === 'bill').map(r => r.item_id);
+
+        if (billIds.length > 0) {
+          await pool.query(
+            `UPDATE bills SET status = 'paid', payment_method = $1, date_paid = $2, amount_paid = amount WHERE id = ANY($3)`,
+            [payment_method || 'Cash', approved_date || new Date().toISOString().split('T')[0], billIds]
+          );
+        }
+      }
+    
+    const fullPayment = await pool.query(
+      'SELECT p.*, h.lot_number, h.block, h.full_name AS resident_name FROM payments p JOIN homeowners h ON p.homeowner_id = h.id WHERE p.id = $1',
+      [req.params.id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Payment not found' });
+    }
+    const responsePayment = { ...mapPayment(result.rows[0]), lotNumber: fullPayment.rows[0].lot_number, block: fullPayment.rows[0].block, residentName: fullPayment.rows[0].resident_name };
+    res.json(responsePayment);
+  } catch (error) {
+    console.error('Error updating payment:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+
+// ============ DELETE PAYMENT ============
+// Supports deleting entire payment or individual item by itemReference
+router.delete('/:id', async (req, res) => {
+  try {
+    const { itemReference } = req.query;
+    const paymentId = parseInt(req.params.id);
+    
+    const currentPayment = await pool.query('SELECT * FROM payments WHERE id = $1 ', [paymentId]);
+    if (currentPayment.rows.length === 0) {
+      return res.status(404).json({ error: 'Payment not found' });
+    }
+    
+    const payment = currentPayment.rows[0];
+    
+    if (itemReference) {
+      const itemRows = await pool.query(
+        'SELECT * FROM payment_items WHERE payment_id = $1',
+        [paymentId]
+      );
+      const remainingItems = itemRows.rows.filter(r => {
+        const ref = r.item_type === 'bill'
+          ? `B - ${r.item_id.toString().padStart(2, '0')}`
+          : `V - ${r.item_id.toString().padStart(2, '0')}`;
+        return ref !== itemReference;
+      });
+
+      if (remainingItems.length === 0) {
+        await pool.query('UPDATE payments SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1', [paymentId]);
+        return res.json({ success: true, message: 'Payment deleted' });
+      }
+
+      let newAmount = 0;
+      for (const item of remainingItems) {
+        if (item.item_type === 'bill') {
+          const bill = await pool.query('SELECT amount FROM bills WHERE id = $1', [item.item_id]);
+          newAmount += parseFloat(bill.rows[0]?.amount || 0);
+        }
+      }
+
+      const itemId = parseInt(normalizedItemReference.replace(/^[BV]-/, ''));
+      
+      await pool.query('DELETE FROM payment_items WHERE payment_id = $1 AND item_type = $2 AND item_id = $3', [paymentId, itemType, itemId]);
+
+      await pool.query(
+        `UPDATE payments SET amount = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+        [newAmount, paymentId]
+      );
+      
+      return res.json({ success: true, message: 'Payment item deleted', remainingRefs: remainingItems.length });
+    }
+    
+    const result = await pool.query('UPDATE payments SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *', [paymentId]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Payment not found' });
+    }
+    await pool.query('DELETE FROM payment_items WHERE payment_id = $1', [paymentId]);
+    res.json({ success: true, message: 'Payment deleted' });
+  } catch (error) {
+    console.error('Error deleting payment:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ GET UNPAID ITEMS FOR USER (bills only) ============
+router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
+  try {
+    const { lotNumber } = req.params;
+
+    const homeowner = await getHomeownerByLotBlock(lotNumber, null, null);
+    if (!homeowner) {
+      return res.json({ bills: [], totalUnpaid: 0 });
+    }
+
+    const billsResult = await pool.query(
+      `SELECT b.id, b.bill_reference as bill_number, b.bill_type, b.billing_period, b.amount, b.due_date, b.status
+        FROM bills b 
+        WHERE b.homeowner_id = $1 AND b.status IN ('pending', 'unpaid', 'overdue') 
+        AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
+        ORDER BY b.due_date ASC`,
+      [homeowner.id]
+    );
+    
+
+    const bills = billsResult.rows.map(b => ({
+      id: b.id,
+      billNumber: b.bill_number || `B - ${b.id.toString().padStart(2, '0')}`,
+      billType: b.bill_type,
+      billingPeriod: b.billing_period || 'N/A',
+      amount: parseFloat(b.amount),
+      dueDate: b.due_date,
+      status: b.status,
+      type: 'bill'
+    }));
+    
+    const totalUnpaid = bills.reduce((sum, b) => sum + b.amount, 0);
+    
+    res.json({
+      bills,
+      totalUnpaid
+    });
+  } catch (error) {
+    console.error('Error fetching unpaid items:', error);
+    res.status(500).json({ error: error.message, bills: [], totalUnpaid: 0 });
+  }
+});
+
+// ============ PROCESS MULTI-ITEM PAYMENT ============
+router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
+   try {
+     const { lot_number, resident_name, amount, payment_method, items } = req.validatedBody;
+     
+     if (!lot_number || !amount || !items || !Array.isArray(items) || items.length === 0) {
+       return res.status(400).json({ error: 'Missing required fields: lot_number, amount, and items' });
+     }
+
+     const ref = await getHomeownerRef(lot_number);
+     const paymentDate = new Date().toISOString().split('T')[0];
+     const totalAmount = items.reduce((sum, i) => sum + parseFloat(i.amount), 0);
+
+     const result = await pool.query(
+       `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type)
+        VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+       [ref.homeownerId, totalAmount, paymentDate, payment_method || 'Cash', 'pending', 'multi_payment']
+     );
+      
+       const paymentId = result.rows[0].id;
+
+        const paymentItemPromises = [];
+        for (const item of items) {
+          if ((item.type === 'bill' || item.type === 'violation') && item.billId) {
+            const billIdInt = parseInt(item.billId);
+            if (!isNaN(billIdInt)) {
+              paymentItemPromises.push(
+                pool.query(
+                  'INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, $2, $3, $4)',
+                  [paymentId, 'bill', billIdInt, parseFloat(item.amount)]
+                )
+              );
+            }
+          }
+        }
+        await Promise.allSettled(paymentItemPromises);
+
+         const authUser = req.jwtUser;
+         await broadcastToAdminsAndStaff(pool, {
+           type: 'new_payment',
+           title: 'New Multi-Item Payment',
+           message: `A new payment of ₱${totalAmount} has been received from Lot ${ref.block || 'N/A'}-${lot_number || 'N/A'}. Status: pending.`,
+           relatedId: paymentId,
+           relatedType: 'payment',
+           actorName: authUser?.username || 'System'
+         });
+      
+    res.json({
+      success: true,
+      payment: result.rows[0],
+      message: 'Payment submitted successfully! Awaiting verification.'
+    });
+  } catch (error) {
+    console.error('Error processing multi-item payment:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ VERIFY PAYMENT (Admin) ============
+router.post('/:id/verify', async (req, res) => {
+  const authUser = req.jwtUser;
+  if (!authUser || (authUser.role !== 'admin' && authUser.role !== 'staff')) {
+    return res.status(403).json({ error: 'Unauthorized: Only admin and staff can verify payments' });
+  }
+
+  const client = await pool.connect();
+  const paymentDate = new Date().toISOString().split('T')[0];
+
+  try {
+    await client.query('BEGIN');
+
+    const paymentResult = await client.query(
+      'SELECT * FROM payments WHERE id = $1 FOR UPDATE',
+      [req.params.id]
+    );
+    if (paymentResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Payment not found' });
+    }
+
+    const currentPayment = paymentResult.rows[0];
+    if (currentPayment.status === 'paid') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Payment is already verified/paid' });
+    }
+    if (currentPayment.status === 'rejected') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Payment is already rejected' });
+    }
+
+    const paymentMethod = currentPayment.payment_method || 'Cash';
+
+    await client.query(
+      `UPDATE payments SET status = 'paid', approved_date = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+      [paymentDate, req.params.id]
+    );
+
+    const itemRows = await client.query(
+      'SELECT item_type, item_id, amount_applied FROM payment_items WHERE payment_id = $1',
+      [currentPayment.id]
+    );
+
+    const billIds = itemRows.rows.filter(r => r.item_type === 'bill').map(r => r.item_id);
+
+    if (billIds.length > 0) {
+      const billRows = await client.query(
+        `SELECT id, status, amount FROM bills WHERE id = ANY($1) FOR UPDATE`,
+        [billIds]
+      );
+
+      for (const bill of billRows.rows) {
+        if (bill.status !== 'pending' && bill.status !== 'unpaid') {
+          await client.query('ROLLBACK');
+          return res.status(400).json({
+            error: `Bill ${bill.id} is already in status '${bill.status}' and cannot be marked as paid`
+          });
+        }
+      }
+
+      const isPartial = parseFloat(currentPayment.amount) < parseFloat(billRows.rows.reduce((sum, b) => sum + parseFloat(b.amount), 0));
+      
+      if (isPartial) {
+        await client.query(
+          `UPDATE bills SET status = 'partially_paid', payment_method = $1, date_paid = $2, amount_paid = $3, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($4)`,
+          [paymentMethod, paymentDate, currentPayment.amount, billIds]
+        );
+      } else {
+        await client.query(
+          `UPDATE bills SET status = 'paid', payment_method = $1, date_paid = $2, amount_paid = amount, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($3)`,
+          [paymentMethod, paymentDate, billIds]
+        );
+      }
+    }
+
+    await client.query('COMMIT');
+
+    const homeownerResult = await client.query(
+      'SELECT id FROM homeowners WHERE id = $1 LIMIT 1',
+      [currentPayment.homeowner_id]
+    );
+    if (homeownerResult.rows.length > 0) {
+      await createNotification(client, {
+        userId: homeownerResult.rows[0].id,
+        type: 'payment',
+        title: 'Payment Verified',
+        message: `Your payment of ${paymentMethod} ${parseFloat(currentPayment.amount).toFixed(2)} has been verified.`,
+        relatedId: currentPayment.id,
+        relatedType: 'payment'
+      });
+    }
+
+    try {
+      await broadcastToAdminsAndStaff(pool, {
+        type: 'payment_verified',
+        title: 'Payment Verified',
+        message: `Payment of ${paymentMethod} ${parseFloat(currentPayment.amount).toFixed(2)} has been verified. (by ${authUser?.username || 'System'})`,
+        relatedId: currentPayment.id,
+        relatedType: 'payment',
+        actorName: authUser?.username || 'System'
+      });
+    } catch (notifError) {
+      console.error('Failed to create admin/staff notification:', notifError.message);
+    }
+
+    res.json({ success: true, message: 'Payment verified successfully' });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error verifying payment:', error);
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+// ============ REJECT PAYMENT (Admin) ============
+router.post('/:id/reject', async (req, res) => {
+  const authUser = req.jwtUser;
+  if (!authUser || (authUser.role !== 'admin' && authUser.role !== 'staff')) {
+    return res.status(403).json({ error: 'Unauthorized: Only admin and staff can reject payments' });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    const paymentResult = await client.query(
+      'SELECT * FROM payments WHERE id = $1 FOR UPDATE',
+      [req.params.id]
+    );
+    if (paymentResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Payment not found' });
+    }
+
+    const currentPayment = paymentResult.rows[0];
+    if (currentPayment.status === 'paid') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Cannot reject a verified/paid payment' });
+    }
+    if (currentPayment.status === 'rejected') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Payment is already rejected' });
+    }
+
+    await client.query(
+      `UPDATE payments SET status = 'rejected', updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
+      [req.params.id]
+    );
+
+    await client.query('COMMIT');
+
+    const homeownerResult = await client.query(
+      'SELECT id FROM homeowners WHERE id = $1 LIMIT 1',
+      [currentPayment.homeowner_id]
+    );
+    if (homeownerResult.rows.length > 0) {
+      await createNotification(client, {
+        userId: homeownerResult.rows[0].id,
+        type: 'payment',
+        title: 'Payment Rejected',
+        message: `Your payment of ${parseFloat(currentPayment.amount).toFixed(2)} has been rejected. Please contact the admin office.`,
+        relatedId: currentPayment.id,
+        relatedType: 'payment'
+      });
+    }
+
+    try {
+      await broadcastToAdminsAndStaff(pool, {
+        type: 'payment_rejected',
+        title: 'Payment Rejected',
+        message: `Payment of ${parseFloat(currentPayment.amount).toFixed(2)} has been rejected. (by ${authUser?.username || 'System'})`,
+        relatedId: currentPayment.id,
+        relatedType: 'payment',
+        actorName: authUser?.username || 'System'
+      });
+    } catch (notifError) {
+      console.error('Failed to create admin/staff notification:', notifError.message);
+    }
+
+    res.json({ success: true, message: 'Payment rejected successfully' });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error rejecting payment:', error);
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+// ============ GET PENDING PAYMENTS ============
+router.get('/pending', async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT p.id, p.homeowner_id, p.amount, p.payment_date,
+              p.payment_method, p.status, p.payment_type,
+              h.lot_number, h.block, h.full_name AS resident_name
+       FROM payments p
+       JOIN homeowners h ON p.homeowner_id = h.id
+       WHERE p.status = $1 
+       ORDER BY p.id DESC`,
+      ['pending']
+    );
+
+    const expandedItems = [];
+    for (const payment of result.rows) {
+      const itemRows = await pool.query(
+        'SELECT item_type, item_id FROM payment_items WHERE payment_id = $1',
+        [payment.id]
+      );
+
+      for (const item of itemRows.rows) {
+        const ref = item.item_type === 'bill'
+          ? `B - ${item.item_id.toString().padStart(2, '0')}`
+          : `V - ${item.item_id.toString().padStart(2, '0')}`;
+
+        expandedItems.push({
+          paymentId: payment.id,
+          id: `${payment.id}-${ref}`,
+          lotNumber: payment.lot_number,
+          block: payment.block || null,
+          residentName: payment.resident_name,
+          totalAmount: parseFloat(payment.amount),
+          paymentDate: payment.payment_date,
+          paymentMethod: payment.payment_method,
+          status: payment.status,
+          paymentType: payment.payment_type,
+          itemType: item.item_type,
+          itemReference: ref,
+          amount: parseFloat(payment.amount),
+        });
+      }
+
+      if (itemRows.rows.length === 0) {
+        expandedItems.push({
+          paymentId: payment.id,
+          id: `${payment.id}-unknown`,
+          lotNumber: payment.lot_number,
+          block: payment.block || null,
+          residentName: payment.resident_name,
+          totalAmount: parseFloat(payment.amount),
+          paymentDate: payment.payment_date,
+          paymentMethod: payment.payment_method,
+          status: payment.status,
+          paymentType: payment.payment_type,
+          itemType: 'unknown',
+          itemReference: null,
+          amount: parseFloat(payment.amount),
+        });
+      }
+    }
+
+    res.json(expandedItems);
+  } catch (error) {
+    console.error('Error fetching pending payments:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ GET OUTSTANDING BALANCE FOR HOMEOWNER ============
+router.get('/outstanding/:lotNumber', async (req, res) => {
+  try {
+    const { lotNumber } = req.params;
+
+    const homeowner = await getHomeownerByLotBlock(lotNumber, null, null);
+    if (!homeowner) {
+      return res.json({
+        lotNumber,
+        bills: [],
+        totalOutstanding: 0
+      });
+    }
+
+    const billsResult = await pool.query(
+      `SELECT b.id, b.bill_reference, b.bill_type, b.billing_period, b.amount, b.due_date, b.status,
+              b.date_paid, b.payment_method, b.amount_paid
+        FROM bills b
+        WHERE b.homeowner_id = $1 AND b.status IN ('pending', 'unpaid', 'overdue', 'partially_paid')
+        AND b.bill_type::text NOT IN ('Violation', 'Violations', 'Violation Penalty', 'Penalty', 'Fine')
+        AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
+        ORDER BY b.due_date ASC`,
+      [homeowner.id]
+    );
+
+    const totalOutstanding = billsResult.rows.reduce((sum, b) => sum + (parseFloat(b.amount) || 0), 0);
+
+    res.json({
+      lotNumber,
+      bills: billsResult.rows.map(b => ({
+        id: b.id,
+        billNumber: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
+        billType: b.bill_type,
+        billingPeriod: b.billing_period,
+        amount: parseFloat(b.amount),
+        dueDate: b.due_date,
+        status: b.status,
+        datePaid: b.date_paid,
+        paymentMethod: b.payment_method,
+        amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null,
+        type: 'bill'
+      })),
+      totalOutstanding
+    });
+  } catch (error) {
+    console.error('Error fetching outstanding balance:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+export default router;

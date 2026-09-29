@@ -1,0 +1,208 @@
+/* Dashboard Charts Section */
+.adm-charts-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+@media (max-width: 1024px) {
+  .adm-charts-section {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+.adm-chart-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: none;
+  border: 1px solid #e2e8f0;
+  transition: box-shadow 0.2s ease;
+}
+
+.adm-chart-card:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+
+.adm-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.adm-chart-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.adm-chart-link {
+  font-size: 13px;
+  color: #3b82f6;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.adm-chart-link:hover {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.adm-pie-chart-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  padding: 12px;
+  height: 200px;
+}
+
+.adm-donut-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.adm-donut-total {
+  display: block;
+  font-size: 28px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.adm-donut-label {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.adm-line-chart-container,
+.adm-bar-chart-container {
+  height: 200px;
+  padding: 4px;
+}
+
+.adm-chart-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.adm-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.adm-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.adm-no-data {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Recharts customization */
+.adm-charts-section .recharts-wrapper {
+  outline: none !important;
+}
+
+.adm-charts-section .recharts-wrapper * {
+  outline: none !important;
+}
+
+.adm-charts-section .recharts-wrapper svg {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.adm-charts-section .recharts-tooltip-wrapper {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.adm-charts-section .recharts-legend-wrapper {
+  padding-top: 8px;
+}
+
+.adm-charts-section .recharts-default-tooltip {
+  background-color: #fff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+
+.adm-charts-section .recharts-tooltip-item {
+  font-weight: 500 !important;
+  color: #374151 !important;
+}
+
+.adm-charts-section .recharts-tooltip-label {
+  font-weight: 600 !important;
+  color: #0f172a !important;
+  padding: 4px 8px !important;
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  border-radius: 8px 8px 0 0 !important;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .adm-charts-section {
+    gap: 16px;
+  }
+
+  .adm-chart-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .adm-pie-chart-container {
+    height: 180px;
+  }
+
+  .adm-line-chart-container,
+  .adm-bar-chart-container {
+    height: 180px;
+  }
+
+  .adm-donut-total {
+    font-size: 24px;
+  }
+}
+.adm-chart-card.dark-theme {
+  background: linear-gradient(145deg, #0B2239, #061423);
+  border: 1px solid rgba(225, 29, 72, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  position: relative;
+  overflow: hidden;
+}
+
+.adm-chart-card.dark-theme::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(225,29,72,0) 0%, rgba(225,29,72,0.5) 50%, rgba(225,29,72,0) 100%);
+}

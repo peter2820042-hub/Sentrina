@@ -1,0 +1,358 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import './Header.css';
+import { ProfileIcon, MenuIcon, NotificationIcon } from '../assets/Icons';
+
+const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
+  const navigate = useNavigate();
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationPage, setNotificationPage] = useState(1);
+  const [notificationTotalPages, setNotificationTotalPages] = useState(1);
+  const dropdownRef = useRef(null);
+  const notificationRef = useRef(null);
+
+  const toggleProfileDropdown = () => {
+    setIsProfileOpen(!isProfileOpen);
+    setIsNotificationOpen(false);
+  };
+
+  const toggleNotificationDropdown = () => {
+    setIsNotificationOpen(!isNotificationOpen);
+    setIsProfileOpen(false);
+  };
+
+  const handleProfileClick = () => {
+    navigate('/profile');
+    setIsProfileOpen(false);
+  };
+
+  const handleLogout = () => {
+    if (onLogout) {
+      onLogout();
+    }
+    setIsProfileOpen(false);
+    setIsNotificationOpen(false);
+  };
+
+  const fetchNotifications = async () => {
+    if (!user?.id || !user?.role) return;
+    try {
+      const params = new URLSearchParams();
+      params.set('page', notificationPage);
+      params.set('limit', '10');
+      params.set('status', 'unread');
+
+      const res = await fetch(`/api/notifications/my-notifications?${params.toString()}`, {
+        headers: {}
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data?.data) ? data.data : [];
+        setNotifications(list);
+        setUnreadCount(list.filter(n => (n.status || '').toLowerCase() === 'unread').length);
+        setNotificationTotalPages(data?.pagination?.totalPages || 1);
+      }
+    } catch (err) {
+      console.error('Error fetching notifications:', err);
+    }
+  };
+
+  const handleNotificationClick = async (notification) => {
+    if ((notification.status || '').toLowerCase() === 'unread') {
+      try {
+        await fetch(`/api/notifications/${notification.id}/read`, {
+          method: 'PUT',
+          headers: {}
+        });
+        setNotifications(prev => prev.map(n => (n.id === notification.id ? { ...n, status: 'read' } : n)));
+        setUnreadCount(prev => Math.max(prev - 1, 0));
+      } catch (err) {
+        console.error('Error marking notification as read:', err);
+      }
+    }
+    setIsNotificationOpen(false);
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+        await fetch('/api/notifications/mark-all-read', {
+          method: 'PUT',
+          headers: {}
+        });
+      setNotifications(prev => prev.map(n => ({ ...n, status: 'read' })));
+      setUnreadCount(0);
+    } catch (err) {
+      console.error('Error marking all as read:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(interval);
+  }, [user, notificationPage]);
+
+  useEffect(() => {
+    if (!user?.id || !user?.role) return;
+
+    let mounted = true;
+    const socketRef = { current: null };
+
+    import('socket.io-client').then(({ io }) => {
+      const socket = io('/', {
+        transports: ['websocket', 'polling'],
+      });
+      socketRef.current = socket;
+
+      const userType = user.role === 'homeowner' ? 'homeowner' : user.role === 'guard' ? 'guard' : user.role === 'staff' ? 'staff' : 'admin';
+      const room = `user:${user.id}:${userType}`;
+
+      socket.on('connect', () => {
+        socket.emit('join', { userId: user.id, userType });
+      });
+
+            socket.on('dashboard_update', () => {
+        window.dispatchEvent(new Event('dashboard_update'));
+      });
+
+      socket.on('newNotification', (payload) => {
+        if (!mounted) return;
+        setNotifications(prev => {
+          const exists = prev.some(n => n.id && n.id === payload.id);
+          if (exists) return prev;
+          const next = [payload, ...prev].slice(0, 10);
+          setUnreadCount(next.filter(n => (n.status || '').toLowerCase() === 'unread').length);
+          return next;
+        });
+      });
+    });
+
+    return () => {
+      mounted = false;
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
+    };
+  }, [user]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsProfileOpen(false);
+      }
+      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+        setIsNotificationOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-PH', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  };
+
+  const formatTime = (dateStr) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    return date.toLocaleTimeString('en-PH', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getNotificationIcon = (type) => {
+    const iconStyle = { width: 18, height: 18, stroke: '#0B2239', fill: 'none', strokeWidth: 2 };
+
+    switch (type) {
+      case 'bill':
+      case 'bill_update':
+        return (
+          <svg viewBox="0 0 24 24" {...iconStyle}>
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <line x1="2" y1="10" x2="22" y2="10" />
+          </svg>
+        );
+      case 'violation':
+      case 'violation_update':
+        return (
+          <svg viewBox="0 0 24 24" {...iconStyle}>
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+        );
+      case 'payment':
+        return (
+          <svg viewBox="0 0 24 24" {...iconStyle}>
+            <line x1="12" y1="1" x2="12" y2="23" />
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg>
+        );
+      case 'announcement':
+      case 'notice':
+      default:
+        return (
+          <svg viewBox="0 0 24 24" {...iconStyle}>
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+        );
+    }
+  };
+
+  return (
+    <header className="header">
+      <div className="header-content">
+        <div className="header-left">
+          {onToggleSidebar && (
+            <button
+              className="header-icon-btn sidebar-toggle-btn"
+              onClick={onToggleSidebar}
+              title="Toggle Sidebar"
+              type="button"
+            >
+              <span className="icon-wrapper">
+                <MenuIcon width={35} height={35} />
+              </span>
+            </button>
+          )}
+          <h1 className="page-name">{pageName}</h1>
+        </div>
+        <div className="header-icon-actions">
+          <div className="notification-dropdown" ref={notificationRef}>
+            <button
+              className="header-icon-btn notification-toggle"
+              onClick={toggleNotificationDropdown}
+              title="Notifications"
+              type="button"
+            >
+              <span className="icon-wrapper">
+                <NotificationIcon width={35} height={35} />
+              </span>
+              {unreadCount > 0 && (
+                <span className="notification-badge">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </button>
+            {isNotificationOpen && (
+              <div className="notification-dropdown-menu open">
+                <div className="notification-dropdown-header">
+                  <h3>Notifications</h3>
+                  {unreadCount > 0 && (
+                    <button className="mark-all-read-btn" onClick={handleMarkAllRead}>
+                      Mark all as read
+                    </button>
+                  )}
+                </div>
+                <div className="notification-dropdown-body">
+                  {notifications.length === 0 ? (
+                    <div className="notification-empty">
+                      <p>No notifications</p>
+                    </div>
+                  ) : (
+                    <>
+                      {notifications.map(notification => (
+                        <div
+                          key={notification.id}
+                          className={`notification-item ${notification.status === 'unread' ? 'unread' : ''}`}
+                          onClick={() => handleNotificationClick(notification)}
+                        >
+                          <div className="notification-icon">
+                            {getNotificationIcon(notification.type)}
+                          </div>
+                          <div className="notification-content">
+                            <div className="notification-title">{notification.title || 'Notification'}</div>
+                            {notification.message && (
+                              <div className="notification-message">{notification.message}</div>
+                            )}
+                            <div className="notification-time">
+                              {formatDate(notification.created_at)} • {formatTime(notification.created_at)}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                      {notificationTotalPages > 1 && (
+                        <div className="notification-dropdown-pagination">
+                          <button
+                            className="notification-page-btn"
+                            onClick={() => setNotificationPage(1)}
+                            disabled={notificationPage === 1}
+                          >
+                            «
+                          </button>
+                          <button
+                            className="notification-page-btn"
+                            onClick={() => setNotificationPage(p => p - 1)}
+                            disabled={notificationPage === 1}
+                          >
+                            ‹
+                          </button>
+                          <span className="notification-page-info">Page {notificationPage} / {notificationTotalPages}</span>
+                          <button
+                            className="notification-page-btn"
+                            onClick={() => setNotificationPage(p => p + 1)}
+                            disabled={notificationPage === notificationTotalPages}
+                          >
+                            ›
+                          </button>
+                          <button
+                            className="notification-page-btn"
+                            onClick={() => setNotificationPage(notificationTotalPages)}
+                            disabled={notificationPage === notificationTotalPages}
+                          >
+                            »
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="profile-dropdown" ref={dropdownRef}>
+             <button
+              className="header-icon-btn profile-toggle"
+              onClick={toggleProfileDropdown}
+              title="Profile"
+              type="button"
+            >
+                <span className="icon-wrapper">
+                  {(() => {
+                    const storedImage = localStorage.getItem('userProfileImage');
+                    return storedImage ? (
+                      <img src={storedImage} alt="Profile" className="header-profile-img" />
+                    ) : (
+                      <ProfileIcon width={35} height={35} />
+                    );
+                  })()}
+                </span>
+            </button>
+              {isProfileOpen && (
+                <div className="profile-dropdown-menu open">
+                  <button onClick={handleProfileClick}>Profile</button>
+                  <button onClick={handleLogout}>Logout</button>
+                </div>
+              )}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+export default Header;

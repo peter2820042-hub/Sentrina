@@ -1,0 +1,162 @@
+/* Modern KPI Cards */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+@media (max-width: 1200px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpi-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  border: 1px solid #f1f5f9;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  text-decoration: none;
+  color: inherit;
+}
+
+.kpi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.kpi-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpi-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.kpi-icon.residents {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.kpi-icon.pending {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.kpi-icon.dues {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.kpi-icon.amount {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.kpi-icon.unpaid {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.kpi-icon.alerts {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.kpi-icon.violations {
+  background: #fef2f2;
+  color: #ef4444;
+}
+
+.kpi-icon.total-payments {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.kpi-icon.pending-review {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.kpi-icon.approved-today {
+  background: #fef2f2;
+  color: #ef4444;
+}
+
+.kpi-icon.active-homeowners {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.kpi-icon.inactive-homeowners {
+  background: #fef2f2;
+  color: #ef4444;
+}
+
+.kpi-icon.total-blocks {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.kpi-icon.visitors-inside {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.kpi-icon.pending-requests {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.kpi-icon.active-incidents {
+  background: #fef2f2;
+  color: #ef4444;
+}
+
+.kpi-icon.active-alerts {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.kpi-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kpi-value {
+  font-size: 30px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.kpi-label {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}

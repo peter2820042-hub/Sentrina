@@ -1,0 +1,366 @@
+/* ============================================================
+   Admin Accounts Page - Tabbed Design
+   ============================================================ */
+
+/* Container */
+.adm-reports-container {
+  padding: 1.25rem;
+  background: #f8fafc;
+  min-height: calc(100vh - 60px);
+}
+
+/* Header Buttons */
+.sr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sr-btn-primary {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25);
+}
+
+.sr-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
+}
+
+.sr-btn-secondary {
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+
+.sr-btn-secondary:hover {
+  background: #f9fafb;
+  border-color: #9ca3af;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.sr-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Account Tabs Unified */
+.account-tabs-unified {
+  display: flex;
+  gap: 6px;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 5px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(11, 34, 57, 0.04);
+  flex-wrap: wrap;
+}
+
+.account-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.account-tab-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.account-tab-btn.active {
+  background: #0B2239;
+  color: #ffffff;
+}
+
+.account-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 12px;
+  background: #e2e8f0;
+  color: #475569;
+  min-width: 20px;
+  line-height: 1;
+}
+
+.account-tab-btn.active .account-tab-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.account-tab-count.alert {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+}
+
+/* Approvals Subtabs Row */
+.approvals-subtabs-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.approvals-subtabs {
+  display: flex;
+  gap: 8px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.subtab-btn {
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.subtab-btn:hover {
+  color: #0f172a;
+}
+
+.subtab-btn.active {
+  background: #ffffff;
+  color: #0B2239;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.account-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.account-filters-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.account-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.account-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #ffffff;
+}
+
+.account-action-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.account-action-btn.approve {
+  background: #059669;
+}
+
+.account-action-btn.approve:hover {
+  background: #10b981;
+}
+
+.account-action-btn.reject {
+  background: #dc2626;
+}
+
+.account-action-btn.reject:hover {
+  background: #ef4444;
+}
+
+/* Table Card */
+.sr-table-card {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+}
+
+.sr-table-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.sr-table-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fafbfc;
+}
+
+.sr-table-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0;
+}
+
+.sr-table-card-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sr-table-card-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sr-table-card-icon.residents {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.sr-table-card-icon.staff {
+  background: #d1fae5;
+  color: #059669;
+}
+
+.sr-table-card-icon.signed {
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+
+.sr-table-card-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 16px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.sr-table-card-body {
+  padding: 0;
+  min-height: 400px;
+}
+
+/* Toast Notification Styles */
+.sr-toast {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  z-index: 9999;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: sr-slideIn 0.3s ease;
+  backdrop-filter: blur(8px);
+}
+
+.sr-toast.success {
+  background: #d1fae5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.sr-toast.error {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.sr-toast svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.sr-toast span {
+  flex: 1;
+}
+
+@keyframes sr-slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .sr-tables-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .adm-reports-container {
+    padding: 0.9rem;
+  }
+
+  .adm-add-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .sr-tables-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sr-table-card-header {
+    padding: 0.75rem;
+  }
+}

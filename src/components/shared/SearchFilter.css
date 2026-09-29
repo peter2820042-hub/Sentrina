@@ -1,0 +1,203 @@
+/* ============================================================
+   SearchFilter - Unified search and filter component
+   Redesigned for better alignment and modern UI
+   ============================================================ */
+
+.sf-container {
+  background: #ffffff;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.sf-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sf-filter-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.sf-filter-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  padding-left: 2px;
+}
+
+.sf-search-item {
+  flex: 1;
+  min-width: 280px;
+}
+
+.sf-search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.sf-search-icon {
+  position: absolute;
+  left: 12px;
+  color: #94a3b8;
+  pointer-events: none;
+  width: 16px;
+  height: 16px;
+}
+
+.sf-search-input {
+  width: 100%;
+  padding: 8px 36px 8px 36px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #0f172a;
+  outline: none;
+  transition: all 0.15s ease-in-out;
+  font-family: inherit;
+}
+
+.sf-search-input:focus {
+  border-color: #0B2239;
+  box-shadow: 0 0 0 2px rgba(11, 34, 57, 0.12);
+}
+
+.sf-search-input::placeholder {
+  color: #94a3b8;
+}
+
+.sf-search-clear {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.sf-search-clear:hover {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.sf-filters-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sf-select,
+.sf-date-input {
+  padding: 8px 36px 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 400;
+  outline: none;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  min-width: 140px;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.sf-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+
+.sf-select:focus,
+.sf-date-input:focus {
+  border-color: #0B2239;
+  box-shadow: 0 0 0 2px rgba(11, 34, 57, 0.12);
+}
+
+.sf-select:disabled {
+  background-color: #f1f5f9;
+  color: #cbd5e1;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.sf-date-input {
+  padding-right: 14px;
+  color-scheme: light;
+}
+
+.sf-clear-item {
+  display: flex;
+  height: 42px;
+}
+
+.sf-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  height: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sf-clear-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+@media (max-width: 1024px) {
+  .sf-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .sf-filters-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 640px) {
+  .sf-filters-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .sf-filter-item {
+    width: 100%;
+  }
+
+  .sf-select, .sf-date-input {
+    width: 100%;
+  }
+}

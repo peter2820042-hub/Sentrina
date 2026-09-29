@@ -1,0 +1,41 @@
+/* ============ ADMIN VIOLATIONS PAGE - kept styles only ============ */
+/* Note: table, status badge, action buttons, view/edit/delete buttons,
+   empty/loading/error states, and view/edit modals are now handled by the
+   self-contained shared components (ViolationTable vt-*, ViewViolationsModal
+    vvm-*, EditViolationsModal vem-*). Only page-level styles remain here. */
+
+/* Container - Matching Reports */
+.adm-reports-container {
+  padding: 1rem;
+  background: #f8fafc;
+  min-height: calc(100vh - 60px);
+}
+
+
+/* Shared AddButton styles */
+.ab-add-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 12px 20px !important;
+  background: #3b82f6 !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  transition: all 0.2s !important;
+}
+
+.ab-add-btn:hover {
+  background: #2563eb !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3) !important;
+}
+
+.ab-add-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+

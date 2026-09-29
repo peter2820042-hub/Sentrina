@@ -1,0 +1,353 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* Modal Overlay */
+.valm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 10px;
+  animation: valmFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes valmFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Modal Container */
+.valm-modal {
+  background: #ffffff;
+  width: 100%;
+  max-width: 640px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.55);
+  animation: valmSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 16px;
+  overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@keyframes valmSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Header */
+.valm-header {
+  padding: 14px 18px;
+  background: linear-gradient(135deg, #0B2239 0%, #0f3050 100%);
+  color: #ffffff;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.valm-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.valm-title-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #93c5fd;
+}
+
+.valm-title-badge svg {
+  width: 10px;
+  height: 10px;
+}
+
+.valm-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.valm-id-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  color: #93c5fd;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.2s ease;
+  width: fit-content;
+  margin-top: 2px;
+}
+
+.valm-id-chip:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.valm-id-chip svg {
+  width: 10px;
+  height: 10px;
+  opacity: 0.8;
+}
+
+.valm-copied {
+  position: absolute;
+  left: 100%;
+  margin-left: 5px;
+  background: #10b981;
+  color: #ffffff;
+  font-size: 8px;
+  font-weight: 600;
+  padding: 1px 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.valm-close {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #ffffff;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+.valm-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.valm-close svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Modal Body */
+.valm-body {
+  padding: 12px;
+  overflow-y: auto;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Action & Status Banner */
+.valm-action-banner {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.valm-action-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.valm-action-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* Status Pill */
+.valm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.valm-badge-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+
+.valm-badge-success, .valm-badge-passed {
+  background: #d1fae5;
+  color: #065f46;
+}
+.valm-badge-success .valm-badge-dot { background: #10b981; }
+
+.valm-badge-pending, .valm-badge-unpaid {
+  background: #fef3c7;
+  color: #92400e;
+}
+.valm-badge-pending .valm-badge-dot, .valm-badge-unpaid .valm-badge-dot { background: #f59e0b; }
+
+.valm-badge-overdue, .valm-badge-rejected, .valm-badge-failed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.valm-badge-overdue .valm-badge-dot, .valm-badge-rejected .valm-badge-dot, .valm-badge-failed .valm-badge-dot {
+  background: #ef4444;
+}
+
+.valm-badge-default {
+  background: #f3f4f6;
+  color: #374151;
+}
+.valm-badge-default .valm-badge-dot { background: #64748b; }
+
+/* Grid Cards */
+.valm-sections-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.valm-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.valm-card-header {
+  padding: 8px 12px;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 10px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.valm-card-header svg {
+  width: 13px;
+  height: 13px;
+  color: #0B2239;
+}
+
+.valm-card-body {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.valm-data-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+.valm-data-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.valm-label {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.valm-value {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.valm-value.highlight {
+  color: #0B2239;
+  font-weight: 700;
+}
+
+.valm-role-tag {
+  display: inline-block;
+  background-color: #dbeafe;
+  color: #1e40af;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+/* Description Block */
+.valm-desc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.valm-desc-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .valm-header, .valm-body {
+    padding: 12px;
+  }
+  .valm-action-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .valm-sections-grid {
+    grid-template-columns: 1fr;
+  }
+  .valm-data-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .valm-value {
+    text-align: left;
+  }
+}
