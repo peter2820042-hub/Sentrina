@@ -19,6 +19,7 @@ function VisitorLog({ user }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [showWalkInModal, setShowWalkInModal] = useState(false);
   const [homeowners, setHomeowners] = useState([]);
   const [uniqueBlocks, setUniqueBlocks] = useState([]);
@@ -65,6 +66,7 @@ function VisitorLog({ user }) {
         const visitorsArray = Array.isArray(data?.data) ? data.data : [];
         setVisitors(visitorsArray);
         setTotalPages(data?.pagination?.totalPages || 1);
+        setTotalCount(data?.pagination?.total || 0);
       } else {
         showToast('error', data.error || 'Failed to fetch visitor logs');
       }
@@ -166,6 +168,26 @@ function VisitorLog({ user }) {
     });
   };
 
+  const getPageNumbers = (currentPage, totalPages) => {
+    const pages = [];
+    const showEllipsis = totalPages > 7;
+    if (!showEllipsis) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+      return pages;
+    }
+    pages.push(1);
+    if (currentPage > 3) pages.push('...');
+    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+      if (!pages.includes(i)) pages.push(i);
+    }
+    if (currentPage < totalPages - 2) pages.push('...');
+    if (!pages.includes(totalPages)) pages.push(totalPages);
+    return pages;
+  };
+
+  const startEntry = totalCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+  const endEntry = Math.min(currentPage * itemsPerPage, totalCount);
+
   const filteredVisitors = visitors.filter((v) => {
     const matchesSearch =
       v.visitor_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -228,48 +250,53 @@ function VisitorLog({ user }) {
       )}
 
       {totalPages > 1 && (
-        <div className="gv-pagination">
-          <button
-            className="gv-page-btn"
-            onClick={() => setCurrentPage(1)}
-            disabled={currentPage === 1}
-          >
-            «
-          </button>
-          <button
-            className="gv-page-btn"
-            onClick={() => setCurrentPage(currentPage - 1)}
-            disabled={currentPage === 1}
-          >
-            ‹
-          </button>
-          <div className="gv-page-info">Page {currentPage} of {totalPages}</div>
-          <button
-            className="gv-page-btn"
-            onClick={() => setCurrentPage(currentPage + 1)}
-            disabled={currentPage === totalPages}
-          >
-            ›
-          </button>
-          <button
-            className="gv-page-btn"
-            onClick={() => setCurrentPage(totalPages)}
-            disabled={currentPage === totalPages}
-          >
-            »
-          </button>
-          <select
-            className="gv-page-size"
-            value={itemsPerPage}
-            onChange={(e) => {
-              setItemsPerPage(Number(e.target.value));
-              setCurrentPage(1);
-            }}
-          >
-            <option value={10}>10 / page</option>
-            <option value={25}>25 / page</option>
-            <option value={50}>50 / page</option>
-          </select>
+        <div className="vt-pagination">
+          <div className="vt-pagination-info">
+            Showing {startEntry} to {endEntry} of {totalCount} entries
+          </div>
+          <div className="vt-pagination-controls">
+            <select
+              className="vt-pagination-select"
+              value={itemsPerPage}
+              onChange={(e) => {
+                setItemsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+            >
+              <option value={10}>10 / page</option>
+              <option value={25}>25 / page</option>
+              <option value={50}>50 / page</option>
+            </select>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => setCurrentPage(currentPage - 1)}
+              disabled={currentPage === 1}
+            >
+              Previous
+            </button>
+            <div className="vt-pagination-pages">
+              {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+                page === '...' ? (
+                  <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                ) : (
+                  <button
+                    key={page}
+                    className={`vt-pagination-page ${currentPage === page ? 'vt-pagination-page-active' : ''}`}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </button>
+                )
+              )}
+            </div>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => setCurrentPage(currentPage + 1)}
+              disabled={currentPage === totalPages}
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
 

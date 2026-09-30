@@ -142,7 +142,7 @@ app.use("/api", rateLimit(1000, 60000));
 
 // Global JWT Validation Middleware for /api/* routes
 app.use('/api', (req, res, next) => {
-  const openRoutes = ['/login', '/register', '/check-block-lot', '/password-reset'];
+  const openRoutes = ['/login', '/register', '/check-block-lot', '/password-reset', '/payments/paymongo-success'];
   const isOpenRoute = openRoutes.some(route => req.path.startsWith(route));
   
   if (isOpenRoute) {

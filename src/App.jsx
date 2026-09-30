@@ -62,12 +62,38 @@ function App() {
 
   useEffect(() => {
     if (currentUser) {
+      const returningFromPayMongo = sessionStorage.getItem('paymongoReturn');
+      if (returningFromPayMongo) {
+        sessionStorage.removeItem('paymongoReturn');
+        return;
+      }
       const lastPath = sessionStorage.getItem('lastPath');
       if (lastPath && lastPath !== location.pathname && lastPath !== '/login' && lastPath !== '/') {
+        if (location.pathname.startsWith('/payment/verify/')) {
+          return;
+        }
         navigate(lastPath, { replace: true });
       }
     }
   }, [currentUser, location.pathname, navigate]);
+
+  useEffect(() => {
+    if (currentUser) {
+      const returningFromPayMongo = sessionStorage.getItem('paymongoReturn');
+      if (!returningFromPayMongo && !location.pathname.startsWith('/payment/verify/')) {
+        sessionStorage.setItem('lastPath', location.pathname);
+      }
+    }
+  }, [location.pathname, currentUser]);
+
+  useEffect(() => {
+    if (currentUser && location.pathname.startsWith('/payment/verify/')) {
+      const timer = setTimeout(() => {
+        sessionStorage.removeItem('paymongoReturn');
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [location.pathname, currentUser]);
 
   useEffect(() => {
     const handleUnauthorized = () => {

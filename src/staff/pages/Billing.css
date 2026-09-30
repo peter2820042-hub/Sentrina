@@ -47,7 +47,7 @@
   cursor: pointer;
   padding: 0;
   line-height: 1;
-opacity: 0.7;
+  opacity: 0.7;
 }
 
 @keyframes adm-slideIn {
@@ -68,61 +68,5 @@ opacity: 0.7;
   background: #f8fafc;
   min-height: calc(100vh - 60px);
 }
-
-/* Pagination */
-.billing-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 16px;
-  padding: 10px;
-  flex-wrap: wrap;
-}
-
-.pagination-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  background: #fff;
-  color: #374151;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.pagination-btn:hover:not(:disabled) {
-  background: #f1f5f9;
-  border-color: #4A90E2;
-  color: #4A90E2;
-}
-
-.pagination-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.pagination-info {
-  font-size: 13px;
-  color: #64748b;
-  font-weight: 500;
-  padding: 0 10px;
-}
-
-.items-per-page {
-  padding: 6px 10px;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  background: #fff;
-  color: #374151;
-  font-size: 13px;
-  cursor: pointer;
-  margin-left: 8px;
-}
-
-
 
 /* Add Bill Button styles are in AddButton.css */

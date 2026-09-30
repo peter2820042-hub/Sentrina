@@ -27,6 +27,27 @@ function BillingTable({
   title = 'Bills',
   showHeader = true
 }) {
+  const [localPage, setLocalPage] = React.useState(1);
+  const [localRowsPerPage, setLocalRowsPerPage] = React.useState(10);
+  const current = localPage;
+  const limit = localRowsPerPage;
+  const total = bills ? bills.length : 0;
+  const pages = Math.ceil(total / limit) || 1;
+  const startEntry = total === 0 ? 0 : (current - 1) * limit + 1;
+  const endEntry = Math.min(current * limit, total);
+  const paginatedData = (bills || []).slice((current - 1) * limit, current * limit);
+  const goToPage = (p) => setLocalPage(p);
+  const handleRowsPerPageChange = (e) => {
+    setLocalRowsPerPage(Number(e.target.value));
+    setLocalPage(1);
+  };
+  const getPageNumbers = (curr, tot) => {
+    if (tot <= 7) return Array.from({ length: tot }, (_, i) => i + 1);
+    if (curr <= 4) return [1, 2, 3, 4, 5, '...', tot];
+    if (curr >= tot - 3) return [1, '...', tot - 4, tot - 3, tot - 2, tot - 1, tot];
+    return [1, '...', curr - 1, curr, curr + 1, '...', tot];
+  };
+
   const money =
     formatCurrency ||
     ((val) => `\u20B1${Number(val || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`);
@@ -76,7 +97,7 @@ function BillingTable({
       )}
       <div className="vt-table-container">
         <table className="vt-table">
-          {!loading && bills.length > 0 && (
+          {!loading && paginatedData.length > 0 && (
           <thead>
             <tr>
               <th>Ref No.</th>
@@ -101,7 +122,7 @@ function BillingTable({
                   </div>
                 </td>
               </tr>
-            ) : bills.length === 0 ? (
+            ) : paginatedData.length === 0 ? (
               <tr>
                 <td colSpan={9} className="vt-empty-row">
                   <div className="vt-empty-state-in-table">
@@ -113,7 +134,7 @@ function BillingTable({
                 </td>
               </tr>
             ) : (
-              bills.map((bill) => (
+              paginatedData.map((bill) => (
                 <tr key={bill.id}>
                   <td className="vt-ref-cell">
                     <span className="vt-ref-number">{bill.billReference || `BILL-${bill.id}`}</span>
@@ -149,6 +170,53 @@ function BillingTable({
           </tbody>
         </table>
             </div>
+      {pages > 1 && (
+        <div className="vt-pagination">
+          <div className="vt-pagination-info">
+            Showing {startEntry} to {endEntry} of {total} entries
+          </div>
+          <div className="vt-pagination-controls">
+            <select
+              className="vt-pagination-select"
+              value={limit}
+              onChange={handleRowsPerPageChange}
+            >
+              {[10, 25, 50].map(opt => (
+                <option key={opt} value={opt}>{opt} / page</option>
+              ))}
+            </select>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => goToPage(current - 1)}
+              disabled={current === 1}
+            >
+              Previous
+            </button>
+            <div className="vt-pagination-pages">
+              {getPageNumbers(current, pages).map((p, idx) =>
+                p === '...' ? (
+                  <span key={'ellipsis-' + idx} className="vt-pagination-ellipsis">...</span>
+                ) : (
+                  <button
+                    key={p}
+                    className={'vt-pagination-page ' + (current === p ? 'vt-pagination-page-active' : '')}
+                    onClick={() => goToPage(p)}
+                  >
+                    {p}
+                  </button>
+                )
+              )}
+            </div>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => goToPage(current + 1)}
+              disabled={current === pages}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

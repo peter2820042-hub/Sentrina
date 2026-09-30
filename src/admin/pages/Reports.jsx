@@ -136,6 +136,23 @@ function Reports({ role = 'admin' }) {
     setCurrentDataPage(prev => ({ ...prev, [activeReportTab]: newPage }));
   };
 
+  const getPageNumbers = (currentPage, totalPages) => {
+    const pages = [];
+    const showEllipsis = totalPages > 7;
+    if (!showEllipsis) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+      return pages;
+    }
+    pages.push(1);
+    if (currentPage > 3) pages.push('...');
+    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+      if (!pages.includes(i)) pages.push(i);
+    }
+    if (currentPage < totalPages - 2) pages.push('...');
+    if (!pages.includes(totalPages)) pages.push(totalPages);
+    return pages;
+  };
+
   const handleTabChange = (tab) => {
     setActiveReportTab(tab);
     setCurrentDataPage(prev => ({ ...prev, [tab]: 1 }));
@@ -191,7 +208,7 @@ function Reports({ role = 'admin' }) {
   const getPaginatedData = (data, tab) => {
     const filtered = getFilteredData(data, tab);
     const pagination = getCurrentPagination();
-    const pageSize = 25;
+    const pageSize = 10;
     const start = (pagination.page - 1) * pageSize;
     return {
       pageData: filtered.slice(start, start + pageSize),
@@ -588,11 +605,25 @@ function Reports({ role = 'admin' }) {
                     <ReportBillingTable pageData={pageData} formatCurrency={formatCurrency} formatDate={formatDate} />
                     {totalPages > 1 && (
                       <div className="vt-pagination">
-                        <button onClick={() => handlePageChange(1)} disabled={pagination.page === 1}>First</button>
-                        <button onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Prev</button>
-                        <span>Page {pagination.page} of {totalPages} ({totalFiltered} records)</span>
-                        <button onClick={() => handlePageChange(pagination.page + 1)} disabled={pagination.page === totalPages}>Next</button>
-                        <button onClick={() => handlePageChange(totalPages)} disabled={pagination.page === totalPages}>Last</button>
+                        <div className="vt-pagination-info">
+                          Showing {((pagination.page - 1) * 10) + 1} to {Math.min(pagination.page * 10, totalFiltered)} of {totalFiltered} entries
+                        </div>
+                        <div className="vt-pagination-controls">
+                          <select className="vt-pagination-select" value={10} disabled>
+                            <option value={10}>10 / page</option>
+                          </select>
+                          <button className="vt-pagination-btn" onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Previous</button>
+                          <div className="vt-pagination-pages">
+                            {getPageNumbers(pagination.page, totalPages).map((page, idx) =>
+                              page === '...' ? (
+                                <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                              ) : (
+                                <button key={page} className={`vt-pagination-page ${pagination.page === page ? 'vt-pagination-page-active' : ''}`} onClick={() => handlePageChange(page)}>{page}</button>
+                              )
+                            )}
+                          </div>
+                          <button className="vt-pagination-btn" onClick={() => handlePageChange(pagination.page + 1)} disabled={pagination.page === totalPages}>Next</button>
+                        </div>
                       </div>
                     )}
                   </>
@@ -648,11 +679,25 @@ function Reports({ role = 'admin' }) {
                     <ReportPaymentTable pageData={pageData} formatCurrency={formatCurrency} formatDate={formatDate} />
                     {totalPages > 1 && (
                       <div className="vt-pagination">
-                        <button onClick={() => handlePageChange(1)} disabled={pagination.page === 1}>First</button>
-                        <button onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Prev</button>
-                        <span>Page {pagination.page} of {totalPages} ({totalFiltered} records)</span>
-                        <button onClick={() => handlePageChange(pagination.page + 1)} disabled={pagination.page === totalPages}>Next</button>
-                        <button onClick={() => handlePageChange(totalPages)} disabled={pagination.page === totalPages}>Last</button>
+                        <div className="vt-pagination-info">
+                          Showing {((pagination.page - 1) * 10) + 1} to {Math.min(pagination.page * 10, totalFiltered)} of {totalFiltered} entries
+                        </div>
+                        <div className="vt-pagination-controls">
+                          <select className="vt-pagination-select" value={10} disabled>
+                            <option value={10}>10 / page</option>
+                          </select>
+                          <button className="vt-pagination-btn" onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Previous</button>
+                          <div className="vt-pagination-pages">
+                            {getPageNumbers(pagination.page, totalPages).map((page, idx) =>
+                              page === '...' ? (
+                                <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                              ) : (
+                                <button key={page} className={`vt-pagination-page ${pagination.page === page ? 'vt-pagination-page-active' : ''}`} onClick={() => handlePageChange(page)}>{page}</button>
+                              )
+                            )}
+                          </div>
+                          <button className="vt-pagination-btn" onClick={() => handlePageChange(pagination.page + 1)} disabled={pagination.page === totalPages}>Next</button>
+                        </div>
                       </div>
                     )}
                   </>
@@ -708,11 +753,25 @@ function Reports({ role = 'admin' }) {
                     <ReportViolationTable pageData={pageData} formatCurrency={formatCurrency} formatDate={formatDate} />
                     {totalPages > 1 && (
                       <div className="vt-pagination">
-                        <button onClick={() => handlePageChange(1)} disabled={pagination.page === 1}>First</button>
-                        <button onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Prev</button>
-                        <span>Page {pagination.page} of {totalPages} ({totalFiltered} records)</span>
-                        <button onClick={() => handlePageChange(pagination.page + 1)} disabled={pagination.page === totalPages}>Next</button>
-                        <button onClick={() => handlePageChange(totalPages)} disabled={pagination.page === totalPages}>Last</button>
+                        <div className="vt-pagination-info">
+                          Showing {((pagination.page - 1) * 10) + 1} to {Math.min(pagination.page * 10, totalFiltered)} of {totalFiltered} entries
+                        </div>
+                        <div className="vt-pagination-controls">
+                          <select className="vt-pagination-select" value={10} disabled>
+                            <option value={10}>10 / page</option>
+                          </select>
+                          <button className="vt-pagination-btn" onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Previous</button>
+                          <div className="vt-pagination-pages">
+                            {getPageNumbers(pagination.page, totalPages).map((page, idx) =>
+                              page === '...' ? (
+                                <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                              ) : (
+                                <button key={page} className={`vt-pagination-page ${pagination.page === page ? 'vt-pagination-page-active' : ''}`} onClick={() => handlePageChange(page)}>{page}</button>
+                              )
+                            )}
+                          </div>
+                          <button className="vt-pagination-btn" onClick={() => handlePageChange(pagination.page + 1)} disabled={pagination.page === totalPages}>Next</button>
+                        </div>
                       </div>
                     )}
                   </>
@@ -756,11 +815,25 @@ function Reports({ role = 'admin' }) {
                     <ReportResidentTable pageData={pageData} />
                     {totalPages > 1 && (
                       <div className="vt-pagination">
-                        <button onClick={() => handlePageChange(1)} disabled={pagination.page === 1}>First</button>
-                        <button onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Prev</button>
-                        <span>Page {pagination.page} of {totalPages} ({totalFiltered} records)</span>
-                        <button onClick={() => handlePageChange(pagination.page + 1)} disabled={pagination.page === totalPages}>Next</button>
-                        <button onClick={() => handlePageChange(totalPages)} disabled={pagination.page === totalPages}>Last</button>
+                        <div className="vt-pagination-info">
+                          Showing {((pagination.page - 1) * 10) + 1} to {Math.min(pagination.page * 10, totalFiltered)} of {totalFiltered} entries
+                        </div>
+                        <div className="vt-pagination-controls">
+                          <select className="vt-pagination-select" value={10} disabled>
+                            <option value={10}>10 / page</option>
+                          </select>
+                          <button className="vt-pagination-btn" onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Previous</button>
+                          <div className="vt-pagination-pages">
+                            {getPageNumbers(pagination.page, totalPages).map((page, idx) =>
+                              page === '...' ? (
+                                <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                              ) : (
+                                <button key={page} className={`vt-pagination-page ${pagination.page === page ? 'vt-pagination-page-active' : ''}`} onClick={() => handlePageChange(page)}>{page}</button>
+                              )
+                            )}
+                          </div>
+                          <button className="vt-pagination-btn" onClick={() => handlePageChange(pagination.page + 1)} disabled={pagination.page === totalPages}>Next</button>
+                        </div>
                       </div>
                     )}
                   </>

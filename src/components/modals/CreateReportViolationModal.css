@@ -68,6 +68,23 @@
   padding: 14px;
 }
 
+.crvm-info-banner {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  color: #1e3a8a;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.crvm-info-banner-text strong {
+  font-weight: 700;
+  color: #1d4ed8;
+  margin-right: 4px;
+}
+
 .crvm-form-row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

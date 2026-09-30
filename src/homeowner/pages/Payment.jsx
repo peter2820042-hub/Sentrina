@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import PageHeader from '../../layouts/PageHeader';
-import Button from '../../components/buttons/Button';
 import './Payment.css';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -18,6 +17,10 @@ function Payment({ user }) {
   const [loading, setLoading] = useState(true);
   const [selectedItems, setSelectedItems] = useState([]);
   const [processingPayment, setProcessingPayment] = useState(false);
+
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
 
   const lotNumber = user?.lotNumber;
   const residentName = user?.fullName || 'Resident';
@@ -60,6 +63,7 @@ function Payment({ user }) {
         if (!response.ok) throw new Error('Failed to fetch items');
         const data = await response.json();
         setBills(data.bills || []);
+        setCurrentPage(1); // Reset to page 1 on new data
       } catch (err) {
         showToast('error', err.message || 'Failed to connect to server');
       } finally {
@@ -74,6 +78,20 @@ function Payment({ user }) {
   const totalSelected = selectedItemsTotal;
   const selectedCount = selectedItems.length;
 
+  // Pagination Logic
+  const totalItems = bills.length;
+  const totalPages = Math.ceil(totalItems / rowsPerPage) || 1;
+  const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
+  const endEntry = Math.min(currentPage * rowsPerPage, totalItems);
+  const paginatedBills = bills.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
+
+  const getPageNumbers = (current, total) => {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    if (current <= 4) return [1, 2, 3, 4, 5, '...', total];
+    if (current >= total - 3) return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
+    return [1, '...', current - 1, current, current + 1, '...', total];
+  };
+
   const handleItemToggle = (item) => {
     const key = `${item.type}-${item.id}`;
     setSelectedItems(prev => {
@@ -83,13 +101,39 @@ function Payment({ user }) {
     });
   };
 
-  const handleSelectAllBills = () => {
-    const allItems = bills.map(b => ({ ...b, type: 'bill' }));
-    if (selectedItems.length === allItems.length && allItems.length > 0) setSelectedItems([]);
-    else setSelectedItems(allItems);
+  const handleSelectAllCurrentPage = () => {
+    const currentPageItems = paginatedBills.map(b => ({ ...b, type: 'bill' }));
+    const allSelectedOnPage = currentPageItems.every(pageItem => 
+      selectedItems.some(sel => `${sel.type}-${sel.id}` === `${pageItem.type}-${pageItem.id}`)
+    );
+
+    if (allSelectedOnPage) {
+      // Remove all current page items from selected
+      setSelectedItems(prev => prev.filter(sel => 
+        !currentPageItems.some(pageItem => `${pageItem.type}-${pageItem.id}` === `${sel.type}-${sel.id}`)
+      ));
+    } else {
+      // Add all current page items to selected (avoiding duplicates)
+      setSelectedItems(prev => {
+        const newItems = [...prev];
+        currentPageItems.forEach(pageItem => {
+          if (!newItems.some(sel => `${sel.type}-${sel.id}` === `${pageItem.type}-${pageItem.id}`)) {
+            newItems.push(pageItem);
+          }
+        });
+        return newItems;
+      });
+    }
   };
 
-  const handleConfirmPayment = async () => {
+  const isAllCurrentPageSelected = paginatedBills.length > 0 && paginatedBills.every(pageItem => 
+    selectedItems.some(sel => `${sel.type}-${sel.id}` === `bill-${pageItem.id}`)
+  );
+
+
+
+  const submitPayment = async (method) => {
+    // For GCash, we just submit it as GCash for now. Paymongo logic will be handled below or by backend
     const items = selectedItems.map(item => {
       return { billId: item.id, billNumber: item.billNumber, amount: item.amount, type: 'bill', billType: item.billType, billingPeriod: item.billingPeriod };
     });
@@ -103,17 +147,28 @@ function Payment({ user }) {
           lot_number: lotNumber,
           resident_name: residentName,
           amount: totalSelected,
-          payment_method: 'Cash',
+          payment_method: method,
           items,
         }),
       });
       const data = await response.json();
       if (response.ok) {
+        
+         // If backend returned a checkout url for Paymongo, redirect!
+         if (data.checkoutUrl) {
+            sessionStorage.setItem('paymongoReturn', 'true');
+            sessionStorage.setItem('lastPath', '/payment');
+            console.log('[Payment] Set paymongoReturn flag, redirecting to:', data.checkoutUrl);
+            window.location.href = data.checkoutUrl;
+            return;
+         }
+
         showToast('success', data.message || `Payment submitted successfully!`);
         const refreshResponse = await fetch(`/api/payments/user/${encodeURIComponent(lotNumber)}/unpaid-items`);
         const refreshData = await refreshResponse.json();
         setBills(refreshData.bills || []);
         setSelectedItems([]);
+        setCurrentPage(1);
       } else {
         showToast('error', data.error || 'Payment failed');
       }
@@ -179,14 +234,8 @@ function Payment({ user }) {
                     <th className="vt-th" style={{ width: '40px', textAlign: 'center' }}>
                       <input 
                         type="checkbox" 
-                        checked={selectedItems.length === bills.length && bills.length > 0}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedItems(bills.map(b => ({ ...b, type: 'bill' })));
-                          } else {
-                            setSelectedItems([]);
-                          }
-                        }}
+                        checked={isAllCurrentPageSelected}
+                        onChange={handleSelectAllCurrentPage}
                         style={{ cursor: 'pointer', width: '16px', height: '16px', accentColor: '#1d4ed8' }}
                       />
                     </th>
@@ -197,7 +246,7 @@ function Payment({ user }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {bills.map(bill => {
+                  {paginatedBills.map(bill => {
                     const key = `bill-${bill.id}`;
                     const isSelected = selectedItems.some(i => `${i.type}-${i.id}` === key);
                     const isBillOverdue = isOverdue(bill.dueDate);
@@ -244,6 +293,45 @@ function Payment({ user }) {
                   })}
                 </tbody>
               </table>
+              
+              {totalPages > 1 && (
+                <div className="vt-pagination">
+                  <div className="vt-pagination-info">
+                    Showing {startEntry} to {endEntry} of {totalItems} entries
+                  </div>
+                  <div className="vt-pagination-controls">
+                    <button
+                      className="vt-pagination-btn"
+                      onClick={() => setCurrentPage(currentPage - 1)}
+                      disabled={currentPage === 1}
+                    >
+                      Previous
+                    </button>
+                    <div className="vt-pagination-pages">
+                      {getPageNumbers(currentPage, totalPages).map((p, idx) =>
+                        p === '...' ? (
+                          <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                        ) : (
+                          <button
+                            key={p}
+                            className={`vt-pagination-page ${currentPage === p ? 'vt-pagination-page-active' : ''}`}
+                            onClick={() => setCurrentPage(p)}
+                          >
+                            {p}
+                          </button>
+                        )
+                      )}
+                    </div>
+                    <button
+                      className="vt-pagination-btn"
+                      onClick={() => setCurrentPage(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -265,7 +353,7 @@ function Payment({ user }) {
               
               <button
                 disabled={selectedCount === 0 || processingPayment}
-                onClick={handleConfirmPayment}
+                onClick={() => submitPayment('GCash')}
                 style={{ 
                   marginTop: '28px', 
                   width: '100%', 
@@ -281,7 +369,7 @@ function Payment({ user }) {
                   boxShadow: selectedCount > 0 ? '0 4px 6px -1px rgba(29, 78, 216, 0.3)' : 'none'
                 }}
               >
-                {processingPayment ? 'Processing...' : 'Proceed to Payment'}
+                {processingPayment ? 'Processing...' : 'Pay with GCash (PayMongo)'}
               </button>
             </div>
           </div>

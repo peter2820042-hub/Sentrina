@@ -266,7 +266,6 @@ router.delete('/clear-all-data', requireAdmin, async (req, res) => {
           emergency_alerts,
           expected_visitors,
           audit_logs,
-          bill_generation_runs,
           violation_reports
         RESTART IDENTITY CASCADE
       `);

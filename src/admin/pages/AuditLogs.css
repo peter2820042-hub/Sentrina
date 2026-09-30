@@ -688,94 +688,6 @@
   background: #fecaca;
 }
 
-/* Pagination */
-.sr-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 24px;
-  padding: 16px;
-  flex-wrap: wrap;
-}
-
-.sr-pagination-info {
-  font-size: 14px;
-  color: #6b7280;
-  font-weight: 500;
-  padding: 0 12px;
-}
-
-.sr-pagination-buttons {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.sr-pagination-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: white;
-  color: #374151;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.sr-pagination-btn:hover:not(:disabled) {
-  background: #f1f5f9;
-  border-color: #3b82f6;
-  color: #3b82f6;
-}
-
-.sr-pagination-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.sr-pagination-btn.active {
-  background: #0B2239;
-  color: white;
-  border-color: #0B2239;
-}
-
-.sr-pagination-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: white;
-  color: #374151;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.sr-pagination-page:hover:not(:disabled) {
-  background: #f1f5f9;
-  border-color: #3b82f6;
-  color: #3b82f6;
-}
-
-.sr-pagination-page.active {
-  background: #0B2239;
-  color: white;
-  border-color: #0B2239;
-}
-
-.sr-pagination-ellipsis {
-  padding: 0 8px;
-  color: #6b7280;
-}
-
 /* Empty State */
 .sr-empty-state {
   display: flex;
@@ -947,19 +859,9 @@
     padding: 12px 10px;
   }
 
-   .sr-table .ip-cell {
-     display: none;
-   }
-
-  .sr-pagination {
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .sr-pagination-buttons {
-    width: 100%;
-    justify-content: center;
-  }
+    .sr-table .ip-cell {
+      display: none;
+    }
 }
 
 /* Print Styles */

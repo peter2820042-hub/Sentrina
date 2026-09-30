@@ -2,6 +2,17 @@ import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
 
+const getBillTypeColor = (type) => {
+  const t = (type || '').toLowerCase();
+  if (t.includes('water')) return { bg: '#e0f2fe', text: '#0284c7' };
+  if (t.includes('electric')) return { bg: '#fef08a', text: '#ca8a04' };
+  if (t.includes('maintenance')) return { bg: '#f3e8ff', text: '#9333ea' };
+  if (t.includes('security')) return { bg: '#fee2e2', text: '#dc2626' };
+  if (t.includes('association') || t.includes('dues')) return { bg: '#dcfce7', text: '#16a34a' };
+  if (t.includes('utility')) return { bg: '#ffedd5', text: '#ea580c' };
+  return { bg: '#f3f4f6', text: '#4b5563' };
+};
+
 function PaymentTable({
   payments = [],
   loading = false,
@@ -15,6 +26,27 @@ function PaymentTable({
   title = 'Payments',
   showHeader = true
 }) {
+  const [localPage, setLocalPage] = React.useState(1);
+  const [localRowsPerPage, setLocalRowsPerPage] = React.useState(10);
+  const current = localPage;
+  const limit = localRowsPerPage;
+  const total = payments ? payments.length : 0;
+  const pages = Math.ceil(total / limit) || 1;
+  const startEntry = total === 0 ? 0 : (current - 1) * limit + 1;
+  const endEntry = Math.min(current * limit, total);
+  const paginatedData = (payments || []).slice((current - 1) * limit, current * limit);
+  const goToPage = (p) => setLocalPage(p);
+  const handleRowsPerPageChange = (e) => {
+    setLocalRowsPerPage(Number(e.target.value));
+    setLocalPage(1);
+  };
+  const getPageNumbers = (curr, tot) => {
+    if (tot <= 7) return Array.from({ length: tot }, (_, i) => i + 1);
+    if (curr <= 4) return [1, 2, 3, 4, 5, '...', tot];
+    if (curr >= tot - 3) return [1, '...', tot - 4, tot - 3, tot - 2, tot - 1, tot];
+    return [1, '...', curr - 1, curr, curr + 1, '...', tot];
+  };
+
   const money =
     formatCurrency ||
     ((val) => `\u20B1${Number(val || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`);
@@ -85,13 +117,14 @@ function PaymentTable({
       )}
       <div className="vt-table-container">
         <table className="vt-table">
-          {!loading && payments.length > 0 && (
+          {!loading && paginatedData.length > 0 && (
           <thead>
             <tr>
               <th>Payment Date</th>
               <th>Resident</th>
               <th>Block</th>
               <th>Lot</th>
+              <th>Bill Type</th>
               <th>Amount</th>
               <th>Payment Method</th>
               <th>Status</th>
@@ -102,16 +135,16 @@ function PaymentTable({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} className="vt-loading-cell">
+                <td colSpan={9} className="vt-loading-cell">
                   <div className="vt-loading-state">
                     <div className="vt-spinner"></div>
                     <span>Loading payments...</span>
                   </div>
                 </td>
               </tr>
-            ) : payments.length === 0 ? (
+            ) : paginatedData.length === 0 ? (
               <tr>
-                <td colSpan={8} className="vt-empty-row">
+                <td colSpan={9} className="vt-empty-row">
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
@@ -121,12 +154,15 @@ function PaymentTable({
                 </td>
               </tr>
             ) : (
-              payments.map((payment) => (
+              paginatedData.map((payment) => (
                 <tr key={payment.id || payment.paymentId}>
                   <td>{dateFn(payment.paymentDate || payment.created_at)}</td>
                   <td>{payment.residentName || '-'}</td>
                   <td>{payment.block || '-'}</td>
                   <td>{payment.lotNumber || '-'}</td>
+                  <td>
+                    <span className="vt-type-badge" style={{ backgroundColor: getBillTypeColor(payment.billType || payment.bill_type || payment.description).bg, color: getBillTypeColor(payment.billType || payment.bill_type || payment.description).text }}>{payment.billType || payment.bill_type || payment.description || '-'}</span>
+                  </td>
                   <td className="vt-amount">{money(payment.amount)}</td>
                   <td>
                     <span className={`vt-method-badge ${paymentMethodClass(payment.paymentMethod)}`}>
@@ -155,6 +191,53 @@ function PaymentTable({
           </tbody>
         </table>
       </div>
+      {pages > 1 && (
+        <div className="vt-pagination">
+          <div className="vt-pagination-info">
+            Showing {startEntry} to {endEntry} of {total} entries
+          </div>
+          <div className="vt-pagination-controls">
+            <select
+              className="vt-pagination-select"
+              value={limit}
+              onChange={handleRowsPerPageChange}
+            >
+              {[10, 25, 50].map(opt => (
+                <option key={opt} value={opt}>{opt} / page</option>
+              ))}
+            </select>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => goToPage(current - 1)}
+              disabled={current === 1}
+            >
+              Previous
+            </button>
+            <div className="vt-pagination-pages">
+              {getPageNumbers(current, pages).map((p, idx) =>
+                p === '...' ? (
+                  <span key={'ellipsis-' + idx} className="vt-pagination-ellipsis">...</span>
+                ) : (
+                  <button
+                    key={p}
+                    className={'vt-pagination-page ' + (current === p ? 'vt-pagination-page-active' : '')}
+                    onClick={() => goToPage(p)}
+                  >
+                    {p}
+                  </button>
+                )
+              )}
+            </div>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => goToPage(current + 1)}
+              disabled={current === pages}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

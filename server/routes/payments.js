@@ -7,6 +7,7 @@ import pool from '../config/db.js';
 import { createNotification, broadcastToAdminsAndStaff } from './notifications.js';
 import { getHomeownerByLotBlock } from '../utils/helpers.js';
 import { paymentCreateSchema, paymentUpdateSchema, paymentMultiSchema, validate } from '../utils/validate.js';
+import { assertHomeownerAccess } from '../middlewares/auth.js';
 
 const router = express.Router();
 
@@ -231,11 +232,14 @@ router.get('/', async (req, res) => {
 router.get('/user/:lotNumber', async (req, res) => {
   try {
     const { lotNumber } = req.params;
+    const accessError = await assertHomeownerAccess(req, res, lotNumber);
+    if (accessError) return accessError;
+
     const result = await pool.query(
       `SELECT p.*, h.lot_number, h.block, h.full_name AS resident_name
        FROM payments p
        JOIN homeowners h ON p.homeowner_id = h.id
-       WHERE h.lot_number = $1 AND p.status != 'pending' 
+       WHERE h.lot_number = $1 AND p.status != 'pending'
        ORDER BY p.payment_date DESC`,
       [lotNumber]
     );
@@ -418,6 +422,8 @@ router.delete('/:id', async (req, res) => {
 router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
   try {
     const { lotNumber } = req.params;
+    const accessError = await assertHomeownerAccess(req, res, lotNumber);
+    if (accessError) return accessError;
 
     const homeowner = await getHomeownerByLotBlock(lotNumber, null, null);
     if (!homeowner) {
@@ -426,13 +432,13 @@ router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
 
     const billsResult = await pool.query(
       `SELECT b.id, b.bill_reference as bill_number, b.bill_type, b.billing_period, b.amount, b.due_date, b.status
-        FROM bills b 
-        WHERE b.homeowner_id = $1 AND b.status IN ('pending', 'unpaid', 'overdue') 
+        FROM bills b
+        WHERE b.homeowner_id = $1 AND b.status IN ('pending', 'unpaid', 'overdue')
         AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
         ORDER BY b.due_date ASC`,
       [homeowner.id]
     );
-    
+
 
     const bills = billsResult.rows.map(b => ({
       id: b.id,
@@ -444,9 +450,9 @@ router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
       status: b.status,
       type: 'bill'
     }));
-    
+
     const totalUnpaid = bills.reduce((sum, b) => sum + b.amount, 0);
-    
+
     res.json({
       bills,
       totalUnpaid
@@ -476,7 +482,87 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
        [ref.homeownerId, totalAmount, paymentDate, payment_method || 'Cash', 'pending', 'multi_payment']
      );
       
-       const paymentId = result.rows[0].id;
+        const paymentId = result.rows[0].id;
+
+        // PAYMONGO INTEGRATION
+        if (payment_method === 'GCash' || payment_method === 'Paymongo') {
+           try {
+             const fetch = (await import('node-fetch')).default;
+             const paymongoSecret = process.env.PAYMONGO_SECRET_KEY;
+             
+             if (paymongoSecret) {
+               const encodedKey = Buffer.from(paymongoSecret + ':').toString('base64');
+               
+               const lineItems = items.map(item => ({
+                 currency: 'PHP',
+                 amount: Math.round(parseFloat(item.amount) * 100),
+                 description: item.billType || 'Bill',
+                 name: item.billNumber || 'Association Dues',
+                 quantity: 1
+               }));
+               
+               const response = await fetch('https://api.paymongo.com/v1/checkout_sessions', {
+                 method: 'POST',
+                 headers: {
+                   'Content-Type': 'application/json',
+                   'Authorization': 'Basic ' + encodedKey
+                 },
+                 body: JSON.stringify({
+                   data: {
+                     attributes: {
+                       billing: { name: resident_name },
+                       send_email_receipt: false,
+                       show_description: true,
+                       show_line_items: true,
+                       line_items: lineItems,
+                       payment_method_types: ['gcash'],
+                       success_url: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/payment/verify/${paymentId}`,
+                       cancel_url: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/payment?payment_cancelled=true` : 'http://localhost:5173/payment?payment_cancelled=true',
+                       description: 'Payment for Homeowner Dues',
+                       reference_number: paymentId.toString()
+                     }
+                   }
+                 })
+               });
+               
+               const pmData = await response.json();
+               
+               if (response.ok && pmData.data && pmData.data.attributes && pmData.data.attributes.checkout_url) {
+                  const checkoutUrl = pmData.data.attributes.checkout_url;
+                  const sessionId = pmData.data.id;
+                  
+                  await pool.query('UPDATE payments SET paymongo_checkout_session_id = $1 WHERE id = $2', [sessionId, paymentId]);
+                  
+                  const paymentItemPromises = [];
+                  for (const item of items) {
+                    if ((item.type === 'bill' || item.type === 'violation') && item.billId) {
+                      const billIdInt = parseInt(item.billId);
+                      if (!isNaN(billIdInt)) {
+                        paymentItemPromises.push(
+                          pool.query(
+                            'INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, $2, $3, $4)',
+                            [paymentId, 'bill', billIdInt, parseFloat(item.amount)]
+                          )
+                        );
+                      }
+                    }
+                  }
+                  await Promise.allSettled(paymentItemPromises);
+                  
+                  return res.json({
+                    success: true,
+                    payment: result.rows[0],
+                    message: 'Redirecting to Paymongo...',
+                    checkoutUrl: checkoutUrl
+                  });
+               } else {
+                  console.error("Paymongo Error:", pmData);
+               }
+             }
+           } catch (err) {
+              console.error("Paymongo fetch error:", err);
+           }
+        }
 
         const paymentItemPromises = [];
         for (const item of items) {
@@ -512,6 +598,237 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
   } catch (error) {
     console.error('Error processing multi-item payment:', error);
     res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ TRIGGER PAYMONGO VERIFICATION ============
+router.post('/:id/verify-paymongo', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query('SELECT * FROM payments WHERE id = $1', [id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Payment not found' });
+    }
+    
+    const payment = result.rows[0];
+    
+    if (payment.status === 'paid') {
+      const itemCountResult = await pool.query(
+        'SELECT COUNT(*) as count FROM payment_items WHERE payment_id = $1',
+        [id]
+      );
+      return res.json({
+        status: 'paid',
+        message: 'Payment already verified',
+        itemCount: parseInt(itemCountResult.rows[0]?.count || 0)
+      });
+    }
+    
+    if (!payment.paymongo_checkout_session_id) {
+      return res.status(400).json({ error: 'No PayMongo session found for this payment' });
+    }
+    
+    const paymongoSecret = process.env.PAYMONGO_SECRET_KEY;
+    if (!paymongoSecret) {
+      return res.status(500).json({ error: 'Payment gateway not configured' });
+    }
+    
+    const fetch = (await import('node-fetch')).default;
+    const encodedKey = Buffer.from(paymongoSecret + ':').toString('base64');
+    const response = await fetch(`https://api.paymongo.com/v1/checkout_sessions/${payment.paymongo_checkout_session_id}`, {
+      headers: {
+        'Authorization': 'Basic ' + encodedKey
+      }
+    });
+    
+    const pmData = await response.json();
+    
+    if (!response.ok || !pmData.data || !pmData.data.attributes) {
+      return res.status(400).json({ error: 'Failed to verify payment with PayMongo' });
+    }
+    
+    const sessionStatus = pmData.data.attributes.status;
+    const payments = pmData.data.attributes.payments || [];
+    const isPaid = sessionStatus === 'paid' || pmData.data.attributes.payment_intent?.attributes?.status === 'succeeded' || payments.some(p => p.attributes.status === 'paid');
+    
+    console.log(`[PayMongo Verify] Session: ${payment.paymongo_checkout_session_id}`);
+    console.log(`[PayMongo Verify] sessionStatus: ${sessionStatus}`);
+    console.log(`[PayMongo Verify] intentStatus: ${pmData.data.attributes.payment_intent?.attributes?.status}`);
+    console.log(`[PayMongo Verify] paymentsStatus: ${payments.map(p => p.attributes.status).join(',')}`);
+    console.log(`[PayMongo Verify] isPaid: ${isPaid}`);
+
+    if (isPaid) {
+      const client = await pool.connect();
+      const paymentDate = new Date().toISOString().split('T')[0];
+      
+      try {
+        await client.query('BEGIN');
+        
+        await client.query(
+          `UPDATE payments SET status = 'paid', approved_date = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+          [paymentDate, id]
+        );
+        
+        const itemRows = await client.query(
+          'SELECT item_type, item_id, amount_applied FROM payment_items WHERE payment_id = $1',
+          [id]
+        );
+        
+        const billIds = itemRows.rows.filter(r => r.item_type === 'bill').map(r => r.item_id);
+        
+        if (billIds.length > 0) {
+          const billRows = await client.query(
+            `SELECT id, status, amount FROM bills WHERE id = ANY($1) FOR UPDATE`,
+            [billIds]
+          );
+          
+          const isPartial = parseFloat(payment.amount) < parseFloat(billRows.rows.reduce((sum, b) => sum + parseFloat(b.amount), 0));
+          
+          if (isPartial) {
+            await client.query(
+              `UPDATE bills SET status = 'partially_paid', payment_method = $1, date_paid = $2, amount_paid = $3, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($4)`,
+              ['GCash', paymentDate, payment.amount, billIds]
+            );
+          } else {
+            await client.query(
+              `UPDATE bills SET status = 'paid', payment_method = $1, date_paid = $2, amount_paid = amount, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($3)`,
+              ['GCash', paymentDate, billIds]
+            );
+          }
+        }
+        
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        console.error('Error marking payment as paid:', error);
+        return res.status(500).json({ error: 'Failed to update payment status' });
+      } finally {
+        client.release();
+      }
+      
+      const itemCountResult = await pool.query(
+        'SELECT COUNT(*) as count FROM payment_items WHERE payment_id = $1',
+        [id]
+      );
+      
+      return res.json({
+        status: 'paid',
+        message: 'Payment verified successfully',
+        itemCount: parseInt(itemCountResult.rows[0]?.count || 0)
+      });
+    }
+    
+    return res.json({
+      status: 'pending',
+      message: 'Payment not yet completed on PayMongo'
+    });
+  } catch (error) {
+    console.error('PayMongo verification error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ PAYMONGO SUCCESS HANDLER ============
+router.get('/paymongo-success/:paymentId', async (req, res) => {
+  try {
+    const { paymentId } = req.params;
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    
+    const paymentResult = await pool.query('SELECT * FROM payments WHERE id = $1', [paymentId]);
+    
+    if (paymentResult.rows.length === 0) {
+      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=error&message=not_found`);
+    }
+    
+    const payment = paymentResult.rows[0];
+    
+    if (payment.status === 'paid') {
+      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=success`);
+    }
+    
+    if (!payment.paymongo_checkout_session_id) {
+      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=error&message=no_session`);
+    }
+    
+    const paymongoSecret = process.env.PAYMONGO_SECRET_KEY;
+    if (!paymongoSecret) {
+      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=error&message=no_secret`);
+    }
+    
+    const fetch = (await import('node-fetch')).default;
+    const encodedKey = Buffer.from(paymongoSecret + ':').toString('base64');
+    const response = await fetch(`https://api.paymongo.com/v1/checkout_sessions/${payment.paymongo_checkout_session_id}`, {
+      headers: {
+        'Authorization': 'Basic ' + encodedKey
+      }
+    });
+    
+    const pmData = await response.json();
+    
+    if (!response.ok || !pmData.data || !pmData.data.attributes) {
+      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=error&message=api_error`);
+    }
+    
+    const sessionStatus = pmData.data.attributes.status;
+    const payments = pmData.data.attributes.payments || [];
+    const isPaid = sessionStatus === 'paid' || pmData.data.attributes.payment_intent?.attributes?.status === 'succeeded' || payments.some(p => p.attributes.status === 'paid');
+    
+    if (isPaid) {
+      const client = await pool.connect();
+      const paymentDate = new Date().toISOString().split('T')[0];
+      
+      try {
+        await client.query('BEGIN');
+        
+        await client.query(
+          `UPDATE payments SET status = 'paid', approved_date = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+          [paymentDate, paymentId]
+        );
+        
+        const itemRows = await client.query(
+          'SELECT item_type, item_id, amount_applied FROM payment_items WHERE payment_id = $1',
+          [paymentId]
+        );
+        
+        const billIds = itemRows.rows.filter(r => r.item_type === 'bill').map(r => r.item_id);
+        
+        if (billIds.length > 0) {
+          const billRows = await client.query(
+            `SELECT id, status, amount FROM bills WHERE id = ANY($1) FOR UPDATE`,
+            [billIds]
+          );
+          
+          const isPartial = parseFloat(payment.amount) < parseFloat(billRows.rows.reduce((sum, b) => sum + parseFloat(b.amount), 0));
+          
+          if (isPartial) {
+            await client.query(
+              `UPDATE bills SET status = 'partially_paid', payment_method = $1, date_paid = $2, amount_paid = $3, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($4)`,
+              ['GCash', paymentDate, payment.amount, billIds]
+            );
+          } else {
+            await client.query(
+              `UPDATE bills SET status = 'paid', payment_method = $1, date_paid = $2, amount_paid = amount, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($3)`,
+              ['GCash', paymentDate, billIds]
+            );
+          }
+        }
+        
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        console.error('Error marking payment as paid:', error);
+      } finally {
+        client.release();
+      }
+      
+      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=success`);
+    }
+    
+    return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=error&message=not_paid`);
+  } catch (error) {
+    console.error('PayMongo success handler error:', error);
+    return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/payment?payment_success=false`);
   }
 });
 
@@ -780,6 +1097,8 @@ router.get('/pending', async (req, res) => {
 router.get('/outstanding/:lotNumber', async (req, res) => {
   try {
     const { lotNumber } = req.params;
+    const accessError = await assertHomeownerAccess(req, res, lotNumber);
+    if (accessError) return accessError;
 
     const homeowner = await getHomeownerByLotBlock(lotNumber, null, null);
     if (!homeowner) {
@@ -822,6 +1141,50 @@ router.get('/outstanding/:lotNumber', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching outstanding balance:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ GET PAYMENT BY ID ============
+router.get('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(
+      `SELECT p.*, h.lot_number, h.block, h.full_name AS resident_name
+       FROM payments p
+       JOIN homeowners h ON p.homeowner_id = h.id
+       WHERE p.id = $1`,
+      [id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Payment not found' });
+    }
+    const p = result.rows[0];
+    const itemCountResult = await pool.query(
+      'SELECT COUNT(*) as count FROM payment_items WHERE payment_id = $1',
+      [id]
+    );
+    res.json({
+      id: p.id,
+      amount: parseFloat(p.amount),
+      paymentDate: p.payment_date,
+      paymentMethod: p.payment_method,
+      status: p.status,
+      approvedDate: p.approved_date,
+      paymentType: p.payment_type,
+      isOnlinePayment: p.payment_type === 'online_payment',
+      paymongoCheckoutSessionId: p.paymongo_checkout_session_id || null,
+      paymongoReferenceNumber: p.paymongo_reference_number || null,
+      paymongoNetAmount: p.paymongo_net_amount ? parseFloat(p.paymongo_net_amount) : null,
+      paymongoFeeAmount: p.paymongo_fee_amount ? parseFloat(p.paymongo_fee_amount) : null,
+      homeownerId: p.homeowner_id,
+      residentName: p.resident_name,
+      lotNumber: p.lot_number,
+      block: p.block,
+      itemCount: parseInt(itemCountResult.rows[0]?.count || 0)
+    });
+  } catch (error) {
+    console.error('Error fetching payment by ID:', error);
     res.status(500).json({ error: error.message });
   }
 });

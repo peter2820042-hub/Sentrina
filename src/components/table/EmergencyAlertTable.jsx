@@ -1,12 +1,15 @@
 import React from 'react';
 import './Table.css';
 
-function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, formatDateTime, onAcknowledge, onResolve, priorityOptions, statusMap }) {
+function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, formatDateTime, onAcknowledge, onResolve, priorityOptions, statusMap, title = 'Emergency Alert', recordCount }) {
   if (loading) {
     return (
       <section className="vt-table-section">
         <div className="vt-section-header">
-          <h3 className="vt-section-title">Emergency Alert</h3>
+          <h3 className="vt-section-title">{title}</h3>
+          {recordCount !== undefined && (
+            <span className="ga-record-count">{recordCount} past record{recordCount !== 1 ? 's' : ''}</span>
+          )}
         </div>
         <div className="vt-table-container">
           <table className="vt-table">
@@ -30,7 +33,10 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
     return (
       <section className="vt-table-section">
         <div className="vt-section-header">
-          <h3 className="vt-section-title">Emergency Alert</h3>
+          <h3 className="vt-section-title">{title}</h3>
+          {recordCount !== undefined && (
+            <span className="ga-record-count">{recordCount} past record{recordCount !== 1 ? 's' : ''}</span>
+          )}
         </div>
         <div className="vt-table-container">
           <table className="vt-table">
@@ -56,7 +62,10 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
   return (
     <section className="vt-table-section">
       <div className="vt-section-header">
-        <h3 className="vt-section-title">Emergency Alert</h3>
+        <h3 className="vt-section-title">{title}</h3>
+        {recordCount !== undefined && (
+          <span className="ga-record-count">{recordCount} past record{recordCount !== 1 ? 's' : ''}</span>
+        )}
       </div>
       <div className="vt-table-container">
         <table className="vt-table">

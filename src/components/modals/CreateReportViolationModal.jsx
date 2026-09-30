@@ -95,6 +95,11 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
         {/* Form Body */}
         <form className="crvm-modal-form" onSubmit={handleSubmit}>
           <div className="crvm-form-body">
+            <div className="crvm-info-banner">
+              <div className="crvm-info-banner-text">
+                <strong>Community Reporting Notice:</strong> Review resident-submitted complaints and verify evidence before submitting an official violation report.
+              </div>
+            </div>
 
             {/* Target Location - Row 1 (Matches AddViolation layout) */}
             <div className="crvm-form-row">

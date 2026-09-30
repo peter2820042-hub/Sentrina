@@ -29,6 +29,7 @@ function EmergencyAlerts({ user }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -81,6 +82,7 @@ function EmergencyAlerts({ user }) {
         const alertsArray = Array.isArray(data?.data) ? data.data : [];
         setAlerts(alertsArray);
         setTotalPages(data?.pagination?.totalPages || 1);
+        setTotalCount(data?.pagination?.total || 0);
       }
     } catch (err) {
       console.error('Error fetching alerts:', err);
@@ -211,6 +213,26 @@ function EmergencyAlerts({ user }) {
     }
   };
 
+  const getPageNumbers = (currentPage, totalPages) => {
+    const pages = [];
+    const showEllipsis = totalPages > 7;
+    if (!showEllipsis) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+      return pages;
+    }
+    pages.push(1);
+    if (currentPage > 3) pages.push('...');
+    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+      if (!pages.includes(i)) pages.push(i);
+    }
+    if (currentPage < totalPages - 2) pages.push('...');
+    if (!pages.includes(totalPages)) pages.push(totalPages);
+    return pages;
+  };
+
+  const startEntry = totalCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+  const endEntry = Math.min(currentPage * itemsPerPage, totalCount);
+
   return (
     <div className="ga-container">
       <PageHeader
@@ -311,107 +333,89 @@ function EmergencyAlerts({ user }) {
       <div className="vw-tab-content-card">
         {activeTab === 'active' && (
           <>
+            {loading ? (
+              <EmergencyAlertTable
+                type="active"
+                formatDateTime={formatDateTime}
+                priorityOptions={PRIORITY_OPTIONS}
+              />
+            ) : (
+              <EmergencyAlertTable
+                type="active"
+                alerts={activeAlerts}
+                formatDateTime={formatDateTime}
+                onAcknowledge={handleAcknowledge}
+                onResolve={handleResolve}
+                priorityOptions={PRIORITY_OPTIONS}
+                title="Active Emergencies"
+                recordCount={activeAlerts.length}
+              />
+            )}
 
-          {loading ? (
-             
-            <EmergencyAlertTable 
-              type="resolved" 
-              alerts={handledAlerts} 
-              formatDateTime={formatDateTime} 
-              priorityOptions={PRIORITY_OPTIONS} 
-              statusMap={STATUS_MAP}
-            />
-    
-          ) : (
-            <EmergencyAlertTable 
-              type="active" 
-              alerts={activeAlerts} 
-              formatDateTime={formatDateTime} 
-              onAcknowledge={handleAcknowledge} 
-              onResolve={handleResolve} 
-              priorityOptions={PRIORITY_OPTIONS} 
-            />
-          )}
-    
-
-      {totalPages > 1 && (
-        <div className="ga-pagination">
-          <button className="ga-page-btn" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>«</button>
-          <button className="ga-page-btn" onClick={() => setCurrentPage(currentPage - 1)} disabled={currentPage === 1}>‹</button>
-          <div className="ga-page-info">Page {currentPage} of {totalPages}</div>
-          <button className="ga-page-btn" onClick={() => setCurrentPage(currentPage + 1)} disabled={currentPage === totalPages}>›</button>
-          <button className="ga-page-btn" onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages}>»</button>
-          <select className="ga-page-size" value={itemsPerPage} onChange={(e) => { setItemsPerPage(Number(e.target.value)); setCurrentPage(1); }}>
-            <option value={10}>10 / page</option>
-            <option value={25}>25 / page</option>
-            <option value={50}>50 / page</option>
-          </select>
-        </div>
-      )}
-
-      
+            {totalPages > 1 && (
+              <div className="vt-pagination">
+                <div className="vt-pagination-info">
+                  Showing {startEntry} to {endEntry} of {totalCount} entries
+                </div>
+                <div className="vt-pagination-controls">
+                  <select
+                    className="vt-pagination-select"
+                    value={itemsPerPage}
+                    onChange={(e) => {
+                      setItemsPerPage(Number(e.target.value));
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
+                  </select>
+                  <button
+                    className="vt-pagination-btn"
+                    onClick={() => setCurrentPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                  >
+                    Previous
+                  </button>
+                  <div className="vt-pagination-pages">
+                    {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+                      page === '...' ? (
+                        <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                      ) : (
+                        <button
+                          key={page}
+                          className={`vt-pagination-page ${currentPage === page ? 'vt-pagination-page-active' : ''}`}
+                          onClick={() => setCurrentPage(page)}
+                        >
+                          {page}
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <button
+                    className="vt-pagination-btn"
+                    onClick={() => setCurrentPage(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </>
         )}
 
         {activeTab === 'resolved' && (
-          <>
-
-        <div className="vt-table-section">
-          <div className="vt-section-header">
-            <h3 className="vt-section-title">Resolved & Acknowledged Incidents</h3>
-            <span className="ga-record-count">{handledAlerts.length} past record{handledAlerts.length !== 1 ? 's' : ''}</span>
-          </div>
-
-          <div className="vt-table-container">
-            <table className="vt-table">
-              <thead>
-                <tr>
-                  <th>Date & Time</th>
-                  <th>Incident Details</th>
-                  <th>Location</th>
-                  <th>Priority</th>
-                  <th>Reported By</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {handledAlerts.map((alert) => {
-                  const statusInfo = STATUS_MAP[alert.status] || {
-                    label: alert.status || 'Resolved',
-                    badgeClass: 'vt-status-paid',
-                  };
-                  const priorityObj = PRIORITY_OPTIONS.find((p) => p.value === alert.priority) || {
-                    label: alert.priority || 'Medium',
-                    badgeClass: 'vt-status-pending',
-                  };
-                  return (
-                    <tr key={alert.id}>
-                      <td className="ga-cell-date">{formatDateTime(alert.alertedAt || alert.createdAt)}</td>
-                      <td className="ga-cell-title">
-                        <strong>{alert.title}</strong>
-                        {alert.description && <p className="vt-table-desc">{alert.description}</p>}
-                      </td>
-                      <td className="ga-cell-loc">{alert.location || '-'}</td>
-                      <td>
-                        <span className={`vt-status-badge ${priorityObj.badgeClass}`}>
-                          {priorityObj.label}
-                        </span>
-                      </td>
-                      <td className="ga-cell-reporter">{alert.alertedBy || 'Resident'}</td>
-                      <td>
-                        <span className={`vt-status-badge ${statusInfo.badgeClass}`}>
-                          {statusInfo.label}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      
-          </>
+          <EmergencyAlertTable
+            type="resolved"
+            alerts={handledAlerts}
+            loading={loading}
+            formatDateTime={formatDateTime}
+            priorityOptions={PRIORITY_OPTIONS}
+            statusMap={STATUS_MAP}
+            title="Resolved & Acknowledged Incidents"
+            recordCount={handledAlerts.length}
+          />
         )}
       </div>
 

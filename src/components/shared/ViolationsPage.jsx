@@ -28,6 +28,7 @@ function ViolationsPage({ role, isEmbedded = false }) {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
   const [filterBlock, setFilterBlock] = useState('');
   const [filterLot, setFilterLot] = useState('');
@@ -97,6 +98,7 @@ function ViolationsPage({ role, isEmbedded = false }) {
         const violationsArray = Array.isArray(data?.data) ? data.data : [];
         setViolations(violationsArray);
         setTotalPages(data?.pagination?.totalPages || 1);
+        setTotalCount(data?.pagination?.total || 0);
       } catch (err) {
         console.error('Error fetching violations:', err);
         setError('Failed to load data. Please check if the server is running.');
@@ -386,6 +388,26 @@ function ViolationsPage({ role, isEmbedded = false }) {
     return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
+  const getPageNumbers = (currentPage, totalPages) => {
+    const pages = [];
+    const showEllipsis = totalPages > 7;
+    if (!showEllipsis) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+      return pages;
+    }
+    pages.push(1);
+    if (currentPage > 3) pages.push('...');
+    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+      if (!pages.includes(i)) pages.push(i);
+    }
+    if (currentPage < totalPages - 2) pages.push('...');
+    if (!pages.includes(totalPages)) pages.push(totalPages);
+    return pages;
+  };
+
+  const startEntry = totalCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+  const endEntry = Math.min(currentPage * itemsPerPage, totalCount);
+
   return (
     <div className={`adm-reports-container ${isEmbedded ? 'vr-embedded' : ''}`}>
       {!isEmbedded && (
@@ -460,48 +482,54 @@ function ViolationsPage({ role, isEmbedded = false }) {
       />
 
       {totalPages > 1 && (
-        <div className="violations-pagination">
-          <button className="pagination-btn" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="11 17 6 12 11 7" />
-              <polyline points="18 17 13 12 18 7" />
-            </svg>
-          </button>
-          <button className="pagination-btn" onClick={() => setCurrentPage(currentPage - 1)} disabled={currentPage === 1}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </button>
-
-          <div className="pagination-info">
-            Page {currentPage} of {totalPages}
+        <div className="vt-pagination">
+          <div className="vt-pagination-info">
+            Showing {startEntry} to {endEntry} of {totalCount} entries
           </div>
-
-          <button className="pagination-btn" onClick={() => setCurrentPage(currentPage + 1)} disabled={currentPage === totalPages}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
-          <button className="pagination-btn" onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="13 17 18 12 13 7" />
-              <polyline points="6 17 11 12 6 7" />
-            </svg>
-          </button>
-
-          <select
-            className="items-per-page"
-            value={itemsPerPage}
-            onChange={(e) => {
-              setItemsPerPage(Number(e.target.value));
-              setCurrentPage(1);
-        setRefreshTrigger(prev => prev + 1);
-            }}
-          >
-            <option value={10}>10 / page</option>
-            <option value={25}>25 / page</option>
-            <option value={50}>50 / page</option>
-          </select>
+          <div className="vt-pagination-controls">
+            <select
+              className="vt-pagination-select"
+              value={itemsPerPage}
+              onChange={(e) => {
+                setItemsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+                setRefreshTrigger(prev => prev + 1);
+              }}
+            >
+              <option value={10}>10 / page</option>
+              <option value={25}>25 / page</option>
+              <option value={50}>50 / page</option>
+            </select>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => setCurrentPage(currentPage - 1)}
+              disabled={currentPage === 1}
+            >
+              Previous
+            </button>
+            <div className="vt-pagination-pages">
+              {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+                page === '...' ? (
+                  <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                ) : (
+                  <button
+                    key={page}
+                    className={`vt-pagination-page ${currentPage === page ? 'vt-pagination-page-active' : ''}`}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </button>
+                )
+              )}
+            </div>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => setCurrentPage(currentPage + 1)}
+              disabled={currentPage === totalPages}
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
 

@@ -6,6 +6,7 @@ import pool from '../config/db.js';
 import { createNotification, broadcastToAdminsAndStaff } from './notifications.js';
 import { getHomeownerByLotBlock } from '../utils/helpers.js';
 import { requireAdminStaffOrGuard, requireAdmin } from '../middlewares/auth.js';
+import { assertHomeownerAccess } from '../middlewares/auth.js';
 import { billCreateSchema, billUpdateSchema, generateDuesSchema, validate } from '../utils/validate.js';
 
 const router = express.Router();
@@ -120,6 +121,9 @@ router.get('/', async (req, res) => {
 router.get('/user/:lotNumber', async (req, res) => {
   try {
     const { lotNumber } = req.params;
+    const accessError = await assertHomeownerAccess(req, res, lotNumber);
+    if (accessError) return accessError;
+
     const result = await pool.query(
       `SELECT b.*, h.lot_number, h.block, h.full_name
        FROM bills b
@@ -154,6 +158,9 @@ router.get('/user/:lotNumber', async (req, res) => {
 router.get('/user/:lotNumber/unpaid', async (req, res) => {
   try {
     const { lotNumber } = req.params;
+    const accessError = await assertHomeownerAccess(req, res, lotNumber);
+    if (accessError) return accessError;
+
     const result = await pool.query(
       `SELECT b.*, h.lot_number, h.block, h.full_name
        FROM bills b
@@ -181,6 +188,63 @@ router.get('/user/:lotNumber/unpaid', async (req, res) => {
     res.json(mapped);
   } catch (error) {
     console.error('Error fetching unpaid bills:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ CHECK DUPLICATE BILL ============
+router.get('/check-duplicate', async (req, res) => {
+  try {
+    const { lotNumber, block, billType, billingPeriod } = req.query;
+    if (!billType || !billingPeriod) {
+      return res.status(400).json({ error: 'billType and billingPeriod are required' });
+    }
+
+    if (!lotNumber) {
+      const countQuery = `SELECT COUNT(*) as count FROM bills WHERE bill_type = $1 AND billing_period = $2 AND deleted_at IS NULL`;
+      const countParams = [billType, billingPeriod];
+      let countParamIdx = 3;
+
+      if (block && block !== 'ALL') {
+        const homeownerQuery = `SELECT id FROM homeowners WHERE block = $${countParamIdx++} AND status = 'active'`;
+        const homeownerResult = await pool.query(homeownerQuery, [block]);
+        const homeownerIds = homeownerResult.rows.map(r => r.id);
+
+        if (homeownerIds.length === 0) {
+          return res.json({ count: 0 });
+        }
+
+        const countResult = await pool.query(
+          `${countQuery} AND homeowner_id = ANY($${countParamIdx++})`,
+          [...countParams, homeownerIds]
+        );
+        return res.json({ count: parseInt(countResult.rows[0].count) });
+      }
+
+      const countResult = await pool.query(countQuery, countParams);
+      return res.json({ count: parseInt(countResult.rows[0].count) });
+    }
+
+    if (!block) {
+      return res.status(400).json({ error: 'block is required when lotNumber is provided' });
+    }
+
+    const homeowner = await getHomeownerByLotBlock(lotNumber, block, 'active');
+    if (!homeowner) {
+      return res.status(404).json({ error: 'Homeowner not found' });
+    }
+
+    const existing = await pool.query(
+      `SELECT id, bill_reference, amount, due_date, status FROM bills WHERE homeowner_id = $1 AND bill_type = $2 AND billing_period = $3 AND deleted_at IS NULL`,
+      [homeowner.id, billType, billingPeriod]
+    );
+
+    res.json({
+      exists: existing.rows.length > 0,
+      bill: existing.rows[0] || null
+    });
+  } catch (error) {
+    console.error('Error checking duplicate bill:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -343,7 +407,6 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
         const batchSql = `
           INSERT INTO bills (homeowner_id, bill_type, billing_period, amount, date_issued, due_date, status, generation_key)
           VALUES ${values.join(', ')}
-          ON CONFLICT (homeowner_id, generation_key) DO NOTHING
           RETURNING id, homeowner_id, bill_type, billing_period, amount, due_date, bill_reference
         `;
         const batchResult = await client.query(batchSql, args);
@@ -353,28 +416,6 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
         });
       }
     }
-
-    await client.query(
-      `INSERT INTO bill_generation_runs (generation_key, billing_period, bill_type, block_filter, amount, due_date, generated_count, skipped_count, skipped_lots, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-         ON CONFLICT (generation_key) DO UPDATE SET 
-            generated_count = bill_generation_runs.generated_count + EXCLUDED.generated_count,
-            skipped_count = EXCLUDED.skipped_count,
-            skipped_lots = EXCLUDED.skipped_lots,
-            created_at = CURRENT_TIMESTAMP`,
-      [
-        generationKey,
-        billingPeriod,
-        finalBillType,
-        block && block !== 'ALL' ? block : null,
-        numericAmount,
-        dueDate,
-        inserted.length,
-        skipped.length,
-        JSON.stringify(skipped),
-        actor,
-      ]
-    );
 
     await client.query('COMMIT');
 

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 
 import Button from '../../components/buttons/Button';
 import CreateBillModal from '../../components/modals/CreateBillModal';
-import GenerateBillsModal from '../../components/modals/GenerateBillsModal';
 import BillingTable from '../../components/table/BillingTable';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ViewBillsModal from '../../components/modals/ViewBillsModal';
@@ -40,6 +39,7 @@ function BillingPage({ user, role }) {
   const [residents, setResidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -49,7 +49,7 @@ function BillingPage({ user, role }) {
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [editingBill, setEditingBill] = useState(null);
 
-  const [showGenerateModal, setShowGenerateModal] = useState(false);
+  const [billMode, setBillMode] = useState('single');
   const [genPeriod, setGenPeriod] = useState('');
   const [genAmount, setGenAmount] = useState('');
   const [genBillType, setGenBillType] = useState('Monthly Dues');
@@ -57,9 +57,14 @@ function BillingPage({ user, role }) {
   const [genBlock, setGenBlock] = useState('ALL');
   const [generating, setGenerating] = useState(false);
   const [previewCount, setPreviewCount] = useState(null);
+  const [previewExisting, setPreviewExisting] = useState(null);
   const [genReferenceDay, setGenReferenceDay] = useState(null);
 
   const [confirmDelete, setConfirmDelete] = useState({ show: false, bill: null, loading: false });
+
+  const [checkingDuplicate, setCheckingDuplicate] = useState(false);
+  const [duplicateExists, setDuplicateExists] = useState(false);
+  const [duplicateBill, setDuplicateBill] = useState(null);
 
   const [formData, setFormData] = useState(() => {
     const today = new Date().toISOString().split('T')[0];
@@ -89,6 +94,26 @@ function BillingPage({ user, role }) {
     if (!dateString) return '-';
     return new Date(dateString).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
   };
+
+  const getPageNumbers = (currentPage, totalPages) => {
+    const pages = [];
+    const showEllipsis = totalPages > 7;
+    if (!showEllipsis) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+      return pages;
+    }
+    pages.push(1);
+    if (currentPage > 3) pages.push('...');
+    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+      if (!pages.includes(i)) pages.push(i);
+    }
+    if (currentPage < totalPages - 2) pages.push('...');
+    if (!pages.includes(totalPages)) pages.push(totalPages);
+    return pages;
+  };
+
+  const startEntry = totalCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+  const endEntry = Math.min(currentPage * itemsPerPage, totalCount);
 
   const fetchResidents = useCallback(async () => {
     try {
@@ -120,6 +145,7 @@ function BillingPage({ user, role }) {
       const billsArray = Array.isArray(data?.data) ? data.data : [];
       setBills(billsArray);
       setTotalPages(data?.pagination?.totalPages || 1);
+      setTotalCount(data?.pagination?.total || 0);
     } catch {
       console.error('Error fetching bills:');
       showToast('error', 'Failed to load bills');
@@ -154,38 +180,25 @@ function BillingPage({ user, role }) {
     setFilterDate('');
   };
 
-  const closeModal = () => {
-    const today = new Date().toISOString().split('T')[0];
-    setShowCreateModal(false);
-    setShowEditModal(false);
-    setShowViewModal(false);
-    setSelectedBill(null);
-    setEditingBill(null);
-    setFormData({
-      lotNumber: '',
-      block: '',
-      residentName: '',
-      billType: genBillType,
-      amount: '',
-      dateIssued: today,
-      dueDate: getNextMonthDate(today),
-      billingPeriod: '',
-      status: 'pending',
-      cashTendered: '',
-      changeAmount: ''
-    });
-  };
-
   const openAddBillModal = () => {
+    setBillMode('single');
     const now = new Date();
     const today = now.toISOString().split('T')[0];
     const billingPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     setEditingBill(null);
+    setDuplicateExists(false);
+    setDuplicateBill(null);
+    setGenBillType('Monthly Dues');
+    setGenPeriod('');
+    setGenAmount('');
+    setGenBlock('ALL');
+    setPreviewCount(null);
+    setPreviewExisting(null);
     setFormData({
       lotNumber: '',
       block: '',
       residentName: '',
-      billType: genBillType,
+      billType: 'Monthly Dues',
       amount: '',
       dateIssued: today,
       dueDate: getNextMonthDate(today),
@@ -196,6 +209,7 @@ function BillingPage({ user, role }) {
   };
 
   const openGenerateModal = () => {
+    setBillMode('batch');
     const now = new Date();
     const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate());
@@ -206,48 +220,84 @@ function BillingPage({ user, role }) {
     setGenDueDate(dueDate);
     setGenBlock('ALL');
     setPreviewCount(null);
+    setPreviewExisting(null);
     setGenReferenceDay(now.getDate());
-    setShowGenerateModal(true);
+    setEditingBill(null);
+    setDuplicateExists(false);
+    setDuplicateBill(null);
+    setFormData({
+      lotNumber: '',
+      block: '',
+      residentName: '',
+      billType: 'Monthly Dues',
+      amount: '',
+      dateIssued: now.toISOString().split('T')[0],
+      dueDate,
+      billingPeriod: ym,
+      status: 'pending'
+    });
+    setShowCreateModal(true);
   };
 
-  const closeGenerateModal = () => {
-    setShowGenerateModal(false);
+  const closeModal = () => {
+    const today = new Date().toISOString().split('T')[0];
+    setShowCreateModal(false);
+    setShowEditModal(false);
+    setShowViewModal(false);
+    setSelectedBill(null);
+    setEditingBill(null);
+    setDuplicateExists(false);
+    setDuplicateBill(null);
     setPreviewCount(null);
+    setPreviewExisting(null);
+    setFormData({
+      lotNumber: '',
+      block: '',
+      residentName: '',
+      billType: 'Monthly Dues',
+      amount: '',
+      dateIssued: today,
+      dueDate: getNextMonthDate(today),
+      billingPeriod: '',
+      status: 'pending',
+      cashTendered: '',
+      changeAmount: ''
+    });
   };
 
   useEffect(() => {
-    if (!showGenerateModal || !genPeriod) {
-      return;
-    }
-    const [year, month] = genPeriod.split('-').map(Number);
-    const referenceDay = genReferenceDay || new Date().getDate();
-    const lastDay = new Date(year, month, 0).getDate();
-    const day = Math.min(referenceDay, lastDay);
-    const dueDate = new Date(year, month, day);
-    setGenDueDate(`${dueDate.getFullYear()}-${String(dueDate.getMonth() + 1).padStart(2, '0')}-${String(dueDate.getDate()).padStart(2, '0')}`);
-  }, [showGenerateModal, genPeriod, genReferenceDay]);
-
-  useEffect(() => {
-    if (!showGenerateModal || !genPeriod || !genAmount) {
+    if (!showCreateModal || billMode !== 'batch' || !formData.billingPeriod || !formData.amount) {
       setPreviewCount(null);
+      setPreviewExisting(null);
       return;
     }
     let cancelled = false;
     const fetchPreview = async () => {
       try {
-        const params = new URLSearchParams();
-        params.set('status', 'active');
-        if (genBlock && genBlock !== 'ALL') {
-          params.set('block', genBlock);
-        }
-        const response = await fetch(`/api/homeowners?${params.toString()}`);
+        const response = await fetch('/api/homeowners?status=active');
         const data = await response.json();
         if (!cancelled) {
           setPreviewCount(Array.isArray(data) ? data.length : 0);
+
+          if (formData.billType && formData.billingPeriod) {
+            const dupParams = new URLSearchParams();
+            dupParams.set('billType', formData.billType);
+            dupParams.set('billingPeriod', formData.billingPeriod);
+            const dupResponse = await fetch(`/api/bills/check-duplicate?${dupParams.toString()}`);
+            const dupData = await dupResponse.json();
+            if (dupResponse.ok && typeof dupData.count === 'number') {
+              setPreviewExisting(dupData.count);
+            } else {
+              setPreviewExisting(0);
+            }
+          } else {
+            setPreviewExisting(0);
+          }
         }
       } catch {
         if (!cancelled) {
           setPreviewCount(null);
+          setPreviewExisting(null);
         }
       }
     };
@@ -255,27 +305,27 @@ function BillingPage({ user, role }) {
     return () => {
       cancelled = true;
     };
-  }, [showGenerateModal, genPeriod, genAmount, genBlock]);
+  }, [showCreateModal, billMode, formData.billingPeriod, formData.amount, formData.billType]);
 
   const handleGenerateDues = async () => {
-    if (!genPeriod || !genDueDate || !genAmount) {
+    if (!formData.billingPeriod || !formData.dueDate || !formData.amount) {
       showToast('error', 'Please fill period, amount, and due date');
       return;
     }
     setGenerating(true);
     try {
-      const blockParam = genBlock && genBlock !== 'ALL' ? genBlock : 'ALL';
-      const idempotencyKey = `dues:${genPeriod}:${blockParam}:${genBillType}`;
+      const blockParam = 'ALL';
+      const idempotencyKey = `dues:${formData.billingPeriod}:${blockParam}:${formData.billType}`;
       const response = await fetch('/api/bills/generate-dues', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          billingPeriod: genPeriod,
-          amount: parseFloat(genAmount),
-          dueDate: genDueDate,
-          billType: genBillType,
+          billingPeriod: formData.billingPeriod,
+          amount: parseFloat(formData.amount),
+          dueDate: formData.dueDate,
+          billType: formData.billType,
           block: blockParam,
           idempotencyKey
         })
@@ -286,7 +336,7 @@ function BillingPage({ user, role }) {
         if (data.idempotent) {
           showToast('info', `Already generated: ${data.generated} bills exist for this period.`);
         }
-        closeGenerateModal();
+        closeModal();
         fetchBills();
       } else {
         showToast('error', data.error || 'Failed to generate dues');
@@ -367,6 +417,12 @@ function BillingPage({ user, role }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+
+    if (billMode === 'batch' && !editingBill) {
+      await handleGenerateDues();
+      setSubmitting(false);
+      return;
+    }
 
     const billData = {
       lotNumber: formData.lotNumber,
@@ -591,47 +647,53 @@ function BillingPage({ user, role }) {
       />
 
       {totalPages > 1 && (
-        <div className="billing-pagination">
-          <button className="pagination-btn" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="11 17 6 12 11 7" />
-              <polyline points="18 17 13 12 18 7" />
-            </svg>
-          </button>
-          <button className="pagination-btn" onClick={() => setCurrentPage(currentPage - 1)} disabled={currentPage === 1}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </button>
-
-          <div className="pagination-info">
-            Page {currentPage} of {totalPages}
+        <div className="vt-pagination">
+          <div className="vt-pagination-info">
+            Showing {startEntry} to {endEntry} of {totalCount} entries
           </div>
-
-          <button className="pagination-btn" onClick={() => setCurrentPage(currentPage + 1)} disabled={currentPage === totalPages}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
-          <button className="pagination-btn" onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="13 17 18 12 13 7" />
-              <polyline points="6 17 11 12 6 7" />
-            </svg>
-          </button>
-
-          <select
-            className="items-per-page"
-            value={itemsPerPage}
-            onChange={(e) => {
-              setItemsPerPage(Number(e.target.value));
-              setCurrentPage(1);
-            }}
-          >
-            <option value={10}>10 / page</option>
-            <option value={25}>25 / page</option>
-            <option value={50}>50 / page</option>
-          </select>
+          <div className="vt-pagination-controls">
+            <select
+              className="vt-pagination-select"
+              value={itemsPerPage}
+              onChange={(e) => {
+                setItemsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+            >
+              <option value={10}>10 / page</option>
+              <option value={25}>25 / page</option>
+              <option value={50}>50 / page</option>
+            </select>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => setCurrentPage(currentPage - 1)}
+              disabled={currentPage === 1}
+            >
+              Previous
+            </button>
+            <div className="vt-pagination-pages">
+              {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+                page === '...' ? (
+                  <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                ) : (
+                  <button
+                    key={page}
+                    className={`vt-pagination-page ${currentPage === page ? 'vt-pagination-page-active' : ''}`}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </button>
+                )
+              )}
+            </div>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => setCurrentPage(currentPage + 1)}
+              disabled={currentPage === totalPages}
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
 
@@ -658,30 +720,12 @@ function BillingPage({ user, role }) {
         filteredResidents={filteredResidents}
         billTypes={billTypes}
         editingBill={editingBill}
-        submitText={editingBill ? 'Update' : 'Create'}
+        submitText={editingBill ? 'Update' : (billMode === 'batch' ? 'Generate' : 'Create')}
+        mode={billMode}
+        checkingDuplicate={checkingDuplicate}
+        duplicateExists={duplicateExists}
+        duplicateBill={duplicateBill}
       />
-
-      {showGenerateModal && (
-        <GenerateBillsModal
-          show={showGenerateModal}
-          onClose={closeGenerateModal}
-          onSubmit={handleGenerateDues}
-          loading={generating}
-          genPeriod={genPeriod}
-          setGenPeriod={setGenPeriod}
-          genAmount={genAmount}
-          setGenAmount={setGenAmount}
-          genDueDate={genDueDate}
-          setGenDueDate={setGenDueDate}
-          genBlock={genBlock}
-          setGenBlock={setGenBlock}
-          genBillType={genBillType}
-          setGenBillType={setGenBillType}
-          billTypes={billTypes}
-          uniqueBlocks={uniqueBlocks}
-          previewCount={previewCount}
-        />
-      )}
       <ConfirmDialog
         show={confirmDelete.show}
         title="Delete Bill"

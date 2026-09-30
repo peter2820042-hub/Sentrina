@@ -286,7 +286,24 @@
   display: block;
 }
 
-.cbm-batch-hint {
+.cbm-info-banner {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  color: #1e3a8a;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.cbm-info-banner-text strong {
+  font-weight: 700;
+  color: #1d4ed8;
+  margin-right: 4px;
+}
+
+.ccbm-batch-hint {
   font-size: 0.9rem;
   color: #059669;
   background: #ecfdf5;
@@ -294,5 +311,16 @@
   border-radius: 6px;
   padding: 8px 12px;
   margin-bottom: 12px;
+  font-weight: 500;
+}
+
+.cbm-duplicate-warning {
+  font-size: 0.9rem;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 0 14px 10px;
   font-weight: 500;
 }
