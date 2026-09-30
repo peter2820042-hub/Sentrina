@@ -1,30 +1,40 @@
 import React from 'react';
-import './HomeownerVisitorTable.css';
+import './ViolationTable.css';
+import Button from '../buttons/Button';
 
 function HomeownerVisitorTable({ visitors, formatDate, formatTime, onCancel }) {
   if (!visitors || visitors.length === 0) {
     return (
-      <div className="vt-table-card">
-        <table className="vt-table">
-          <tbody>
-            <tr>
-              <td colSpan="8" className="vt-empty-row">
-                <div className="vt-empty-state-in-table">
-                  <div className="vt-empty-check-icon">✓</div>
-                  <div className="vt-empty-text">
-                    <p className="vt-empty-title">No expected visitors found</p>
+      <section className="vt-table-section">
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">Homeowner Visitor</h3>
+        </div>
+        <div className="vt-table-container">
+          <table className="vt-table">
+            <tbody>
+              <tr>
+                <td colSpan="8" className="vt-empty-row">
+                  <div className="vt-empty-state-in-table">
+                    <div className="vt-empty-check-icon">✓</div>
+                    <div className="vt-empty-text">
+                      <p className="vt-empty-title">No expected visitors found</p>
+                    </div>
                   </div>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     );
   }
 
   return (
-    <div className="vt-table-card">
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Homeowner Visitor</h3>
+      </div>
+      <div className="vt-table-container">
       <table className="vt-table">
         <thead>
           <tr>
@@ -50,28 +60,30 @@ function HomeownerVisitorTable({ visitors, formatDate, formatTime, onCancel }) {
                 {v.plate_number ? (
                   <span className="vt-type-badge" style={{background:"#f1f5f9", color:"#475569"}}>{v.plate_number}</span>
                 ) : (
-                  <span className="text-muted" style={{color:'#94a3b8'}}>None</span>
+                  <span style={{color:"#94a3b8"}}>Walk-in</span>
                 )}
               </td>
-              <td>{v.purpose || 'General Visit'}</td>
+              <td>{v.purpose || '-'}</td>
               <td>
-                <span className={`vt-status-badge vt-status-${v.status === 'arrived' ? 'paid' : v.status === 'expected' ? 'pending' : 'rejected'}`}>
-                  {v.status === 'expected' ? 'Expected' : v.status === 'arrived' ? 'On Premise' : 'Departed'}
+                <span className={`vt-status-badge ${
+                  v.status === 'entered' ? 'vt-status-paid' :
+                  v.status === 'denied' || v.status === 'cancelled' ? 'vt-status-rejected' :
+                  'vt-status-pending'
+                }`}>
+                  {v.status || 'Pending'}
                 </span>
               </td>
-              <td className="time-logs">
-                {v.time_in ? <div style={{color:'#16a34a',fontSize:'12px',fontWeight:'600'}}>In: {formatTime(v.time_in)}</div> : null}
-                {v.time_out ? <div style={{color:'#94a3b8',fontSize:'12px'}}>Out: {formatTime(v.time_out)}</div> : null}
-                {!v.time_in && !v.time_out ? '-' : null}
+              <td style={{fontSize:'12px', color:'#64748b'}}>
+                <div>{v.time_in ? `In: ${formatTime(v.time_in)}` : '-'}</div>
+                <div>{v.time_out ? `Out: ${formatTime(v.time_out)}` : ''}</div>
               </td>
-              <td>
-                {v.status === 'expected' && (
-                  <button
-                    className="vt-action-btn"
-                    style={{padding:'4px 10px', borderRadius:'6px', background:'#fef2f2', color:'#dc2626', border:'none', cursor:'pointer', fontWeight:'600'}}
-                    onClick={() => onCancel(v.id)}
-                  >
-                    Cancel
+              <td className="vt-actions-cell">
+                {(v.status === 'expected' || v.status === 'pending') && onCancel && (
+                  <button type="button" className="vt-action-btn" title="Cancel Visitor" onClick={() => onCancel(v.id)}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
                   </button>
                 )}
               </td>
@@ -80,6 +92,7 @@ function HomeownerVisitorTable({ visitors, formatDate, formatTime, onCancel }) {
         </tbody>
       </table>
     </div>
+    </section>
   );
 }
 

@@ -71,7 +71,7 @@ function AuditLogTable({
   const endEntry = Math.min(currentPage * rowsPerPage, totalItems);
 
   return (
-    <div className="vt-table-section">
+    <section className="vt-table-section">
       <div className="vt-section-header">
         <h3 className="vt-section-title">{title}</h3>
       </div>
@@ -226,8 +226,8 @@ function AuditLogTable({
           </div>
         )}
       </div>
-    </div>
-  );
-}
+    </section>
+    );
+  }
 
 export default AuditLogTable;

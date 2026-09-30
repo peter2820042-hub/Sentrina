@@ -5,7 +5,7 @@ import Button from '../buttons/Button';
 function ViolationReportsTable({ reports, formatDate, getViolationTypeColor, statusClass, onView }) {
   if (!reports || reports.length === 0) {
     return (
-      <div className="vt-table-section">
+      <section className="vt-table-section">
         <div className="vt-section-header">
           <h3 className="vt-section-title">Reported Violations</h3>
         </div>
@@ -26,12 +26,12 @@ function ViolationReportsTable({ reports, formatDate, getViolationTypeColor, sta
             </tbody>
           </table>
         </div>
-      </div>
+    </section>
     );
   }
 
   return (
-    <div className="vt-table-section">
+    <section className="vt-table-section">
       <div className="vt-section-header">
         <h3 className="vt-section-title">Reported Violations</h3>
       </div>
@@ -91,8 +91,8 @@ function ViolationReportsTable({ reports, formatDate, getViolationTypeColor, sta
           </tbody>
         </table>
       </div>
-    </div>
-  );
-}
+    </section>
+    );
+  }
 
 export default ViolationReportsTable;

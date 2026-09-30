@@ -13,7 +13,11 @@ function StaffTable({
   showHeader = true
 }) {
   return (
-    <div className="vt-table-container">
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Staff</h3>
+      </div>
+      <div className="vt-table-container">
       <table className="vt-table">
             {!loading && accounts.length > 0 && (
             <thead>
@@ -76,7 +80,8 @@ function StaffTable({
            </tbody>
          </table>
        </div>
-     );
+    </section>
+  );
 }
 
 export default StaffTable;

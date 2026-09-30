@@ -1,32 +1,41 @@
 import React from 'react';
-import './HomeownerViolationsTable.css';
+import './ViolationTable.css';
 import Button from '../buttons/Button';
 
 function HomeownerViolationsTable({ violations, formatDate, formatCurrency, onView }) {
   if (!violations || violations.length === 0) {
     return (
-      <div className="vt-table-container">
-        <table className="vt-table">
-          <tbody>
-            <tr>
-              <td colSpan="7" className="vt-empty-row">
-                <div className="vt-empty-state-in-table">
-                  <div className="vt-empty-check-icon">✓</div>
-                  <div className="vt-empty-text">
-                    <p className="vt-empty-title">No violation records</p>
-                    <p className="vt-empty-message">Thank you for following community guidelines.</p>
+      <section className="vt-table-section">
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">Homeowner Violations</h3>
+        </div>
+        <div className="vt-table-container">
+          <table className="vt-table">
+            <tbody>
+              <tr>
+                <td colSpan="7" className="vt-empty-row">
+                  <div className="vt-empty-state-in-table">
+                    <div className="vt-empty-check-icon">✓</div>
+                    <div className="vt-empty-text">
+                      <p className="vt-empty-title">No violation records</p>
+                      <p className="vt-empty-message">Thank you for following community guidelines.</p>
+                    </div>
                   </div>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     );
   }
 
   return (
-    <div className="vt-table-container">
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Homeowner Violations</h3>
+      </div>
+      <div className="vt-table-container">
       <table className="vt-table">
         <thead>
           <tr>
@@ -58,7 +67,7 @@ function HomeownerViolationsTable({ violations, formatDate, formatCurrency, onVi
                   {Number(v.penalty) > 0 ? (
                     <span className="penalty-amount" style={{fontWeight:600, color:'#b91c1c'}}>{formatCurrency(v.penalty)}</span>
                   ) : (
-                    <span className="vt-warning-text">Warning Only</span>
+                    <span className="penalty-amount warning" style={{color:'#d97706'}}>Warning Only</span>
                   )}
                 </td>
                 <td>
@@ -66,14 +75,15 @@ function HomeownerViolationsTable({ violations, formatDate, formatCurrency, onVi
                     {v.status || 'Pending'}
                   </span>
                 </td>
-                <td>
-                  <button
-                    className="vt-action-btn"
-                    style={{padding:'4px 10px', borderRadius:'6px', background:'#eff6ff', color:'#1d4ed8', border:'none', cursor:'pointer', fontWeight:'600'}}
-                    onClick={() => onView(v)}
-                  >
-                    View
-                  </button>
+                <td className="vt-actions-cell">
+                  {onView && (
+                    <button type="button" className="vt-action-btn" title="View Details" onClick={() => onView(v)}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    </button>
+                  )}
                 </td>
               </tr>
             );
@@ -81,6 +91,7 @@ function HomeownerViolationsTable({ violations, formatDate, formatCurrency, onVi
         </tbody>
       </table>
     </div>
+    </section>
   );
 }
 

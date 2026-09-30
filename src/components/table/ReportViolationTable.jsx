@@ -1,0 +1,61 @@
+import React from 'react';
+import './ViolationTable.css';
+
+function ReportViolationTable({ pageData, formatCurrency, formatDate }) {
+  return (
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Violations & Penalties</h3>
+      </div>
+      <div className="vt-table-container">
+      <table className="vt-table">
+        <thead>
+          <tr>
+            <th>Ticket No.</th>
+            <th>Lot / Block</th>
+            <th>Resident Name</th>
+            <th>Violation Type</th>
+            <th>Date Issued</th>
+            <th>Penalty Fine</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pageData.length === 0 ? (
+            <tr>
+              <td colSpan={7} className="vt-empty-row">
+                <div className="vt-empty-state-in-table">
+                  <div className="vt-empty-check-icon">✓</div>
+                  <div className="vt-empty-text">
+                    <p className="vt-empty-title">No violations found</p>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          ) : (
+            pageData.map((v) => (
+              <tr key={v.id}>
+                <td><strong>VIO-{v.id}</strong></td>
+                <td>Lot {v.lotNumber}, Blk {v.block || '-'}</td>
+                <td>{v.residentName}</td>
+                <td><span className="vt-type-badge">{v.violationType}</span></td>
+                <td>{formatDate(v.dateIssued)}</td>
+                <td className="amt-bold red">
+                  {Number(v.penalty) > 0 ? formatCurrency(v.penalty) : 'Warning'}
+                </td>
+                <td>
+                  <span className={`vt-status-badge ${v.status?.toLowerCase()}`}>
+                    {v.status || 'Pending'}
+                  </span>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+    </section>
+  );
+}
+
+export default ReportViolationTable;

@@ -26,7 +26,11 @@ function SignedAccountsTable({
   const colCount = showActions || showViewButton ? 7 : 6;
 
   return (
-    <div className="vt-table-container">
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Registered Homeowner Accounts</h3>
+      </div>
+      <div className="vt-table-container">
       <table className="vt-table">
         <colgroup>
           <col style={{ width: '24%' }} />
@@ -128,7 +132,8 @@ function SignedAccountsTable({
          </tbody>
        </table>
      </div>
-   );
+    </section>
+  );
 }
 
 export default SignedAccountsTable;

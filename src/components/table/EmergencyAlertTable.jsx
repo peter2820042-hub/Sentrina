@@ -1,10 +1,12 @@
 import React from 'react';
-import './EmergencyAlertTable.css';
 
 function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, formatDateTime, onAcknowledge, onResolve, priorityOptions, statusMap }) {
   if (loading) {
     return (
-      <div className="vt-table-section">
+      <section className="vt-table-section">
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">Emergency Alert</h3>
+        </div>
         <div className="vt-table-container">
           <table className="vt-table">
             <tbody>
@@ -19,13 +21,16 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
     );
   }
 
   if (!alerts || alerts.length === 0) {
     return (
-      <div className="vt-table-section">
+      <section className="vt-table-section">
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">Emergency Alert</h3>
+        </div>
         <div className="vt-table-container">
           <table className="vt-table">
             <tbody>
@@ -43,12 +48,15 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="vt-table-section">
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Emergency Alert</h3>
+      </div>
       <div className="vt-table-container">
         <table className="vt-table">
           <thead>
@@ -106,15 +114,15 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
                         <button
                           type="button"
                           className="vt-action-btn"
-                          style={{padding:'4px 10px', borderRadius:'6px', background:'#f0fdf4', color:'#166534', border:'none', cursor:'pointer', fontWeight:'600'}}
+                          style={{padding:'4px 10px', borderRadius:'6px', background:'#f0fdf4', color:'#16a34a', border:'none', cursor:'pointer', fontWeight:'600'}}
                           onClick={() => onResolve(alert.id)}
                         >
                           Resolve
                         </button>
                       </div>
                     ) : (
-                      <span className={`vt-status-badge ${statusInfo?.badgeClass}`}>
-                        {statusInfo?.label}
+                      <span className={`vt-status-badge ${statusInfo.badgeClass}`}>
+                        {statusInfo.label}
                       </span>
                     )}
                   </td>
@@ -124,7 +132,7 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 }
 

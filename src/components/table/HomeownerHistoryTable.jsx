@@ -1,33 +1,66 @@
 import React from 'react';
-import './HomeownerHistoryTable.css';
+import './ViolationTable.css';
 
-function HomeownerHistoryTable({ type = 'bills', data = [], formatCurrency, formatDate }) {
-  const isBills = type === 'bills';
+function HomeownerHistoryTable({ data = [], loading = false, activeTab = 'bills', formatCurrency, formatDate }) {
+  const isBills = activeTab === 'bills';
   const emptyTitle = isBills ? 'No bills found' : 'No payments found';
   
+  if (loading) {
+    return (
+      <section className="vt-table-section">
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">Homeowner History</h3>
+        </div>
+        <div className="vt-table-container">
+          <table className="vt-table">
+            <tbody>
+              <tr>
+                <td colSpan="8" className="vt-empty-row">
+                  <div className="vt-loading-state">
+                    <div className="vt-spinner"></div>
+                    <span>Loading history...</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  }
+
   if (!data || data.length === 0) {
     return (
-      <div className="vt-table-wrapper">
-        <table className="vt-table">
-          <tbody>
-            <tr>
-              <td colSpan="8" className="vt-empty-row">
-                <div className="vt-empty-state-in-table">
-                  <div className="vt-empty-check-icon">✓</div>
-                  <div className="vt-empty-text">
-                    <p className="vt-empty-title">{emptyTitle}</p>
+      <section className="vt-table-section">
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">Homeowner History</h3>
+        </div>
+        <div className="vt-table-container">
+          <table className="vt-table">
+            <tbody>
+              <tr>
+                <td colSpan="8" className="vt-empty-row">
+                  <div className="vt-empty-state-in-table">
+                    <div className="vt-empty-check-icon">✓</div>
+                    <div className="vt-empty-text">
+                      <p className="vt-empty-title">{emptyTitle}</p>
+                    </div>
                   </div>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     );
   }
 
   return (
-    <div className="vt-table-wrapper">
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Homeowner History</h3>
+      </div>
+      <div className="vt-table-container">
       <table className="vt-table">
         <thead>
           <tr>
@@ -64,6 +97,7 @@ function HomeownerHistoryTable({ type = 'bills', data = [], formatCurrency, form
         </tbody>
       </table>
     </div>
+    </section>
   );
 }
 

@@ -19,7 +19,7 @@ Full-stack web application built with React + Vite (frontend) and Express + Post
 
 ## Setup
 
-1. Clone the repository
+1.    Clone the repository
 2. Install dependencies:
    ```bash
    npm install

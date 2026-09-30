@@ -28,7 +28,13 @@ function GuardIncidentTable({
   };
 
   return (
-    <div className="vt-table-container">
+    <section className="vt-table-section">
+      {showHeader && (
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">{title}</h3>
+        </div>
+      )}
+      <div className="vt-table-container">
       <table className="vt-table">
         <colgroup>
           <col style={{ width: '18%' }} />
@@ -107,6 +113,7 @@ function GuardIncidentTable({
         </div>
       )}
     </div>
+    </section>
   );
 }
 

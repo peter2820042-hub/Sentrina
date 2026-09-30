@@ -11,7 +11,11 @@ function HomeownerTable({
   showHeader = true
 }) {
   return (
-    <div className="vt-table-container">
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Homeowner</h3>
+      </div>
+      <div className="vt-table-container">
       <table className="vt-table">
           <colgroup>
             <col style={{ width: '22%' }} />
@@ -91,7 +95,8 @@ function HomeownerTable({
            </tbody>
          </table>
        </div>
-     );
+    </section>
+  );
 }
 
 export default HomeownerTable;

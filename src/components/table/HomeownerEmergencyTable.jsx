@@ -4,6 +4,10 @@ import './HomeownerEmergencyTable.css';
 function HomeownerEmergencyTable({ reports, loading, formatDateTime, statusMap, priorityOptions }) {
   if (loading) {
     return (
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Homeowner Emergency</h3>
+      </div>
       <div className="vt-table-container">
         <table className="vt-table">
           <tbody>
@@ -18,11 +22,16 @@ function HomeownerEmergencyTable({ reports, loading, formatDateTime, statusMap, 
           </tbody>
         </table>
       </div>
-    );
-  }
+    </section>
+  );
+}
 
   if (!reports || reports.length === 0) {
     return (
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Homeowner Emergency</h3>
+      </div>
       <div className="vt-table-container">
         <table className="vt-table">
           <tbody>
@@ -39,11 +48,16 @@ function HomeownerEmergencyTable({ reports, loading, formatDateTime, statusMap, 
           </tbody>
         </table>
       </div>
-    );
-  }
+    </section>
+  );
+}
 
   return (
-    <div className="vt-table-container">
+    <section className="vt-table-section">
+      <div className="vt-section-header">
+        <h3 className="vt-section-title">Homeowner Emergency</h3>
+      </div>
+      <div className="vt-table-container">
       <table className="vt-table">
         <thead>
           <tr>
@@ -98,6 +112,7 @@ function HomeownerEmergencyTable({ reports, loading, formatDateTime, statusMap, 
         </tbody>
       </table>
     </div>
+    </section>
   );
 }
 

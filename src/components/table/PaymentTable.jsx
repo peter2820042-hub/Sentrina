@@ -59,7 +59,12 @@ function PaymentTable({
   if (error) {
     return (
       <section className="vt-table-section">
-        <div className="vt-table-container">
+      {showHeader && (
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">{title}</h3>
+        </div>
+      )}
+      <div className="vt-table-container">
           <div className="vt-error-state">
             <p>{error}</p>
             <button className="vt-retry-btn" onClick={() => window.location.reload()}>
@@ -73,6 +78,11 @@ function PaymentTable({
 
   return (
     <section className="vt-table-section">
+      {showHeader && (
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">{title}</h3>
+        </div>
+      )}
       <div className="vt-table-container">
         <table className="vt-table">
           {!loading && payments.length > 0 && (

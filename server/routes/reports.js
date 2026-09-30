@@ -19,12 +19,12 @@ router.get('/summary', async (req, res) => {
       overdueBillsResult
     ] = await Promise.all([
       pool.query('SELECT COUNT(*) as count FROM homeowners'),
-      pool.query('SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM bills WHERE deleted_at IS NULL'),
-      pool.query("SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM payments WHERE status = $1 AND deleted_at IS NULL", ['paid']),
-      pool.query('SELECT COUNT(*) as count, COALESCE(SUM(penalty), 0) as total FROM violations WHERE deleted_at IS NULL'),
-      pool.query("SELECT COUNT(*) as count FROM bills WHERE status = 'paid' AND deleted_at IS NULL"),
-      pool.query("SELECT COUNT(*) as count FROM bills WHERE status IN ('pending', 'unpaid') AND deleted_at IS NULL"),
-      pool.query("SELECT COUNT(*) as count FROM bills WHERE status = 'overdue' AND deleted_at IS NULL")
+      pool.query('SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM bills '),
+      pool.query("SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM payments WHERE status = $1 ", ['paid']),
+      pool.query('SELECT COUNT(*) as count, COALESCE(SUM(penalty), 0) as total FROM violations '),
+      pool.query("SELECT COUNT(*) as count FROM bills WHERE status = 'paid' "),
+      pool.query("SELECT COUNT(*) as count FROM bills WHERE status IN ('pending', 'unpaid') "),
+      pool.query("SELECT COUNT(*) as count FROM bills WHERE status = 'overdue' ")
     ]);
 
     res.json({
@@ -53,7 +53,7 @@ router.get('/bills', async (req, res) => {
     const offset = (page - 1) * limit;
     const { startDate, endDate, block, status, billType, q } = req.query;
 
-    const conditions = ['b.deleted_at IS NULL'];
+    const conditions = ['1=1'];
     const values = [];
     let idx = 1;
 
@@ -243,7 +243,7 @@ router.get('/violations', async (req, res) => {
     const offset = (page - 1) * limit;
     const { startDate, endDate, block, status, q } = req.query;
 
-    const conditions = ['v.deleted_at IS NULL'];
+    const conditions = ['1=1'];
     const values = [];
     let idx = 1;
 

@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import ReportBillingTable from '../../components/table/ReportBillingTable';
+import ReportPaymentTable from '../../components/table/ReportPaymentTable';
+import ReportViolationTable from '../../components/table/ReportViolationTable';
+import ReportResidentTable from '../../components/table/ReportResidentTable';
+import Button from '../../components/buttons/Button';
+import SearchFilter from '../../components/shared/SearchFilter';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 import './Reports.css';
 import PageHeader from '../../layouts/PageHeader';
 import { useToast } from '../../contexts/ToastContext';
@@ -91,6 +98,17 @@ function Reports({ role = 'admin' }) {
   const collectionRate = summary && summary.totalBillsAmount > 0
     ? Math.min(100, Math.round((summary.totalPaymentsAmount / summary.totalBillsAmount) * 100))
     : 0;
+
+    const statementData = summary ? [
+      { name: 'Settled', value: Number(summary.paidBills || 0), color: '#16a34a' },
+      { name: 'Pending', value: Number(summary.pendingBills || 0), color: '#eab308' },
+      { name: 'Overdue', value: Number(summary.overdueBills || 0), color: '#dc2626' }
+    ] : [];
+
+    const financialData = summary ? [
+      { name: 'Financials', 'Invoiced Dues': Number(summary.totalBillsAmount || 0), 'Total Collections': Number(summary.totalPaymentsAmount || 0) }
+    ] : [];
+
 
   const getCurrentPagination = () => {
     if (activeReportTab === 'bills') return billsPagination;
@@ -312,41 +330,43 @@ function Reports({ role = 'admin' }) {
         />
 
         {/* Report Navigation Tabs */}
-        <div className="rep-tabs-bar">
+        <div className="vw-tabs-row">
+          <div className="vw-tabs-unified">
           <button
-            className={`rep-tab ${activeReportTab === 'summary' ? 'active' : ''}`}
+            className={`vw-tab-btn ${activeReportTab === 'summary' ? 'active' : ''}`}
             onClick={() => handleTabChange('summary')}
           >
             Executive Analytics
           </button>
           <button
-            className={`rep-tab ${activeReportTab === 'bills' ? 'active' : ''}`}
+            className={`vw-tab-btn ${activeReportTab === 'bills' ? 'active' : ''}`}
             onClick={() => setActiveReportTab('bills')}
           >
             Billing Ledger ({bills.length})
           </button>
           <button
-            className={`rep-tab ${activeReportTab === 'payments' ? 'active' : ''}`}
+            className={`vw-tab-btn ${activeReportTab === 'payments' ? 'active' : ''}`}
             onClick={() => setActiveReportTab('payments')}
           >
             Collections &amp; Cashflow ({payments.length})
           </button>
           <button
-            className={`rep-tab ${activeReportTab === 'violations' ? 'active' : ''}`}
+            className={`vw-tab-btn ${activeReportTab === 'violations' ? 'active' : ''}`}
             onClick={() => setActiveReportTab('violations')}
           >
             Violations &amp; Penalties ({violations.length})
           </button>
           <button
-            className={`rep-tab ${activeReportTab === 'residents' ? 'active' : ''}`}
+            className={`vw-tab-btn ${activeReportTab === 'residents' ? 'active' : ''}`}
             onClick={() => setActiveReportTab('residents')}
           >
             Homeowners Master List ({residents.length})
           </button>
+          </div>
         </div>
-      </div>
+        </div>
 
-      {/* Printable Report Header */}
+        {/* Printable Report Header */}
       <div className="rep-printable-header">
         <div className="rep-print-brand">
           <h2>CALAMBA SENTRINA HOMEOWNERS ASSOCIATION</h2>
@@ -435,43 +455,76 @@ function Reports({ role = 'admin' }) {
                 </div>
               </div>
 
-              <div className="rep-health-container">
-                <div className="rep-efficiency-card">
-                  <div className="eff-header">
-                    <div>
-                      <h4>Collection Efficiency Rate</h4>
-                      <p>Ratio of collected payments vs. total invoiced dues</p>
+              
+                <div className="rep-health-container">
+                  <div className="rep-efficiency-card">
+                    <div className="eff-header">
+                      <div>
+                        <h4>Financial Overview (Amount)</h4>
+                        <p>Total Invoiced Dues vs. Validated Collections</p>
+                      </div>
+                      <span className="eff-percentage" style={{ background: '#dbeafe', color: '#1e40af', padding: '4px 10px', borderRadius: '20px', fontWeight: 600 }}>{collectionRate}% Collection Rate</span>
                     </div>
-                    <span className="eff-percentage">{collectionRate}%</span>
+                    <div style={{ width: '100%', height: '180px', marginTop: '20px' }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={financialData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                          <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                          <XAxis type="number" tickFormatter={(val) => `Php${(val/1000).toFixed(0)}k`} />
+                          <YAxis type="category" dataKey="name" hide />
+                          <RechartsTooltip formatter={(value) => formatCurrency(value)} />
+                          <Legend />
+                          <Bar dataKey="Invoiced Dues" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={30} />
+                          <Bar dataKey="Total Collections" fill="#16a34a" radius={[0, 4, 4, 0]} barSize={30} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
                   </div>
-                  <div className="eff-bar-wrap">
-                    <div className="eff-bar-fill" style={{ width: `${collectionRate}%` }}></div>
-                  </div>
-                </div>
 
-                <div className="rep-breakdown-card">
-                  <h4>Statement Resolution Health</h4>
-                  <div className="rep-breakdown-grid">
-                    <div className="breakdown-item settled">
-                      <span className="label">Settled Statements</span>
-                      <span className="num">{summary.paidBills}</span>
-                      <span className="desc">Fully paid statements</span>
-                    </div>
-                    <div className="breakdown-item pending">
-                      <span className="label">Pending Payments</span>
-                      <span className="num">{summary.pendingBills}</span>
-                      <span className="desc">Awaiting settlement</span>
-                    </div>
-                    <div className="breakdown-item overdue">
-                      <span className="label">Overdue Delinquencies</span>
-                      <span className="num">{summary.overdueBills}</span>
-                      <span className="desc">Action required</span>
+                  <div className="rep-breakdown-card">
+                    <h4>Statement Resolution Health</h4>
+                    <p style={{ margin: 0, fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>Status distribution of all generated statements</p>
+                    
+                    <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
+                      <div style={{ width: '160px', height: '160px', flexShrink: 0 }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={statementData}
+                              cx="50%"
+                              cy="50%"
+                              innerRadius={60}
+                              outerRadius={80}
+                              paddingAngle={5}
+                              dataKey="value"
+                            >
+                              {statementData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={entry.color} />
+                              ))}
+                            </Pie>
+                            <RechartsTooltip />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+
+                      <div className="rep-breakdown-grid" style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <div className="breakdown-item settled" style={{ borderLeft: '4px solid #16a34a', paddingLeft: '12px', background: '#f0fdf4', padding: '10px 14px', borderRadius: '6px' }}>
+                          <span className="label" style={{ display: 'block', fontSize: '11px', color: '#16a34a', fontWeight: 600 }}>Settled Statements</span>
+                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#14532d' }}>{summary.paidBills}</span>
+                        </div>
+                        <div className="breakdown-item pending" style={{ borderLeft: '4px solid #eab308', paddingLeft: '12px', background: '#fefce8', padding: '10px 14px', borderRadius: '6px' }}>
+                          <span className="label" style={{ display: 'block', fontSize: '11px', color: '#ca8a04', fontWeight: 600 }}>Pending Payments</span>
+                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#713f12' }}>{summary.pendingBills}</span>
+                        </div>
+                        <div className="breakdown-item overdue" style={{ borderLeft: '4px solid #dc2626', paddingLeft: '12px', background: '#fef2f2', padding: '10px 14px', borderRadius: '6px' }}>
+                          <span className="label" style={{ display: 'block', fontSize: '11px', color: '#dc2626', fontWeight: 600 }}>Overdue Delinquencies</span>
+                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#7f1d1d' }}>{summary.overdueBills}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
           {/* TAB 2: BILLING LEDGER */}
           {activeReportTab === 'bills' && (
@@ -481,46 +534,35 @@ function Reports({ role = 'admin' }) {
                   <h3>Billing Statements Master Ledger</h3>
                   <p>Comprehensive record of all assessment fees, monthly dues, and utilities</p>
                 </div>
-                <div className="rep-filters">
-                  <input
-                    type="text"
-                    placeholder="Search bills..."
-                    value={searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); }}
-                    className="rep-search-input"
-                  />
-                  <select
-                    value={reportBlockFilter}
-                    onChange={(e) => { setReportBlockFilter(e.target.value); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); }}
-                    className="rep-filter-select"
-                  >
-                    <option value="">All Blocks</option>
-                    {[...new Set(bills.map(b => b.block).filter(Boolean))].sort().map(block => (
-                      <option key={block} value={block}>{block}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={reportStatusFilter}
-                    onChange={(e) => { setReportStatusFilter(e.target.value); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); }}
-                    className="rep-filter-select"
-                  >
-                    <option value="">All Status</option>
-                    <option value="pending">Pending</option>
-                    <option value="paid">Paid</option>
-                    <option value="overdue">Overdue</option>
-                    <option value="unpaid">Unpaid</option>
-                  </select>
-                  <select
-                    value={reportBillTypeFilter}
-                    onChange={(e) => { setReportBillTypeFilter(e.target.value); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); }}
-                    className="rep-filter-select"
-                  >
-                    <option value="">All Types</option>
-                    {[...new Set(bills.map(b => b.billType).filter(Boolean))].sort().map(type => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                  </select>
-                </div>
+                <SearchFilter
+                  searchQuery={searchTerm}
+                  onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); }}
+                  searchPlaceholder="Search bills..."
+                  filters={[
+                    {
+                      type: 'select',
+                      label: 'Block',
+                      value: reportBlockFilter,
+                      onChange: (val) => { setReportBlockFilter(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); },
+                      options: [
+                        { label: 'All Blocks', value: '' },
+                        ...[...new Set(bills.map(b => b.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
+                      ]
+                    },
+                    {
+                      type: 'select',
+                      label: 'Status',
+                      value: reportStatusFilter,
+                      onChange: (val) => { setReportStatusFilter(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); },
+                      options: [
+                        { label: 'All Statuses', value: '' },
+                        { label: 'Paid', value: 'paid' },
+                        { label: 'Pending', value: 'pending' },
+                        { label: 'Overdue', value: 'overdue' }
+                      ]
+                    }
+                  ]}
+                />
               </div>
 
               {(() => {
@@ -528,53 +570,9 @@ function Reports({ role = 'admin' }) {
                 const pagination = getCurrentPagination();
                 return (
                   <>
-                    <div className="rep-table-card">
-                      <table className="rep-table">
-                        <thead>
-                          <tr>
-                            <th>Bill Reference</th>
-                            <th>Lot / Block</th>
-                            <th>Resident Name</th>
-                            <th>Bill Type</th>
-                            <th>Period</th>
-                            <th>Date Issued</th>
-                            <th>Due Date</th>
-                            <th>Amount</th>
-                            <th>Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {pageData.length === 0 ? (
-                            <tr><td colSpan={9} className="rep-empty-row">
-                              <div className="rep-empty-state-in-table">
-                                <div className="rep-empty-check-icon">✓</div>
-                                <div className="rep-empty-text">
-                                  <p className="rep-empty-title">No bills found</p>
-                                </div>
-                              </div>
-                            </td></tr>
-                          ) : pageData.map((b) => (
-                            <tr key={b.id}>
-                              <td><strong>{b.billReference}</strong></td>
-                              <td>Lot {b.lotNumber}, Blk {b.block || '-'}</td>
-                              <td>{b.residentName}</td>
-                              <td><span className="rep-type-tag">{b.billType}</span></td>
-                              <td>{b.billingPeriod}</td>
-                              <td>{formatDate(b.dateIssued)}</td>
-                              <td>{formatDate(b.dueDate)}</td>
-                              <td className="amt-bold">{formatCurrency(b.amount)}</td>
-                              <td>
-                                <span className={`rep-tag ${b.status?.toLowerCase()}`}>
-                                  {b.status}
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <ReportBillingTable pageData={pageData} formatCurrency={formatCurrency} formatDate={formatDate} />
                     {totalPages > 1 && (
-                      <div className="rep-pagination">
+                      <div className="vt-pagination">
                         <button onClick={() => handlePageChange(1)} disabled={pagination.page === 1}>First</button>
                         <button onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Prev</button>
                         <span>Page {pagination.page} of {totalPages} ({totalFiltered} records)</span>
@@ -596,25 +594,35 @@ function Reports({ role = 'admin' }) {
                   <h3>Approved Collections &amp; Remittances Audit</h3>
                   <p>Verified funds received through GCash, QR Ph, Card, or Admin Cash Desk</p>
                 </div>
-                <div className="rep-filters">
-                  <input
-                    type="text"
-                    placeholder="Search payments..."
-                    value={searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); }}
-                    className="rep-search-input"
-                  />
-                  <select
-                    value={reportBlockFilter}
-                    onChange={(e) => { setReportBlockFilter(e.target.value); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); }}
-                    className="rep-filter-select"
-                  >
-                    <option value="">All Blocks</option>
-                    {[...new Set(payments.map(p => p.block).filter(Boolean))].sort().map(block => (
-                      <option key={block} value={block}>{block}</option>
-                    ))}
-                  </select>
-                </div>
+                <SearchFilter
+                  searchQuery={searchTerm}
+                  onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); }}
+                  searchPlaceholder="Search payments..."
+                  filters={[
+                    {
+                      type: 'select',
+                      label: 'Block',
+                      value: reportBlockFilter,
+                      onChange: (val) => { setReportBlockFilter(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); },
+                      options: [
+                        { label: 'All Blocks', value: '' },
+                        ...[...new Set(payments.map(p => p.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
+                      ]
+                    },
+                    {
+                      type: 'select',
+                      label: 'Status',
+                      value: reportStatusFilter,
+                      onChange: (val) => { setReportStatusFilter(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); },
+                      options: [
+                        { label: 'All Statuses', value: '' },
+                        { label: 'Verified', value: 'verified' },
+                        { label: 'Pending', value: 'pending' },
+                        { label: 'Rejected', value: 'rejected' }
+                      ]
+                    }
+                  ]}
+                />
               </div>
 
               {(() => {
@@ -622,47 +630,9 @@ function Reports({ role = 'admin' }) {
                 const pagination = getCurrentPagination();
                 return (
                   <>
-                    <div className="rep-table-card">
-                      <table className="rep-table">
-                        <thead>
-                          <tr>
-                            <th>Transaction ID</th>
-                            <th>Lot / Block</th>
-                            <th>Resident Name</th>
-                            <th>Bill Ref</th>
-                            <th>Method</th>
-                            <th>Payment Date</th>
-                            <th>Amount Paid</th>
-                            <th>Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {pageData.length === 0 ? (
-                            <tr><td colSpan={8} className="rep-empty-row">
-                              <div className="rep-empty-state-in-table">
-                                <div className="rep-empty-check-icon">✓</div>
-                                <div className="rep-empty-text">
-                                  <p className="rep-empty-title">No payments found</p>
-                                </div>
-                              </div>
-                            </td></tr>
-                          ) : pageData.map((p) => (
-                            <tr key={p.id}>
-                              <td><strong>PAY-{p.id}</strong></td>
-                              <td>Lot {p.lotNumber}, Blk {p.block || '-'}</td>
-                              <td>{p.residentName}</td>
-                              <td>{p.billReference || 'Multi-Item'}</td>
-                              <td><span className="method-pill">{p.paymentMethod}</span></td>
-                              <td>{formatDate(p.paymentDate)}</td>
-                              <td className="amt-bold green">{formatCurrency(p.amount)}</td>
-                              <td><span className="rep-tag paid">Settled</span></td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <ReportPaymentTable pageData={pageData} formatCurrency={formatCurrency} formatDate={formatDate} />
                     {totalPages > 1 && (
-                      <div className="rep-pagination">
+                      <div className="vt-pagination">
                         <button onClick={() => handlePageChange(1)} disabled={pagination.page === 1}>First</button>
                         <button onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Prev</button>
                         <span>Page {pagination.page} of {totalPages} ({totalFiltered} records)</span>
@@ -684,35 +654,35 @@ function Reports({ role = 'admin' }) {
                   <h3>Community Infractions &amp; Penalty Log</h3>
                   <p>Documented subdivision rule violations, notices, and financial sanctions</p>
                 </div>
-                <div className="rep-filters">
-                  <input
-                    type="text"
-                    placeholder="Search violations..."
-                    value={searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentDataPage(prev => ({ ...prev, violations: 1 })); }}
-                    className="rep-search-input"
+                <SearchFilter
+                    searchQuery={searchTerm}
+                    onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, violations: 1 })); }}
+                    searchPlaceholder="Search violations..."
+                    filters={[
+                      {
+                        type: 'select',
+                        label: 'Block',
+                        value: reportBlockFilter,
+                        onChange: (val) => { setReportBlockFilter(val); setCurrentDataPage(prev => ({ ...prev, violations: 1 })); },
+                        options: [
+                          { label: 'All Blocks', value: '' },
+                          ...[...new Set(violations.map(v => v.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
+                        ]
+                      },
+                      {
+                        type: 'select',
+                        label: 'Status',
+                        value: reportStatusFilter,
+                        onChange: (val) => { setReportStatusFilter(val); setCurrentDataPage(prev => ({ ...prev, violations: 1 })); },
+                        options: [
+                          { label: 'All Statuses', value: '' },
+                          { label: 'Pending', value: 'pending' },
+                          { label: 'Resolved', value: 'resolved' },
+                          { label: 'Unpaid', value: 'unpaid' }
+                        ]
+                      }
+                    ]}
                   />
-                  <select
-                    value={reportBlockFilter}
-                    onChange={(e) => { setReportBlockFilter(e.target.value); setCurrentDataPage(prev => ({ ...prev, violations: 1 })); }}
-                    className="rep-filter-select"
-                  >
-                    <option value="">All Blocks</option>
-                    {[...new Set(violations.map(v => v.block).filter(Boolean))].sort().map(block => (
-                      <option key={block} value={block}>{block}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={reportStatusFilter}
-                    onChange={(e) => { setReportStatusFilter(e.target.value); setCurrentDataPage(prev => ({ ...prev, violations: 1 })); }}
-                    className="rep-filter-select"
-                  >
-                    <option value="">All Status</option>
-                    <option value="pending">Pending</option>
-                    <option value="paid">Paid</option>
-                    <option value="overdue">Overdue</option>
-                  </select>
-                </div>
               </div>
 
               {(() => {
@@ -720,51 +690,9 @@ function Reports({ role = 'admin' }) {
                 const pagination = getCurrentPagination();
                 return (
                   <>
-                    <div className="rep-table-card">
-                      <table className="rep-table">
-                        <thead>
-                          <tr>
-                            <th>Ticket No.</th>
-                            <th>Lot / Block</th>
-                            <th>Resident Name</th>
-                            <th>Violation Type</th>
-                            <th>Date Issued</th>
-                            <th>Penalty Fine</th>
-                            <th>Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {pageData.length === 0 ? (
-                            <tr><td colSpan={7} className="rep-empty-row">
-                              <div className="rep-empty-state-in-table">
-                                <div className="rep-empty-check-icon">✓</div>
-                                <div className="rep-empty-text">
-                                  <p className="rep-empty-title">No violations found</p>
-                                </div>
-                              </div>
-                            </td></tr>
-                          ) : pageData.map((v) => (
-                            <tr key={v.id}>
-                              <td><strong>VIO-{v.id}</strong></td>
-                              <td>Lot {v.lotNumber}, Blk {v.block || '-'}</td>
-                              <td>{v.residentName}</td>
-                              <td><span className="rep-type-tag">{v.violationType}</span></td>
-                              <td>{formatDate(v.dateIssued)}</td>
-                              <td className="amt-bold red">
-                                {Number(v.penalty) > 0 ? formatCurrency(v.penalty) : 'Warning'}
-                              </td>
-                              <td>
-                                <span className={`rep-tag ${v.status?.toLowerCase()}`}>
-                                  {v.status || 'Pending'}
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <ReportViolationTable pageData={pageData} formatCurrency={formatCurrency} formatDate={formatDate} />
                     {totalPages > 1 && (
-                      <div className="rep-pagination">
+                      <div className="vt-pagination">
                         <button onClick={() => handlePageChange(1)} disabled={pagination.page === 1}>First</button>
                         <button onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Prev</button>
                         <span>Page {pagination.page} of {totalPages} ({totalFiltered} records)</span>
@@ -786,25 +714,23 @@ function Reports({ role = 'admin' }) {
                   <h3>Master Resident &amp; Property Directory</h3>
                   <p>Certified census of homeowners, assigned lots, and contact points</p>
                 </div>
-                <div className="rep-filters">
-                  <input
-                    type="text"
-                    placeholder="Search residents..."
-                    value={searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentDataPage(prev => ({ ...prev, residents: 1 })); }}
-                    className="rep-search-input"
+                <SearchFilter
+                    searchQuery={searchTerm}
+                    onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, residents: 1 })); }}
+                    searchPlaceholder="Search residents..."
+                    filters={[
+                      {
+                        type: 'select',
+                        label: 'Block',
+                        value: reportBlockFilter,
+                        onChange: (val) => { setReportBlockFilter(val); setCurrentDataPage(prev => ({ ...prev, residents: 1 })); },
+                        options: [
+                          { label: 'All Blocks', value: '' },
+                          ...[...new Set(residents.map(r => r.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
+                        ]
+                      }
+                    ]}
                   />
-                  <select
-                    value={reportBlockFilter}
-                    onChange={(e) => { setReportBlockFilter(e.target.value); setCurrentDataPage(prev => ({ ...prev, residents: 1 })); }}
-                    className="rep-filter-select"
-                  >
-                    <option value="">All Blocks</option>
-                    {[...new Set(residents.map(r => r.block).filter(Boolean))].sort().map(block => (
-                      <option key={block} value={block}>{block}</option>
-                    ))}
-                  </select>
-                </div>
               </div>
 
               {(() => {
@@ -812,45 +738,9 @@ function Reports({ role = 'admin' }) {
                 const pagination = getCurrentPagination();
                 return (
                   <>
-                    <div className="rep-table-card">
-                      <table className="rep-table">
-                        <thead>
-                          <tr>
-                            <th>Resident ID</th>
-                            <th>Full Name</th>
-                            <th>Lot / Block</th>
-                            <th>Contact No.</th>
-                            <th>Email Address</th>
-                            <th>Account Status</th>
-                          </tr>
-                        </thead>
-                            <tbody>
-                              {pageData.length === 0 ? (
-                                <tr><td colSpan={6} className="rep-empty-row">
-                                  <div className="rep-empty-state-in-table">
-                                    <div className="rep-empty-check-icon">✓</div>
-                                    <div className="rep-empty-text">
-                                      <p className="rep-empty-title">No residents found</p>
-                                    </div>
-                                  </div>
-                                </td></tr>
-                          ) : pageData.map((r) => (
-                            <tr key={r.id}>
-                              <td><strong>RES-{r.id}</strong></td>
-                              <td><strong>{r.fullName}</strong></td>
-                              <td>Lot {r.lotNumber}, Blk {r.block || '-'}</td>
-                              <td>{r.phone || '-'}</td>
-                              <td>{r.email || '-'}</td>
-                              <td>
-                                <span className="rep-tag paid">Active</span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <ReportResidentTable pageData={pageData} />
                     {totalPages > 1 && (
-                      <div className="rep-pagination">
+                      <div className="vt-pagination">
                         <button onClick={() => handlePageChange(1)} disabled={pagination.page === 1}>First</button>
                         <button onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Prev</button>
                         <span>Page {pagination.page} of {totalPages} ({totalFiltered} records)</span>
