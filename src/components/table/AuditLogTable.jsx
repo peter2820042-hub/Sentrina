@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import './ViolationTable.css';
+import './Table.css';
 import Button from '../buttons/Button';
 
 const formatTimestamp = (timestamp) => {
@@ -76,8 +76,7 @@ function AuditLogTable({
         <h3 className="vt-section-title">{title}</h3>
       </div>
       <div className="vt-table-container">
-        <div className="vt-table-wrapper">
-          <table className="vt-table">
+        <table className="vt-table">
             <colgroup>
               <col style={{ width: '15%' }} />
               <col style={{ width: '20%' }} />
@@ -206,7 +205,7 @@ function AuditLogTable({
                   ) : (
                     <button
                       key={page}
-                      className={`vt-pagination-page ${currentPage === page ? 'al-pagination-page-active' : ''}`}
+                      className={`vt-pagination-page ${currentPage === page ? 'vt-pagination-page-active' : ''}`}
                       onClick={() => goToPage(page)}
                     >
                       {page}
@@ -225,8 +224,7 @@ function AuditLogTable({
             </div>
           </div>
         )}
-      </div>
-    </section>
+      </section>
     );
   }
 

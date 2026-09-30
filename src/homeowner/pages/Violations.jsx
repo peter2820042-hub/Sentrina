@@ -8,7 +8,7 @@ import { ViolationsIcon } from '../../assets/Icons';
 import CreateReportViolationModal from '../../components/modals/CreateReportViolationModal';
 import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
 import Button from '../../components/buttons/Button';
-import '../../components/table/ViolationTable.css';
+import '../../components/table/Table.css';
 
 function Violations({ user }) {
   const navigate = useNavigate();
@@ -96,13 +96,7 @@ function Violations({ user }) {
         title="My Violations"
         subtitle="Review community notices, penalties, and submit incident concerns"
         actions={
-          <button
-            className="hv-report-btn"
-            onClick={() => setShowReportModal(true)}
-            type="button"
-          >
-            Report a Violation
-          </button>
+          <Button variant="primary" icon="plus" onClick={() => setShowReportModal(true)}>Report a Violation</Button>
         }
       />
 

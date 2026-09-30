@@ -1,61 +1,72 @@
 import React from 'react';
-import './ViolationTable.css';
+import './Table.css';
 
-function ReportBillingTable({ pageData, formatCurrency, formatDate }) {
+function ReportBillingTable({ pageData, formatCurrency, formatDate, loading = false }) {
   return (
     <section className="vt-table-section">
       <div className="vt-section-header">
         <h3 className="vt-section-title">Billing Ledger</h3>
       </div>
       <div className="vt-table-container">
-      <table className="vt-table">
-        <thead>
-          <tr>
-            <th>Bill Reference</th>
-            <th>Lot / Block</th>
-            <th>Resident Name</th>
-            <th>Bill Type</th>
-            <th>Period</th>
-            <th>Date Issued</th>
-            <th>Due Date</th>
-            <th>Amount</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pageData.length === 0 ? (
-            <tr>
-              <td colSpan={9} className="vt-empty-row">
-                <div className="vt-empty-state-in-table">
-                  <div className="vt-empty-check-icon">✓</div>
-                  <div className="vt-empty-text">
-                    <p className="vt-empty-title">No bills found</p>
+        <table className="vt-table">
+          {!loading && pageData.length > 0 && (
+            <thead>
+              <tr>
+                <th>Bill Reference</th>
+                <th>Lot / Block</th>
+                <th>Resident Name</th>
+                <th>Bill Type</th>
+                <th>Period</th>
+                <th>Date Issued</th>
+                <th>Due Date</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+          )}
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={9} className="vt-loading-cell">
+                  <div className="vt-loading-state">
+                    <div className="vt-spinner"></div>
+                    <span>Loading bills...</span>
                   </div>
-                </div>
-              </td>
-            </tr>
-          ) : (
-            pageData.map((b) => (
-              <tr key={b.id}>
-                <td><strong>{b.billReference || `BILL-${b.id}`}</strong></td>
-                <td>Lot {b.lotNumber}, Blk {b.block || '-'}</td>
-                <td>{b.residentName}</td>
-                <td><span className="vt-type-badge">{b.billType}</span></td>
-                <td>{b.billingPeriod || '-'}</td>
-                <td>{formatDate(b.issueDate)}</td>
-                <td>{formatDate(b.dueDate)}</td>
-                <td className="amt-bold">{formatCurrency(b.amount)}</td>
-                <td>
-                  <span className={`vt-status-badge ${b.status?.toLowerCase()}`}>
-                    {b.status || 'Pending'}
-                  </span>
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+            ) : pageData.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="vt-empty-row">
+                  <div className="vt-empty-state-in-table">
+                    <div className="vt-empty-check-icon">✓</div>
+                    <div className="vt-empty-text">
+                      <p className="vt-empty-title">No bills found</p>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              pageData.map((b) => (
+                <tr key={b.id}>
+                  <td><strong>{b.billReference || `BILL-${b.id}`}</strong></td>
+                  <td>Lot {b.lotNumber}, Blk {b.block || '-'}</td>
+                  <td>{b.residentName}</td>
+                  <td><span className="vt-type-badge">{b.billType}</span></td>
+                  <td>{b.billingPeriod || '-'}</td>
+                  <td>{formatDate(b.issueDate)}</td>
+                  <td>{formatDate(b.dueDate)}</td>
+                  <td className="vt-amount">{formatCurrency(b.amount)}</td>
+                  <td>
+                    <span className={`vt-status-badge ${b.status?.toLowerCase()}`}>
+                      {b.status || 'Pending'}
+                    </span>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

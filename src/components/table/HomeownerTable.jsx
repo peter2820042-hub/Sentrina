@@ -1,5 +1,5 @@
 import React from 'react';
-import './ViolationTable.css';
+import './Table.css';
 import Button from '../buttons/Button';
 
 function HomeownerTable({
@@ -12,9 +12,11 @@ function HomeownerTable({
 }) {
   return (
     <section className="vt-table-section">
-      <div className="vt-section-header">
-        <h3 className="vt-section-title">Homeowner</h3>
-      </div>
+      {showHeader && (
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">Homeowner</h3>
+        </div>
+      )}
       <div className="vt-table-container">
       <table className="vt-table">
           <colgroup>

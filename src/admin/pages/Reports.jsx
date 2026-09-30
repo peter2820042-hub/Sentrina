@@ -95,18 +95,32 @@ function Reports({ role = 'admin' }) {
     });
   };
 
-  const collectionRate = summary && summary.totalBillsAmount > 0
-    ? Math.min(100, Math.round((summary.totalPaymentsAmount / summary.totalBillsAmount) * 100))
+  
+  const safeSummary = summary || {
+    totalResidents: 0,
+    totalBillsAmount: 0,
+    totalPaymentsAmount: 0,
+    totalViolationsAmount: 0,
+    totalBills: 0,
+    totalPayments: 0,
+    totalViolations: 0,
+    paidBills: 0,
+    pendingBills: 0,
+    overdueBills: 0
+  };
+
+  const collectionRate = summary && safeSummary.totalBillsAmount > 0
+    ? Math.min(100, Math.round((safeSummary.totalPaymentsAmount / safeSummary.totalBillsAmount) * 100))
     : 0;
 
     const statementData = summary ? [
-      { name: 'Settled', value: Number(summary.paidBills || 0), color: '#16a34a' },
-      { name: 'Pending', value: Number(summary.pendingBills || 0), color: '#eab308' },
-      { name: 'Overdue', value: Number(summary.overdueBills || 0), color: '#dc2626' }
+      { name: 'Settled', value: Number(safeSummary.paidBills || 0), color: '#16a34a' },
+      { name: 'Pending', value: Number(safeSummary.pendingBills || 0), color: '#eab308' },
+      { name: 'Overdue', value: Number(safeSummary.overdueBills || 0), color: '#dc2626' }
     ] : [];
 
     const financialData = summary ? [
-      { name: 'Financials', 'Invoiced Dues': Number(summary.totalBillsAmount || 0), 'Total Collections': Number(summary.totalPaymentsAmount || 0) }
+      { name: 'Financials', 'Invoiced Dues': Number(safeSummary.totalBillsAmount || 0), 'Total Collections': Number(safeSummary.totalPaymentsAmount || 0) }
     ] : [];
 
 
@@ -265,7 +279,8 @@ function Reports({ role = 'admin' }) {
       <div className="no-print">
         <PageHeader
           icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+          infoNotice={{ label: 'Executive Analytics Notice', text: 'Reports are generated based on real-time transactional and operational data across the entire subdivision.' }}>
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
               <polyline points="14 2 14 8 20 8" />
               <line x1="16" y1="13" x2="8" y2="13" />
@@ -388,7 +403,7 @@ function Reports({ role = 'admin' }) {
         <div className="rep-content-wrapper">
 
           {/* EXECUTIVE ANALYTICS */}
-          {activeReportTab === 'summary' && summary && (
+          {activeReportTab === 'summary' && (
             <div className="rep-summary-view">
               <div className="rep-kpi-section-title">Financial &amp; Governance Overview</div>
               <div className="rep-kpi-grid">
@@ -402,7 +417,7 @@ function Reports({ role = 'admin' }) {
                     </svg>
                   </div>
                   <div className="rep-kpi-content">
-                    <span className="rep-kpi-value">{summary.totalResidents}</span>
+                    <span className="rep-kpi-value">{safeSummary.totalResidents}</span>
                     <span className="rep-kpi-label">Subdivision Residents</span>
                     <span className="rep-kpi-desc">Registered homeowners across all blocks</span>
                   </div>
@@ -416,9 +431,9 @@ function Reports({ role = 'admin' }) {
                     </svg>
                   </div>
                   <div className="rep-kpi-content">
-                    <span className="rep-kpi-value">{formatCurrency(summary.totalPaymentsAmount)}</span>
+                    <span className="rep-kpi-value">{formatCurrency(safeSummary.totalPaymentsAmount)}</span>
                     <span className="rep-kpi-label">Total Collections</span>
-                    <span className="rep-kpi-desc">{summary.totalPayments} validated payment remittances</span>
+                    <span className="rep-kpi-desc">{safeSummary.totalPayments} validated payment remittances</span>
                   </div>
                 </div>
 
@@ -433,9 +448,9 @@ function Reports({ role = 'admin' }) {
                     </svg>
                   </div>
                   <div className="rep-kpi-content">
-                    <span className="rep-kpi-value">{formatCurrency(summary.totalBillsAmount)}</span>
+                    <span className="rep-kpi-value">{formatCurrency(safeSummary.totalBillsAmount)}</span>
                     <span className="rep-kpi-label">Total Invoiced Dues</span>
-                    <span className="rep-kpi-desc">{summary.totalBills} cumulative statements issued</span>
+                    <span className="rep-kpi-desc">{safeSummary.totalBills} cumulative statements issued</span>
                   </div>
                 </div>
 
@@ -448,9 +463,9 @@ function Reports({ role = 'admin' }) {
                     </svg>
                   </div>
                   <div className="rep-kpi-content">
-                    <span className="rep-kpi-value">{formatCurrency(summary.totalViolationsAmount)}</span>
+                    <span className="rep-kpi-value">{formatCurrency(safeSummary.totalViolationsAmount)}</span>
                     <span className="rep-kpi-label">Uncollected Penalties</span>
-                    <span className="rep-kpi-desc">{summary.totalViolations} recorded policy infractions</span>
+                    <span className="rep-kpi-desc">{safeSummary.totalViolations} recorded policy infractions</span>
                   </div>
                 </div>
               </div>
@@ -509,15 +524,15 @@ function Reports({ role = 'admin' }) {
                       <div className="rep-breakdown-grid" style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         <div className="breakdown-item settled" style={{ borderLeft: '4px solid #16a34a', paddingLeft: '12px', background: '#f0fdf4', padding: '10px 14px', borderRadius: '6px' }}>
                           <span className="label" style={{ display: 'block', fontSize: '11px', color: '#16a34a', fontWeight: 600 }}>Settled Statements</span>
-                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#14532d' }}>{summary.paidBills}</span>
+                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#14532d' }}>{safeSummary.paidBills}</span>
                         </div>
                         <div className="breakdown-item pending" style={{ borderLeft: '4px solid #eab308', paddingLeft: '12px', background: '#fefce8', padding: '10px 14px', borderRadius: '6px' }}>
                           <span className="label" style={{ display: 'block', fontSize: '11px', color: '#ca8a04', fontWeight: 600 }}>Pending Payments</span>
-                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#713f12' }}>{summary.pendingBills}</span>
+                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#713f12' }}>{safeSummary.pendingBills}</span>
                         </div>
                         <div className="breakdown-item overdue" style={{ borderLeft: '4px solid #dc2626', paddingLeft: '12px', background: '#fef2f2', padding: '10px 14px', borderRadius: '6px' }}>
                           <span className="label" style={{ display: 'block', fontSize: '11px', color: '#dc2626', fontWeight: 600 }}>Overdue Delinquencies</span>
-                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#7f1d1d' }}>{summary.overdueBills}</span>
+                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#7f1d1d' }}>{safeSummary.overdueBills}</span>
                         </div>
                       </div>
                     </div>

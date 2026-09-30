@@ -629,7 +629,8 @@ function Accounts() {
     <div className="adm-reports-container">
       <PageHeader
         icon={
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+          infoNotice={{ label: 'Account Management Notice', text: 'Ensure all homeowner accounts are verified with their lot numbers before granting system access.' }}>
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
             <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
@@ -641,13 +642,13 @@ function Accounts() {
         actions={
           <>
             {accountTab === 'homeowners' && (
-              <Button onClick={() => setShowModal(true)} icon={null}>Create Homeowner</Button>
+              <Button onClick={() => setShowModal(true)} icon="plus">Create Homeowner</Button>
             )}
             {accountTab === 'staff' && (
-              <Button onClick={handleAddStaffClick} icon={null}>Create Staff Member</Button>
+              <Button onClick={handleAddStaffClick} icon="plus">Create Staff Member</Button>
             )}
             {accountTab === 'guard' && (
-              <Button onClick={handleAddGuardClick} icon={null}>Create Security Guard</Button>
+              <Button onClick={handleAddGuardClick} icon="plus">Create Security Guard</Button>
             )}
           </>
         }

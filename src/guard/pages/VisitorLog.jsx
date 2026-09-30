@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import SearchFilter from '../../components/shared/SearchFilter';
 import VisitorLogTable from '../../components/table/VisitorLogTable';
-import '../../components/table/ViolationTable.css';
+import '../../components/table/Table.css';
 import LogWalkInModal from '../../components/modals/LogWalkInModal';
 import '../../components/modals/CreateViolationModal.css';
 import Button from '../../components/buttons/Button';
@@ -180,7 +180,8 @@ function VisitorLog({ user }) {
   return (
     <div className="guard-visitor-page">
       <PageHeader
-        icon={<DashboardIcon />}
+        icon={<DashboardIcon 
+          infoNotice={{ label: 'Gate Clearance Notice', text: 'Verify visitor identities against pre-registered lists before granting subdivision access.' }}/>}
         title="Gate Visitor Management"
         subtitle="Verify pre-registered visitors, register walk-in guests, and log entry/exit times"
         actions={
@@ -213,15 +214,6 @@ function VisitorLog({ user }) {
         <div className="gv-empty">
           <div className="gv-spinner"></div>
           <p>Loading gate records...</p>
-        </div>
-      ) : filteredVisitors.length === 0 ? (
-        <div className="gv-empty">
-          <div className="gv-empty-state-in-table">
-            <div className="gv-empty-check-icon">✓</div>
-            <div className="gv-empty-text">
-              <p className="gv-empty-title">No matching visitor records found.</p>
-            </div>
-          </div>
         </div>
       ) : (
         

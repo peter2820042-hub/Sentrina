@@ -1,5 +1,5 @@
 import React from 'react';
-import './ViolationTable.css';
+import './Table.css';
 import Button from '../buttons/Button';
 
 
@@ -42,16 +42,21 @@ function BillingTable({
 
   const statusClass = (status) => {
     const s = (status || '').toLowerCase();
-    if (s === 'paid') return 'bt-status-paid';
-    if (s === 'pending' || s === 'unpaid') return 'bt-status-pending';
-    if (s === 'overdue') return 'bt-status-overdue';
-    if (s === 'rejected') return 'bt-status-rejected';
-    return 'bt-status-pending';
+    if (s === 'paid') return 'vt-status-paid';
+    if (s === 'pending' || s === 'unpaid') return 'vt-status-pending';
+    if (s === 'overdue') return 'vt-status-overdue';
+    if (s === 'rejected') return 'vt-status-rejected';
+    return 'vt-status-pending';
   };
 
   if (error) {
     return (
       <section className="vt-table-section">
+        {showHeader && (
+          <div className="vt-section-header">
+            <h3 className="vt-section-title">{title}</h3>
+          </div>
+        )}
         <div className="vt-table-container">
           <div className="vt-error-state">
             <p>{error}</p>
@@ -64,9 +69,11 @@ function BillingTable({
 
   return (
     <section className="vt-table-section">
-      <div className="vt-section-header">
-        <h3 className="vt-section-title">{title}</h3>
-      </div>
+      {showHeader && (
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">{title}</h3>
+        </div>
+      )}
       <div className="vt-table-container">
         <table className="vt-table">
           {!loading && bills.length > 0 && (

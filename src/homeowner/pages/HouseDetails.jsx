@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react';
+import PageHeader from '../../layouts/PageHeader';
+import Button from '../../components/buttons/Button';
 import ChangeHouseModal from '../../components/modals/ChangeHouseModal';
 import { useToast } from '../../contexts/ToastContext';
 import './House.css';
+
+
+const HomeIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <polyline points="9 22 9 12 15 12 15 22" />
+  </svg>
+);
 
 function HouseDetails({ user }) {
   const { showToast } = useToast();
@@ -117,98 +127,149 @@ function HouseDetails({ user }) {
     );
   }
 
-  return (
+    return (
     <div className="house-page">
-      <div className="house-section-container">
-        <div className="house-section-header">
-          <h2>House Information</h2>
-          <button className="edit-house-btn" onClick={() => setIsEditing(true)}>Edit Details</button>
-        </div>
+      <PageHeader 
+        icon={<HomeIcon />}
+        title="House Information"
+        subtitle="Manage your property details, household members, and registered vehicles"
+        infoNotice={{ label: 'Household Notice', text: 'Keep your vehicle and household member lists updated for seamless gate entry.' }}
+        actions={
+          <Button variant="primary" icon="edit" onClick={() => setIsEditing(true)}>Edit Details</Button>
+        }
+      />
 
-        <div className="ahm-form-section readonly-section">
-          <h4>Property Information</h4>
-          <div className="ahm-form-row">
-            <div className="ahm-form-group">
-              <label>Block</label>
-              <div className="readonly-value">{user?.block || '-'}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', marginTop: '24px' }}>
+        <div style={{ background: '#ffffff', padding: '24px', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+          <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#0f172a', marginBottom: '16px' }}>Property Information</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '8px' }}>
+              <span style={{ color: '#64748b', fontSize: '13px' }}>Block</span>
+              <span style={{ fontWeight: '500', color: '#334155', fontSize: '14px' }}>{user?.block || '-'}</span>
             </div>
-            <div className="ahm-form-group">
-              <label>Lot</label>
-              <div className="readonly-value">{user?.lotNumber || user?.lot_number || '-'}</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '8px' }}>
+              <span style={{ color: '#64748b', fontSize: '13px' }}>Lot</span>
+              <span style={{ fontWeight: '500', color: '#334155', fontSize: '14px' }}>{user?.lotNumber || user?.lot_number || '-'}</span>
             </div>
-          </div>
-          <div className="ahm-form-row">
-            <div className="ahm-form-group">
-              <label>Phase</label>
-              <div className="readonly-value">{houseInfo.phase || user?.phase || '-'}</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '8px' }}>
+              <span style={{ color: '#64748b', fontSize: '13px' }}>Phase</span>
+              <span style={{ fontWeight: '500', color: '#334155', fontSize: '14px' }}>{houseInfo.phase || user?.phase || '-'}</span>
             </div>
-            <div className="ahm-form-group">
-              <label>Ownership Type</label>
-              <div className="readonly-value">{houseInfo.property_ownership_type || '-'}</div>
-            </div>
-          </div>
-        </div>
-
-        <div className="ahm-form-section readonly-section">
-          <h4>Emergency Contact</h4>
-          <div className="ahm-form-row">
-            <div className="ahm-form-group">
-              <label>Contact Name</label>
-              <div className="readonly-value">{houseInfo.emergency_contact || '-'}</div>
-            </div>
-            <div className="ahm-form-group">
-              <label>Relationship</label>
-              <div className="readonly-value">{houseInfo.emergency_relationship || '-'}</div>
-            </div>
-          </div>
-          <div className="ahm-form-row">
-            <div className="ahm-form-group">
-              <label>Phone</label>
-              <div className="readonly-value">{houseInfo.emergency_phone || '-'}</div>
-            </div>
-            <div className="ahm-form-group">
-              <label>Alternative Address</label>
-              <div className="readonly-value">{houseInfo.emergency_address || '-'}</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: '#64748b', fontSize: '13px' }}>Ownership Type</span>
+              <span style={{ fontWeight: '500', color: '#334155', fontSize: '14px' }}>{houseInfo.property_ownership_type || '-'}</span>
             </div>
           </div>
         </div>
 
-        <div className="ahm-form-section readonly-section">
-          <h4>Household Members</h4>
-          {houseInfo.householdMembers && houseInfo.householdMembers.length > 0 ? (
-            houseInfo.householdMembers.map((member, index) => (
-              <div key={member.id || index} className="ahm-item-row readonly-item">
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontWeight: '500' }}>{member.name} ({member.relation})</span>
-                  <span style={{ fontSize: '0.65rem', color: '#64748b' }}>
-                    {member.age ? `${member.age} yrs` : 'No age'} {member.contact ? ` • ${member.contact}` : ''}
-                  </span>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="readonly-empty">No household members added.</div>
-          )}
-        </div>
-
-        <div className="ahm-form-section readonly-section">
-          <h4>Vehicles</h4>
-          {houseInfo.vehicles && houseInfo.vehicles.length > 0 ? (
-            houseInfo.vehicles.map((vehicle, index) => (
-              <div key={vehicle.id || index} className="ahm-item-row readonly-item">
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontWeight: '500' }}>{vehicle.plate || vehicle.plate_number || 'No Plate'} - {vehicle.type}</span>
-                  <span style={{ fontSize: '0.65rem', color: '#64748b' }}>
-                    {vehicle.make_model_color} {vehicle.cs_number ? ` • CS: ${vehicle.cs_number}` : ''}
-                  </span>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="readonly-empty">No vehicles added.</div>
-          )}
+        <div style={{ background: '#ffffff', padding: '24px', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+          <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#0f172a', marginBottom: '16px' }}>Emergency Contact</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '8px' }}>
+              <span style={{ color: '#64748b', fontSize: '13px' }}>Contact Name</span>
+              <span style={{ fontWeight: '500', color: '#334155', fontSize: '14px' }}>{houseInfo.emergency_contact || '-'}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '8px' }}>
+              <span style={{ color: '#64748b', fontSize: '13px' }}>Relationship</span>
+              <span style={{ fontWeight: '500', color: '#334155', fontSize: '14px' }}>{houseInfo.emergency_relationship || '-'}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '8px' }}>
+              <span style={{ color: '#64748b', fontSize: '13px' }}>Phone</span>
+              <span style={{ fontWeight: '500', color: '#334155', fontSize: '14px' }}>{houseInfo.emergency_phone || '-'}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: '#64748b', fontSize: '13px' }}>Alternative Address</span>
+              <span style={{ fontWeight: '500', color: '#334155', fontSize: '14px', textAlign: 'right', maxWidth: '200px' }}>{houseInfo.emergency_address || '-'}</span>
+            </div>
+          </div>
         </div>
       </div>
+
+      <section className="vt-table-section" style={{ marginTop: '24px' }}>
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">Household Members</h3>
+        </div>
+        <div className="vt-table-container">
+          <table className="vt-table">
+            <thead>
+              <tr>
+                <th className="vt-th">Name</th>
+                <th className="vt-th">Relationship</th>
+                <th className="vt-th">Age</th>
+                <th className="vt-th">Contact Number</th>
+              </tr>
+            </thead>
+            <tbody>
+              {houseInfo.householdMembers && houseInfo.householdMembers.length > 0 ? (
+                houseInfo.householdMembers.map((member, index) => (
+                  <tr key={member.id || index} className="vt-tr">
+                    <td className="vt-td" style={{ fontWeight: '600', color: '#1e293b' }}>{member.name}</td>
+                    <td className="vt-td">{member.relation}</td>
+                    <td className="vt-td">{member.age ? `${member.age} yrs` : '-'}</td>
+                    <td className="vt-td">{member.contact || '-'}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={4} className="vt-empty-row">
+                    <div className="vt-empty-state-in-table">
+                      <div className="vt-empty-check-icon">✓</div>
+                      <div className="vt-empty-text">
+                        <p className="vt-empty-title">No household members added</p>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="vt-table-section" style={{ marginTop: '24px' }}>
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">Registered Vehicles</h3>
+        </div>
+        <div className="vt-table-container">
+          <table className="vt-table">
+            <thead>
+              <tr>
+                <th className="vt-th">Plate Number</th>
+                <th className="vt-th">Type</th>
+                <th className="vt-th">Make / Model / Color</th>
+                <th className="vt-th">CS Number</th>
+              </tr>
+            </thead>
+            <tbody>
+              {houseInfo.vehicles && houseInfo.vehicles.length > 0 ? (
+                houseInfo.vehicles.map((vehicle, index) => (
+                  <tr key={vehicle.id || index} className="vt-tr">
+                    <td className="vt-td" style={{ fontWeight: '600', color: '#1e293b' }}>
+                      <span style={{ background: '#f1f5f9', padding: '4px 8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+                        {vehicle.plate || vehicle.plate_number || 'No Plate'}
+                      </span>
+                    </td>
+                    <td className="vt-td" style={{ textTransform: 'capitalize' }}>{vehicle.type}</td>
+                    <td className="vt-td">{vehicle.make_model_color}</td>
+                    <td className="vt-td">{vehicle.cs_number || '-'}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={4} className="vt-empty-row">
+                    <div className="vt-empty-state-in-table">
+                      <div className="vt-empty-check-icon">✓</div>
+                      <div className="vt-empty-text">
+                        <p className="vt-empty-title">No vehicles registered</p>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <ChangeHouseModal
         show={isEditing}
@@ -220,6 +281,7 @@ function HouseDetails({ user }) {
       />
     </div>
   );
+
 }
 
 export default HouseDetails;

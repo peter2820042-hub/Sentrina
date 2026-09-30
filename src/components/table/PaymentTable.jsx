@@ -1,5 +1,5 @@
 import React from 'react';
-import './ViolationTable.css';
+import './Table.css';
 import Button from '../buttons/Button';
 
 function PaymentTable({
@@ -41,19 +41,19 @@ function PaymentTable({
   const paymentMethodClass = (method) => {
     if (!method) return '';
     const m = method.toLowerCase();
-    if (m.includes('gcash')) return 'pt-method-gcash';
-    if (m.includes('qrph') || m.includes('qr')) return 'pt-method-qr';
-    if (m.includes('card')) return 'pt-method-card';
-    if (m.includes('cash')) return 'pt-method-cash';
+    if (m.includes('gcash')) return 'vt-method-gcash';
+    if (m.includes('qrph') || m.includes('qr')) return 'vt-method-qr';
+    if (m.includes('card')) return 'vt-method-card';
+    if (m.includes('cash')) return 'vt-method-cash';
     return '';
   };
 
   const getStatusBadgeClass = (status) => {
     const s = (status || '').toLowerCase();
-    if (s === 'paid' || s === 'approved') return 'pt-status-paid';
-    if (s === 'pending') return 'pt-status-pending';
-    if (s === 'rejected' || s === 'failed') return 'pt-status-rejected';
-    return 'pt-status-default';
+    if (s === 'paid' || s === 'approved') return 'vt-status-paid';
+    if (s === 'pending') return 'vt-status-pending';
+    if (s === 'rejected' || s === 'failed') return 'vt-status-rejected';
+    return 'vt-status-default';
   };
 
   if (error) {

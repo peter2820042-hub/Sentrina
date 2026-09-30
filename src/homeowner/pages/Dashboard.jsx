@@ -111,7 +111,7 @@ function Dashboard({ user }) {
             </span>
           </div>
         </div>
-      </div>
+</div>
 
       {/* KPI Cards */}
       <KpiCards kpis={{ ...kpis, formatCurrency }} type="homeowner" />

@@ -120,7 +120,7 @@ function Dashboard({ user }) {
             </span>
           </div>
         </div>
-      </div>
+</div>
 
       {/* Security Operational Status Summary (KPI Cards) */}
       <KpiCards kpis={kpis} type="guard" />

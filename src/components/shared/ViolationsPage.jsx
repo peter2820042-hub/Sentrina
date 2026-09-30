@@ -400,7 +400,7 @@ function ViolationsPage({ role, isEmbedded = false }) {
           title="Violations"
           subtitle="Manage and monitor community policy infractions"
           actions={
-            <Button onClick={() => setShowAddModal(true)} icon={null}>Create Violation</Button>
+            <Button onClick={() => setShowAddModal(true)} icon="plus">Create Violation</Button>
           }
         />
       )}

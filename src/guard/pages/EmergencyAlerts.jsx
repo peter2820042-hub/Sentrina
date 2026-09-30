@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import EmergencyAlertTable from '../../components/table/EmergencyAlertTable';
 import '../../components/shared/ViolationsWrapper.css';
-import '../../components/table/ViolationTable.css';
+import '../../components/table/Table.css';
 import '../../components/modals/CreateViolationModal.css';
 import Button from '../../components/buttons/Button';
 import './EmergencyAlerts.css';
@@ -214,7 +214,8 @@ function EmergencyAlerts({ user }) {
   return (
     <div className="ga-container">
       <PageHeader
-        icon={<EmergencyIcon />}
+        icon={<EmergencyIcon 
+          infoNotice={{ label: 'Emergency Notice', text: 'All SOS signals must be dispatched and addressed immediately. Mark as resolved only when the area is confirmed safe.' }}/>}
         title="Emergency Alerts & Dispatch"
         subtitle="Live incident response monitoring, security dispatch, and community broadcast"
         actions={

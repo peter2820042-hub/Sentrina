@@ -315,7 +315,7 @@ function Accounts() {
         title="Accounts"
         subtitle="Manage and view all registered residents and their account information"
         actions={
-          <Button onClick={() => setShowModal(true)} icon={null}>Create Owner</Button>
+          <Button onClick={() => setShowModal(true)} icon="plus">Create Owner</Button>
         }
       />
 

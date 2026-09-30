@@ -1,5 +1,5 @@
 import React from 'react';
-import './ViolationTable.css';
+import './Table.css';
 
 function GuardIncidentTable({
   incidents = [],
@@ -7,6 +7,7 @@ function GuardIncidentTable({
   onRespond,
   onResolve,
   title = 'Incidents',
+  showHeader = true,
 }) {
   const getSeverityBadge = (severity) => {
     const map = {

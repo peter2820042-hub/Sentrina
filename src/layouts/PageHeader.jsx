@@ -1,9 +1,10 @@
 import React from 'react';
 import './PageHeader.css';
 
-function PageHeader({ icon, title, subtitle, actions }) {
+function PageHeader({ icon, title, subtitle, actions, infoNotice }) {
   return (
-    <div className="ph-container">
+    <>
+      <div className="ph-container">
       <div className="ph-left">
         <div className="ph-icon">{icon}</div>
         <div className="ph-text">
@@ -13,6 +14,14 @@ function PageHeader({ icon, title, subtitle, actions }) {
       </div>
       {actions && <div className="ph-actions">{actions}</div>}
     </div>
+      {infoNotice && (
+        <div className="ph-info-banner">
+          <div className="banner-text">
+            <strong>{infoNotice.label}:</strong> {infoNotice.text}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

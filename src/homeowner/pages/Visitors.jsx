@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PreRegisterVisitorModal from '../../components/modals/PreRegisterVisitorModal';
 import HomeownerVisitorTable from '../../components/table/HomeownerVisitorTable';
-import '../../components/table/ViolationTable.css';
+import '../../components/table/Table.css';
 import '../../components/modals/CreateViolationModal.css';
 import Button from '../../components/buttons/Button';
 import './Visitors.css';
@@ -120,7 +120,8 @@ function Visitors({ user }) {
   return (
     <div className="visitors-page">
       <PageHeader
-        icon={<DashboardIcon />}
+        icon={<DashboardIcon 
+          infoNotice={{ label: 'Gate Clearance Notice', text: 'Pre-registering your visitors allows guards to identify and grant entry without having to call or delay your guests at the gate.' }}/>}
         title="Expected Visitors"
         subtitle="Pre-register your upcoming guests so security can facilitate their entry smoothly"
         actions={
@@ -128,21 +129,12 @@ function Visitors({ user }) {
         }
       />
 
-      <div className="hvis-info-banner">
-        <div className="banner-text">
-          <strong>Gate Clearance Notice:</strong> Pre-registering your visitors allows guards to identify and grant entry without having to call or delay your guests at the gate.
-        </div>
-      </div>
+      
 
       {loading ? (
         <div className="hvis-empty">
           <div className="hvis-spinner"></div>
           <p>Loading your visitor passes...</p>
-        </div>
-      ) : visitors.length === 0 ? (
-        <div className="hvis-empty">
-          <h3>No Expected Visitors</h3>
-          <p>You have not logged any upcoming visitors. Click "+ Pre-register Visitor" whenever you are expecting guests or deliveries.</p>
         </div>
       ) : (
         

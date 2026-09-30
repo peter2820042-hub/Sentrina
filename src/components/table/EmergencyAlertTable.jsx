@@ -1,4 +1,5 @@
 import React from 'react';
+import './Table.css';
 
 function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, formatDateTime, onAcknowledge, onResolve, priorityOptions, statusMap }) {
   if (loading) {
@@ -86,10 +87,10 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
 
               return (
                 <tr key={alert.id} className={type === 'active' ? 'ga-active-row' : ''}>
-                  <td className="ga-cell-date" style={{fontWeight:500}}>{formatDateTime(alert.alertedAt || alert.createdAt)}</td>
+                  <td className="ga-cell-date">{formatDateTime(alert.alertedAt || alert.createdAt)}</td>
                   <td className="ga-cell-title">
-                    <strong style={{color:'#0f172a'}}>{alert.title}</strong>
-                    {alert.description && <p className="vt-table-desc" style={{margin:'4px 0 0 0', fontSize:'13px', color:'#64748b'}}>{alert.description}</p>}
+                    <strong>{alert.title}</strong>
+                    {alert.description && <p className="vt-table-desc">{alert.description}</p>}
                   </td>
                   <td className="ga-cell-loc">{alert.location || '-'}</td>
                   <td>
@@ -100,12 +101,11 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
                   <td className="ga-cell-reporter">{alert.alertedBy || 'Resident'}</td>
                   <td>
                     {type === 'active' ? (
-                      <div className="ga-action-buttons" style={{display:'flex', gap:'8px'}}>
+                      <div className="ga-action-buttons">
                         {alert.status !== 'acknowledged' && (
                           <button
                             type="button"
-                            className="vt-action-btn"
-                            style={{padding:'4px 10px', borderRadius:'6px', background:'#eff6ff', color:'#1d4ed8', border:'none', cursor:'pointer', fontWeight:'600'}}
+                            className="vt-gate-btn vt-gate-in"
                             onClick={() => onAcknowledge(alert.id)}
                           >
                             Acknowledge
@@ -113,8 +113,7 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
                         )}
                         <button
                           type="button"
-                          className="vt-action-btn"
-                          style={{padding:'4px 10px', borderRadius:'6px', background:'#f0fdf4', color:'#16a34a', border:'none', cursor:'pointer', fontWeight:'600'}}
+                          className="vt-gate-btn vt-gate-out"
                           onClick={() => onResolve(alert.id)}
                         >
                           Resolve

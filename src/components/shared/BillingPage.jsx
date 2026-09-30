@@ -506,7 +506,8 @@ function BillingPage({ user, role }) {
     <div className="adm-reports-container">
       <PageHeader
         icon={
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+          infoNotice={{ label: 'Billing Notice', text: 'Generate and review monthly association dues before publishing them to homeowner accounts.' }}>
             <rect x="2" y="3" width="20" height="18" rx="2" />
             <line x1="2" y1="9" x2="22" y2="9" />
             <line x1="9" y1="21" x2="9" y2="9" />
@@ -516,9 +517,9 @@ function BillingPage({ user, role }) {
         subtitle="Manage resident bills, payments, and financial records"
         actions={
           <>
-            <Button onClick={openAddBillModal} icon={null}>Create Bill</Button>
+            <Button onClick={openAddBillModal} icon="plus">Create Bill</Button>
             {(isAdmin || role === 'staff') && (
-                <Button onClick={openGenerateModal} icon={null} style={{ marginLeft: 8 }}>
+                <Button onClick={openGenerateModal} icon="plus" style={{ marginLeft: 8 }}>
                   Generate Monthly Dues
                 </Button>
               )}

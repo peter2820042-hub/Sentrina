@@ -1,5 +1,5 @@
 import React from 'react';
-import './ViolationTable.css';
+import './Table.css';
 import Button from '../buttons/Button';
 
 const getViolationTypeColor = (type) => {
@@ -46,6 +46,11 @@ function ViolationTable({
   if (error) {
     return (
       <section className="vt-table-section">
+        {showHeader && (
+          <div className="vt-section-header">
+            <h3 className="vt-section-title">{title}</h3>
+          </div>
+        )}
         <div className="vt-table-container">
           <div className="vt-error-state">
             <p>{error}</p>
@@ -58,9 +63,11 @@ function ViolationTable({
 
   return (
     <section className="vt-table-section">
-      <div className="vt-section-header">
-        <h3 className="vt-section-title">{title}</h3>
-      </div>
+      {showHeader && (
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">{title}</h3>
+        </div>
+      )}
       <div className="vt-table-container">
         <table className="vt-table">
           {!loading && violations.length > 0 && (

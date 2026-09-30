@@ -1,59 +1,70 @@
 import React from 'react';
-import './ViolationTable.css';
+import './Table.css';
 
-function ReportPaymentTable({ pageData, formatCurrency, formatDate }) {
+function ReportPaymentTable({ pageData, formatCurrency, formatDate, loading = false }) {
   return (
     <section className="vt-table-section">
       <div className="vt-section-header">
         <h3 className="vt-section-title">Collections & Cashflow</h3>
       </div>
       <div className="vt-table-container">
-      <table className="vt-table">
-        <thead>
-          <tr>
-            <th>Transaction ID</th>
-            <th>Lot / Block</th>
-            <th>Resident Name</th>
-            <th>Bill Ref</th>
-            <th>Method</th>
-            <th>Payment Date</th>
-            <th>Amount Paid</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pageData.length === 0 ? (
-            <tr>
-              <td colSpan={8} className="vt-empty-row">
-                <div className="vt-empty-state-in-table">
-                  <div className="vt-empty-check-icon">✓</div>
-                  <div className="vt-empty-text">
-                    <p className="vt-empty-title">No payments found</p>
+        <table className="vt-table">
+          {!loading && pageData.length > 0 && (
+            <thead>
+              <tr>
+                <th>Transaction ID</th>
+                <th>Lot / Block</th>
+                <th>Resident Name</th>
+                <th>Bill Ref</th>
+                <th>Method</th>
+                <th>Payment Date</th>
+                <th>Amount Paid</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+          )}
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={8} className="vt-loading-cell">
+                  <div className="vt-loading-state">
+                    <div className="vt-spinner"></div>
+                    <span>Loading payments...</span>
                   </div>
-                </div>
-              </td>
-            </tr>
-          ) : (
-            pageData.map((p) => (
-              <tr key={p.id}>
-                <td><strong>PAY-{p.id}</strong></td>
-                <td>Lot {p.lotNumber}, Blk {p.block || '-'}</td>
-                <td>{p.residentName}</td>
-                <td>{p.billReference || '-'}</td>
-                <td><span className="vt-type-badge">{p.paymentMethod}</span></td>
-                <td>{formatDate(p.paymentDate)}</td>
-                <td className="amt-bold green">{formatCurrency(p.amount)}</td>
-                <td>
-                  <span className={`vt-status-badge ${p.status?.toLowerCase()}`}>
-                    {p.status || 'Pending'}
-                  </span>
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+            ) : pageData.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="vt-empty-row">
+                  <div className="vt-empty-state-in-table">
+                    <div className="vt-empty-check-icon">✓</div>
+                    <div className="vt-empty-text">
+                      <p className="vt-empty-title">No payments found</p>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              pageData.map((p) => (
+                <tr key={p.id}>
+                  <td><strong>PAY-{p.id}</strong></td>
+                  <td>Lot {p.lotNumber}, Blk {p.block || '-'}</td>
+                  <td>{p.residentName}</td>
+                  <td>{p.billReference || '-'}</td>
+                  <td><span className="vt-type-badge">{p.paymentMethod}</span></td>
+                  <td>{formatDate(p.paymentDate)}</td>
+                  <td className="vt-amount">{formatCurrency(p.amount)}</td>
+                  <td>
+                    <span className={`vt-status-badge ${p.status?.toLowerCase()}`}>
+                      {p.status || 'Pending'}
+                    </span>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

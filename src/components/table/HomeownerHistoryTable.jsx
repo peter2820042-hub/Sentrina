@@ -1,5 +1,5 @@
 import React from 'react';
-import './ViolationTable.css';
+import './Table.css';
 
 function HomeownerHistoryTable({ data = [], loading = false, activeTab = 'bills', formatCurrency, formatDate }) {
   const isBills = activeTab === 'bills';
@@ -83,7 +83,7 @@ function HomeownerHistoryTable({ data = [], loading = false, activeTab = 'bills'
                 <td>{item.lotNumber || '-'}</td>
                 <td>{item.residentName || '-'}</td>
                 <td>{isBills ? (item.billType || item.description || '-') : (item.billReference || '-')}</td>
-                <td style={{fontWeight: 600, color: '#0f172a'}}>{formatCurrency(item.amount)}</td>
+                <td className="vt-amount">{formatCurrency(item.amount)}</td>
                 <td>{formatDate(item.created_at || item.dateIssued)}</td>
                 <td>{formatDate(isBills ? item.dueDate : (item.paymentDate || item.date))}</td>
                 <td>

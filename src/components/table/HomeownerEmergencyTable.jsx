@@ -1,12 +1,12 @@
 import React from 'react';
-import './HomeownerEmergencyTable.css';
+import './Table.css';
 
-function HomeownerEmergencyTable({ reports, loading, formatDateTime, statusMap, priorityOptions }) {
+function HomeownerEmergencyTable({ title, reports, loading, formatDateTime, statusMap, priorityOptions }) {
   if (loading) {
     return (
     <section className="vt-table-section">
       <div className="vt-section-header">
-        <h3 className="vt-section-title">Homeowner Emergency</h3>
+        <h3 className="vt-section-title">{title || "Homeowner Emergency"}</h3>
       </div>
       <div className="vt-table-container">
         <table className="vt-table">
@@ -30,7 +30,7 @@ function HomeownerEmergencyTable({ reports, loading, formatDateTime, statusMap, 
     return (
     <section className="vt-table-section">
       <div className="vt-section-header">
-        <h3 className="vt-section-title">Homeowner Emergency</h3>
+        <h3 className="vt-section-title">{title || "Homeowner Emergency"}</h3>
       </div>
       <div className="vt-table-container">
         <table className="vt-table">
@@ -55,7 +55,7 @@ function HomeownerEmergencyTable({ reports, loading, formatDateTime, statusMap, 
   return (
     <section className="vt-table-section">
       <div className="vt-section-header">
-        <h3 className="vt-section-title">Homeowner Emergency</h3>
+        <h3 className="vt-section-title">{title || "Homeowner Emergency"}</h3>
       </div>
       <div className="vt-table-container">
       <table className="vt-table">
@@ -90,10 +90,10 @@ function HomeownerEmergencyTable({ reports, loading, formatDateTime, statusMap, 
 
             return (
               <tr key={report.id}>
-                <td className="vt-cell-date" style={{fontWeight:500}}>{formatDateTime(report.submittedAt || report.createdAt)}</td>
+                <td className="vt-cell-date">{formatDateTime(report.submittedAt || report.createdAt)}</td>
                 <td className="vt-cell-title">
-                  <strong style={{color:'#0f172a'}}>{report.title}</strong>
-                  {report.description && <p className="vt-table-desc" style={{margin:'4px 0 0 0', fontSize:'13px', color:'#64748b'}}>{report.description}</p>}
+                  <strong>{report.title}</strong>
+                  {report.description && <p className="vt-table-desc">{report.description}</p>}
                 </td>
                 <td className="vt-cell-loc">{report.location || '-'}</td>
                 <td>

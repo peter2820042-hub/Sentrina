@@ -196,18 +196,9 @@ function Emergency({ user }) {
 
       {/* Reports Table Section */}
       <div className="em-table-section">
-        <div className="sh-wrapper">
-          <div className="sh-main">
-            <div className="sh-title-group">
-              <h3 className="sh-title">My Submitted Incidents</h3>
-            </div>
-            <div className="sh-actions">
-              <span className="sh-badge">{`${reports.length} record${reports.length !== 1 ? 's' : ''}`}</span>
-            </div>
-          </div>
-        </div>
+        
 
-        <HomeownerEmergencyTable reports={reports} loading={loading} formatDateTime={formatDateTime} statusMap={STATUS_MAP} priorityOptions={PRIORITY_OPTIONS} />
+        <HomeownerEmergencyTable title="My Submitted Incidents" reports={reports} loading={loading} formatDateTime={formatDateTime} statusMap={STATUS_MAP} priorityOptions={PRIORITY_OPTIONS} />
       </div>
 
       {/* Submit Emergency Modal (Matching AddViolation & CreateReportViolationModal) */}

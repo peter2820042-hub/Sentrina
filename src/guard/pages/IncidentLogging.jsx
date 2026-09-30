@@ -176,7 +176,8 @@ function IncidentLogging({ user }) {
   return (
     <div className="incident-logging-container">
       <PageHeader
-        icon={<IncidentIcon width={28} height={28} />}
+        icon={<IncidentIcon width={28} height={28} 
+          infoNotice={{ label: 'Incident Reporting Notice', text: 'Log all security breaches and complaints with detailed observations and timestamp accuracy.' }}/>}
         title="Incident Logging"
         subtitle="Log and track live security incidents"
         actions={<Button variant="primary" icon="plus" onClick={() => setShowForm(true)}>Log Incident</Button>}
