@@ -84,7 +84,7 @@ function BillingPage({ user, role }) {
   });
   const [submitting, setSubmitting] = useState(false);
 
-  const billTypes = ['Monthly Dues', 'Water Bill', 'Electricity Bill', 'Maintenance Fee', 'Security Fee', 'Association Fee', 'Utility Fee', 'Other'];
+  const billTypes = ['Monthly Dues', 'Water Bill', 'Electricity Bill', 'Maintenance Fee', 'Security Fee', 'Association Fee'];
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amount || 0);

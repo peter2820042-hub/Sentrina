@@ -29,17 +29,15 @@
   margin: 0;
 }
 
-.adm-datetime-section {
+.hd-datetime-section {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #f8fafc;
   padding: 10px 18px;
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
 }
 
-.adm-date-section {
+.hd-date-section {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -47,14 +45,14 @@
   gap: 2px;
 }
 
-.adm-current-date {
+.hd-current-date {
   font-size: 13px;
   font-weight: 600;
   color: #334155;
   letter-spacing: -0.01em;
 }
 
-.adm-current-time {
+.hd-current-time {
   font-size: 13px;
   font-weight: 700;
   color: #2563eb;

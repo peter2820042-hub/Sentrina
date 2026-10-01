@@ -29,17 +29,15 @@
   margin: 0;
 }
 
-.adm-datetime-section {
+.gd-datetime-section {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #f8fafc;
   padding: 10px 18px;
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
 }
 
-.adm-date-section {
+.gd-date-section {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -47,14 +45,14 @@
   gap: 2px;
 }
 
-.adm-current-date {
+.gd-current-date {
   font-size: 13px;
   font-weight: 600;
   color: #334155;
   letter-spacing: -0.01em;
 }
 
-.adm-current-time {
+.gd-current-time {
   font-size: 13px;
   font-weight: 700;
   color: #2563eb;
@@ -62,14 +60,14 @@
 }
 
 /* Security KPIs */
-.gd-kpi-grid {
+.guard-dashboard-container .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
 
-.gd-kpi-card {
+.guard-dashboard-container .kpi-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
@@ -79,30 +77,35 @@
   flex-direction: column;
 }
 
-.gd-kpi-card.alert-danger {
+.guard-dashboard-container .kpi-card.alert-danger {
   border-left: 4px solid #ef4444;
   background: #fef2f2;
 }
 
-.gd-kpi-card.alert-normal {
+.guard-dashboard-container .kpi-card.alert-normal {
   border-left: 4px solid #10b981;
 }
 
-.gd-kpi-card.visitor-card {
+.guard-dashboard-container .kpi-card.visitor-card {
   border-left: 4px solid #3b82f6;
 }
 
-.gd-kpi-card.premise-card {
+.guard-dashboard-container .kpi-card.premise-card {
   border-left: 4px solid #f59e0b;
 }
 
-.gd-kpi-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.guard-dashboard-container .kpi-value {
+  font-size: 32px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 6px 0 2px;
 }
 
-.gd-kpi-label {
+.guard-dashboard-container .kpi-card.alert-danger .kpi-value {
+  color: #dc2626;
+}
+
+.guard-dashboard-container .kpi-label {
   font-size: 12px;
   font-weight: 700;
   color: #64748b;
@@ -110,32 +113,11 @@
   letter-spacing: 0.5px;
 }
 
-.gd-kpi-badge {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  background: #dcfce7;
-  color: #15803d;
+.guard-dashboard-container .kpi-content {
+  margin-top: 4px;
 }
 
-.alert-danger .gd-kpi-badge {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-
-.gd-kpi-val {
-  font-size: 32px;
-  font-weight: 800;
-  color: #0f172a;
-  margin: 6px 0 2px;
-}
-
-.alert-danger .gd-kpi-val {
-  color: #dc2626;
-}
-
-.gd-kpi-sub {
+.guard-dashboard-container .kpi-sub {
   font-size: 12px;
   color: #94a3b8;
 }

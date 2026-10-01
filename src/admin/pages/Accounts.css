@@ -211,83 +211,6 @@
   background: #ef4444;
 }
 
-/* Table Card */
-.sr-table-card {
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  border: 1px solid #e2e8f0;
-  overflow: hidden;
-  transition: box-shadow 0.2s ease;
-}
-
-.sr-table-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.sr-table-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.9rem 1.1rem;
-  border-bottom: 1px solid #f1f5f9;
-  background: #fafbfc;
-}
-
-.sr-table-card-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #0f172a;
-  margin: 0;
-}
-
-.sr-table-card-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sr-table-card-icon svg {
-  width: 15px;
-  height: 15px;
-}
-
-.sr-table-card-icon.residents {
-  background: #dbeafe;
-  color: #2563eb;
-}
-
-.sr-table-card-icon.staff {
-  background: #d1fae5;
-  color: #059669;
-}
-
-.sr-table-card-icon.signed {
-  background: #f3e8ff;
-  color: #7c3aed;
-}
-
-.sr-table-card-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 16px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.sr-table-card-body {
-  padding: 0;
-  min-height: 400px;
-}
-
 /* Toast Notification Styles */
 .sr-toast {
   position: fixed;
@@ -358,9 +281,5 @@
 
   .sr-tables-grid {
     grid-template-columns: 1fr;
-  }
-
-  .sr-table-card-header {
-    padding: 0.75rem;
   }
 }

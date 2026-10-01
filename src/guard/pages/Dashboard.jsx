@@ -110,12 +110,12 @@ function Dashboard({ user }) {
             Welcome back, Officer {user?.username || 'Security'} • Active Gate Station Monitor
           </p>
         </div>
-        <div className="adm-datetime-section">
-          <div className="adm-date-section">
-            <span className="adm-current-date">
+        <div className="gd-datetime-section">
+          <div className="gd-date-section">
+            <span className="gd-current-date">
               {currentDate.toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             </span>
-            <span className="adm-current-time">
+            <span className="gd-current-time">
               {currentDate.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}
             </span>
           </div>

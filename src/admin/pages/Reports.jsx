@@ -309,7 +309,7 @@ function Reports({ role = 'admin' }) {
           subtitle="Generate, audit, analyze, and export comprehensive subdivision accounts, payments, and community logs"
           actions={
             <div className="rep-header-actions">
-              <button className="rep-btn rep-btn-print" onClick={() => {
+              <Button variant="pdf" icon="file-text" onClick={() => {
                 if (activeReportTab === 'bills') handleExportPDF(bills, 'Sentrina_Billing_Ledger', 'Billing & Invoicing Ledger');
                 else if (activeReportTab === 'payments') handleExportPDF(payments, 'Sentrina_Payments_Audit', 'Payments & Collections Audit');
                 else if (activeReportTab === 'violations') handleExportPDF(violations, 'Sentrina_Violations_Log', 'Community Violations Log');
@@ -331,10 +331,8 @@ function Reports({ role = 'admin' }) {
                 }
               }}>
                 Export to PDF
-              </button>
-              <button
-                className="rep-btn rep-btn-export"
-                onClick={() => {
+              </Button>
+              <Button variant="csv" icon="download" onClick={() => {
                   if (activeReportTab === 'bills') exportToCSV(bills, 'Sentrina_Billing_Ledger');
                   else if (activeReportTab === 'payments') exportToCSV(payments, 'Sentrina_Payments_Audit');
                   else if (activeReportTab === 'violations') exportToCSV(violations, 'Sentrina_Violations_Log');
@@ -356,7 +354,7 @@ function Reports({ role = 'admin' }) {
                 }}
               >
                 Export to Excel / CSV
-              </button>
+              </Button>
             </div>
           }
         />

@@ -785,54 +785,52 @@ function Accounts() {
       )}
 
       {/* Main Table Display */}
-      <div className="sr-table-card">
-        {accountTab === 'homeowners' && (
-          <HomeownerTable
-            items={filteredHomeowners}
-            loading={loading}
-            initialLoadDone={initialLoadDone}
-            onView={handleView}
-            showContactColumns={false}
-          />
-        )}
+      {accountTab === 'homeowners' && (
+        <HomeownerTable
+          items={filteredHomeowners}
+          loading={loading}
+          initialLoadDone={initialLoadDone}
+          onView={handleView}
+          showContactColumns={false}
+        />
+      )}
 
-        {accountTab === 'staff' && (
-          <StaffTable
-            accounts={filteredAccounts}
-            loading={accountsLoading}
-            onEdit={handleEditAccount}
-            onDelete={handleDeleteAccount}
-            getRoleBadgeClass={getRoleBadgeClass}
-            showEmailColumn={true}
-            showPositionColumn={true}
-          />
-        )}
+      {accountTab === 'staff' && (
+        <StaffTable
+          accounts={filteredAccounts}
+          loading={accountsLoading}
+          onEdit={handleEditAccount}
+          onDelete={handleDeleteAccount}
+          getRoleBadgeClass={getRoleBadgeClass}
+          showEmailColumn={true}
+          showPositionColumn={true}
+        />
+      )}
 
-        {accountTab === 'guard' && (
-          <StaffTable
-            accounts={filteredGuards}
-            loading={guardAccountsLoading}
-            onEdit={handleEditAccount}
-            onDelete={handleDeleteAccount}
-            getRoleBadgeClass={getRoleBadgeClass}
-            showEmailColumn={true}
-            showPositionColumn={false}
-          />
-        )}
+      {accountTab === 'guard' && (
+        <StaffTable
+          accounts={filteredGuards}
+          loading={guardAccountsLoading}
+          onEdit={handleEditAccount}
+          onDelete={handleDeleteAccount}
+          getRoleBadgeClass={getRoleBadgeClass}
+          showEmailColumn={true}
+          showPositionColumn={false}
+        />
+      )}
 
-        {accountTab === 'approvals' && (
-          <SignedAccountsTable
-            accounts={displayedSignedAccounts}
-            loading={signedAccountsLoading}
-            initialLoadDone={!signedAccountsLoading}
-            onApprove={handleApprove}
-            onReject={handleReject}
-            onView={handleViewSignedAccount}
-            onRowClick={setSelectedSignedAccount}
-            showActions={true}
-          />
-        )}
-      </div>
+      {accountTab === 'approvals' && (
+        <SignedAccountsTable
+          accounts={displayedSignedAccounts}
+          loading={signedAccountsLoading}
+          initialLoadDone={!signedAccountsLoading}
+          onApprove={handleApprove}
+          onReject={handleReject}
+          onView={handleViewSignedAccount}
+          onRowClick={setSelectedSignedAccount}
+          showActions={true}
+        />
+      )}
 
       {/* Modals */}
       <CreateHomeownerModal

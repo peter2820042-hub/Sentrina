@@ -101,12 +101,12 @@ function Dashboard({ user }) {
             Calamba Sentrina Homeowner Portal • Block {user?.block || '-'}, Lot {user?.lotNumber || '-'}
           </p>
         </div>
-        <div className="adm-datetime-section">
-          <div className="adm-date-section">
-            <span className="adm-current-date">
+        <div className="hd-datetime-section">
+          <div className="hd-date-section">
+            <span className="hd-current-date">
               {currentDate.toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             </span>
-            <span className="adm-current-time">
+            <span className="hd-current-time">
               {currentDate.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}
             </span>
           </div>

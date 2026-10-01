@@ -382,29 +382,27 @@ function Accounts() {
         />
       </div>
 
-      <div className="sr-table-card">
-        {accountTab === 'homeowners' && (
-          <HomeownerTable
-            items={filteredResidents}
-            loading={loading}
-            initialLoadDone={initialLoadDone}
-            onView={handleView}
-            onDelete={handleDelete}
-          />
-        )}
-        {(accountTab === 'pending' || accountTab === 'approved' || accountTab === 'rejected') && (
-          <SignedAccountsTable
-            accounts={displayedSignedAccounts}
-            loading={signedAccountsLoading}
-            initialLoadDone={!signedAccountsLoading}
-            onApprove={handleApprove}
-            onReject={handleReject}
-            onView={handleViewSignedAccount}
-            onRowClick={setSelectedSignedAccount}
-            showActions={accountTab === 'pending'}
-          />
-        )}
-      </div>
+      {accountTab === 'homeowners' && (
+        <HomeownerTable
+          items={filteredResidents}
+          loading={loading}
+          initialLoadDone={initialLoadDone}
+          onView={handleView}
+          onDelete={handleDelete}
+        />
+      )}
+      {(accountTab === 'pending' || accountTab === 'approved' || accountTab === 'rejected') && (
+        <SignedAccountsTable
+          accounts={displayedSignedAccounts}
+          loading={signedAccountsLoading}
+          initialLoadDone={!signedAccountsLoading}
+          onApprove={handleApprove}
+          onReject={handleReject}
+          onView={handleViewSignedAccount}
+          onRowClick={setSelectedSignedAccount}
+          showActions={accountTab === 'pending'}
+        />
+      )}
 
         <CreateHomeownerModal
           show={showModal}

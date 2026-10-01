@@ -88,9 +88,13 @@ const Dashboard = ({ user }) => {
         </div>
       </div>
 
-      <KpiCards kpis={{ ...kpis, formatCurrency }} type="dashboard" />
+      <div className="adm-kpi-section">
+        <KpiCards kpis={{ ...kpis, formatCurrency }} type="dashboard" />
+      </div>
 
-      <QuickActions role={role} />
+      <div className="adm-quick-actions">
+        <QuickActions role={role} />
+      </div>
 
       {dashboardError && (
         <div className="adm-chart-card">
