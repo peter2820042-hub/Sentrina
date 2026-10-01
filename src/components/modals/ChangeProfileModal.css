@@ -82,18 +82,21 @@
 }
 
 .ap-form-body {
-  padding: 16px;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px 20px;
 }
 
 .ap-form-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-bottom: 10px;
+  gap: 6px;
 }
 
 .ap-form-group:last-child {
-  margin-bottom: 0;
+  /* if there's an odd number of fields, make the last one span full width */
+  grid-column: 1 / -1;
 }
 
 .ap-form-group label {
@@ -210,6 +213,11 @@
 
 /* Responsive Layout */
 @media (max-width: 640px) {
+  .ap-form-body {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
   .ap-modal-actions {
     flex-direction: column-reverse;
   }

@@ -99,7 +99,6 @@ const BillStatusDonut = ({ data, billAmounts }) => {
                   fontSize: '12px', 
                 }}
                 itemStyle={{ color: '#333333' }}
-                itemStyle={{ color: '#333333' }}
               />
             )}
           </PieChart>

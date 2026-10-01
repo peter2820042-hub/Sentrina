@@ -430,6 +430,68 @@ router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
       return res.json({ bills: [], totalUnpaid: 0 });
     }
 
+        // Auto-verify any pending PayMongo payments to prevent double-billing
+    try {
+      const pendingPayments = await pool.query(
+        `SELECT id, paymongo_checkout_session_id, amount FROM payments 
+         WHERE homeowner_id = $1 AND status = 'pending' AND paymongo_checkout_session_id IS NOT NULL`,
+        [homeowner.id]
+      );
+      
+      if (pendingPayments.rows.length > 0) {
+        const paymongoSecret = process.env.PAYMONGO_SECRET_KEY;
+        if (paymongoSecret) {
+          const fetch = (await import('node-fetch')).default;
+          const encodedKey = Buffer.from(paymongoSecret + ':').toString('base64');
+          
+          for (const payment of pendingPayments.rows) {
+            const pmResponse = await fetch(`https://api.paymongo.com/v1/checkout_sessions/${payment.paymongo_checkout_session_id}`, {
+              headers: { 'Authorization': 'Basic ' + encodedKey }
+            });
+            
+            if (pmResponse.ok) {
+              const pmData = await pmResponse.json();
+              if (pmData.data && pmData.data.attributes) {
+                const sessionStatus = pmData.data.attributes.status;
+                const paymentsArray = pmData.data.attributes.payments || [];
+                const isPaid = sessionStatus === 'paid' || pmData.data.attributes.payment_intent?.attributes?.status === 'succeeded' || paymentsArray.some(p => p.attributes.status === 'paid');
+                
+                if (isPaid) {
+                  const client = await pool.connect();
+                  const paymentDate = new Date().toISOString().split('T')[0];
+                  try {
+                    await client.query('BEGIN');
+                    await client.query(`UPDATE payments SET status = 'paid', approved_date = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`, [paymentDate, payment.id]);
+                    
+                    const itemRows = await client.query('SELECT item_type, item_id FROM payment_items WHERE payment_id = $1', [payment.id]);
+                    const billIds = itemRows.rows.filter(r => r.item_type === 'bill').map(r => r.item_id);
+                    
+                    if (billIds.length > 0) {
+                      const billRows = await client.query(`SELECT id, status, amount FROM bills WHERE id = ANY($1) FOR UPDATE`, [billIds]);
+                      const isPartial = parseFloat(payment.amount) < parseFloat(billRows.rows.reduce((sum, b) => sum + parseFloat(b.amount), 0));
+                      if (isPartial) {
+                        await client.query(`UPDATE bills SET status = 'partially_paid', payment_method = $1, date_paid = $2, amount_paid = $3, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($4)`, ['GCash', paymentDate, payment.amount, billIds]);
+                      } else {
+                        await client.query(`UPDATE bills SET status = 'paid', payment_method = $1, date_paid = $2, amount_paid = amount, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($3)`, ['GCash', paymentDate, billIds]);
+                      }
+                    }
+                    await client.query('COMMIT');
+                  } catch (e) {
+                    await client.query('ROLLBACK');
+                    console.error('Auto-verify DB error:', e);
+                  } finally {
+                    client.release();
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Auto-verify process error:', e);
+    }
+
     const billsResult = await pool.query(
       `SELECT b.id, b.bill_reference as bill_number, b.bill_type, b.billing_period, b.amount, b.due_date, b.status
         FROM bills b
@@ -475,6 +537,22 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
      const ref = await getHomeownerRef(lot_number);
      const paymentDate = new Date().toISOString().split('T')[0];
      const totalAmount = items.reduce((sum, i) => sum + parseFloat(i.amount), 0);
+
+       // Prevent duplicate pending payments for the same bills
+       const billIds = items.filter(i => i.type === 'bill' || i.type === 'violation').map(i => parseInt(i.billId)).filter(id => !isNaN(id));
+       if (billIds.length > 0) {
+         try {
+           await pool.query(
+             `UPDATE payments SET status = 'cancelled' 
+              WHERE status = 'pending' AND id IN (
+                SELECT payment_id FROM payment_items WHERE item_id = ANY($1) AND item_type IN ('bill', 'violation')
+              )`,
+             [billIds]
+           );
+         } catch (err) {
+           console.error('Error cancelling duplicate pending payments:', err);
+         }
+       }
 
      const result = await pool.query(
        `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type)
