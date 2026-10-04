@@ -11,7 +11,6 @@ import Payments from './pages/Payments';
 import Billing from './pages/Billing';
 import Accounts from './pages/Accounts';
 import PageTransition from '../layouts/PageTransition';
-import ErrorBoundary from '../contexts/ErrorBoundary';
 import useSidebar from '../hooks/useSidebar';
 
 function Staff({ user, onLogout }) {
@@ -30,7 +29,6 @@ function Staff({ user, onLogout }) {
           <Sidebar role="staff" />
         </div>
       <div className="staff-content">
-        <ErrorBoundary fullPage={false}>
           <Routes>
             <Route index element={renderPage("Dashboard", <Dashboard user={user} />)} />
             <Route path="/dashboard" element={renderPage("Dashboard", <Dashboard user={user} />)} />
@@ -42,7 +40,6 @@ function Staff({ user, onLogout }) {
             <Route path="/payments" element={renderPage("Payments", <Payments />)} />
             <Route path="/billing" element={renderPage("Billing", <Billing user={user} />)} />
           </Routes>
-        </ErrorBoundary>
       </div>
     </div>
   );

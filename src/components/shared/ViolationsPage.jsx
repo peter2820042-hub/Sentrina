@@ -9,26 +9,35 @@ import SearchFilter from '../../components/shared/SearchFilter';
 import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
 import PageHeader from '../../layouts/PageHeader';
 import ConfirmDialog from './ConfirmDialog';
-import { useToast } from '../../contexts/ToastContext';
+
+import { useViolations } from '../../hooks/useViolations';
 
 const violationTypes = ['Illegal Parking', 'Waste Disposal', 'Pet Violation', 'Noise after hours'];
 
 function ViolationsPage({ role, isEmbedded = false }) {
-  const { showToast } = useToast();
   const isAdmin = role === 'admin';
   const isStaff = role === 'staff';
 
-  const [violations, setViolations] = useState([]);
-  const [residents, setResidents] = useState([]);
+  const {
+    violations,
+    residents,
+    isLoading,
+    error,
+    totalPages,
+    totalCount,
+    fetchResidents,
+    fetchViolations,
+    saveViolation,
+    deleteViolation,
+    updateViolationStatus,
+    sendNotice
+  } = useViolations();
+
   const [filteredResidents, setFilteredResidents] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
 
   const [filterBlock, setFilterBlock] = useState('');
   const [filterLot, setFilterLot] = useState('');
@@ -44,15 +53,9 @@ function ViolationsPage({ role, isEmbedded = false }) {
   const [confirmDelete, setConfirmDelete] = useState({ show: false, violation: null, loading: false });
 
   const [formData, setFormData] = useState({
-    lotNumber: '',
-    block: '',
-    residentName: '',
-    violationType: '',
-    description: '',
-    status: 'pending_warning',
-    dateIssued: new Date().toISOString().split('T')[0],
-    dueDate: new Date().toISOString().split('T')[0],
-    penalty: ''
+    lotNumber: '', block: '', residentName: '', violationType: '', description: '',
+    status: 'pending_warning', dateIssued: new Date().toISOString().split('T')[0],
+    dueDate: new Date().toISOString().split('T')[0], penalty: ''
   });
 
   const [submitting, setSubmitting] = useState(false);
@@ -64,52 +67,19 @@ function ViolationsPage({ role, isEmbedded = false }) {
   }, []);
 
   useEffect(() => {
-    const fetchResidents = async () => {
-      try {
-        const residentsRes = await fetch('/api/homeowners');
-        if (!residentsRes.ok) throw new Error('Failed to fetch homeowners');
-        const residentsData = await residentsRes.json();
-        const residentsArray = Array.isArray(residentsData) ? residentsData : (residentsData.homeowners || []);
-        setResidents(residentsArray);
-        setFilteredResidents(residentsArray);
-      } catch (err) {
-        console.error('Error fetching homeowners:', err);
-      }
+    const loadData = async () => {
+      const residentsArray = await fetchResidents();
+      setFilteredResidents(residentsArray);
     };
+    loadData();
+  }, [fetchResidents]);
 
-    const fetchViolations = async () => {
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const params = new URLSearchParams();
-        params.set('page', currentPage);
-        params.set('limit', itemsPerPage);
-        if (!isAdmin && !isStaff) params.set('status', 'pending');
-        if (filterBlock) params.set('block', filterBlock);
-        if (filterLot) params.set('lotNumber', filterLot);
-        if (filterType) params.set('type', filterType);
-        if (filterDate) params.set('date', filterDate);
-        if (searchQuery.trim()) params.set('q', searchQuery.trim());
-
-        const response = await fetch(`/api/violations?${params.toString()}`);
-        if (!response.ok) throw new Error('Failed to fetch violations');
-        const data = await response.json();
-        const violationsArray = Array.isArray(data?.data) ? data.data : [];
-        setViolations(violationsArray);
-        setTotalPages(data?.pagination?.totalPages || 1);
-        setTotalCount(data?.pagination?.total || 0);
-      } catch (err) {
-        console.error('Error fetching violations:', err);
-        setError('Failed to load data. Please check if the server is running.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchResidents();
-    fetchViolations();
-  }, [isAdmin, isStaff, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterDate, searchQuery, refreshTrigger]);
+  useEffect(() => {
+    fetchViolations({
+      currentPage, itemsPerPage, isAdmin, isStaff,
+      filterBlock, filterLot, filterType, filterDate, searchQuery
+    });
+  }, [fetchViolations, isAdmin, isStaff, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterDate, searchQuery, refreshTrigger]);
 
   const autoPenalty = useMemo(() => {
     if (!formData.block || !formData.lotNumber) return null;
@@ -125,12 +95,8 @@ function ViolationsPage({ role, isEmbedded = false }) {
   const uniqueBlocks = useMemo(() => [...new Set(residents.map(r => r.block).filter(Boolean))].sort(), [residents]);
 
   const clearFilters = () => {
-    setFilterBlock('');
-    setFilterLot('');
-    setFilterType('');
-    setFilterDate('');
-    setCurrentPage(1);
-        setRefreshTrigger(prev => prev + 1);
+    setFilterBlock(''); setFilterLot(''); setFilterType(''); setFilterDate('');
+    setCurrentPage(1); setRefreshTrigger(prev => prev + 1);
   };
 
   const handleBlockChange = (e) => {
@@ -167,53 +133,21 @@ function ViolationsPage({ role, isEmbedded = false }) {
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+    const existingCount = violations.filter(v => String(v.block) === String(formData.block) && String(v.lotNumber) === String(formData.lotNumber)).length;
+    const autoPenaltyValue = existingCount === 0 ? 0 : existingCount === 1 ? 500 : 1000;
 
-    const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-
-    const existingCount = violations.filter(v =>
-      String(v.block) === String(formData.block) &&
-      String(v.lotNumber) === String(formData.lotNumber)
-    ).length;
-
-    const autoPenalty = existingCount === 0 ? 0 : existingCount === 1 ? 500 : 1000;
-
-    try {
-      const response = await fetch('/api/violations', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ ...formData, penalty: autoPenalty })
+    const result = await saveViolation({ ...formData, penalty: autoPenaltyValue });
+    if (result.success) {
+      setFormData({
+        lotNumber: '', block: '', residentName: '', violationType: '', description: '',
+        status: 'pending', dateIssued: new Date().toISOString().split('T')[0],
+        dueDate: new Date().toISOString().split('T')[0], penalty: ''
       });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        showToast('success', 'Violation added successfully!');
-        setFormData({
-          lotNumber: '',
-          block: '',
-          residentName: '',
-          violationType: '',
-          description: '',
-          status: 'pending',
-          dateIssued: new Date().toISOString().split('T')[0],
-          dueDate: new Date().toISOString().split('T')[0],
-          penalty: ''
-        });
-        setCurrentPage(1);
-        setRefreshTrigger(prev => prev + 1);
-        setTimeout(() => {
-          setShowAddModal(false);
-        }, 1500);
-      } else {
-        showToast('error', data.error || 'Failed to add violation');
-      }
-    } catch {
-      showToast('error', 'Cannot connect to server');
-    } finally {
-      setSubmitting(false);
+      setCurrentPage(1);
+      setRefreshTrigger(prev => prev + 1);
+      setTimeout(() => setShowAddModal(false), 1500);
     }
+    setSubmitting(false);
   };
 
   const handleViewViolation = (violation) => {
@@ -224,11 +158,8 @@ function ViolationsPage({ role, isEmbedded = false }) {
   const handleEditViolation = (violation) => {
     setSelectedViolation(violation);
     setFormData({
-      lotNumber: violation.lotNumber || '',
-      block: violation.block || '',
-      residentName: violation.residentName || '',
-      violationType: violation.violationType || '',
-      description: violation.description || '',
+      lotNumber: violation.lotNumber || '', block: violation.block || '', residentName: violation.residentName || '',
+      violationType: violation.violationType || '', description: violation.description || '',
       status: violation.status || 'pending_warning',
       dateIssued: violation.dateIssued ? violation.dateIssued.split('T')[0] : new Date().toISOString().split('T')[0],
       dueDate: violation.dueDate ? violation.dueDate.split('T')[0] : new Date().toISOString().split('T')[0],
@@ -240,38 +171,16 @@ function ViolationsPage({ role, isEmbedded = false }) {
   const handleUpdateSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-
-    const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-
-    try {
-      const response = await fetch(`/api/violations/${selectedViolation.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData)
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        showToast('updated', 'Violation updated successfully!');
-        setCurrentPage(1);
-        setRefreshTrigger(prev => prev + 1);
-        setTimeout(() => {
-          setShowEditModal(false);
-        }, 1500);
-      } else {
-        showToast('error', data.error || 'Failed to update violation');
-      }
-    } catch {
-      showToast('error', 'Cannot connect to server');
-    } finally {
-      setSubmitting(false);
+    const result = await saveViolation(formData, selectedViolation.id);
+    if (result.success) {
+      setCurrentPage(1);
+      setRefreshTrigger(prev => prev + 1);
+      setTimeout(() => setShowEditModal(false), 1500);
     }
+    setSubmitting(false);
   };
 
-    const handleDeleteViolation = (violation) => {
+  const handleDeleteViolation = (violation) => {
     if (!violation?.id) return;
     setConfirmDelete({ show: true, violation, loading: false });
   };
@@ -279,107 +188,44 @@ function ViolationsPage({ role, isEmbedded = false }) {
   const confirmDeleteViolation = async () => {
     if (!confirmDelete.violation) return;
     setConfirmDelete(prev => ({ ...prev, loading: true }));
-    const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-
-    try {
-      const response = await fetch(`/api/violations/${confirmDelete.violation.id}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      });
-
-      if (response.ok) {
-        showToast('deleted', 'Violation deleted successfully!');
-        setCurrentPage(1);
-        setRefreshTrigger(prev => prev + 1);
-      } else {
-        showToast('error', 'Failed to delete violation');
-      }
-    } catch {
-      showToast('error', 'Cannot connect to server');
-    } finally {
-      setConfirmDelete({ show: false, violation: null, loading: false });
+    const result = await deleteViolation(confirmDelete.violation.id);
+    if (result.success) {
+      setCurrentPage(1);
+      setRefreshTrigger(prev => prev + 1);
     }
+    setConfirmDelete({ show: false, violation: null, loading: false });
   };
 
   const handleMarkAsPaid = async (violationId) => {
-    const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-
-    try {
-      const response = await fetch(`/api/violations/${violationId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ status: 'paid' })
-      });
-
-      if (response.ok) {
-        showToast('success', 'Violation marked as paid!');
-        setCurrentPage(1);
-        setRefreshTrigger(prev => prev + 1);
-        setShowViewModal(false);
-      }
-    } catch (err) {
-      console.error('Error marking as paid:', err);
+    const result = await updateViolationStatus(violationId, 'paid');
+    if (result.success) {
+      setCurrentPage(1);
+      setRefreshTrigger(prev => prev + 1);
+      setShowViewModal(false);
     }
   };
 
   const handleSendNotice = async (violation) => {
-    const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
     const fine = parseFloat(violation.fine || violation.penalty || 0);
     const fineText = fine > 0 ? `Fine: ₱${fine}.` : 'This is a warning notice. No fine has been imposed.';
     const violationType = violation.violationType || 'Violation';
     const title = fine > 0 ? `Violation Notice: ${violationType}` : `Warning Notice: ${violationType}`;
 
-    try {
-      const response = await fetch('/api/send-notice', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          lot_number: violation.lotNumber,
-          block: violation.block,
-          title,
-          message: `This is a notice regarding your ${fine > 0 ? 'violation' : 'warning'} (Ref: ${violation.referenceNumber || 'N/A'}). Type: ${violationType}. ${fineText} Due date: ${violation.dueDate || 'N/A'}.`,
-          send_to_all: false
-        })
-      });
-
-      if (response.ok) {
-        showToast('success', 'Notice sent to homeowner successfully!');
-      } else {
-        const data = await response.json();
-        showToast('error', data.error || 'Failed to send notice');
-      }
-    } catch (err) {
-      console.error('Error sending notice:', err);
-      showToast('error', 'Failed to send notice');
-    }
+    await sendNotice({
+      lot_number: violation.lotNumber,
+      block: violation.block,
+      title,
+      message: `This is a notice regarding your ${fine > 0 ? 'violation' : 'warning'} (Ref: ${violation.referenceNumber || 'N/A'}). Type: ${violationType}. ${fineText} Due date: ${violation.dueDate || 'N/A'}.`,
+      send_to_all: false
+    });
   };
 
   const handleReject = async (violation) => {
-    const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-
-    try {
-      const response = await fetch(`/api/violations/${violation.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ status: 'rejected' })
-      });
-
-      if (response.ok) {
-        showToast('success', 'Violation marked as rejected!');
-        setCurrentPage(1);
-        setRefreshTrigger(prev => prev + 1);
-        setShowViewModal(false);
-      }
-    } catch (err) {
-      console.error('Error rejecting violation:', err);
+    const result = await updateViolationStatus(violation.id, 'rejected');
+    if (result.success) {
+      setCurrentPage(1);
+      setRefreshTrigger(prev => prev + 1);
+      setShowViewModal(false);
     }
   };
 
@@ -426,8 +272,6 @@ function ViolationsPage({ role, isEmbedded = false }) {
           }
         />
       )}
-
-      {/* In embedded mode, the Create Violation button is hoisted to the Dashboard PageHeader */}
 
       <SearchFilter
         searchQuery={searchQuery}

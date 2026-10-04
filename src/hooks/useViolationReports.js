@@ -1,0 +1,112 @@
+import { useState, useCallback } from 'react';
+import { useToast } from '../contexts/ToastContext';
+
+export function useViolationReports() {
+  const [reports, setReports] = useState([]);
+  const [residents, setResidents] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+
+  const { showToast } = useToast();
+
+  const fetchResidents = useCallback(async () => {
+    try {
+      const residentsRes = await fetch('/api/homeowners');
+      if (!residentsRes.ok) throw new Error('Failed to fetch homeowners');
+      const residentsData = await residentsRes.json();
+      const residentsArray = Array.isArray(residentsData) ? residentsData : (residentsData.homeowners || []);
+      setResidents(residentsArray);
+      return residentsArray;
+    } catch (err) {
+      console.error('Error fetching homeowners:', err);
+      return [];
+    }
+  }, []);
+
+  const fetchReports = useCallback(async (params) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const queryParams = new URLSearchParams();
+      queryParams.set('page', params.currentPage);
+      queryParams.set('limit', params.itemsPerPage);
+      if (params.filterStatus) queryParams.set('status', params.filterStatus);
+      if (params.filterBlock) queryParams.set('block', params.filterBlock);
+      if (params.filterLot) queryParams.set('lotNumber', params.filterLot);
+      if (params.filterType) queryParams.set('type', params.filterType);
+      if (params.filterDate) queryParams.set('date', params.filterDate);
+      if (params.searchQuery?.trim()) queryParams.set('q', params.searchQuery.trim());
+
+      const response = await fetch(`/api/violations/reports?${queryParams.toString()}`);
+      if (!response.ok) throw new Error('Failed to fetch violation reports');
+      const data = await response.json();
+      const reportsArray = Array.isArray(data?.data) ? data.data : [];
+      setReports(reportsArray);
+      setTotalPages(data?.pagination?.totalPages || 1);
+      setTotalCount(data?.pagination?.total || 0);
+    } catch (err) {
+      console.error('Error fetching violation reports:', err);
+      setError('Failed to load data. Please check if the server is running.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const reviewReport = async (reportId, action, reviewNotes) => {
+    try {
+      const endpoint = action === 'approve' ? `/api/violations/reports/${reportId}/approve` : `/api/violations/reports/${reportId}/reject`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reviewNotes })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        showToast('success', action === 'approve' ? 'Report approved and violation created!' : 'Report rejected successfully.');
+        return { success: true };
+      } else {
+        showToast('error', data.error || `Failed to ${action} report`);
+        return { success: false };
+      }
+    } catch {
+      showToast('error', 'Failed to connect to server');
+      return { success: false };
+    }
+  };
+
+  const deleteReport = async (reportId) => {
+    try {
+      const response = await fetch(`/api/violations/reports/${reportId}`, {
+        method: 'DELETE'
+      });
+      const data = await response.json();
+      if (response.ok) {
+        showToast('success', 'Violation report deleted successfully');
+        return { success: true };
+      } else {
+        showToast('error', data.error || 'Failed to delete report');
+        return { success: false };
+      }
+    } catch {
+      showToast('error', 'Failed to connect to server');
+      return { success: false };
+    }
+  };
+
+  return {
+    reports,
+    residents,
+    isLoading,
+    error,
+    totalPages,
+    totalCount,
+    fetchResidents,
+    fetchReports,
+    reviewReport,
+    deleteReport
+  };
+}

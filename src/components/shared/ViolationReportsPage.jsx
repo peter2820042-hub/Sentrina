@@ -10,6 +10,8 @@ import './ViolationReports.css';
 import ConfirmDialog from './ConfirmDialog';
 import '../table/Table.css';
 
+import { useViolationReports } from '../../hooks/useViolationReports';
+
 const getViolationTypeColor = (type) => {
   const t = (type || '').toLowerCase();
   if (t.includes('parking')) return { bg: '#fee2e2', text: '#dc2626' };
@@ -25,19 +27,24 @@ const getViolationTypeColor = (type) => {
 const violationTypes = ['Illegal Parking', 'Waste Disposal', 'Pet Violation', 'Noise after hours', 'Property Damage', 'Unauthorized Construction', 'Other'];
 
 function ViolationReportsPage({ isEmbedded = false }) {
-  const { showToast } = useToast();
+  const {
+    reports,
+    residents,
+    isLoading,
+    error,
+    totalPages,
+    totalCount,
+    fetchResidents,
+    fetchReports,
+    reviewReport,
+    deleteReport
+  } = useViolationReports();
 
-  const [reports, setReports] = useState([]);
-  const [residents, setResidents] = useState([]);
   const [filteredResidents, setFilteredResidents] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-
+  
   const [filterBlock, setFilterBlock] = useState('');
   const [filterLot, setFilterLot] = useState('');
   const [filterType, setFilterType] = useState('');
@@ -50,52 +57,19 @@ function ViolationReportsPage({ isEmbedded = false }) {
   const [confirmDelete, setConfirmDelete] = useState({ show: false, id: null });
 
   useEffect(() => {
-    const fetchResidents = async () => {
-      try {
-        const residentsRes = await fetch('/api/homeowners');
-        if (!residentsRes.ok) throw new Error('Failed to fetch homeowners');
-        const residentsData = await residentsRes.json();
-        const residentsArray = Array.isArray(residentsData) ? residentsData : (residentsData.homeowners || []);
-        setResidents(residentsArray);
-        setFilteredResidents(residentsArray);
-      } catch (err) {
-        console.error('Error fetching homeowners:', err);
-      }
+    const loadData = async () => {
+      const residentsArray = await fetchResidents();
+      setFilteredResidents(residentsArray);
     };
+    loadData();
+  }, [fetchResidents]);
 
-    const fetchReports = async () => {
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const params = new URLSearchParams();
-        params.set('page', currentPage);
-        params.set('limit', itemsPerPage);
-        if (filterStatus) params.set('status', filterStatus);
-        if (filterBlock) params.set('block', filterBlock);
-        if (filterLot) params.set('lotNumber', filterLot);
-        if (filterType) params.set('type', filterType);
-        if (filterDate) params.set('date', filterDate);
-        if (searchQuery.trim()) params.set('q', searchQuery.trim());
-
-        const response = await fetch(`/api/violations/reports?${params.toString()}`);
-        if (!response.ok) throw new Error('Failed to fetch violation reports');
-        const data = await response.json();
-        const reportsArray = Array.isArray(data?.data) ? data.data : [];
-        setReports(reportsArray);
-        setTotalPages(data?.pagination?.totalPages || 1);
-        setTotalCount(data?.pagination?.total || 0);
-      } catch (err) {
-        console.error('Error fetching violation reports:', err);
-        setError('Failed to load data. Please check if the server is running.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchResidents();
-    fetchReports();
-  }, [currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterDate, filterStatus, searchQuery]);
+  useEffect(() => {
+    fetchReports({
+      currentPage, itemsPerPage, filterStatus, filterBlock, filterLot,
+      filterType, filterDate, searchQuery
+    });
+  }, [fetchReports, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterDate, filterStatus, searchQuery]);
 
   const uniqueBlocks = useMemo(() => [...new Set(residents.map(r => r.block).filter(Boolean))].sort(), [residents]);
 
@@ -131,29 +105,13 @@ function ViolationReportsPage({ isEmbedded = false }) {
 
   const handleReviewSubmit = async (reportId, action, reviewNotes) => {
     setActionLoading(true);
-    try {
-      const endpoint = action === 'approve' ? `/api/violations/reports/${reportId}/approve` : `/api/violations/reports/${reportId}/reject`;
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reviewNotes })
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        showToast('success', action === 'approve' ? 'Report approved and violation created!' : 'Report rejected successfully.');
-        setShowReviewModal(false);
-        setSelectedReport(null);
-        setReports(prev => prev.map(r => r.id === reportId ? { ...r, status: action === 'approve' ? 'approved' : 'rejected', review_notes: reviewNotes } : r));
-      } else {
-        showToast('error', data.error || `Failed to ${action} report`);
-      }
-    } catch {
-      showToast('error', 'Failed to connect to server');
-    } finally {
-      setActionLoading(false);
+    const result = await reviewReport(reportId, action, reviewNotes);
+    if (result.success) {
+      setShowReviewModal(false);
+      setSelectedReport(null);
+      fetchReports({ currentPage, itemsPerPage, filterStatus, filterBlock, filterLot, filterType, filterDate, searchQuery });
     }
+    setActionLoading(false);
   };
 
   const handleDeleteReport = (reportId) => {
@@ -164,22 +122,12 @@ function ViolationReportsPage({ isEmbedded = false }) {
     const reportId = confirmDelete.id;
     setConfirmDelete({ show: false, id: null });
     setActionLoading(true);
-    try {
-      const response = await fetch(`/api/violations/reports/${reportId}`, {
-        method: 'DELETE'
-      });
-      const data = await response.json();
-      if (response.ok) {
-        showToast('success', 'Violation report deleted successfully');
-        setReports(prev => prev.filter(r => r.id !== reportId));
-      } else {
-        showToast('error', data.error || 'Failed to delete report');
-      }
-    } catch {
-      showToast('error', 'Failed to connect to server');
-    } finally {
-      setActionLoading(false);
+    
+    const result = await deleteReport(reportId);
+    if (result.success) {
+      fetchReports({ currentPage, itemsPerPage, filterStatus, filterBlock, filterLot, filterType, filterDate, searchQuery });
     }
+    setActionLoading(false);
   };
 
   const formatDate = (dateString) => {
@@ -210,7 +158,7 @@ function ViolationReportsPage({ isEmbedded = false }) {
   const statusClass = (status) => {
     switch ((status || '').toLowerCase()) {
       case 'pending': return 'vt-status-pending';
-      case 'approved': return 'vt-status-paid'; // approved translates to green/paid visual
+      case 'approved': return 'vt-status-paid';
       case 'rejected': return 'vt-status-rejected';
       default: return 'vt-status-pending';
     }

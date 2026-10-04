@@ -8,7 +8,6 @@ import IncidentLogging from './pages/IncidentLogging';
 import VisitorLog from './pages/VisitorLog';
 import Profile from '../components/shared/Profile';
 import PageTransition from '../layouts/PageTransition';
-import ErrorBoundary from '../contexts/ErrorBoundary';
 import useSidebar from '../hooks/useSidebar';
 
 function Guard({ user, onLogout }) {
@@ -27,7 +26,6 @@ function Guard({ user, onLogout }) {
           <Sidebar role="guard" />
         </div>
       <div className="staff-content">
-        <ErrorBoundary fullPage={false}>
           <Routes>
             <Route index element={renderPage("Dashboard", <Dashboard user={user} />)} />
             <Route path="/dashboard" element={renderPage("Dashboard", <Dashboard user={user} />)} />
@@ -36,7 +34,6 @@ function Guard({ user, onLogout }) {
             <Route path="/incident-logging" element={renderPage("Incident Logging", <IncidentLogging user={user} />)} />
             <Route path="/profile" element={renderPage("Profile", <Profile user={user} />)} />
           </Routes>
-        </ErrorBoundary>
       </div>
     </div>
   );

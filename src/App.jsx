@@ -7,7 +7,6 @@ import ForgotPassword from './auth/pages/ForgotPassword'
 import Reset from './auth/pages/Reset'
 import './App.css'
 import { ToastProvider } from './contexts/ToastContext'
-import ErrorBoundary from './contexts/ErrorBoundary'
 
 // Lazy-loaded routes for code-splitting and faster initial page loads
 const Admin = lazy(() => import('./admin/Admin'))
@@ -166,8 +165,7 @@ function App() {
   }
 
   return (
-    <ErrorBoundary>
-      <ToastProvider>
+    <ToastProvider>
         <div className="app">
           <Suspense fallback={<LoadingFallback />}>
             {!currentUser ? (
@@ -199,7 +197,6 @@ function App() {
           </Suspense>
         </div>
       </ToastProvider>
-    </ErrorBoundary>
   )
 }
 

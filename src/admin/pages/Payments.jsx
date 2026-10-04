@@ -5,6 +5,7 @@ import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
+import { usePayments } from '../../hooks/usePayments';
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('en-PH', {
@@ -23,11 +24,7 @@ const formatDate = (dateString) => {
 };
 
 function AdminPayments() {
-  const [payments, setPayments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+  const { payments, loading, error, totalPages, totalCount, fetchPayments } = usePayments();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -40,35 +37,9 @@ function AdminPayments() {
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
 
-  const fetchPayments = useCallback(async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      params.set('page', currentPage);
-      params.set('limit', itemsPerPage);
-      if (filterMethod) params.set('method', filterMethod);
-      if (filterStatus) params.set('status', filterStatus);
-      if (searchQuery.trim()) params.set('q', searchQuery.trim());
-
-      const response = await fetch(`/api/payments?${params.toString()}`);
-      if (!response.ok) throw new Error('Failed to fetch payments');
-      const data = await response.json();
-      const paymentsArray = Array.isArray(data?.data) ? data.data : [];
-      setPayments(paymentsArray);
-      setTotalPages(data?.pagination?.totalPages || 1);
-      setTotalCount(data?.pagination?.total || 0);
-      setError(null);
-    } catch (err) {
-      setError(err.message);
-      console.error('Error fetching payments:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, itemsPerPage, filterMethod, filterStatus, searchQuery]);
-
   useEffect(() => {
-    fetchPayments();
-  }, [fetchPayments]);
+    fetchPayments({ currentPage, itemsPerPage, filterMethod, filterStatus, searchQuery });
+  }, [fetchPayments, currentPage, itemsPerPage, filterMethod, filterStatus, searchQuery]);
 
   useEffect(() => {
     setCurrentPage(1);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 
 import './Accounts.css';
 import CreateHomeownerModal from '../../components/modals/CreateHomeownerModal';
@@ -11,12 +11,46 @@ import SignedAccountsTable from '../../components/table/SignedAccountsTable';
 import CreateStaffModal from '../../components/modals/CreateStaffModal';
 import Button from '../../components/buttons/Button';
 import PageHeader from '../../layouts/PageHeader';
-import { useToast } from '../../contexts/ToastContext';
 import SearchFilter from '../../components/shared/SearchFilter';
 
+import { useHomeowners } from '../../hooks/useHomeowners';
+import { useAccounts } from '../../hooks/useAccounts';
+import { useSignedAccounts } from '../../hooks/useSignedAccounts';
+import { useToast } from '../../contexts/ToastContext';
+
 function Accounts() {
-  const [homeowners, setHomeowners] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { showToast } = useToast();
+
+  const {
+    homeowners,
+    loading,
+    initialLoadDone,
+    addHomeowner,
+  } = useHomeowners();
+
+  const {
+    accounts,
+    accountsLoading,
+    guardAccounts,
+    guardAccountsLoading,
+    registerAccount,
+    updateAccount,
+    deleteAccount,
+    generateNextUsername
+  } = useAccounts();
+
+  const {
+    signedAccounts,
+    signedAccountsLoading,
+    approveAccount,
+    rejectAccount
+  } = useSignedAccounts();
+
+  // Tabs state
+  const [accountTab, setAccountTab] = useState('homeowners');
+  const [approvalSubTab, setApprovalSubTab] = useState('pending');
+
+  // Homeowner Modal State
   const [showModal, setShowModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedHomeowner, setSelectedHomeowner] = useState(null);
@@ -24,39 +58,21 @@ function Accounts() {
   const [selectedBills, setSelectedBills] = useState([]);
   const [selectedViolations, setSelectedViolations] = useState([]);
   const [formData, setFormData] = useState({
-    username: '',
-    password: '',
-    first_name: '',
-    last_name: '',
-    email: '',
-    phone: '',
-    block: '',
-    lot_number: ''
+    username: '', password: '', first_name: '', last_name: '', email: '', phone: '', block: '', lot_number: ''
   });
+  const [submittingHomeowner, setSubmittingHomeowner] = useState(false);
 
-  const [accounts, setAccounts] = useState([]);
-  const [accountsLoading, setAccountsLoading] = useState(true);
+  // Staff Modal State
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [accountsFormData, setAccountsFormData] = useState({
-    username: '',
-    password: '',
-    email: '',
-    phone: '',
-    position: '',
-    role: 'staff'
+    username: '', password: '', email: '', phone: '', position: '', role: 'staff'
   });
   const [accountsSubmitting, setAccountsSubmitting] = useState(false);
 
-  const [guardAccounts, setGuardAccounts] = useState([]);
-  const [guardAccountsLoading, setGuardAccountsLoading] = useState(true);
+  // Guard Modal State
   const [showGuardModal, setShowGuardModal] = useState(false);
   const [guardFormData, setGuardFormData] = useState({
-    username: '',
-    password: '',
-    email: '',
-    phone: '',
-    position: '',
-    role: 'guard'
+    username: '', password: '', email: '', phone: '', position: '', role: 'guard'
   });
   const [guardSubmitting, setGuardSubmitting] = useState(false);
 
@@ -65,14 +81,12 @@ function Accounts() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editSubmitting, setEditSubmitting] = useState(false);
 
-  const [signedAccounts, setSignedAccounts] = useState([]);
-  const [signedAccountsLoading, setSignedAccountsLoading] = useState(true);
-  const [accountTab, setAccountTab] = useState('homeowners');
-  const [approvalSubTab, setApprovalSubTab] = useState('pending');
+  // Signed Account State
   const [selectedSignedAccount, setSelectedSignedAccount] = useState(null);
   const [showViewSignedAccount, setShowViewSignedAccount] = useState(false);
   const [selectedSignedAccountForView, setSelectedSignedAccountForView] = useState(null);
 
+  // Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [filterBlock, setFilterBlock] = useState('');
   const [filterLot, setFilterLot] = useState('');
@@ -83,437 +97,25 @@ function Accounts() {
     setFilterLot('');
   };
 
-  const { showToast } = useToast();
-
-  const [initialLoadDone, setInitialLoadDone] = useState(false);
-  const [submittingHomeowner, setSubmittingHomeowner] = useState(false);
-
-  const fetchHomeowners = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/homeowners');
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
-      }
-      const data = await response.json();
-      const homeownersData = Array.isArray(data) ? data : (data.homeowners || []);
-      setHomeowners(homeownersData);
-    } catch (error) {
-      console.error('Error fetching homeowners:', error);
-      showToast('error', error.message === 'Failed to fetch'
-        ? 'Cannot connect to server. Please ensure the backend is running on port 3001.'
-        : error.message);
-    } finally {
-      setLoading(false);
-      setInitialLoadDone(true);
-    }
-  };
-
-  useEffect(() => {
-    fetchHomeowners();
-  }, []);
-
+  // Homeowner Handlers
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleUsernameGenerated = (username) => {
-    setFormData(prev => ({ ...prev, username }));
-  };
-
-  const handlePasswordGenerated = (password) => {
-    setFormData(prev => ({ ...prev, password }));
-  };
-
-  const handleAccountPasswordGenerated = (password) => {
-    setAccountsFormData(prev => ({ ...prev, password }));
-  };
+  const handleUsernameGenerated = (username) => setFormData(prev => ({ ...prev, username }));
+  const handlePasswordGenerated = (password) => setFormData(prev => ({ ...prev, password }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submittingHomeowner) return;
     setSubmittingHomeowner(true);
-
-    try {
-      const response = await fetch('/api/homeowners', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          full_name: `${formData.first_name} ${formData.last_name}`.trim()
-        })
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        showToast('success', 'Homeowner added successfully!');
-        setFormData({ username: '', password: '', first_name: '', last_name: '', email: '', phone: '', block: '', lot_number: '' });
-        fetchHomeowners();
-        setTimeout(() => setShowModal(false), 1500);
-      } else {
-        showToast('error', data.error || data.message || 'Failed to add homeowner');
-      }
-    } catch (error) {
-      console.error('Error adding homeowner:', error);
-      showToast('error', error.message === 'Failed to fetch'
-        ? 'Cannot connect to server. Please ensure the backend is running.'
-        : 'An error occurred. Please try again.');
-    } finally {
-      setSubmittingHomeowner(false);
+    const result = await addHomeowner(formData);
+    if (result.success) {
+      setFormData({ username: '', password: '', first_name: '', last_name: '', email: '', phone: '', block: '', lot_number: '' });
+      setTimeout(() => setShowModal(false), 1500);
     }
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this homeowner? This action cannot be undone.')) {
-      return;
-    }
-    try {
-      const response = await fetch(`/api/homeowners/${id}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const data = await response.json();
-      if (response.ok) {
-        showToast('success', 'Homeowner deleted successfully!');
-        fetchHomeowners();
-      } else {
-        showToast('error', data.error || 'Failed to delete homeowner');
-      }
-    } catch (error) {
-      console.error('Error deleting homeowner:', error);
-      showToast('error', 'An error occurred. Please try again.');
-    }
-  };
-
-  const fetchAccounts = async () => {
-    try {
-      const response = await fetch('/api/accounts');
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
-      }
-      const data = await response.json();
-      let allAccounts = Array.isArray(data.accounts) ? data.accounts : [];
-      const staffAccounts = allAccounts.filter(acc => acc.role === 'staff');
-      setAccounts(staffAccounts);
-    } catch (error) {
-      console.error('Error fetching accounts:', error);
-      showToast('error', error.message === 'Failed to fetch'
-        ? 'Cannot connect to server. Please ensure the backend is running.'
-        : error.message);
-    } finally {
-      setAccountsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchAccounts();
-  }, []);
-
-  const fetchGuards = async () => {
-    try {
-      const response = await fetch('/api/accounts?role=guard');
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
-      }
-      const data = await response.json();
-      let allAccounts = Array.isArray(data.accounts) ? data.accounts : [];
-      const guardAccountsList = allAccounts.filter(acc => acc.role === 'guard');
-      setGuardAccounts(guardAccountsList);
-    } catch (error) {
-      console.error('Error fetching guard accounts:', error);
-      showToast('error', error.message === 'Failed to fetch'
-        ? 'Cannot connect to server. Please ensure the backend is running.'
-        : error.message);
-    } finally {
-      setGuardAccountsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchGuards();
-  }, []);
-
-  const fetchSignedAccounts = async () => {
-    try {
-      const response = await fetch('/api/signed-accounts');
-      if (!response.ok) {
-        throw new Error('Failed to fetch signed accounts');
-      }
-      const data = await response.json();
-      const allAccounts = Array.isArray(data.accounts) ? data.accounts : [];
-      setSignedAccounts(allAccounts);
-    } catch (error) {
-      console.error('Error fetching signed accounts:', error);
-    } finally {
-      setSignedAccountsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchSignedAccounts();
-  }, []);
-
-  const pendingCount = signedAccounts.filter(acc => acc.status === 'pending').length;
-  const approvedCount = signedAccounts.filter(acc => acc.status === 'approved').length;
-  const rejectedCount = signedAccounts.filter(acc => acc.status === 'rejected').length;
-
-  const handleApprove = async (account) => {
-    try {
-      const response = await fetch(`/api/signed-accounts/${account.id}/approve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const data = await response.json();
-      if (response.ok) {
-        showToast('success', data.message || 'Account approved successfully!');
-        fetchSignedAccounts();
-        fetchHomeowners();
-      } else {
-        showToast('error', data.error || 'Failed to approve account');
-      }
-    } catch (error) {
-      console.error('Error approving account:', error);
-      showToast('error', 'An error occurred. Please try again.');
-    }
-  };
-
-  const handleReject = async (account) => {
-    if (!window.confirm('Are you sure you want to reject this account?')) {
-      return;
-    }
-    try {
-      const response = await fetch(`/api/signed-accounts/${account.id}/reject`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const data = await response.json();
-      if (response.ok) {
-        showToast('success', data.message || 'Account rejected successfully!');
-        fetchSignedAccounts();
-      } else {
-        showToast('error', data.error || 'Failed to reject account');
-      }
-    } catch (error) {
-      console.error('Error rejecting account:', error);
-      showToast('error', 'An error occurred. Please try again.');
-    }
-  };
-
-  const handleViewSignedAccount = (account) => {
-    setSelectedSignedAccountForView(account);
-    setShowViewSignedAccount(true);
-  };
-
-  const handleAccountInputChange = (e) => {
-    const { name, value } = e.target;
-    setAccountsFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const generateNextStaffUsername = async () => {
-    try {
-      const response = await fetch('/api/accounts');
-      const data = await response.json();
-      const staffAccounts = data.accounts.filter(acc => acc.role === 'staff');
-      const nextNum = staffAccounts.length + 1;
-      return `staff${nextNum}`;
-    } catch (error) {
-      console.error('Error fetching staff count:', error);
-      return 'staff1';
-    }
-  };
-
-  const handleAddStaffClick = async () => {
-    const nextUsername = await generateNextStaffUsername();
-    setAccountsFormData(prev => ({ 
-      ...prev, 
-      username: nextUsername,
-      password: ''
-    }));
-    setShowAccountModal(true);
-  };
-
-  const handleAccountSubmit = async (e) => {
-    e.preventDefault();
-    setAccountsSubmitting(true);
-
-    if (accountsFormData.password.length < 6) {
-      showToast('error', 'Password must be at least 6 characters');
-      setAccountsSubmitting(false);
-      return;
-    }
-
-    try {
-      const response = await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(accountsFormData)
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        showToast('success', 'Staff account created successfully!');
-        setAccountsFormData({ username: '', password: '', email: '', phone: '', position: '', role: 'staff' });
-        fetchAccounts();
-        setTimeout(() => setShowAccountModal(false), 1500);
-      } else {
-        showToast('error', data.error || data.message || 'Failed to create account');
-      }
-    } catch (error) {
-      console.error('Error creating account:', error);
-      showToast('error', error.message === 'Failed to fetch'
-        ? 'Cannot connect to server. Please ensure the backend is running.'
-        : 'An error occurred. Please try again.');
-    } finally {
-      setAccountsSubmitting(false);
-    }
-  };
-
-  const generateNextGuardUsername = async () => {
-    try {
-      const response = await fetch('/api/accounts?role=guard');
-      const data = await response.json();
-      const guardAccounts = data.accounts.filter(acc => acc.role === 'guard');
-      const nextNum = guardAccounts.length + 1;
-      return `guard${nextNum}`;
-    } catch (error) {
-      console.error('Error fetching guard count:', error);
-      return 'guard1';
-    }
-  };
-
-  const handleAddGuardClick = async () => {
-    const nextUsername = await generateNextGuardUsername();
-    setGuardFormData(prev => ({ 
-      ...prev, 
-      username: nextUsername,
-      password: ''
-    }));
-    setShowGuardModal(true);
-  };
-
-  const handleGuardPasswordGenerated = (password) => {
-    setGuardFormData(prev => ({ ...prev, password }));
-  };
-
-  const handleGuardInputChange = (e) => {
-    const { name, value } = e.target;
-    setGuardFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleGuardSubmit = async (e) => {
-    e.preventDefault();
-    setGuardSubmitting(true);
-
-    if (guardFormData.password.length < 6) {
-      showToast('error', 'Password must be at least 6 characters');
-      setGuardSubmitting(false);
-      return;
-    }
-
-    try {
-      const response = await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(guardFormData)
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        showToast('success', 'Guard account created successfully!');
-        setGuardFormData({ username: '', password: '', email: '', phone: '', position: '', role: 'guard' });
-        fetchGuards();
-        setTimeout(() => setShowGuardModal(false), 1500);
-      } else {
-        showToast('error', data.error || data.message || 'Failed to create account');
-      }
-    } catch (error) {
-      console.error('Error creating guard account:', error);
-      showToast('error', error.message === 'Failed to fetch'
-        ? 'Cannot connect to server. Please ensure the backend is running.'
-        : 'An error occurred. Please try again.');
-    } finally {
-      setGuardSubmitting(false);
-    }
-  };
-
-  // Staff / Guard Edit Handler
-  const handleEditAccount = (account) => {
-    setEditingAccount(account);
-    setShowEditModal(true);
-  };
-
-  const handleSaveEditedAccount = async (updatedData) => {
-    setEditSubmitting(true);
-    try {
-      const role = updatedData.role || (accountTab === 'guard' ? 'guard' : 'staff');
-      const response = await fetch(`/api/accounts/${role}/${updatedData.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedData)
-      });
-
-      const data = await response.json();
-      if (response.ok) {
-        showToast('success', `${role.toUpperCase()} account updated successfully!`);
-        setShowEditModal(false);
-        setEditingAccount(null);
-        if (role === 'guard') {
-          fetchGuards();
-        } else {
-          fetchAccounts();
-        }
-      } else {
-        showToast('error', data.error || 'Failed to update account');
-      }
-    } catch (error) {
-      console.error('Error updating account:', error);
-      showToast('error', 'An error occurred. Please try again.');
-    } finally {
-      setEditSubmitting(false);
-    }
-  };
-
-  // Staff / Guard Delete Handler
-  const handleDeleteAccount = async (account) => {
-    const role = account.role || (accountTab === 'guard' ? 'guard' : 'staff');
-    if (!window.confirm(`Are you sure you want to delete @${account.username}? This action cannot be undone.`)) {
-      return;
-    }
-
-    try {
-      const response = await fetch(`/api/accounts/${role}/${account.id}`, {
-        method: 'DELETE'
-      });
-      const data = await response.json();
-      if (response.ok) {
-        showToast('success', `@${account.username} deleted successfully.`);
-        if (role === 'guard') {
-          fetchGuards();
-        } else {
-          fetchAccounts();
-        }
-      } else {
-        showToast('error', data.error || 'Failed to delete account');
-      }
-    } catch (error) {
-      console.error('Error deleting account:', error);
-      showToast('error', 'An error occurred while deleting account.');
-    }
-  };
-
-  const getRoleBadgeClass = (role) => {
-    switch (role) {
-      case 'staff': return 'status-staff';
-      case 'guard': return 'status-guard';
-      default: return 'status-default';
-    }
+    setSubmittingHomeowner(false);
   };
 
   const handleView = async (homeowner) => {
@@ -546,6 +148,103 @@ function Accounts() {
     }
   };
 
+  // Staff / Guard Handlers
+  const handleAccountInputChange = (e) => setAccountsFormData(prev => ({ ...prev, [name]: e.target.value, name: e.target.name }));
+  const handleAccountPasswordGenerated = (password) => setAccountsFormData(prev => ({ ...prev, password }));
+
+  const handleAddStaffClick = async () => {
+    const nextUsername = await generateNextUsername('staff');
+    setAccountsFormData({ username: nextUsername, password: '', email: '', phone: '', position: '', role: 'staff' });
+    setShowAccountModal(true);
+  };
+
+  const handleAccountSubmit = async (e) => {
+    e.preventDefault();
+    setAccountsSubmitting(true);
+    if (accountsFormData.password.length < 6) {
+      showToast('error', 'Password must be at least 6 characters');
+      setAccountsSubmitting(false);
+      return;
+    }
+    const result = await registerAccount(accountsFormData);
+    if (result.success) setTimeout(() => setShowAccountModal(false), 1500);
+    setAccountsSubmitting(false);
+  };
+
+  const handleGuardInputChange = (e) => setGuardFormData(prev => ({ ...prev, [name]: e.target.value, name: e.target.name }));
+  const handleGuardPasswordGenerated = (password) => setGuardFormData(prev => ({ ...prev, password }));
+
+  const handleAddGuardClick = async () => {
+    const nextUsername = await generateNextUsername('guard');
+    setGuardFormData({ username: nextUsername, password: '', email: '', phone: '', position: '', role: 'guard' });
+    setShowGuardModal(true);
+  };
+
+  const handleGuardSubmit = async (e) => {
+    e.preventDefault();
+    setGuardSubmitting(true);
+    if (guardFormData.password.length < 6) {
+      showToast('error', 'Password must be at least 6 characters');
+      setGuardSubmitting(false);
+      return;
+    }
+    const result = await registerAccount(guardFormData);
+    if (result.success) setTimeout(() => setShowGuardModal(false), 1500);
+    setGuardSubmitting(false);
+  };
+
+  const handleEditAccount = (account) => {
+    setEditingAccount(account);
+    setShowEditModal(true);
+  };
+
+  const handleSaveEditedAccount = async (updatedData) => {
+    setEditSubmitting(true);
+    const role = updatedData.role || (accountTab === 'guard' ? 'guard' : 'staff');
+    const result = await updateAccount(updatedData, role);
+    if (result.success) {
+      setShowEditModal(false);
+      setEditingAccount(null);
+    }
+    setEditSubmitting(false);
+  };
+
+  const handleDeleteAccount = async (account) => {
+    const role = account.role || (accountTab === 'guard' ? 'guard' : 'staff');
+    if (window.confirm(`Are you sure you want to delete @${account.username}? This action cannot be undone.`)) {
+      await deleteAccount(account.id, role);
+    }
+  };
+
+  // Signed Account Handlers
+  const pendingCount = signedAccounts.filter(acc => acc.status === 'pending').length;
+  const approvedCount = signedAccounts.filter(acc => acc.status === 'approved').length;
+  const rejectedCount = signedAccounts.filter(acc => acc.status === 'rejected').length;
+
+  const handleApprove = async (account) => {
+    await approveAccount(account);
+  };
+
+  const handleReject = async (account) => {
+    if (window.confirm('Are you sure you want to reject this account?')) {
+      await rejectAccount(account);
+    }
+  };
+
+  const handleViewSignedAccount = (account) => {
+    setSelectedSignedAccountForView(account);
+    setShowViewSignedAccount(true);
+  };
+
+  const getRoleBadgeClass = (role) => {
+    switch (role) {
+      case 'staff': return 'status-staff';
+      case 'guard': return 'status-guard';
+      default: return 'status-default';
+    }
+  };
+
+  // Memos for filtering
   const filteredHomeowners = useMemo(() => {
     let result = homeowners;
     if (filterBlock) result = result.filter(h => h.block === filterBlock);
@@ -654,7 +353,6 @@ function Accounts() {
         }
       />
 
-      {/* Main Unified Navigation Tabs */}
       <div className="account-tabs-row">
         <div className="account-tabs-unified">
           <button
@@ -716,7 +414,6 @@ function Accounts() {
         )}
       </div>
 
-      {/* Sub-Filters for Approvals Tab */}
       {accountTab === 'approvals' && (
         <div className="approvals-subtabs-row">
           <div className="approvals-subtabs">
@@ -742,7 +439,6 @@ function Accounts() {
         </div>
       )}
 
-      {/* Search & Block/Lot Filters Row */}
       {(accountTab === 'homeowners' || accountTab === 'approvals') && (
         <div className="account-filters-row">
           <SearchFilter
@@ -784,7 +480,6 @@ function Accounts() {
         </div>
       )}
 
-      {/* Main Table Display */}
       {accountTab === 'homeowners' && (
         <HomeownerTable
           items={filteredHomeowners}
@@ -832,7 +527,6 @@ function Accounts() {
         />
       )}
 
-      {/* Modals */}
       <CreateHomeownerModal
         show={showModal}
         formData={formData}
@@ -863,7 +557,7 @@ function Accounts() {
         show={showAccountModal}
         onClose={() => setShowAccountModal(false)}
         onSubmit={handleAccountSubmit}
-        onInputChange={handleAccountInputChange}
+        onInputChange={(e) => setAccountsFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))}
         onPasswordGenerated={handleAccountPasswordGenerated}
         formData={accountsFormData}
         loading={accountsSubmitting}
@@ -875,7 +569,7 @@ function Accounts() {
         show={showGuardModal}
         onClose={() => setShowGuardModal(false)}
         onSubmit={handleGuardSubmit}
-        onInputChange={handleGuardInputChange}
+        onInputChange={(e) => setGuardFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))}
         onPasswordGenerated={handleGuardPasswordGenerated}
         formData={guardFormData}
         loading={guardSubmitting}

@@ -1,0 +1,84 @@
+import { useState, useEffect, useCallback } from 'react';
+import { useToast } from '../contexts/ToastContext';
+
+export function useSignedAccounts(onHomeownerAdded) {
+  const [signedAccounts, setSignedAccounts] = useState([]);
+  const [signedAccountsLoading, setSignedAccountsLoading] = useState(true);
+  const { showToast } = useToast();
+
+  const fetchSignedAccounts = useCallback(async () => {
+    setSignedAccountsLoading(true);
+    try {
+      const response = await fetch('/api/signed-accounts');
+      if (!response.ok) {
+        throw new Error('Failed to fetch signed accounts');
+      }
+      const data = await response.json();
+      const allAccounts = Array.isArray(data.accounts) ? data.accounts : [];
+      setSignedAccounts(allAccounts);
+    } catch (error) {
+      console.error('Error fetching signed accounts:', error);
+    } finally {
+      setSignedAccountsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSignedAccounts();
+  }, [fetchSignedAccounts]);
+
+  const approveAccount = async (account) => {
+    try {
+      const response = await fetch(`/api/signed-accounts/${account.id}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        showToast('success', data.message || 'Account approved successfully!');
+        fetchSignedAccounts();
+        if (onHomeownerAdded) {
+          onHomeownerAdded();
+        }
+        return { success: true };
+      } else {
+        showToast('error', data.error || 'Failed to approve account');
+        return { success: false };
+      }
+    } catch (error) {
+      console.error('Error approving account:', error);
+      showToast('error', 'An error occurred. Please try again.');
+      return { success: false };
+    }
+  };
+
+  const rejectAccount = async (account) => {
+    try {
+      const response = await fetch(`/api/signed-accounts/${account.id}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        showToast('success', data.message || 'Account rejected successfully!');
+        fetchSignedAccounts();
+        return { success: true };
+      } else {
+        showToast('error', data.error || 'Failed to reject account');
+        return { success: false };
+      }
+    } catch (error) {
+      console.error('Error rejecting account:', error);
+      showToast('error', 'An error occurred. Please try again.');
+      return { success: false };
+    }
+  };
+
+  return {
+    signedAccounts,
+    signedAccountsLoading,
+    fetchSignedAccounts,
+    approveAccount,
+    rejectAccount
+  };
+}

@@ -12,7 +12,6 @@ import Emergency from './pages/Emergency';
 import Visitors from './pages/Visitors';
 import Profile from './pages/Profile';
 import PageTransition from '../layouts/PageTransition';
-import ErrorBoundary from '../contexts/ErrorBoundary';
 import useSidebar from '../hooks/useSidebar';
 
 function User({ user, onLogout }) {
@@ -32,7 +31,6 @@ function User({ user, onLogout }) {
           <Sidebar role="homeowner" />
         </div>
       <div className="main-content">
-        <ErrorBoundary fullPage={false}>
           <Routes>
             <Route index element={renderPage("Dashboard", <Dashboard user={user} />)} />
             <Route path="/dashboard" element={renderPage("Dashboard", <Dashboard user={user} />)} />
@@ -45,7 +43,6 @@ function User({ user, onLogout }) {
             <Route path="/emergency" element={renderPage("Emergency", <Emergency user={user} />)} />
             <Route path="/profile" element={renderPage("Profile", <Profile user={user} />)} />
           </Routes>
-        </ErrorBoundary>
       </div>
     </div>
   );

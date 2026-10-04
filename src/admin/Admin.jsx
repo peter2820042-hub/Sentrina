@@ -12,7 +12,6 @@ import AuditLogs from './pages/AuditLogs';
 import Profile from '../components/shared/Profile';
 import ViolationReports from '../components/shared/ViolationReportsPage';
 import PageTransition from '../layouts/PageTransition';
-import ErrorBoundary from '../contexts/ErrorBoundary';
 import useSidebar from '../hooks/useSidebar';
 
 function Admin({ user, onLogout }) {
@@ -31,7 +30,6 @@ function Admin({ user, onLogout }) {
           <Sidebar role="admin" />
         </div>
       <div className="staff-content">
-        <ErrorBoundary fullPage={false}>
           <Routes>
             <Route index element={renderPage("Dashboard", <Dashboard user={user} />)} />
             <Route path="/dashboard" element={renderPage("Dashboard", <Dashboard user={user} />)} />
@@ -44,7 +42,6 @@ function Admin({ user, onLogout }) {
             <Route path="/audit-logs" element={renderPage("Audit Logs", <AuditLogs />)} />
             <Route path="/profile" element={renderPage("Profile", <Profile user={user} />)} />
           </Routes>
-        </ErrorBoundary>
       </div>
     </div>
   );
