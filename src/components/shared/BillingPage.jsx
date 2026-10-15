@@ -5,7 +5,7 @@ import CreateBillModal from '../../components/modals/CreateBillModal';
 import BillingTable from '../../components/table/BillingTable';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ViewBillsModal from '../../components/modals/ViewBillsModal';
-import PayCashModal from '../../components/modals/PayCashModal';
+import PayBillModal from '../../components/modals/PayBillModal';
 
 import PageHeader from '../../layouts/PageHeader';
 import ConfirmDialog from './ConfirmDialog';
@@ -37,7 +37,8 @@ function BillingPage({ user, role }) {
     deleteBill,
     generateDues,
     payCash,
-    sendNotice
+    sendNotice,
+    error
   } = useBilling();
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -53,7 +54,7 @@ function BillingPage({ user, role }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
-  const [showPayCashModal, setShowPayCashModal] = useState(false);
+  const [showPayBillModal, setShowPayBillModal] = useState(false);
   const [selectedBill, setSelectedBill] = useState(null);
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [editingBill, setEditingBill] = useState(null);
@@ -118,10 +119,15 @@ function BillingPage({ user, role }) {
   }, [fetchResidents]);
 
   useEffect(() => {
-    fetchBills({
-      currentPage, itemsPerPage, filterBlock, filterLot,
-      filterType, filterStatus, filterDate, searchQuery
-    });
+    const handleDashboardUpdate = () => {
+      fetchBills({
+        currentPage, itemsPerPage, filterBlock, filterLot,
+        filterType, filterStatus, filterDate, searchQuery
+      });
+    };
+    handleDashboardUpdate();
+    window.addEventListener('dashboard_update', handleDashboardUpdate);
+    return () => window.removeEventListener('dashboard_update', handleDashboardUpdate);
   }, [fetchBills, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery]);
 
   useEffect(() => {
@@ -321,17 +327,17 @@ function BillingPage({ user, role }) {
     setSubmitting(false);
   };
 
-  const openPayCashModal = (bill) => {
+  const openPayBillModal = (bill) => {
     setSelectedBill(bill);
     setShowViewModal(false);
-    setShowPayCashModal(true);
+    setShowPayBillModal(true);
   };
 
   const handleConfirmCashPayment = async (bill, cashTendered, changeAmount) => {
     const result = await payCash(bill.id, cashTendered, changeAmount);
     if (result.success) {
       fetchBills({ currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery });
-      setShowPayCashModal(false);
+      setShowPayBillModal(false);
     }
   };
 
@@ -374,60 +380,11 @@ function BillingPage({ user, role }) {
         }
       />
 
-      <SearchFilter
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search bills..."
-      filters={[
-        {
-          type: 'select',
-          label: 'Block',
-          value: filterBlock,
-          onChange: setFilterBlock,
-          options: [...new Set(residents.map(r => r.block).filter(Boolean))].sort()
-        },
-        {
-          type: 'select',
-          label: 'Lot',
-          value: filterLot,
-          onChange: setFilterLot,
-          options: filterBlock
-            ? [...new Set(residents.filter(r => r.block === filterBlock).map(r => r.lotNumber).filter(Boolean))].sort()
-            : [],
-          disabled: !filterBlock
-        },
-        {
-          type: 'select',
-          label: 'Type',
-          value: filterType,
-          onChange: setFilterType,
-          options: billTypes
-        },
-        {
-          type: 'select',
-          label: 'Status',
-          value: filterStatus,
-          onChange: setFilterStatus,
-          options: [
-            { value: '', label: 'All Statuses' },
-            { value: 'pending', label: 'Pending' },
-            { value: 'paid', label: 'Paid' },
-            { value: 'overdue', label: 'Overdue' },
-            { value: 'unpaid', label: 'Unpaid' }
-          ]
-        },
-        {
-          type: 'date',
-          label: 'Date',
-          value: filterDate,
-          onChange: setFilterDate
-        }
-      ]}
-        onClear={clearFilters}
-      />
+
       <BillingTable
         bills={bills}
         loading={loading}
+        error={error}
         formatCurrency={formatCurrency}
         formatDate={formatDate}
         onView={viewBillDetails}
@@ -495,7 +452,7 @@ function BillingPage({ user, role }) {
         variant={isAdmin ? 'admin' : 'staff'}
         formatDate={formatDate}
         onClose={closeModal}
-        onMarkAsPaid={openPayCashModal}
+        onMarkAsPaid={openPayBillModal}
         onSendNotice={sendNotice}
       />
 
@@ -528,10 +485,10 @@ function BillingPage({ user, role }) {
         onCancel={() => setConfirmDelete({ show: false, bill: null, loading: false })}
       />
 
-      <PayCashModal
-        show={showPayCashModal}
+      <PayBillModal
+        show={showPayBillModal}
         bill={selectedBill}
-        onClose={() => setShowPayCashModal(false)}
+        onClose={() => setShowPayBillModal(false)}
         onSubmit={handleConfirmCashPayment}
       />
     </div>

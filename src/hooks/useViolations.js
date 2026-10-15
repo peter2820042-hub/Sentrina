@@ -48,7 +48,7 @@ export function useViolations() {
       setTotalCount(data?.pagination?.total || 0);
     } catch (err) {
       console.error('Error fetching violations:', err);
-      setError('Failed to load data. Please check if the server is running.');
+      setError('Failed to fetch violations');
     } finally {
       setIsLoading(false);
     }

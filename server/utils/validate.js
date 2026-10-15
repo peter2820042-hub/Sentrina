@@ -110,6 +110,8 @@ export const violationUpdateSchema = z.object({
   dueDate: z.string().nullable().optional(),
   status: z.string().nullable().optional(),
   penalty: penaltyAmount.nullable().optional(),
+  cashTendered: z.coerce.number().nonnegative('Cash tendered cannot be negative').max(1000000, 'Cash tendered exceeds maximum allowed value').nullable().optional(),
+  changeAmount: z.coerce.number().nonnegative('Change amount cannot be negative').max(1000000, 'Change amount exceeds maximum allowed value').nullable().optional(),
 });
 
 export const violationReportSchema = z.object({
@@ -128,7 +130,7 @@ export const loginSchema = z.object({
 export const registerSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  role: z.enum(['admin', 'staff', 'guard', 'homeowner'], { required_error: 'Role is required' }),
+  role: z.enum(['admin', 'staff', 'homeowner'], { required_error: 'Role is required' }),
   lot_number: z.string().optional(),
   block: z.string().optional(),
   email: z.string().email('Invalid email format').optional().nullable(),

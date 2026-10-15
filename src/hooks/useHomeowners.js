@@ -7,8 +7,11 @@ export function useHomeowners() {
   const [initialLoadDone, setInitialLoadDone] = useState(false);
   const { showToast } = useToast();
 
+  const [error, setError] = useState(null);
+
   const fetchHomeowners = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const response = await fetch('/api/homeowners');
       if (!response.ok) {
@@ -18,11 +21,9 @@ export function useHomeowners() {
       const data = await response.json();
       const homeownersData = Array.isArray(data) ? data : (data.homeowners || []);
       setHomeowners(homeownersData);
-    } catch (error) {
-      console.error('Error fetching homeowners:', error);
-      showToast('error', error.message === 'Failed to fetch'
-        ? 'Cannot connect to server. Please ensure the backend is running on port 3001.'
-        : error.message);
+    } catch (err) {
+      console.error('Error fetching homeowners:', err);
+      setError('Failed to fetch homeowners');
     } finally {
       setLoading(false);
       setInitialLoadDone(true);
@@ -91,6 +92,7 @@ export function useHomeowners() {
     initialLoadDone,
     fetchHomeowners,
     addHomeowner,
-    deleteHomeowner
+    deleteHomeowner,
+    error
   };
 }

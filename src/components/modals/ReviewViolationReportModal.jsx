@@ -7,11 +7,13 @@ function ReviewViolationReportModal({ show, report, loading, onClose, onSubmit }
   const [reviewNotes, setReviewNotes] = useState('');
   const [action, setAction] = useState('approve');
   const [submitting, setSubmitting] = useState(false);
+  const [penalty, setPenalty] = useState('');
 
   useEffect(() => {
     if (show) {
       setReviewNotes('');
       setAction('approve');
+      setPenalty('');
     }
   }, [show]);
 
@@ -37,15 +39,16 @@ function ReviewViolationReportModal({ show, report, loading, onClose, onSubmit }
     });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (action === 'reject' && !reviewNotes.trim()) {
+  const handleActionSubmit = async (selectedAction) => {
+    if (selectedAction === 'reject' && !reviewNotes.trim()) {
       showToast('error', 'Please provide review notes before rejecting.');
       return;
     }
+    
+    setAction(selectedAction);
     setSubmitting(true);
     try {
-      await onSubmit(report.id, action, reviewNotes);
+      await onSubmit(report.id, selectedAction, reviewNotes, penalty);
     } finally {
       setSubmitting(false);
     }
@@ -79,7 +82,7 @@ function ReviewViolationReportModal({ show, report, loading, onClose, onSubmit }
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="vvm-body">
+        <form className="vvm-body">
           <div className="vvm-sections-grid">
             <div className="vvm-card">
               <div className="vvm-card-header">
@@ -124,40 +127,56 @@ function ReviewViolationReportModal({ show, report, loading, onClose, onSubmit }
                 </svg>
                 <span>Action & Notes</span>
              </div>
-             <div className="vvm-card-body" style={{ gap: '15px' }}>
-                <div style={{ display: 'flex', gap: '20px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 500 }}>
-                    <input type="radio" name="action" value="approve" checked={action === 'approve'} onChange={(e) => setAction(e.target.value)} style={{ width: '16px', height: '16px', accentColor: '#059669' }} />
-                    Approve as Official Violation
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#dc2626', cursor: 'pointer', fontWeight: 500 }}>
-                    <input type="radio" name="action" value="reject" checked={action === 'reject'} onChange={(e) => setAction(e.target.value)} style={{ width: '16px', height: '16px', accentColor: '#dc2626' }} />
-                    Reject Report
-                  </label>
-                </div>
-                
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <label style={{ fontSize: '13px', fontWeight: 600, color: '#4b5563' }}>
-                    Review Notes {action === 'reject' && <span style={{color: '#dc2626'}}>*</span>}
-                  </label>
-                  <textarea
-                    style={{ width: '100%', minHeight: '80px', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db', fontFamily: 'inherit', fontSize: '14px', resize: 'vertical' }}
-                    placeholder={action === 'approve' ? 'Optional notes for the homeowner...' : 'Please provide a reason for rejection...'}
-                    value={reviewNotes}
-                    onChange={(e) => setReviewNotes(e.target.value)}
-                    disabled={submitting || loading}
-                    required={action === 'reject'}
-                  />
-                </div>
-             </div>
+              <div className="vvm-card-body" style={{ gap: '15px' }}>
+                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                   <label style={{ fontSize: '13px', fontWeight: 600, color: '#4b5563' }}>
+                     Review Notes <span style={{color: '#dc2626'}}>* (Required for Rejection)</span>
+                   </label>
+                   <textarea
+                     style={{ width: '100%', minHeight: '80px', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db', fontFamily: 'inherit', fontSize: '14px', resize: 'vertical' }}
+                     placeholder="Optional notes for approval, or provide a reason for rejection..."
+                     value={reviewNotes}
+                     onChange={(e) => setReviewNotes(e.target.value)}
+                     disabled={submitting || loading}
+                   />
+                 </div>
+
+                 {action === 'approve' && (
+                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                     <label style={{ fontSize: '13px', fontWeight: 600, color: '#4b5563' }}>
+                       Penalty Amount (₱) <span style={{ color: '#6b7280', fontWeight: 400 }}>— Leave blank to auto-calculate based on recurrence</span>
+                     </label>
+                     <input
+                       type="number"
+                       min="0"
+                       step="1"
+                       placeholder="Auto-calculated"
+                       value={penalty}
+                       onChange={(e) => setPenalty(e.target.value)}
+                       disabled={submitting || loading}
+                       style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db', fontFamily: 'inherit', fontSize: '14px' }}
+                     />
+                   </div>
+                 )}
+              </div>
           </div>
 
-          <div className="vvm-footer" style={{ marginTop: '20px' }}>
-            <button type="button" className="vvm-btn warning" onClick={onClose} disabled={submitting || loading} style={{ background: 'transparent', color: '#6b7280', border: '1px solid #d1d5db' }}>
-              Cancel
+          <div className="vvm-footer" style={{ marginTop: '20px', display: 'flex', gap: '10px', justifyContent: 'center' }}>
+            <button 
+              type="button" 
+              className="vvm-btn reject-btn" 
+              onClick={() => handleActionSubmit('reject')} 
+              disabled={submitting || loading}
+            >
+              {submitting && action === 'reject' ? 'Processing...' : 'Reject'}
             </button>
-            <button type="submit" className={`vvm-btn ${action === 'reject' ? 'reject-btn' : 'primary'}`} disabled={submitting || loading}>
-              {submitting || loading ? 'Processing...' : (action === 'approve' ? 'Approve Report' : 'Reject Report')}
+            <button 
+              type="button" 
+              className="vvm-btn primary" 
+              onClick={() => handleActionSubmit('approve')} 
+              disabled={submitting || loading}
+            >
+              {submitting && action === 'approve' ? 'Processing...' : 'Approve'}
             </button>
           </div>
         </form>

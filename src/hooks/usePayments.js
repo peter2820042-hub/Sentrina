@@ -26,7 +26,7 @@ export function usePayments() {
       setTotalCount(data?.pagination?.total || 0);
       setError(null);
     } catch (err) {
-      setError(err.message);
+      setError('Failed to fetch payments');
       console.error('Error fetching payments:', err);
     } finally {
       setLoading(false);

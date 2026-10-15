@@ -26,24 +26,25 @@ function Accounts() {
     loading,
     initialLoadDone,
     addHomeowner,
+    error: homeownersError
   } = useHomeowners();
 
   const {
     accounts,
     accountsLoading,
-    guardAccounts,
-    guardAccountsLoading,
     registerAccount,
     updateAccount,
     deleteAccount,
-    generateNextUsername
+    generateNextUsername,
+    accountsError
   } = useAccounts();
 
   const {
     signedAccounts,
     signedAccountsLoading,
     approveAccount,
-    rejectAccount
+    rejectAccount,
+    error: signedAccountsError
   } = useSignedAccounts();
 
   // Tabs state
@@ -69,14 +70,7 @@ function Accounts() {
   });
   const [accountsSubmitting, setAccountsSubmitting] = useState(false);
 
-  // Guard Modal State
-  const [showGuardModal, setShowGuardModal] = useState(false);
-  const [guardFormData, setGuardFormData] = useState({
-    username: '', password: '', email: '', phone: '', position: '', role: 'guard'
-  });
-  const [guardSubmitting, setGuardSubmitting] = useState(false);
-
-  // Edit Staff / Guard Modal State
+  // Edit Account Modal State
   const [editingAccount, setEditingAccount] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editSubmitting, setEditSubmitting] = useState(false);
@@ -148,7 +142,7 @@ function Accounts() {
     }
   };
 
-  // Staff / Guard Handlers
+  // Staff Handlers
   const handleAccountInputChange = (e) => setAccountsFormData(prev => ({ ...prev, [name]: e.target.value, name: e.target.name }));
   const handleAccountPasswordGenerated = (password) => setAccountsFormData(prev => ({ ...prev, password }));
 
@@ -171,28 +165,6 @@ function Accounts() {
     setAccountsSubmitting(false);
   };
 
-  const handleGuardInputChange = (e) => setGuardFormData(prev => ({ ...prev, [name]: e.target.value, name: e.target.name }));
-  const handleGuardPasswordGenerated = (password) => setGuardFormData(prev => ({ ...prev, password }));
-
-  const handleAddGuardClick = async () => {
-    const nextUsername = await generateNextUsername('guard');
-    setGuardFormData({ username: nextUsername, password: '', email: '', phone: '', position: '', role: 'guard' });
-    setShowGuardModal(true);
-  };
-
-  const handleGuardSubmit = async (e) => {
-    e.preventDefault();
-    setGuardSubmitting(true);
-    if (guardFormData.password.length < 6) {
-      showToast('error', 'Password must be at least 6 characters');
-      setGuardSubmitting(false);
-      return;
-    }
-    const result = await registerAccount(guardFormData);
-    if (result.success) setTimeout(() => setShowGuardModal(false), 1500);
-    setGuardSubmitting(false);
-  };
-
   const handleEditAccount = (account) => {
     setEditingAccount(account);
     setShowEditModal(true);
@@ -200,8 +172,7 @@ function Accounts() {
 
   const handleSaveEditedAccount = async (updatedData) => {
     setEditSubmitting(true);
-    const role = updatedData.role || (accountTab === 'guard' ? 'guard' : 'staff');
-    const result = await updateAccount(updatedData, role);
+    const result = await updateAccount(updatedData, updatedData.role);
     if (result.success) {
       setShowEditModal(false);
       setEditingAccount(null);
@@ -210,9 +181,8 @@ function Accounts() {
   };
 
   const handleDeleteAccount = async (account) => {
-    const role = account.role || (accountTab === 'guard' ? 'guard' : 'staff');
     if (window.confirm(`Are you sure you want to delete @${account.username}? This action cannot be undone.`)) {
-      await deleteAccount(account.id, role);
+      await deleteAccount(account.id, account.role);
     }
   };
 
@@ -239,7 +209,6 @@ function Accounts() {
   const getRoleBadgeClass = (role) => {
     switch (role) {
       case 'staff': return 'status-staff';
-      case 'guard': return 'status-guard';
       default: return 'status-default';
     }
   };
@@ -277,22 +246,6 @@ function Accounts() {
     }
     return result;
   }, [accounts, searchQuery]);
-
-  const filteredGuards = useMemo(() => {
-    let result = guardAccounts;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter(a =>
-        (a.fullName || '').toLowerCase().includes(q) ||
-        (a.username || '').toLowerCase().includes(q) ||
-        (a.role || '').toLowerCase().includes(q) ||
-        (a.position || '').toLowerCase().includes(q) ||
-        (a.email || '').toLowerCase().includes(q) ||
-        (a.phone || '').toLowerCase().includes(q)
-      );
-    }
-    return result;
-  }, [guardAccounts, searchQuery]);
 
   const filteredSignedAccounts = useMemo(() => {
     let result = signedAccounts;
@@ -337,7 +290,7 @@ function Accounts() {
           </svg>
         }
         title="Accounts & Resident Management"
-        subtitle="Manage subdivision homeowners, authorized staff personnel, security guards, and registrations"
+        subtitle="Manage subdivision homeowners, authorized staff personnel, and registrations"
         actions={
           <>
             {accountTab === 'homeowners' && (
@@ -346,9 +299,7 @@ function Accounts() {
             {accountTab === 'staff' && (
               <Button onClick={handleAddStaffClick} icon="plus">Create Staff Member</Button>
             )}
-            {accountTab === 'guard' && (
-              <Button onClick={handleAddGuardClick} icon="plus">Create Security Guard</Button>
-            )}
+
           </>
         }
       />
@@ -361,20 +312,6 @@ function Accounts() {
           >
             Homeowners
             <span className="account-tab-count">{homeowners.length}</span>
-          </button>
-          <button
-            className={`account-tab-btn ${accountTab === 'staff' ? 'active' : ''}`}
-            onClick={() => { setAccountTab('staff'); setSelectedSignedAccount(null); }}
-          >
-            Staff
-            <span className="account-tab-count">{accounts.length}</span>
-          </button>
-          <button
-            className={`account-tab-btn ${accountTab === 'guard' ? 'active' : ''}`}
-            onClick={() => { setAccountTab('guard'); setSelectedSignedAccount(null); }}
-          >
-            Security Guards
-            <span className="account-tab-count">{guardAccounts.length}</span>
           </button>
           <button
             className={`account-tab-btn ${accountTab === 'approvals' ? 'active' : ''}`}
@@ -439,52 +376,16 @@ function Accounts() {
         </div>
       )}
 
-      {(accountTab === 'homeowners' || accountTab === 'approvals') && (
-        <div className="account-filters-row">
-          <SearchFilter
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchPlaceholder={`Search ${accountTab === 'homeowners' ? 'homeowners by name, lot...' : 'registration applications...'}`}
-            filters={[
-              {
-                type: 'select',
-                label: 'Block',
-                value: filterBlock,
-                onChange: setFilterBlock,
-                options: [...new Set((accountTab === 'homeowners' ? homeowners : signedAccounts).map(r => r.block).filter(Boolean))].sort()
-              },
-              {
-                type: 'select',
-                label: 'Lot',
-                value: filterLot,
-                onChange: setFilterLot,
-                options: filterBlock
-                  ? [...new Set((accountTab === 'homeowners' ? homeowners : signedAccounts).filter(r => r.block === filterBlock).map(r => r.lotNumber).filter(Boolean))].sort()
-                  : [],
-                disabled: !filterBlock
-              }
-            ]}
-            onClear={clearFilters}
-          />
-        </div>
-      )}
 
-      {(accountTab === 'staff' || accountTab === 'guard') && (
-        <div className="account-filters-row">
-          <SearchFilter
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchPlaceholder={`Search ${accountTab === 'staff' ? 'staff by name, position...' : 'guards by username, contact...'}`}
-            onClear={clearFilters}
-          />
-        </div>
-      )}
+
+
 
       {accountTab === 'homeowners' && (
         <HomeownerTable
           items={filteredHomeowners}
           loading={loading}
           initialLoadDone={initialLoadDone}
+          error={homeownersError}
           onView={handleView}
           showContactColumns={false}
         />
@@ -494,6 +395,7 @@ function Accounts() {
         <StaffTable
           accounts={filteredAccounts}
           loading={accountsLoading}
+          error={accountsError}
           onEdit={handleEditAccount}
           onDelete={handleDeleteAccount}
           getRoleBadgeClass={getRoleBadgeClass}
@@ -502,23 +404,13 @@ function Accounts() {
         />
       )}
 
-      {accountTab === 'guard' && (
-        <StaffTable
-          accounts={filteredGuards}
-          loading={guardAccountsLoading}
-          onEdit={handleEditAccount}
-          onDelete={handleDeleteAccount}
-          getRoleBadgeClass={getRoleBadgeClass}
-          showEmailColumn={true}
-          showPositionColumn={false}
-        />
-      )}
 
       {accountTab === 'approvals' && (
         <SignedAccountsTable
           accounts={displayedSignedAccounts}
           loading={signedAccountsLoading}
           initialLoadDone={!signedAccountsLoading}
+          error={signedAccountsError}
           onApprove={handleApprove}
           onReject={handleReject}
           onView={handleViewSignedAccount}
@@ -565,17 +457,6 @@ function Accounts() {
         submitLabel="Create Account"
       />
 
-      <CreateStaffModal
-        show={showGuardModal}
-        onClose={() => setShowGuardModal(false)}
-        onSubmit={handleGuardSubmit}
-        onInputChange={(e) => setGuardFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))}
-        onPasswordGenerated={handleGuardPasswordGenerated}
-        formData={guardFormData}
-        loading={guardSubmitting}
-        title="Create New Guard Account"
-        submitLabel="Create Account"
-      />
 
       <ChangeStaffModal
         show={showEditModal}
@@ -583,7 +464,7 @@ function Accounts() {
         onClose={() => { setShowEditModal(false); setEditingAccount(null); }}
         onSave={handleSaveEditedAccount}
         loading={editSubmitting}
-        role={editingAccount?.role || (accountTab === 'guard' ? 'guard' : 'staff')}
+        role={editingAccount?.role || 'staff'}
       />
     </div>
   );

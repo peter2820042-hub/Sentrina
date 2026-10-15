@@ -26,17 +26,8 @@ const roleConfig = {
       { label: "PAYMENTS", path: "/payments", icon: <PaymentsIcon /> },
       { label: "BILLING", path: "/billing", icon: <BillingIcon /> },
       { label: "VIOLATIONS", path: "/violations", icon: <ViolationsIcon /> },
-      { label: "REPORTS", path: "/reports", icon: <ReportsIcon /> },
-      { label: "PROFILE", path: "/profile", icon: <ProfileIcon /> },
-    ]
-  },
-  guard: {
-    tagline: 'Guard Panel',
-    menuItems: [
-      { label: "DASHBOARD", path: "/dashboard", icon: <DashboardIcon /> },
-      { label: "VISITOR MANAGEMENT", path: "/visitors", icon: <DashboardIcon /> },
       { label: "EMERGENCY", path: "/emergency", icon: <ViolationsIcon /> },
-      { label: "INCIDENT LOGGING", path: "/incident-logging", icon: <AuditLogsIcon /> },
+      { label: "REPORTS", path: "/reports", icon: <ReportsIcon /> },
       { label: "PROFILE", path: "/profile", icon: <ProfileIcon /> },
     ]
   },
@@ -45,9 +36,8 @@ const roleConfig = {
     menuItems: [
       { label: 'DASHBOARD', path: '/dashboard', icon: <DashboardIcon /> },
       { label: 'HOUSE INFO', path: '/house', icon: <HomeIcon /> },
-      { label: 'PAY BILLS', path: '/payment', icon: <BillingIcon /> },
+      { label: 'BILLS', path: '/bills', icon: <BillingIcon /> },
       { label: 'VIOLATIONS', path: '/violations', icon: <ViolationsIcon /> },
-      { label: 'EXPECTED VISITORS', path: '/visitors', icon: <DashboardIcon /> },
       { label: 'EMERGENCY', path: '/emergency', icon: <NotificationIcon /> },
       { label: 'PROFILE', path: '/profile', icon: <ProfileIcon /> },
     ]

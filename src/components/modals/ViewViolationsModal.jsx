@@ -10,7 +10,9 @@ function ViewViolationsModal({
   onMarkAsPaid,
   onSendNotice,
   onReject,
-  payment
+  onPay,
+  payment,
+  onOpenPayViolation
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -253,9 +255,19 @@ function ViewViolationsModal({
               Notice
             </button>
           )}
-          {onMarkAsPaid && !isPaid && !hasPayment && (
+          {onOpenPayViolation && !isPaid && !hasPayment ? (
+            <button className="vvm-btn primary" onClick={() => onOpenPayViolation(violation)}>
+              Paid
+            </button>
+          ) : onMarkAsPaid && !isPaid && !hasPayment ? (
             <button className="vvm-btn primary" onClick={() => onMarkAsPaid(violation.id || violation)}>
               Paid
+            </button>
+          ) : null}
+
+          {onPay && variant === 'homeowner' && !isPaid && penaltyAmount > 0 && (
+            <button className="vvm-btn primary" onClick={() => onPay(violation)}>
+              Pay Violation
             </button>
           )}
 

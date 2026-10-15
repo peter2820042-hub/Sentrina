@@ -7,6 +7,7 @@ import CreateViolationModal from '../../components/modals/CreateViolationModal';
 import ViolationTable from '../../components/table/ViolationTable';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
+import PayViolationModal from '../../components/modals/PayViolationModal';
 import PageHeader from '../../layouts/PageHeader';
 import ConfirmDialog from './ConfirmDialog';
 
@@ -49,12 +50,13 @@ function ViolationsPage({ role, isEmbedded = false }) {
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedViolation, setSelectedViolation] = useState(null);
   const [selectedPayment, setSelectedPayment] = useState(null);
+  const [violationToPay, setViolationToPay] = useState(null);
 
   const [confirmDelete, setConfirmDelete] = useState({ show: false, violation: null, loading: false });
 
   const [formData, setFormData] = useState({
     lotNumber: '', block: '', residentName: '', violationType: '', description: '',
-    status: 'pending_warning', dateIssued: new Date().toISOString().split('T')[0],
+    status: 'pending', dateIssued: new Date().toISOString().split('T')[0],
     dueDate: new Date().toISOString().split('T')[0], penalty: ''
   });
 
@@ -62,8 +64,15 @@ function ViolationsPage({ role, isEmbedded = false }) {
 
   useEffect(() => {
     const handleOpenCreateModal = () => setShowAddModal(true);
+    const handleDashboardUpdate = () => setRefreshTrigger(prev => prev + 1);
+    
     window.addEventListener('open-create-violation', handleOpenCreateModal);
-    return () => window.removeEventListener('open-create-violation', handleOpenCreateModal);
+    window.addEventListener('dashboard_update', handleDashboardUpdate);
+    
+    return () => {
+      window.removeEventListener('open-create-violation', handleOpenCreateModal);
+      window.removeEventListener('dashboard_update', handleDashboardUpdate);
+    };
   }, []);
 
   useEffect(() => {
@@ -82,15 +91,16 @@ function ViolationsPage({ role, isEmbedded = false }) {
   }, [fetchViolations, isAdmin, isStaff, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterDate, searchQuery, refreshTrigger]);
 
   const autoPenalty = useMemo(() => {
-    if (!formData.block || !formData.lotNumber) return null;
+    if (!formData.block || !formData.lotNumber || !formData.violationType) return null;
     const count = violations.filter(v =>
       String(v.block) === String(formData.block) &&
-      String(v.lotNumber) === String(formData.lotNumber)
+      String(v.lotNumber) === String(formData.lotNumber) &&
+      String(v.violationType) === String(formData.violationType)
     ).length;
     if (count === 0) return 'Warning';
     if (count === 1) return '₱500';
     return '₱1000';
-  }, [formData.block, formData.lotNumber, violations]);
+  }, [formData.block, formData.lotNumber, formData.violationType, violations]);
 
   const uniqueBlocks = useMemo(() => [...new Set(residents.map(r => r.block).filter(Boolean))].sort(), [residents]);
 
@@ -133,7 +143,11 @@ function ViolationsPage({ role, isEmbedded = false }) {
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    const existingCount = violations.filter(v => String(v.block) === String(formData.block) && String(v.lotNumber) === String(formData.lotNumber)).length;
+    const existingCount = violations.filter(v =>
+      String(v.block) === String(formData.block) &&
+      String(v.lotNumber) === String(formData.lotNumber) &&
+      String(v.violationType) === String(formData.violationType)
+    ).length;
     const autoPenaltyValue = existingCount === 0 ? 0 : existingCount === 1 ? 500 : 1000;
 
     const result = await saveViolation({ ...formData, penalty: autoPenaltyValue });
@@ -163,7 +177,7 @@ function ViolationsPage({ role, isEmbedded = false }) {
       status: violation.status || 'pending_warning',
       dateIssued: violation.dateIssued ? violation.dateIssued.split('T')[0] : new Date().toISOString().split('T')[0],
       dueDate: violation.dueDate ? violation.dueDate.split('T')[0] : new Date().toISOString().split('T')[0],
-      penalty: violation.penalty || violation.fine || ''
+      penalty: violation.penalty != null ? violation.penalty : (violation.fine != null ? violation.fine : '')
     });
     setShowEditModal(true);
   };
@@ -202,7 +216,14 @@ function ViolationsPage({ role, isEmbedded = false }) {
       setCurrentPage(1);
       setRefreshTrigger(prev => prev + 1);
       setShowViewModal(false);
+      setViolationToPay(null);
     }
+  };
+
+  const handleOpenPayViolation = (violation) => {
+    setSelectedViolation(null);
+    setShowViewModal(false);
+    setViolationToPay(violation);
   };
 
   const handleSendNotice = async (violation) => {
@@ -273,44 +294,7 @@ function ViolationsPage({ role, isEmbedded = false }) {
         />
       )}
 
-      <SearchFilter
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search violations..."
-        filters={[
-          {
-            type: 'select',
-            label: 'Block',
-            value: filterBlock,
-            onChange: setFilterBlock,
-            options: [...new Set(residents.map(r => r.block).filter(Boolean))].sort()
-          },
-          {
-            type: 'select',
-            label: 'Lot',
-            value: filterLot,
-            onChange: setFilterLot,
-            options: filterBlock
-              ? [...new Set(residents.filter(r => r.block === filterBlock).map(r => r.lotNumber).filter(Boolean))].sort()
-              : [],
-            disabled: !filterBlock
-          },
-          {
-            type: 'select',
-            label: 'Type',
-            value: filterType,
-            onChange: setFilterType,
-            options: violationTypes
-          },
-          {
-            type: 'date',
-            label: 'Date Issued',
-            value: filterDate,
-            onChange: setFilterDate
-          }
-        ]}
-        onClear={clearFilters}
-      />
+
       <ViolationTable
         violations={violations}
         isLoading={isLoading}
@@ -385,8 +369,22 @@ function ViolationsPage({ role, isEmbedded = false }) {
         formatDate={formatDate}
         onClose={() => setShowViewModal(false)}
         onMarkAsPaid={handleMarkAsPaid}
+        onOpenPayViolation={handleOpenPayViolation}
         onSendNotice={handleSendNotice}
         onReject={handleReject}
+      />
+
+      <PayViolationModal
+        show={!!violationToPay}
+        violation={violationToPay}
+        onClose={() => setViolationToPay(null)}
+        onSubmit={(data) => {
+          if (data?.success) {
+            setCurrentPage(1);
+            setRefreshTrigger(prev => prev + 1);
+            setViolationToPay(null);
+          }
+        }}
       />
 
       <ChangeViolationsModal

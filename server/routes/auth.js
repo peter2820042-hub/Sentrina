@@ -43,25 +43,14 @@ router.post('/login', validate(loginSchema), async (req, res) => {
         passwordHash = user.password_hash;
       } else {
         result = await pool.query(
-          'SELECT id, username, password_hash, email, phone, profile_image, position FROM guards WHERE username = $1 AND status = $2',
+          'SELECT id, username, password_hash, email, phone, profile_image, full_name, lot_number, block, phase FROM homeowners WHERE username = $1 AND status = $2',
           [normalizedUsername, 'active']
         );
 
         if (result.rows.length > 0) {
           user = result.rows[0];
-          role = 'guard';
+          role = 'homeowner';
           passwordHash = user.password_hash;
-        } else {
-          result = await pool.query(
-            'SELECT id, username, password_hash, email, phone, profile_image, full_name, lot_number, block, phase FROM homeowners WHERE username = $1 AND status = $2',
-            [normalizedUsername, 'active']
-          );
-
-          if (result.rows.length > 0) {
-            user = result.rows[0];
-            role = 'homeowner';
-            passwordHash = user.password_hash;
-          }
         }
       }
     }
@@ -77,8 +66,6 @@ router.post('/login', validate(loginSchema), async (req, res) => {
         await pool.query('UPDATE admins SET last_login = CURRENT_TIMESTAMP WHERE id = $1', [user.id]);
       } else if (role === 'staff') {
         await pool.query('UPDATE staffs SET last_login = CURRENT_TIMESTAMP WHERE id = $1', [user.id]);
-      } else if (role === 'guard') {
-        await pool.query('UPDATE guards SET last_login = CURRENT_TIMESTAMP WHERE id = $1', [user.id]);
       } else {
         await pool.query('UPDATE homeowners SET last_login = CURRENT_TIMESTAMP WHERE id = $1', [user.id]);
       }
@@ -235,53 +222,6 @@ router.post('/register', validate(registerSchema), async (req, res) => {
           console.error('Email sending error:', emailError);
         }
       }
-    } else if (normalizedRole === 'guard') {
-      result = await pool.query(
-        `INSERT INTO guards (username, password_hash, email, phone, position, status) 
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, username, position`,
-        [username, hashedPassword, email || null, phone || null, position || 'Guard', 'active']
-      );
-
-      if (email) {
-        try {
-          const nodemailer = await import('nodemailer');
-          const transporter = nodemailer.createTransport({
-            host: process.env.EMAIL_HOST,
-            port: parseInt(process.env.EMAIL_PORT) || 587,
-            secure: process.env.EMAIL_SECURE === 'true',
-            auth: {
-              user: process.env.EMAIL_USER,
-              pass: process.env.EMAIL_PASS,
-            },
-          });
-
-          const mailOptions = {
-            from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-            to: email,
-            subject: 'Your Sentrina Guard Account Credentials',
-            html: `
-              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2 style="color: #16a34a;">Guard Account Created</h2>
-                <p>Hello ${username},</p>
-                <p>Your <strong>GUARD</strong> account has been successfully created. Below are your login credentials:</p>
-                <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                  <p style="margin: 8px 0;"><strong>Role:</strong> <span style="background-color: #16a34a; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px;">GUARD</span></p>
-                  <p style="margin: 8px 0;"><strong>Username:</strong> ${username}</p>
-                  <p style="margin: 8px 0;"><strong>Password:</strong> ${password}</p>
-                </div>
-                <p>Please login at: <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}" style="color: #2563eb;">${process.env.FRONTEND_URL || 'http://localhost:5173'}</a></p>
-                <p style="color: #666; font-size: 14px;">For security reasons, we recommend changing your password after your first login.</p>
-                <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;" />
-                <p style="color: #999; font-size: 12px;">Sentrina Management System</p>
-              </div>
-            `,
-          };
-
-          await transporter.sendMail(mailOptions);
-        } catch (emailError) {
-          console.error('Email sending error:', emailError);
-        }
-      }
     } else {
       if (block && lot_number) {
         const checkDupSigned = await pool.query(
@@ -358,7 +298,6 @@ router.get('/accounts', async (req, res) => {
 
     let adminsPromise = Promise.resolve({ rows: [] });
     let staffsPromise = Promise.resolve({ rows: [] });
-    let guardsPromise = Promise.resolve({ rows: [] });
     let homeownersPromise = Promise.resolve({ rows: [] });
 
     if (!roleFilter || roleFilter === 'admin') {
@@ -371,19 +310,14 @@ router.get('/accounts', async (req, res) => {
         'SELECT id, username, email, phone, position, profile_image, status, created_at FROM staffs ORDER BY created_at DESC'
       );
     }
-    if (!roleFilter || roleFilter === 'guard') {
-      guardsPromise = pool.query(
-        'SELECT id, username, email, phone, position, profile_image, status, created_at FROM guards ORDER BY created_at DESC'
-      );
-    }
     if (!roleFilter || roleFilter === 'homeowner') {
       homeownersPromise = pool.query(
         'SELECT id, username, full_name, lot_number, block, phase, email, phone, profile_image, status, created_at FROM homeowners ORDER BY created_at DESC'
       );
     }
 
-    const [adminsResult, staffsResult, guardsResult, homeownersResult] = await Promise.all([
-      adminsPromise, staffsPromise, guardsPromise, homeownersPromise
+    const [adminsResult, staffsResult, homeownersResult] = await Promise.all([
+      adminsPromise, staffsPromise, homeownersPromise
     ]);
 
     const accounts = [
@@ -412,20 +346,6 @@ router.get('/accounts', async (req, res) => {
         status: staff.status,
         createdAt: staff.created_at,
         role: 'staff',
-        lotNumber: null,
-        block: null
-      })),
-      ...guardsResult.rows.map(guard => ({
-        id: guard.id,
-        username: guard.username,
-        fullName: guard.username,
-        email: guard.email,
-        phone: guard.phone,
-        position: guard.position,
-        profileImage: guard.profile_image,
-        status: guard.status,
-        createdAt: guard.created_at,
-        role: 'guard',
         lotNumber: null,
         block: null
       })),
@@ -631,16 +551,16 @@ router.delete('/clear-signed-accounts', requireAdmin, async (req, res) => {
   }
 });
 
-// ============ UPDATE STAFF / GUARD ACCOUNT ============
+// ============ UPDATE STAFF ACCOUNT ===========
 router.put('/accounts/:role/:id', requireAdmin, validate(updateAccountSchema), async (req, res) => {
   const { role, id } = req.params;
   const { email, phone, position, status, password } = req.validatedBody;
 
-  if (!['staff', 'guard'].includes(role)) {
+  if (role !== 'staff') {
     return res.status(400).json({ error: 'Invalid account role for this endpoint' });
   }
 
-  const tableName = role === 'staff' ? 'staffs' : role === 'guard' ? 'guards' : 'admins';
+  const tableName = 'staffs';
 
   try {
     let updateFields = [];
@@ -688,15 +608,15 @@ router.put('/accounts/:role/:id', requireAdmin, validate(updateAccountSchema), a
   }
 });
 
-// ============ DELETE STAFF / GUARD ACCOUNT ============
+// ============ DELETE STAFF ACCOUNT ===========
 router.delete('/accounts/:role/:id', requireAdmin, async (req, res) => {
   const { role, id } = req.params;
 
-  if (!['admin', 'staff', 'guard'].includes(role)) {
+  if (role !== 'staff') {
     return res.status(400).json({ error: 'Invalid account role for deletion' });
   }
 
-  const tableName = role === 'admin' ? 'admins' : role === 'staff' ? 'staffs' : 'guards';
+  const tableName = 'staffs';
 
   try {
     const result = await pool.query(`DELETE FROM ${tableName} WHERE id = $1 RETURNING id, username`, [id]);

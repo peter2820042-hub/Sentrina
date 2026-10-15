@@ -15,7 +15,7 @@ import PageTransition from '../layouts/PageTransition';
 import useSidebar from '../hooks/useSidebar';
 
 function Admin({ user, onLogout }) {
-  const { sidebarOpen, sidebarRef, toggleSidebar } = useSidebar(true);
+  const { sidebarOpen, sidebarRef, toggleSidebar } = useSidebar(false);
 
   const renderPage = (pageName, children) => (
     <>

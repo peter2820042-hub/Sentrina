@@ -6,7 +6,7 @@ import pool from '../config/db.js';
 import { getHomeownerByLotBlock } from '../utils/helpers.js';
 import { io } from '../socket.js';
 import { sendNoticeSchema, validate } from '../utils/validate.js';
-import { requireAdminStaffOrGuard } from '../middlewares/auth.js';
+import { requireAdminOrStaff } from '../middlewares/auth.js';
 
 const router = express.Router();
 
@@ -99,16 +99,14 @@ export const createResidentNotification = async (pool, { residentId, type, title
 };
 
 export const broadcastToAdminsAndStaff = async (pool, { type, title, message, relatedId, relatedType }) => {
-  const [admins, staffs, guards] = await Promise.all([
+  const [admins, staffs] = await Promise.all([
     pool.query('SELECT id FROM admins WHERE status = $1', ['active']),
     pool.query('SELECT id FROM staffs WHERE status = $1', ['active']),
-    pool.query('SELECT id FROM guards WHERE status = $1', ['active']),
   ]);
 
   const userIds = [
     ...admins.rows.map(r => ({ id: r.id, userType: 'admin' })),
     ...staffs.rows.map(r => ({ id: r.id, userType: 'staff' })),
-    ...guards.rows.map(r => ({ id: r.id, userType: 'guard' })),
   ];
 
   if (userIds.length === 0) return;
@@ -319,11 +317,6 @@ router.get('/unread-count', async (req, res) => {
         'SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND status = $2 AND user_type = $3',
         [user.id, 'unread', 'homeowner']
       );
-    } else if (user.role === 'guard') {
-      result = await pool.query(
-        'SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND status = $2 AND user_type = $3',
-        [user.id, 'unread', 'guard']
-      );
     } else {
       result = await pool.query(
         'SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND status = $2 AND user_type = $3',
@@ -365,7 +358,6 @@ router.put('/mark-all-read', async (req, res) => {
     
     let userType = 'admin';
     if (user.role === 'homeowner') userType = 'homeowner';
-    else if (user.role === 'guard') userType = 'guard';
     
     await pool.query(
       'UPDATE notifications SET status = $1 WHERE user_id = $2 AND status = $3 AND user_type = $4',
@@ -394,7 +386,7 @@ router.delete('/:id', async (req, res) => {
 });
 
 // ============ SEND NOTICE (Announcement) ============
-router.post('/send-notice', requireAdminStaffOrGuard, validate(sendNoticeSchema), async (req, res) => {
+router.post('/send-notice', requireAdminOrStaff, validate(sendNoticeSchema), async (req, res) => {
   try {
     await ensureNotificationsTable();
     

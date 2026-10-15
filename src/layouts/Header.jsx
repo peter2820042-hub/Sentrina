@@ -107,7 +107,7 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
       });
       socketRef.current = socket;
 
-      const userType = user.role === 'homeowner' ? 'homeowner' : user.role === 'guard' ? 'guard' : user.role === 'staff' ? 'staff' : 'admin';
+      const userType = user.role === 'homeowner' ? 'homeowner' : user.role === 'staff' ? 'staff' : 'admin';
       const room = `user:${user.id}:${userType}`;
 
       socket.on('connect', () => {
@@ -229,7 +229,6 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
               </span>
             </button>
           )}
-          <h1 className="page-name">{pageName}</h1>
         </div>
         <div className="header-icon-actions">
           <div className="notification-dropdown" ref={notificationRef}>

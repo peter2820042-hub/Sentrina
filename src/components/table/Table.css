@@ -103,24 +103,31 @@
 }
 
 .vt-status-badge.vt-status-paid,
-.vt-status-badge.vt-status-resolved {
+.vt-status-badge.vt-status-resolved,
+.vt-status-badge.vt-status-active,
+.vt-status-badge.vt-status-approved {
   background: #d1fae5;
   color: #065f46;
 }
 
-.vt-status-badge.vt-status-unpaid {
+.vt-status-badge.vt-status-unpaid,
+.vt-status-badge.vt-status-rejected,
+.vt-status-badge.vt-status-overdue,
+.vt-status-badge.vt-status-blocked,
+.vt-status-badge.vt-status-suspended,
+.vt-status-badge.vt-status-inactive {
   background: #fee2e2;
   color: #991b1b;
 }
 
-.vt-status-badge.vt-status-rejected {
-  background: #fee2e2;
-  color: #991b1b;
+.vt-status-badge.vt-status-pending_warning {
+  background: #fef3c7;
+  color: #d97706;
 }
 
-.vt-status-badge.vt-status-overdue {
-  background: #fee2e2;
-  color: #991b1b;
+.vt-status-badge.vt-status-partially_paid {
+  background: #dbeafe;
+  color: #1e40af;
 }
 
 .vt-status-badge.vt-status-default {

@@ -1,0 +1,249 @@
+/* Backdrop Overlay */
+.pbm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 10px;
+  animation: pbm-fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pbm-fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Modal Card */
+.pbm-modal {
+  background: #ffffff;
+  border-radius: 10px;
+  width: 100%;
+  max-width: 450px; /* Thinner than CreateBillModal for cash payment */
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  animation: pbm-slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pbm-slideUp {
+  from { transform: translateY(12px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* Modal Header */
+.pbm-modal-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 16px;
+  background: #0B2239;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  position: relative;
+}
+
+.pbm-modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+/* Modal Form Container */
+.pbm-modal-form {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.pbm-form-body {
+  padding: 16px;
+}
+
+/* Bill Summary */
+.pbm-bill-summary {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.pbm-summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  color: #475569;
+}
+
+.pbm-summary-row:last-child {
+  margin-bottom: 0;
+}
+
+.pbm-summary-row strong {
+  color: #0f172a;
+}
+
+.pbm-total-row {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.pbm-amount-due {
+  font-size: 1.15rem;
+  color: #ef4444 !important;
+  font-weight: 700;
+}
+
+/* Form Group */
+.pbm-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.pbm-form-group label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #334155;
+}
+
+.pbm-form-group label .required {
+  color: #ef4444;
+  font-size: 1rem;
+}
+
+.pbm-form-group input {
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: all 0.15s ease-in-out;
+  background: #ffffff;
+  color: #0f172a;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.pbm-form-group input:focus {
+  border-color: #0B2239;
+  box-shadow: 0 0 0 2px rgba(11, 34, 57, 0.12);
+}
+
+.pbm-form-group input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+/* Change Container */
+.pbm-change-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  margin-top: 4px;
+}
+
+.pbm-change-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.pbm-change-value {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.pbm-sufficient {
+  color: #059669; /* Green */
+}
+
+.pbm-insufficient {
+  color: #ef4444; /* Red */
+}
+
+/* Actions Footer */
+.pbm-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.pbm-cancel-btn,
+.pbm-submit-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  width: 120px;
+}
+
+.pbm-cancel-btn {
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.pbm-cancel-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #1e293b;
+}
+
+.pbm-submit-btn {
+  background: #0B2239;
+  color: #ffffff;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.pbm-submit-btn:hover:not(:disabled) {
+  background: #143556;
+}
+
+.pbm-cancel-btn:active,
+.pbm-submit-btn:active {
+  transform: translateY(1px);
+}
+
+.pbm-submit-btn:disabled,
+.pbm-cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .pbm-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .pbm-cancel-btn,
+  .pbm-submit-btn {
+    width: 100%;
+  }
+}

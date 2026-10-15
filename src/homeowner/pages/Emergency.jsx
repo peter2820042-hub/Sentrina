@@ -4,7 +4,7 @@ import '../../components/modals/CreateViolationModal.css';
 import Button from '../../components/buttons/Button';
 import './Emergency.css';
 import PageHeader from '../../layouts/PageHeader';
-import { EmergencyIcon, AlertBellIcon } from '../../guard/components/GuardIcons';
+import { EmergencyIcon, AlertBellIcon } from '../../assets/Icons';
 
 const PRIORITY_OPTIONS = [
   { value: 'low', label: 'Low', badgeClass: 'em-badge-low' },

@@ -54,13 +54,13 @@ export function useViolationReports() {
     }
   }, []);
 
-  const reviewReport = async (reportId, action, reviewNotes) => {
+  const reviewReport = async (reportId, action, reviewNotes, penalty) => {
     try {
       const endpoint = action === 'approve' ? `/api/violations/reports/${reportId}/approve` : `/api/violations/reports/${reportId}/reject`;
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reviewNotes })
+        body: JSON.stringify({ reviewNotes, penalty })
       });
 
       const data = await response.json();

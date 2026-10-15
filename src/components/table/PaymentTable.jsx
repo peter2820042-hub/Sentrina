@@ -81,11 +81,7 @@ function PaymentTable({
   };
 
   const getStatusBadgeClass = (status) => {
-    const s = (status || '').toLowerCase();
-    if (s === 'paid' || s === 'approved') return 'vt-status-paid';
-    if (s === 'pending') return 'vt-status-pending';
-    if (s === 'rejected' || s === 'failed') return 'vt-status-rejected';
-    return 'vt-status-default';
+    return `vt-status-${(status || 'pending').toLowerCase().replace(' ', '_')}`;
   };
 
   if (error) {
@@ -148,7 +144,8 @@ function PaymentTable({
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
-                      <p className="vt-empty-title">No payments found</p>
+                      <p className="vt-empty-title">No Payments Found</p>
+                      <p className="vt-empty-message">There are no payments matching your filters.</p>
                     </div>
                   </div>
                 </td>

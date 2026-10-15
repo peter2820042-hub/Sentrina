@@ -7,6 +7,7 @@ import PageHeader from '../../layouts/PageHeader';
 import { ViolationsIcon } from '../../assets/Icons';
 import CreateReportViolationModal from '../../components/modals/CreateReportViolationModal';
 import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
+import PayViolationModal from '../../components/modals/PayViolationModal';
 import Button from '../../components/buttons/Button';
 import '../../components/table/Table.css';
 
@@ -17,6 +18,7 @@ function Violations({ user }) {
   const [loading, setLoading] = useState(true);
   const [showReportModal, setShowReportModal] = useState(false);
   const [selectedViolation, setSelectedViolation] = useState(null);
+  const [violationToPay, setViolationToPay] = useState(null);
 
   const lotNumber = user?.lotNumber;
 
@@ -45,6 +47,8 @@ function Violations({ user }) {
 
   useEffect(() => {
     fetchViolations();
+    window.addEventListener('dashboard_update', fetchViolations);
+    return () => window.removeEventListener('dashboard_update', fetchViolations);
   }, [lotNumber]);
 
   const handleReportSubmit = async (formData) => {
@@ -111,7 +115,7 @@ function Violations({ user }) {
           <p>Loading your violation records...</p>
         </div>
       ) : (
-        <HomeownerViolationsTable violations={filteredViolations} formatDate={formatDate} formatCurrency={formatCurrency} onView={setSelectedViolation} />
+        <HomeownerViolationsTable violations={filteredViolations} formatDate={formatDate} formatCurrency={formatCurrency} onView={setSelectedViolation} onPay={(v) => setViolationToPay(v)} />
       )}
 
       {/* Details Modal */}
@@ -121,6 +125,10 @@ function Violations({ user }) {
         variant="homeowner"
         formatDate={formatDate}
         onClose={() => setSelectedViolation(null)}
+        onPay={(violation) => {
+          setSelectedViolation(null);
+          setViolationToPay(violation);
+        }}
       />
 
       {/* Report Modal */}
@@ -129,6 +137,17 @@ function Violations({ user }) {
         user={user}
         onClose={() => setShowReportModal(false)}
         onSubmit={handleReportSubmit}
+      />
+
+      {/* Pay Violation Modal */}
+      <PayViolationModal
+        show={!!violationToPay}
+        violation={violationToPay}
+        onClose={() => setViolationToPay(null)}
+        onSubmit={(data) => {
+          showToast('success', data.message || 'Payment submitted successfully!');
+          fetchViolations();
+        }}
       />
     </div>
   );

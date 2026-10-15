@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useLocation } from 'react-router-dom'
 
-export default function useSidebar(initialOpen = true) {
+export default function useSidebar(initialOpen = false) {
   const [sidebarOpen, setSidebarOpen] = useState(initialOpen)
   const sidebarRef = useRef(null)
+  const location = useLocation()
 
   const toggleSidebar = useCallback(() => setSidebarOpen(prev => !prev), [])
 

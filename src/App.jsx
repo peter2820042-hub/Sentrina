@@ -12,7 +12,6 @@ import { ToastProvider } from './contexts/ToastContext'
 const Admin = lazy(() => import('./admin/Admin'))
 const User = lazy(() => import('./homeowner/Homeowner'))
 const Staff = lazy(() => import('./staff/Staff'))
-const Guard = lazy(() => import('./guard/Guard'))
 
 const LoadingFallback = () => (
   <div style={{
@@ -127,7 +126,7 @@ function App() {
     if (lastPath && lastPath !== '/login' && lastPath !== '/') {
       sessionStorage.removeItem('lastPath');
       navigate(lastPath, { replace: true });
-    } else if (user.role === 'admin' || user.role === 'guard') {
+    } else if (user.role === 'admin') {
       navigate('/dashboard', { replace: true })
     } else if (user.role === 'staff') {
       navigate('/dashboard', { replace: true })
@@ -184,10 +183,6 @@ function App() {
             ) : currentUser.role === 'staff' ? (
               <Routes>
                 <Route path="/*" element={<Staff user={currentUser} onLogout={handleLogout} />} />
-              </Routes>
-            ) : currentUser.role === 'guard' ? (
-              <Routes>
-                <Route path="/*" element={<Guard user={currentUser} onLogout={handleLogout} />} />
               </Routes>
             ) : (
               <Routes>

@@ -150,7 +150,7 @@ function Signup() {
     <AuthWrapper className="signup-page">
       <div className="auth-card">
         <div className="auth-header">
-          <h2>Sign Up</h2>
+          <h2>SIGNUP</h2>
           <p className="auth-subtitle">Enter your resident details</p>
         </div>
 

@@ -6,10 +6,29 @@ function HomeownerTable({
   items,
   loading,
   initialLoadDone,
+  error,
   onView,
   showContactColumns = true,
   showHeader = true
 }) {
+  if (error) {
+    return (
+      <section className="vt-table-section">
+        {showHeader && (
+          <div className="vt-section-header">
+            <h3 className="vt-section-title">Homeowner</h3>
+          </div>
+        )}
+        <div className="vt-table-container">
+          <div className="vt-error-state">
+            <p>{error}</p>
+            <button className="vt-retry-btn" onClick={() => window.location.reload()}>Retry</button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="vt-table-section">
       {showHeader && (
@@ -44,7 +63,7 @@ function HomeownerTable({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={showContactColumns ? 6 : 4} className="vt-loading-cell">
+                <td colSpan={showContactColumns ? 8 : 6} className="vt-loading-cell">
                   <div className="vt-loading-state">
                     <div className="vt-spinner"></div>
                     <span>Loading homeowners...</span>
@@ -53,22 +72,24 @@ function HomeownerTable({
               </tr>
             ) : !initialLoadDone ? (
               <tr>
-                <td colSpan={showContactColumns ? 6 : 4} className="vt-empty-row">
+                <td colSpan={showContactColumns ? 8 : 6} className="vt-empty-row">
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
-                      <p className="vt-empty-title">No homeowners registered yet</p>
+                      <p className="vt-empty-title">No Homeowners Registered</p>
+                      <p className="vt-empty-message">There are no homeowners registered in the system yet.</p>
                     </div>
                   </div>
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={showContactColumns ? 6 : 4} className="vt-empty-row">
+                <td colSpan={showContactColumns ? 8 : 6} className="vt-empty-row">
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
-                      <p className="vt-empty-title">No homeowners found</p>
+                      <p className="vt-empty-title">No Homeowners Found</p>
+                      <p className="vt-empty-message">There are no homeowners matching your filters.</p>
                     </div>
                   </div>
                 </td>

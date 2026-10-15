@@ -5,9 +5,10 @@ import express from 'express';
 import pool from '../config/db.js';
 import { createNotification, broadcastToAdminsAndStaff } from './notifications.js';
 import { getHomeownerByLotBlock } from '../utils/helpers.js';
-import { requireAdminStaffOrGuard, requireAdmin } from '../middlewares/auth.js';
+import { requireAdminOrStaff, requireAdmin } from '../middlewares/auth.js';
 import { assertHomeownerAccess } from '../middlewares/auth.js';
 import { billCreateSchema, billUpdateSchema, generateDuesSchema, validate } from '../utils/validate.js';
+import { io } from '../socket.js';
 
 const router = express.Router();
 
@@ -128,10 +129,10 @@ router.get('/user/:lotNumber', async (req, res) => {
       `SELECT b.*, h.lot_number, h.block, h.full_name
        FROM bills b
        JOIN homeowners h ON b.homeowner_id = h.id
-       WHERE h.lot_number = $1 AND b.deleted_at IS NULL
+       WHERE h.lot_number = $1 AND b.status IN ('unpaid', 'overdue', 'paid') AND b.deleted_at IS NULL
        ORDER BY b.due_date DESC`,
-      [lotNumber]
-    );
+       [lotNumber]
+     );
     const mapped = result.rows.map(b => ({
       id: b.id,
       billNumber: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
@@ -161,15 +162,15 @@ router.get('/user/:lotNumber/unpaid', async (req, res) => {
     const accessError = await assertHomeownerAccess(req, res, lotNumber);
     if (accessError) return accessError;
 
-    const result = await pool.query(
-      `SELECT b.*, h.lot_number, h.block, h.full_name
-       FROM bills b
-       JOIN homeowners h ON b.homeowner_id = h.id
-       WHERE h.lot_number = $1 AND b.status IN ('pending', 'unpaid', 'overdue') AND b.deleted_at IS NULL
-         AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
-       ORDER BY b.due_date ASC`,
-      [lotNumber]
-    );
+     const result = await pool.query(
+       `SELECT b.*, h.lot_number, h.block, h.full_name
+        FROM bills b
+        JOIN homeowners h ON b.homeowner_id = h.id
+        WHERE h.lot_number = $1 AND b.status IN ('unpaid', 'overdue') AND b.deleted_at IS NULL
+          AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
+        ORDER BY b.due_date ASC`,
+       [lotNumber]
+     );
     const mapped = result.rows.map(b => ({
       id: b.id,
       billNumber: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
@@ -310,6 +311,9 @@ router.post('/', validate(billCreateSchema), async (req, res) => {
     );
 
     const newBill = result.rows[0];
+    const billRef = `B - ${String(newBill.id).padStart(2, '0')}`;
+    await pool.query(`UPDATE bills SET bill_reference = $1 WHERE id = $2`, [billRef, newBill.id]);
+    newBill.bill_reference = billRef;
 
     await createNotification(pool, {
       userId: homeowner.id,
@@ -320,6 +324,7 @@ router.post('/', validate(billCreateSchema), async (req, res) => {
       relatedType: 'bill'
     });
 
+    if (io) io.emit('dashboard_update');
     res.status(201).json({
       success: true,
       message: 'Bill created successfully',
@@ -407,13 +412,18 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
         const batchSql = `
           INSERT INTO bills (homeowner_id, bill_type, billing_period, amount, date_issued, due_date, status, generation_key)
           VALUES ${values.join(', ')}
-          RETURNING id, homeowner_id, bill_type, billing_period, amount, due_date, bill_reference
+          RETURNING id, homeowner_id, bill_type, billing_period, amount, due_date
         `;
         const batchResult = await client.query(batchSql, args);
-        batchResult.rows.forEach(row => {
+        
+        // Update references for generated batch
+        for (const row of batchResult.rows) {
+          const billRef = `B - ${String(row.id).padStart(2, '0')}`;
+          await client.query(`UPDATE bills SET bill_reference = $1 WHERE id = $2`, [billRef, row.id]);
+          row.bill_reference = billRef;
           const h = toInsert.find(th => th.id === row.homeowner_id);
           inserted.push({ ...row, lot_number: h.lot_number, block: h.block, full_name: h.full_name });
-        });
+        }
       }
     }
 
@@ -487,7 +497,7 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
 });
 
 // ============ UPDATE BILL ============
-router.put('/:id', requireAdminStaffOrGuard, validate(billUpdateSchema), async (req, res) => {
+router.put('/:id', requireAdminOrStaff, validate(billUpdateSchema), async (req, res) => {
   const { lot_number, block, resident_name, bill_type, amount, due_date, dueDate, date_issued, dateIssued, status, billingPeriod, billing_period, cash_tendered, change_amount } = req.validatedBody;
 
   try {
@@ -598,7 +608,7 @@ router.delete('/overdue', requireAdmin, async (req, res) => {
 });
 
 // ============ SOFT DELETE BILL ============
-router.delete('/:id', requireAdminStaffOrGuard, async (req, res) => {
+router.delete('/:id', requireAdminOrStaff, async (req, res) => {
   try {
     const result = await pool.query('UPDATE bills SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1 AND deleted_at IS NULL RETURNING *', [req.params.id]);
     if (result.rows.length === 0) {
@@ -625,7 +635,7 @@ router.delete('/', requireAdmin, async (req, res) => {
 // ============ AUTOMATION: MARK OVERDUE BILLS ============
 // Updates bills whose due_date has passed and are still pending/unpaid.
 // Intended to be called by a scheduled task/cron job.
-router.post('/run-overdue', requireAdminStaffOrGuard, async (req, res) => {
+router.post('/run-overdue', requireAdminOrStaff, async (req, res) => {
   try {
     const result = await pool.query(
       `UPDATE bills

@@ -11,8 +11,27 @@ function SignedAccountsTable({
   onView,
   onRowClick,
   showActions = true,
-  showHeader = true
+  showHeader = true,
+  error
 }) {
+  if (error) {
+    return (
+      <section className="vt-table-section">
+        {showHeader && (
+          <div className="vt-section-header">
+            <h3 className="vt-section-title">Signed Accounts</h3>
+          </div>
+        )}
+        <div className="vt-table-container">
+          <div className="vt-error-state">
+            <p>{error}</p>
+            <button className="vt-retry-btn" onClick={() => window.location.reload()}>Retry</button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const [selectedId, setSelectedId] = useState(null);
 
   const handleRowClick = (id) => {
@@ -72,7 +91,8 @@ function SignedAccountsTable({
                 <div className="vt-empty-state-in-table">
                   <div className="vt-empty-check-icon">✓</div>
                   <div className="vt-empty-text">
-                    <p className="vt-empty-title">No signed accounts yet</p>
+                    <p className="vt-empty-title">No Signed Accounts Yet</p>
+                    <p className="vt-empty-message">There are no signed accounts in the system yet.</p>
                   </div>
                 </div>
               </td>
@@ -83,7 +103,8 @@ function SignedAccountsTable({
                 <div className="vt-empty-state-in-table">
                   <div className="vt-empty-check-icon">✓</div>
                   <div className="vt-empty-text">
-                    <p className="vt-empty-title">No signed accounts found</p>
+                    <p className="vt-empty-title">No Signed Accounts Found</p>
+                    <p className="vt-empty-message">There are no signed accounts matching your filters.</p>
                   </div>
                 </div>
               </td>

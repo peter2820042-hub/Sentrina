@@ -9,13 +9,12 @@ import Payment from './pages/Payment';
 import PaymentVerification from './pages/PaymentVerification';
 import HouseDetails from './pages/HouseDetails';
 import Emergency from './pages/Emergency';
-import Visitors from './pages/Visitors';
 import Profile from './pages/Profile';
 import PageTransition from '../layouts/PageTransition';
 import useSidebar from '../hooks/useSidebar';
 
 function User({ user, onLogout }) {
-  const { sidebarOpen, sidebarRef, toggleSidebar } = useSidebar(true);
+  const { sidebarOpen, sidebarRef, toggleSidebar } = useSidebar(false);
   const location = useLocation();
 
   const renderPage = (pageName, children) => (
@@ -36,10 +35,9 @@ function User({ user, onLogout }) {
             <Route path="/dashboard" element={renderPage("Dashboard", <Dashboard user={user} />)} />
             <Route path="/house" element={renderPage("House Information", <HouseDetails user={user} />)} />
             <Route path="/history" element={renderPage("History", <History user={user} defaultTab="payments" />)} />
-            <Route path="/payment" element={renderPage("Pay Bills", <Payment user={user} />)} />
-            <Route path="/payment/verify/:paymentId" element={renderPage("Payment Verification", <PaymentVerification user={user} />)} />
+            <Route path="/bills" element={renderPage("Bills", <Payment user={user} />)} />
+            <Route path="/bills/verify/:paymentId" element={renderPage("Payment Verification", <PaymentVerification user={user} />)} />
             <Route path="/violations" element={renderPage("Violations", <Violations user={user} />)} />
-            <Route path="/visitors" element={renderPage("Expected Visitors", <Visitors user={user} />)} />
             <Route path="/emergency" element={renderPage("Emergency", <Emergency user={user} />)} />
             <Route path="/profile" element={renderPage("Profile", <Profile user={user} />)} />
           </Routes>

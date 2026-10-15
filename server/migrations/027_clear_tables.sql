@@ -5,14 +5,9 @@
 TRUNCATE TABLE
   signed_accounts,
   password_reset_tokens,
-  guards,
   staffs,
   household_members,
   vehicles,
-  genders,
-  relations,
-  vehicle_types,
-  vehicle_colors,
   violations,
   payments,
   bills,
@@ -20,6 +15,5 @@ TRUNCATE TABLE
   emergency_alerts,
   expected_visitors,
   audit_logs,
-  bill_generation_runs,
   violation_reports
 RESTART IDENTITY CASCADE;

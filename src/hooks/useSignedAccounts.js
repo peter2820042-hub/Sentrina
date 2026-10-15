@@ -6,8 +6,11 @@ export function useSignedAccounts(onHomeownerAdded) {
   const [signedAccountsLoading, setSignedAccountsLoading] = useState(true);
   const { showToast } = useToast();
 
+  const [error, setError] = useState(null);
+
   const fetchSignedAccounts = useCallback(async () => {
     setSignedAccountsLoading(true);
+    setError(null);
     try {
       const response = await fetch('/api/signed-accounts');
       if (!response.ok) {
@@ -16,8 +19,9 @@ export function useSignedAccounts(onHomeownerAdded) {
       const data = await response.json();
       const allAccounts = Array.isArray(data.accounts) ? data.accounts : [];
       setSignedAccounts(allAccounts);
-    } catch (error) {
-      console.error('Error fetching signed accounts:', error);
+    } catch (err) {
+      console.error('Error fetching signed accounts:', err);
+      setError('Failed to fetch signed accounts');
     } finally {
       setSignedAccountsLoading(false);
     }
@@ -79,6 +83,7 @@ export function useSignedAccounts(onHomeownerAdded) {
     signedAccountsLoading,
     fetchSignedAccounts,
     approveAccount,
-    rejectAccount
+    rejectAccount,
+    error
   };
 }

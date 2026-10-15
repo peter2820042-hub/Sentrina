@@ -6,7 +6,7 @@ import pool from '../config/db.js';
 import { createNotification, broadcastToAdminsAndStaff } from './notifications.js';
 import { getHomeownerByLotBlock } from '../utils/helpers.js';
 import { violationCreateSchema, violationUpdateSchema, violationReportSchema, validate } from '../utils/validate.js';
-import { requireAdminStaffOrGuard, requireAnyAuthenticated, requireHomeowner } from '../middlewares/auth.js';
+import { requireAdminOrStaff, requireAnyAuthenticated, requireHomeowner } from '../middlewares/auth.js';
 
 const router = express.Router();
 
@@ -118,7 +118,7 @@ router.get('/statistics', async (req, res) => {
 });
 
 // ============ GET ALL VIOLATIONS ============
-router.get('/', requireAdminStaffOrGuard, async (req, res) => {
+router.get('/', requireAdminOrStaff, async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
@@ -238,6 +238,9 @@ router.post('/', validate(violationCreateSchema), async (req, res) => {
     } catch (notifError) {
       console.error('Failed to create admin/staff notification:', notifError.message);
     }
+    
+    // Broadcast live update
+    if (io) io.emit('dashboard_update');
 
     const fullViolation = await pool.query('SELECT v.*, h.lot_number, h.block, h.full_name FROM violations v JOIN homeowners h ON v.homeowner_id = h.id WHERE v.id = $1', [newViolation.id]);
     res.json(mapViolation(fullViolation.rows[0]));
@@ -253,7 +256,7 @@ router.put('/:id', validate(violationUpdateSchema), async (req, res) => {
   if (!authUser || (authUser.role !== 'admin' && authUser.role !== 'staff')) {
     return res.status(403).json({ error: 'Unauthorized: Only admin and staff can update violations' });
   }
-  const { lotNumber, residentName, violationType, description, dueDate, status, penalty } = req.validatedBody;
+  const { lotNumber, residentName, violationType, description, dueDate, status, penalty, cashTendered, changeAmount } = req.validatedBody;
 
   try {
     const currentViolation = await pool.query('SELECT v.*, h.lot_number, h.block, h.full_name FROM violations v JOIN homeowners h ON v.homeowner_id = h.id WHERE v.id = $1 AND v.deleted_at IS NULL', [req.params.id]);
@@ -265,22 +268,25 @@ router.put('/:id', validate(violationUpdateSchema), async (req, res) => {
     const violationTypeVal = violationType || current.violation_type;
     const descriptionVal = description || current.description;
     const dueDateVal = dueDate || current.due_date;
+    const statusVal = status || current.status;
     const penaltyVal = penalty !== undefined && penalty !== '' ? parseFloat(penalty) : current.penalty;
 
     const result = await pool.query(
       `UPDATE violations SET violation_type = $1, description = $2, status = $3, due_date = $4, penalty = $5, updated_at = CURRENT_TIMESTAMP
        WHERE id = $6 AND deleted_at IS NULL RETURNING *`,
-      [violationTypeVal, descriptionVal, status, dueDateVal, penaltyVal, req.params.id]
+      [violationTypeVal, descriptionVal, statusVal, dueDateVal, penaltyVal, req.params.id]
     );
 
     const updatedViolationRow = result.rows[0];
 
     // AUTO-CREATE PAYMENT IF PAID
     if (status === 'paid' && current.status !== 'paid') {
+      const cashTenderedVal = cashTendered !== undefined && cashTendered !== null && cashTendered !== '' ? parseFloat(cashTendered) : penaltyVal;
+      const changeAmountVal = changeAmount !== undefined && changeAmount !== null && changeAmount !== '' ? parseFloat(changeAmount) : 0;
       const paymentRes = await pool.query(
         `INSERT INTO payments (homeowner_id, amount, payment_method, payment_date, status, approved_date, payment_type, block, cash_tendered, change_amount, violation_ids)
-         VALUES ($1, $2, 'Cash', CURRENT_DATE, 'paid', CURRENT_TIMESTAMP, 'walk_in', $3, $2, 0, $4) RETURNING id`,
-        [current.homeowner_id, penaltyVal, current.block, JSON.stringify([current.id])]
+         VALUES ($1, $2, 'Cash', CURRENT_DATE, 'paid', CURRENT_TIMESTAMP, 'walk_in', $3, $4, $5, $6) RETURNING id`,
+        [current.homeowner_id, penaltyVal, current.block, cashTenderedVal, changeAmountVal, JSON.stringify([current.id])]
       );
       await pool.query(
         'INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, $2, $3, $4)',
@@ -295,6 +301,9 @@ router.put('/:id', validate(violationUpdateSchema), async (req, res) => {
     const currentBlock = updatedViolation.block || current.block;
 
     const resident = await getHomeownerByLotBlock(currentLotNumber, currentBlock, 'active');
+    
+    // Broadcast live update
+    if (io) io.emit('dashboard_update');
 
     if (resident) {
       try {
@@ -343,6 +352,7 @@ router.delete('/reports/:id', async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Violation report not found or already deleted' });
     }
+    if (io) io.emit('dashboard_update');
     res.json({ success: true, message: 'Violation report soft deleted' });
   } catch (error) {
     console.error('Error soft deleting violation report:', error);
@@ -361,6 +371,7 @@ router.delete('/:id', async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Violation not found or already deleted' });
     }
+    if (io) io.emit('dashboard_update');
     res.json({ success: true, message: 'Violation soft deleted' });
   } catch (error) {
     console.error('Error soft deleting violation:', error);
@@ -369,12 +380,12 @@ router.delete('/:id', async (req, res) => {
 });
 
 // ============ AUTOMATION: MARK OVERDUE VIOLATIONS ============
-router.post('/run-overdue', requireAdminStaffOrGuard, async (req, res) => {
+router.post('/run-overdue', requireAdminOrStaff, async (req, res) => {
   try {
     const result = await pool.query(
       `UPDATE violations
        SET status = 'overdue', updated_at = CURRENT_TIMESTAMP
-       WHERE status IN ('pending', 'unpaid')
+       WHERE status IN ('pending', 'pending_warning', 'unpaid')
          AND due_date IS NOT NULL
          AND due_date < CURRENT_DATE
          AND deleted_at IS NULL
@@ -457,15 +468,16 @@ router.post('/report', requireHomeowner, validate(violationReportSchema), async 
     }
 
     const incidentDateVal = incidentDate || new Date().toISOString().split('T')[0];
-    const refNumber = `VR - ${Date.now().toString().slice(-6)}`;
-
     const result = await pool.query(
-      `INSERT INTO violation_reports (homeowner_id, lot_number, block, resident_name, violation_type, description, incident_date, status, reference_number)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-      [homeownerId, lot_number, blockVal, offenderName, violationType, description || '', incidentDateVal, 'pending', refNumber]
+      `INSERT INTO violation_reports (homeowner_id, lot_number, block, resident_name, violation_type, description, incident_date, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+      [homeownerId, lot_number, blockVal, offenderName, violationType, description || '', incidentDateVal, 'pending']
     );
 
     const newReport = result.rows[0];
+    const refNumber = `VR - ${String(newReport.id).padStart(2, '0')}`;
+    await pool.query(`UPDATE violation_reports SET reference_number = $1 WHERE id = $2`, [refNumber, newReport.id]);
+    newReport.reference_number = refNumber;
 
     await broadcastToAdminsAndStaff(pool, {
       type: 'new_violation_report',
@@ -476,6 +488,7 @@ router.post('/report', requireHomeowner, validate(violationReportSchema), async 
       actorName: authUser ? authUser.username : 'Homeowner'
     });
 
+    if (io) io.emit('dashboard_update');
     res.json({ success: true, message: 'Violation report submitted for review', report: newReport, referenceNumber: refNumber });
   } catch (error) {
     console.error('Error creating homeowner violation report:', error);
@@ -484,7 +497,7 @@ router.post('/report', requireHomeowner, validate(violationReportSchema), async 
 });
 
 // ============ GET VIOLATION REPORTS ============
-router.get('/reports', requireAdminStaffOrGuard, async (req, res) => {
+router.get('/reports', requireAdminOrStaff, async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
@@ -559,42 +572,68 @@ router.post('/reports/:id/approve', async (req, res) => {
     return res.status(403).json({ error: 'Unauthorized: Only admin and staff can approve reports' });
   }
 
-  const reviewNotes = (req.body.reviewNotes || '').trim();
+   const reviewNotes = (req.body.reviewNotes || '').trim();
+   const penalty = parseFloat(req.body.penalty);
 
-  try {
-    const reportResult = await pool.query('SELECT * FROM violation_reports WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
-    if (reportResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Violation report not found' });
-    }
+   try {
+     const reportResult = await pool.query('SELECT * FROM violation_reports WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
+     if (reportResult.rows.length === 0) {
+       return res.status(404).json({ error: 'Violation report not found' });
+     }
 
-    const report = reportResult.rows[0];
-    if (report.status !== 'pending') {
-      return res.status(400).json({ error: `Report is already ${report.status}` });
-    }
+     const report = reportResult.rows[0];
+     if (report.status !== 'pending') {
+       return res.status(400).json({ error: `Report is already ${report.status}` });
+     }
+     
+     // Find the offender (violator)
+     const offender = await getHomeownerByLotBlock(report.lot_number, report.block, 'active');
+     if (!offender) {
+       return res.status(404).json({ error: 'Offender homeowner not found for this block and lot' });
+     }
 
-    await pool.query('UPDATE violation_reports SET status = $1, review_notes = $2, reviewed_by = $3, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $4',
-      ['approved', reviewNotes, authUser.username, req.params.id]);
+     await pool.query('UPDATE violation_reports SET status = $1, review_notes = $2, reviewed_by = $3, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $4',
+       ['approved', reviewNotes, authUser.username, req.params.id]);
 
-    const dateIssued = report.incident_date || new Date().toISOString().split('T')[0];
-    const dueDate = new Date(new Date(dateIssued).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+     const dateIssued = report.incident_date || new Date().toISOString().split('T')[0];
+     const dueDate = new Date(new Date(dateIssued).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+     
+     const violationRef = report.reference_number || `VR - ${String(report.id).padStart(2, '0')}`;
 
-    const violationResult = await pool.query(
-      `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [report.homeowner_id, report.violation_type, report.description || '', dateIssued, dueDate, 'pending', 0]
-    );
+     let penaltyValue = 0;
+     if (!isNaN(penalty) && penalty !== null && penalty !== undefined && penalty !== '') {
+       penaltyValue = penalty;
+     } else {
+       const existingCountResult = await pool.query(
+         `SELECT COUNT(*) as count FROM violations v
+          JOIN homeowners h ON v.homeowner_id = h.id
+          WHERE h.lot_number = $1 AND h.block = $2 AND v.violation_type = $3 AND v.deleted_at IS NULL`,
+         [report.lot_number, report.block, report.violation_type]
+       );
+       const existingCount = parseInt(existingCountResult.rows[0].count);
+       if (existingCount === 1) {
+         penaltyValue = 500;
+       } else if (existingCount >= 2) {
+         penaltyValue = 1000;
+       }
+     }
+
+     const violationResult = await pool.query(
+       `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty, reference_number)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+       [offender.id, report.violation_type, report.description || '', dateIssued, dueDate, 'pending', penaltyValue, violationRef]
+     );
 
     const newViolation = violationResult.rows[0];
-    const violationRef = `V - ${newViolation.id.toString().padStart(2, '0')}`;
-    await pool.query(`UPDATE violations SET reference_number = $1 WHERE id = $2`, [violationRef, newViolation.id]);
 
+    // Notify the reporter
     if (report.homeowner_id) {
       try {
         await createNotification(pool, {
           userId: report.homeowner_id,
           type: 'violation',
           title: `Violation Approved: ${report.violation_type}`,
-          message: `Your reported violation (${report.reference_number || `VR - ${report.id}`}) has been reviewed and approved. Reference: ${violationRef}.`,
+          message: `Your reported violation (${violationRef}) has been reviewed and approved.`,
           relatedId: newViolation.id,
           relatedType: 'violation'
         });
@@ -602,7 +641,22 @@ router.post('/reports/:id/approve', async (req, res) => {
         console.error('Failed to create homeowner notification:', notifError.message);
       }
     }
+    
+    // Notify the offender
+    try {
+      await createNotification(pool, {
+        userId: offender.id,
+        type: 'violation',
+        title: `New Violation: ${report.violation_type}`,
+        message: `An official violation has been recorded against your property based on a community report. Reference: ${violationRef}. Penalty: ₱${penalty}.`,
+        relatedId: newViolation.id,
+        relatedType: 'violation'
+      });
+    } catch (notifError) {
+      console.error('Failed to notify offender:', notifError.message);
+    }
 
+    if (io) io.emit('dashboard_update');
     res.json({ success: true, report, violation: newViolation, referenceNumber: violationRef });
   } catch (error) {
     console.error('Error approving violation report:', error);
@@ -651,6 +705,7 @@ router.post('/reports/:id/reject', async (req, res) => {
       }
     }
 
+    if (io) io.emit('dashboard_update');
     res.json({ success: true, report });
   } catch (error) {
     console.error('Error rejecting violation report:', error);

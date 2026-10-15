@@ -12,7 +12,7 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import cron from 'node-cron';
 import db from './config/db.js';
-import { requireAdminStaffOrGuard } from './middlewares/auth.js';
+import { requireAdminOrStaff } from './middlewares/auth.js';
 import { initSocket } from './socket.js';
 
 // Import routes
@@ -29,7 +29,7 @@ import passwordResetRoutes from './routes/password-reset.js';
 import reportsRoutes from './routes/reports.js';
 import householdRoutes from './routes/household.js';
 import emergencyRoutes from './routes/emergencies.js';
-import visitorRoutes from './routes/visitors.js';
+
 
 // ============ MIDDLEWARE ===
 
@@ -190,7 +190,6 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api', householdRoutes);
 app.use('/api/emergencies', emergencyRoutes);
-app.use('/api/visitors', visitorRoutes);
 app.use('/api/password-reset', passwordResetRoutes);
 
 app.get('/api/dashboard-stats', (req, res) => {
@@ -275,6 +274,20 @@ const startServer = async () => {
     });
     console.log('[Cron] Overdue automation scheduled at 12:00 AM daily');
 
+    // ---- Pending to Unpaid automation via node-cron: runs every minute ----
+    const { runPendingToUnpaidMarking } = await import('./server-overdue.js');
+    cron.schedule('* * * * *', async () => {
+      try {
+        const r = await runPendingToUnpaidMarking(db);
+        if (r.violationsUpdated > 0 || r.billsUpdated > 0) {
+          console.log(`[Cron] Pending to Unpaid automation marked ${r.violationsUpdated} violation(s) and ${r.billsUpdated} bill(s) as unpaid`);
+        }
+      } catch (err) {
+        console.error('[Cron] Pending to Unpaid automation error:', err.message);
+      }
+    });
+    console.log('[Cron] Pending to Unpaid automation scheduled every minute');
+
     const gracefulShutdown = async (signal) => {
       console.log(`\n${signal} received, shutting down gracefully...`);
       server.close(async () => {
@@ -302,7 +315,7 @@ const startServer = async () => {
 };
 
 // Combined manual trigger for overdue marking (bills + violations)
-app.post('/api/run-overdue', requireAdminStaffOrGuard, async (req, res) => {
+app.post('/api/run-overdue', requireAdminOrStaff, async (req, res) => {
   try {
     const { runOverdueMarking } = await import('./server-overdue.js');
     const result = await runOverdueMarking(db);

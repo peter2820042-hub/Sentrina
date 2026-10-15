@@ -35,7 +35,6 @@ router.post('/forgot-password', async (req, res) => {
     const tables = [
       { name: 'admins', role: 'admin', idCol: 'id', emailCol: 'email', usernameCol: 'username' },
       { name: 'staffs', role: 'staff', idCol: 'id', emailCol: 'email', usernameCol: 'username' },
-      { name: 'guards', role: 'guard', idCol: 'id', emailCol: 'email', usernameCol: 'username' },
       { name: 'homeowners', role: 'homeowner', idCol: 'id', emailCol: 'email', usernameCol: 'username' }
     ];
 
@@ -147,8 +146,6 @@ router.post('/reset-password', async (req, res) => {
       await pool.query('UPDATE admins SET password_hash = $1 WHERE id = $2', [hashedPassword, resetRecord.user_id]);
     } else if (resetRecord.user_role === 'staff') {
       await pool.query('UPDATE staffs SET password_hash = $1 WHERE id = $2', [hashedPassword, resetRecord.user_id]);
-    } else if (resetRecord.user_role === 'guard') {
-      await pool.query('UPDATE guards SET password_hash = $1 WHERE id = $2', [hashedPassword, resetRecord.user_id]);
     } else if (resetRecord.user_role === 'homeowner') {
       await pool.query('UPDATE homeowners SET password_hash = $1 WHERE id = $2', [hashedPassword, resetRecord.user_id]);
     }
@@ -159,7 +156,7 @@ router.post('/reset-password', async (req, res) => {
     );
 
     const userResult = await pool.query(
-      `SELECT username, email FROM ${resetRecord.user_role === 'admin' ? 'admins' : resetRecord.user_role === 'staff' ? 'staffs' : resetRecord.user_role === 'guard' ? 'guards' : 'homeowners'} WHERE id = $1`,
+      `SELECT username, email FROM ${resetRecord.user_role === 'admin' ? 'admins' : resetRecord.user_role === 'staff' ? 'staffs' : 'homeowners'} WHERE id = $1`,
       [resetRecord.user_id]
     );
 

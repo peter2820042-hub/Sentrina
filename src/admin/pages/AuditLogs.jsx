@@ -318,49 +318,12 @@ function AuditLogs() {
         </div>
       </div>
 
-      {/* Search & Filter Bar */}
-      <SearchFilter
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search user, action, module, or description..."
-        filters={[
-          {
-            type: 'select',
-            label: 'Module',
-            value: filterModule,
-            onChange: setFilterModule,
-            options: moduleOptions
-          },
-          {
-            type: 'select',
-            label: 'User Role',
-            value: filterRole,
-            onChange: setFilterRole,
-            options: roleOptions
-          },
-          {
-            type: 'select',
-            label: 'Status',
-            value: filterStatus,
-            onChange: setFilterStatus,
-            options: statusOptions.map(s => ({
-              label: s.charAt(0).toUpperCase() + s.slice(1),
-              value: s
-            }))
-          },
-          {
-            type: 'date',
-            label: 'Date',
-            value: filterDate,
-            onChange: setFilterDate
-          }
-        ]}
-        onClear={clearFilters}
-      />
+
 
       <AuditLogTable
         logs={filteredLogs}
         loading={loading}
+        error={error}
         onView={viewLogDetails}
         title="Audit Logs Ledger"
       />

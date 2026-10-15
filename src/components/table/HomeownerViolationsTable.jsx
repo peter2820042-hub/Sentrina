@@ -2,7 +2,23 @@ import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
 
-function HomeownerViolationsTable({ violations, formatDate, formatCurrency, onView }) {
+function HomeownerViolationsTable({ violations, error, formatDate, formatCurrency, onView, onPay }) {
+  if (error) {
+    return (
+      <section className="vt-table-section">
+        <div className="vt-section-header">
+          <h3 className="vt-section-title">Homeowner Violations</h3>
+        </div>
+        <div className="vt-table-container">
+          <div className="vt-error-state">
+            <p>{error}</p>
+            <button className="vt-retry-btn" onClick={() => window.location.reload()}>Retry</button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="vt-table-section">
       <div className="vt-section-header">
@@ -60,18 +76,27 @@ function HomeownerViolationsTable({ violations, formatDate, formatCurrency, onVi
                       )}
                     </td>
                     <td>
-                      <span className={`vt-status-badge ${isPaidOrResolved ? 'vt-status-paid' : 'vt-status-pending'}`}>
-                        {v.status || 'Pending'}
+                      <span className={`vt-status-badge vt-status-${(v.status || 'pending').replace(' ', '_').toLowerCase()}`}>
+                        {(v.status || 'Pending').replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="vt-actions-cell">
-                      {onView && (
-                        <button type="button" className="vt-action-btn" title="View Details" onClick={() => onView(v)}>
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
-                        </button>
+                    <td className="vt-actions-cell" style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center' }}>
+                      <Button
+                        item={v}
+                        showView={!!onView}
+                        onView={() => onView(v)}
+                        viewLabel="View"
+                        variant="violation"
+                      />
+                      {onPay && !isPaidOrResolved && Number(v.penalty) > 0 && (
+                        <Button
+                          onClick={() => onPay(v)}
+                          variant="primary"
+                          className="table-action-btn table-action-pay-btn"
+                          style={{ padding: '6px 12px', fontSize: '12px' }}
+                        >
+                          Pay
+                        </Button>
                       )}
                     </td>
                   </tr>

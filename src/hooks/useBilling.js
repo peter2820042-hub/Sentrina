@@ -7,6 +7,7 @@ export function useBilling() {
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [error, setError] = useState(null);
 
   const { showToast } = useToast();
 
@@ -34,6 +35,7 @@ export function useBilling() {
       if (params.searchQuery?.trim()) queryParams.set('q', params.searchQuery.trim());
 
       const response = await fetch(`/api/bills?${queryParams.toString()}`);
+      if (!response.ok) throw new Error('Failed to fetch bills');
       const data = await response.json();
       const billsArray = Array.isArray(data?.data) ? data.data : [];
       setBills(billsArray);
@@ -41,6 +43,7 @@ export function useBilling() {
       setTotalCount(data?.pagination?.total || 0);
     } catch (error) {
       console.error('Error fetching bills:', error);
+      setError('Failed to fetch bills');
       showToast('error', 'Failed to load bills');
     } finally {
       setLoading(false);
@@ -192,6 +195,7 @@ export function useBilling() {
     deleteBill,
     generateDues,
     payCash,
-    sendNotice
+    sendNotice,
+    error
   };
 }

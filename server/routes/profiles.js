@@ -15,9 +15,9 @@ router.get('/house/:id', async (req, res) => {
 
   const authUser = req.jwtUser;
   const isOwner = authUser && String(authUser.id) === String(parseInt(id));
-  const isAdminStaffOrGuard = authUser && ['admin', 'staff', 'guard'].includes(authUser.role);
+  const isAdminOrStaff = authUser && ['admin', 'staff'].includes(authUser.role);
 
-  if (!isOwner && !isAdminStaffOrGuard) {
+  if (!isOwner && !isAdminOrStaff) {
     return res.status(403).json({ error: 'Not authorized to access this information' });
   }
 
@@ -255,8 +255,6 @@ router.get('/:id/:role', async (req, res) => {
       result = await pool.query('SELECT id, username, first_name, last_name, email, phone, profile_image, status, last_login, created_at FROM admins WHERE id = $1', [id]);
     } else if (role === 'staff') {
       result = await pool.query('SELECT id, username, first_name, last_name, email, phone, position, profile_image, status, last_login, created_at FROM staffs WHERE id = $1', [id]);
-    } else if (role === 'guard') {
-      result = await pool.query('SELECT id, username, first_name, last_name, email, phone, position, profile_image, status, last_login, created_at FROM guards WHERE id = $1', [id]);
     } else {
       result = await pool.query('SELECT id, username, first_name, last_name, lot_number, block, phase, email, phone, alt_phone, profile_image, status, last_login, created_at FROM homeowners WHERE id = $1', [id]);
     }
@@ -269,7 +267,7 @@ router.get('/:id/:role', async (req, res) => {
 
     // Build response based on role
     let responseUser = {};
-    if (role === 'admin' || role === 'staff' || role === 'guard') {
+    if (role === 'admin' || role === 'staff') {
       responseUser = {
         id: user.id,
         username: user.username,
@@ -316,34 +314,27 @@ router.put('/:id/:role/password', validate(passwordChangeSchema), async (req, re
   const { current_password, new_password } = req.validatedBody;
 
   // Authorization check
-  const authUser = req.jwtUser;
-  if (!authUser || String(authUser.id) !== String(parseInt(id))) {
-    return res.status(403).json({ error: 'Not authorized to change this password' });
-  }
+
 
 // Determine the table name based on role
   let tableName;
   let idColumn;
   let passwordColumn;
-    if (role === 'admin') {
+  if (role === 'admin') {
     tableName = 'admins';
     idColumn = 'id';
     passwordColumn = 'password_hash';
-    } else if (role === 'staff') {
+  } else if (role === 'staff') {
     tableName = 'staffs';
     idColumn = 'id';
     passwordColumn = 'password_hash';
-    } else if (role === 'guard') {
-    tableName = 'guards';
-    idColumn = 'id';
-    passwordColumn = 'password_hash';
-    } else if (role === 'homeowner') {
+  } else if (role === 'homeowner') {
     tableName = 'homeowners';
     idColumn = 'id';
     passwordColumn = 'password_hash';
-    } else {
+  } else {
     return res.status(400).json({ error: 'Invalid role' });
-    }
+  }
 
   try {
     // Validate inputs
@@ -423,8 +414,7 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
         `SELECT email FROM admins WHERE email = $1 AND id != $2
          UNION SELECT email FROM staffs WHERE email = $1 AND id != $2
          UNION SELECT email FROM homeowners WHERE email = $1 AND id != $2
-         UNION SELECT email FROM signed_accounts WHERE email = $1
-         UNION SELECT email FROM guards WHERE email = $1`,
+         UNION SELECT email FROM signed_accounts WHERE email = $1`,
         [email, parsedId]
       );
       if (checkEmail.rows.length > 0) {
@@ -577,8 +567,7 @@ router.put('/admin/:id', validate(profileUpdateSchema), async (req, res) => {
         `SELECT email FROM admins WHERE email = $1 AND id != $2
          UNION SELECT email FROM staffs WHERE email = $1 AND id != $2
          UNION SELECT email FROM homeowners WHERE email = $1
-         UNION SELECT email FROM signed_accounts WHERE email = $1
-         UNION SELECT email FROM guards WHERE email = $1`,
+         UNION SELECT email FROM signed_accounts WHERE email = $1`,
         [email, parsedId]
       );
       if (checkEmail.rows.length > 0) {
@@ -651,8 +640,7 @@ router.put('/staff/:id', validate(profileUpdateSchema), async (req, res) => {
         `SELECT email FROM admins WHERE email = $1 AND id != $2
          UNION SELECT email FROM staffs WHERE email = $1 AND id != $2
          UNION SELECT email FROM homeowners WHERE email = $1
-         UNION SELECT email FROM signed_accounts WHERE email = $1
-         UNION SELECT email FROM guards WHERE email = $1 AND id != $2`,
+         UNION SELECT email FROM signed_accounts WHERE email = $1`,
         [email, parsedId]
       );
       if (checkEmail.rows.length > 0) {
@@ -698,80 +686,6 @@ router.put('/staff/:id', validate(profileUpdateSchema), async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
-
-// ============ UPDATE GUARD PROFILE ============
-router.put('/guard/:id', validate(profileUpdateSchema), async (req, res) => {
-    const { id } = req.params;
-    const { username, first_name, last_name, email, phone, profile_image } = req.validatedBody;
-  
-  // Authorization check: verify guard can only update their own profile
-  const authUser = req.jwtUser;
-  if (!authUser || String(authUser.id) !== String(parseInt(id))) {
-    return res.status(403).json({ error: 'Unauthorized: You can only update your own profile' });
-  }
-  
-  try {
-    // Check if profile_image is valid - limit 5MB for base64 (~3.75MB actual image)
-    if (profile_image && profile_image.length > 5000000) {
-      return res.status(400).json({ error: 'Image size too large. Please use a smaller image (max 3.75MB).' });
-    }
-    
-    const parsedId = parseInt(id);
-
-    // Check for duplicate email across all user tables (excluding current user)
-    if (email) {
-      const checkEmail = await pool.query(
-        `SELECT email FROM admins WHERE email = $1 AND id != $2
-         UNION SELECT email FROM staffs WHERE email = $1 AND id != $2
-         UNION SELECT email FROM homeowners WHERE email = $1
-         UNION SELECT email FROM signed_accounts WHERE email = $1
-         UNION SELECT email FROM guards WHERE email = $1 AND id != $2`,
-        [email, parsedId]
-      );
-      if (checkEmail.rows.length > 0) {
-        return res.status(400).json({ error: 'Email is already registered' });
-      }
-    }
-    
-    const result = await pool.query(
-      `UPDATE guards SET username = $1, first_name = $2, last_name = $3, email = $4, phone = $5, profile_image = $6, updated_at = CURRENT_TIMESTAMP
-         WHERE id = $7 RETURNING id, username, first_name, last_name, email, phone, position, profile_image`,
-        [username, first_name, last_name, email, phone, profile_image, parsedId]
-    );
-    
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Guard not found' });
-    }
-    
-
-    
-    // Log the profile update action
-    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
-    await logAudit({
-      userName: authUser?.username || 'unknown', userRole: authUser?.role || 'guard', action: 'Update Profile',
-      module: 'Profile', description: 'Updated profile', ipAddress: clientIp,
-      profileImage: profile_image || null,
-    });
-
-    
-    const userdata = result.rows[0];
-    res.json({
-      success: true,
-      user: {
-        id: userdata.id,
-        username: userdata.username,
-        fullName: userdata.username,
-        email: userdata.email,
-        phone: userdata.phone,
-        profileImage: userdata.profile_image || null
-       }
-    });
-  } catch (error) {
-    console.error('Error updating guard profile:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
 export default router;
 
 

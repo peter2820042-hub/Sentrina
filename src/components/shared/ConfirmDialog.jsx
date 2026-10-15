@@ -20,7 +20,7 @@ function ConfirmDialog({ show, title, message, confirmText, cancelText, onConfir
         background: '#fff', padding: 24, borderRadius: 12, width: '90%', maxWidth: 420,
         boxShadow: '0 10px 40px rgba(0,0,0,0.2)'
       }} onClick={e => e.stopPropagation()}>
-        <h3 style={{ margin: '0 0 8px', fontSize: '1.1rem', fontWeight: 600 }}>{title}</h3>
+        <h3 style={{ margin: '0 0 8px', fontSize: '1.1rem', fontWeight: 600, color: '#000' }}>{title}</h3>
         <p style={{ margin: '0 0 20px', color: '#64748b', fontSize: '0.95rem' }}>{message}</p>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button onClick={onCancel} disabled={loading} style={{

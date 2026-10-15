@@ -5,6 +5,7 @@ import express from 'express';
 import crypto from 'crypto';
 import pool from '../config/db.js';
 import { createNotification, broadcastToAdminsAndStaff } from './notifications.js';
+import { io } from '../socket.js';
 import { getHomeownerByLotBlock } from '../utils/helpers.js';
 import { paymentCreateSchema, paymentUpdateSchema, paymentMultiSchema, validate } from '../utils/validate.js';
 import { assertHomeownerAccess } from '../middlewares/auth.js';
@@ -75,6 +76,23 @@ async function getHomeownerRef(lotNumber) {
   );
   if (r.rows.length === 0) return { homeownerId: null, block: null };
   return { homeownerId: r.rows[0].id, block: r.rows[0].block };
+}
+
+// Mark violations linked to a payment as paid
+async function markViolationItemsAsPaid(client, paymentId, paymentMethod, paymentDate) {
+  const violationItemRows = await client.query(
+    'SELECT item_id, amount_applied FROM payment_items WHERE payment_id = $1 AND item_type = $2',
+    [paymentId, 'violation']
+  );
+
+  if (violationItemRows.rows.length === 0) return;
+
+  const violationIds = violationItemRows.rows.map(r => r.item_id);
+
+  await client.query(
+    `UPDATE violations SET status = 'paid', updated_at = CURRENT_TIMESTAMP WHERE id = ANY($1) AND status NOT IN ('paid', 'resolved')`,
+    [violationIds]
+  );
 }
 
 // ============ GET ALL PAYMENTS (admin) ============
@@ -466,15 +484,17 @@ router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
                     const itemRows = await client.query('SELECT item_type, item_id FROM payment_items WHERE payment_id = $1', [payment.id]);
                     const billIds = itemRows.rows.filter(r => r.item_type === 'bill').map(r => r.item_id);
                     
-                    if (billIds.length > 0) {
-                      const billRows = await client.query(`SELECT id, status, amount FROM bills WHERE id = ANY($1) FOR UPDATE`, [billIds]);
-                      const isPartial = parseFloat(payment.amount) < parseFloat(billRows.rows.reduce((sum, b) => sum + parseFloat(b.amount), 0));
-                      if (isPartial) {
-                        await client.query(`UPDATE bills SET status = 'partially_paid', payment_method = $1, date_paid = $2, amount_paid = $3, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($4)`, ['GCash', paymentDate, payment.amount, billIds]);
-                      } else {
-                        await client.query(`UPDATE bills SET status = 'paid', payment_method = $1, date_paid = $2, amount_paid = amount, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($3)`, ['GCash', paymentDate, billIds]);
-                      }
-                    }
+        if (billIds.length > 0) {
+          const billRows = await client.query(`SELECT id, status, amount FROM bills WHERE id = ANY($1) FOR UPDATE`, [billIds]);
+          const isPartial = parseFloat(payment.amount) < parseFloat(billRows.rows.reduce((sum, b) => sum + parseFloat(b.amount), 0));
+          if (isPartial) {
+            await client.query(`UPDATE bills SET status = 'partially_paid', payment_method = $1, date_paid = $2, amount_paid = $3, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($4)`, ['GCash', paymentDate, payment.amount, billIds]);
+          } else {
+            await client.query(`UPDATE bills SET status = 'paid', payment_method = $1, date_paid = $2, amount_paid = amount, updated_at = CURRENT_TIMESTAMP WHERE id = ANY($3)`, ['GCash', paymentDate, billIds]);
+          }
+        }
+
+        await markViolationItemsAsPaid(client, payment.id, 'GCash', paymentDate);
                     await client.query('COMMIT');
                   } catch (e) {
                     await client.query('ROLLBACK');
@@ -495,12 +515,19 @@ router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
     const billsResult = await pool.query(
       `SELECT b.id, b.bill_reference as bill_number, b.bill_type, b.billing_period, b.amount, b.due_date, b.status
         FROM bills b
-        WHERE b.homeowner_id = $1 AND b.status IN ('pending', 'unpaid', 'overdue')
+        WHERE b.homeowner_id = $1 AND b.status IN ('unpaid', 'overdue')
         AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
         ORDER BY b.due_date ASC`,
       [homeowner.id]
     );
 
+    const violationsResult = await pool.query(
+      `SELECT v.id, v.reference_number as bill_number, v.violation_type as bill_type, v.description as billing_period, v.penalty as amount, v.due_date, v.status
+        FROM violations v
+        WHERE v.homeowner_id = $1 AND v.status NOT IN ('paid', 'resolved') AND v.deleted_at IS NULL
+        ORDER BY v.due_date ASC`,
+      [homeowner.id]
+    );
 
     const bills = billsResult.rows.map(b => ({
       id: b.id,
@@ -513,10 +540,22 @@ router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
       type: 'bill'
     }));
 
-    const totalUnpaid = bills.reduce((sum, b) => sum + b.amount, 0);
+    const violationItems = violationsResult.rows.map(v => ({
+      id: v.id,
+      billNumber: v.bill_number || `VR - ${v.id.toString().padStart(2, '0')}`,
+      billType: v.bill_type,
+      billingPeriod: v.billing_period || 'Violation',
+      amount: parseFloat(v.amount) || 0,
+      dueDate: v.due_date,
+      status: v.status,
+      type: 'violation'
+    }));
+
+    const allItems = [...bills, ...violationItems];
+    const totalUnpaid = allItems.reduce((sum, item) => sum + item.amount, 0);
 
     res.json({
-      bills,
+      bills: allItems,
       totalUnpaid
     });
   } catch (error) {
@@ -611,21 +650,21 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
                   
                   await pool.query('UPDATE payments SET paymongo_checkout_session_id = $1 WHERE id = $2', [sessionId, paymentId]);
                   
-                  const paymentItemPromises = [];
-                  for (const item of items) {
-                    if ((item.type === 'bill' || item.type === 'violation') && item.billId) {
-                      const billIdInt = parseInt(item.billId);
-                      if (!isNaN(billIdInt)) {
-                        paymentItemPromises.push(
-                          pool.query(
-                            'INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, $2, $3, $4)',
-                            [paymentId, 'bill', billIdInt, parseFloat(item.amount)]
-                          )
-                        );
-                      }
-                    }
-                  }
-                  await Promise.allSettled(paymentItemPromises);
+                   const paymentItemPromises = [];
+                   for (const item of items) {
+                     if ((item.type === 'bill' || item.type === 'violation') && item.billId) {
+                       const billIdInt = parseInt(item.billId);
+                       if (!isNaN(billIdInt)) {
+                         paymentItemPromises.push(
+                           pool.query(
+                             'INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, $2, $3, $4)',
+                             [paymentId, item.type, billIdInt, parseFloat(item.amount)]
+                           )
+                         );
+                       }
+                     }
+                   }
+                   await Promise.allSettled(paymentItemPromises);
                   
                   return res.json({
                     success: true,
@@ -650,14 +689,14 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
               paymentItemPromises.push(
                 pool.query(
                   'INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, $2, $3, $4)',
-                  [paymentId, 'bill', billIdInt, parseFloat(item.amount)]
+                  [paymentId, item.type, billIdInt, parseFloat(item.amount)]
                 )
               );
             }
           }
         }
         await Promise.allSettled(paymentItemPromises);
-
+       
          const authUser = req.jwtUser;
          await broadcastToAdminsAndStaff(pool, {
            type: 'new_payment',
@@ -668,11 +707,12 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
            actorName: authUser?.username || 'System'
          });
       
-    res.json({
-      success: true,
-      payment: result.rows[0],
-      message: 'Payment submitted successfully! Awaiting verification.'
-    });
+     if (io) io.emit('dashboard_update');
+     res.json({
+       success: true,
+       payment: result.rows[0],
+       message: 'Payment submitted successfully! Awaiting verification.'
+     });
   } catch (error) {
     console.error('Error processing multi-item payment:', error);
     res.status(500).json({ error: error.message });
@@ -775,6 +815,8 @@ router.post('/:id/verify-paymongo', async (req, res) => {
             );
           }
         }
+
+        await markViolationItemsAsPaid(client, id, 'GCash', paymentDate);
         
         await client.query('COMMIT');
       } catch (error) {
@@ -790,6 +832,7 @@ router.post('/:id/verify-paymongo', async (req, res) => {
         [id]
       );
       
+      if (io) io.emit('dashboard_update');
       return res.json({
         status: 'paid',
         message: 'Payment verified successfully',
@@ -891,6 +934,8 @@ router.get('/paymongo-success/:paymentId', async (req, res) => {
             );
           }
         }
+
+        await markViolationItemsAsPaid(client, paymentId, 'GCash', paymentDate);
         
         await client.query('COMMIT');
       } catch (error) {
@@ -986,6 +1031,8 @@ router.post('/:id/verify', async (req, res) => {
       }
     }
 
+    await markViolationItemsAsPaid(client, req.params.id, paymentMethod, paymentDate);
+
     await client.query('COMMIT');
 
     const homeownerResult = await client.query(
@@ -1016,6 +1063,7 @@ router.post('/:id/verify', async (req, res) => {
       console.error('Failed to create admin/staff notification:', notifError.message);
     }
 
+    if (io) io.emit('dashboard_update');
     res.json({ success: true, message: 'Payment verified successfully' });
   } catch (error) {
     await client.query('ROLLBACK');
@@ -1092,6 +1140,7 @@ router.post('/:id/reject', async (req, res) => {
       console.error('Failed to create admin/staff notification:', notifError.message);
     }
 
+    if (io) io.emit('dashboard_update');
     res.json({ success: true, message: 'Payment rejected successfully' });
   } catch (error) {
     await client.query('ROLLBACK');

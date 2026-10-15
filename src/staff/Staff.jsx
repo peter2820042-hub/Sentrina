@@ -10,11 +10,12 @@ import Profile from '../components/shared/Profile';
 import Payments from './pages/Payments';
 import Billing from './pages/Billing';
 import Accounts from './pages/Accounts';
+import Emergency from './pages/Emergency';
 import PageTransition from '../layouts/PageTransition';
 import useSidebar from '../hooks/useSidebar';
 
 function Staff({ user, onLogout }) {
-  const { sidebarOpen, sidebarRef, toggleSidebar } = useSidebar(true);
+  const { sidebarOpen, sidebarRef, toggleSidebar } = useSidebar(false);
 
   const renderPage = (pageName, children) => (
     <>
@@ -39,8 +40,9 @@ function Staff({ user, onLogout }) {
             <Route path="/profile" element={renderPage("Profile", <Profile user={user} />)} />
             <Route path="/payments" element={renderPage("Payments", <Payments />)} />
             <Route path="/billing" element={renderPage("Billing", <Billing user={user} />)} />
+            <Route path="/emergency" element={renderPage("Emergency", <Emergency user={user} />)} />
           </Routes>
-      </div>
+        </div>
     </div>
   );
 }

@@ -253,39 +253,6 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
       );
     }
 
-    if (type === 'guard') {
-      baseCards.push(
-        {
-          label: 'Active Emergencies',
-          value: kpis.activeAlerts ?? 0,
-          iconClass: 'active-alerts',
-          href: '/emergency',
-          svg: <SvgActiveViolations />,
-        },
-        {
-          label: 'Expected Gate Arrivals',
-          value: kpis.expectedVisitors ?? 0,
-          iconClass: 'pending-requests',
-          href: '/visitors',
-          svg: <SvgPending />,
-        },
-        {
-          label: 'Vehicles / Guests Inside',
-          value: kpis.insideVisitors ?? 0,
-          iconClass: 'visitors-inside',
-          href: '/visitors',
-          svg: <SvgResidents />,
-        },
-        {
-          label: 'Logged Incidents',
-          value: kpis.activeIncidents ?? 0,
-          iconClass: 'active-incidents',
-          href: '/incident-logging',
-          svg: <SvgViolations />,
-        }
-      );
-    }
-
     return baseCards;
   }, [kpis, type]);
 

@@ -9,7 +9,7 @@ const QuickActions = React.memo(({ role = 'admin' }) => {
     actions = [
       {
         title: 'Manage Accounts',
-        desc: 'Homeowners, Staff, Guards & Approvals',
+        desc: 'Homeowners, Staff & Approvals',
         to: '/accounts',
       },
       {
@@ -61,30 +61,11 @@ const QuickActions = React.memo(({ role = 'admin' }) => {
         to: '/reports',
       },
     ];
-  } else if (role === 'guard') {
-    actions = [
-      {
-        title: 'Gate Visitor Log',
-        desc: 'Verify passes, time-in & time-out',
-        to: '/visitors',
-      },
-      {
-        title: 'Emergency Response',
-        desc: 'Monitor real-time distress alarms',
-        to: '/emergency',
-      },
-      {
-        title: 'Incident Logging',
-        desc: 'Document gate breaches & patrol reports',
-        to: '/incident-logging',
-      },
-    ];
   }
 
   return (
     <div className="quick-actions-container">
       <div className="quick-actions-header">
-        <span className="quick-actions-tag">Operations Direct Access</span>
         <h3 className="quick-actions-title">Quick Actions</h3>
       </div>
       <div className={`quick-actions-cards-grid grid-${actions.length}`}>

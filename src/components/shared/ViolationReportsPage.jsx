@@ -4,6 +4,7 @@ import ViolationReportsTable from '../table/ViolationReportsTable';
 import SearchFilter from '../../components/shared/SearchFilter';
 import PageHeader from '../../layouts/PageHeader';
 import ReviewViolationReportModal from '../modals/ReviewViolationReportModal';
+import ViewReportedViolationModal from '../modals/ViewReportedViolationModal';
 import Button from '../../components/buttons/Button';
 import { useToast } from '../../contexts/ToastContext';
 import './ViolationReports.css';
@@ -53,8 +54,9 @@ function ViolationReportsPage({ isEmbedded = false }) {
 
   const [selectedReport, setSelectedReport] = useState(null);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState({ show: false, id: null });
+  const [confirmDelete, setConfirmDelete] = useState({ show: false, report: null, loading: false });
 
   useEffect(() => {
     const loadData = async () => {
@@ -62,7 +64,16 @@ function ViolationReportsPage({ isEmbedded = false }) {
       setFilteredResidents(residentsArray);
     };
     loadData();
-  }, [fetchResidents]);
+
+    const handleDashboardUpdate = () => {
+      fetchReports({
+        currentPage, itemsPerPage, filterStatus, filterBlock, filterLot,
+        filterType, filterDate, searchQuery
+      });
+    };
+    window.addEventListener('dashboard_update', handleDashboardUpdate);
+    return () => window.removeEventListener('dashboard_update', handleDashboardUpdate);
+  }, [fetchResidents, fetchReports, currentPage, itemsPerPage, filterStatus, filterBlock, filterLot, filterType, filterDate, searchQuery]);
 
   useEffect(() => {
     fetchReports({
@@ -100,12 +111,16 @@ function ViolationReportsPage({ isEmbedded = false }) {
 
   const handleReview = (report) => {
     setSelectedReport(report);
-    setShowReviewModal(true);
+    if ((report.status || '').toLowerCase() === 'pending') {
+      setShowReviewModal(true);
+    } else {
+      setShowViewModal(true);
+    }
   };
 
-  const handleReviewSubmit = async (reportId, action, reviewNotes) => {
+  const handleReviewSubmit = async (reportId, action, reviewNotes, penalty) => {
     setActionLoading(true);
-    const result = await reviewReport(reportId, action, reviewNotes);
+    const result = await reviewReport(reportId, action, reviewNotes, penalty);
     if (result.success) {
       setShowReviewModal(false);
       setSelectedReport(null);
@@ -114,20 +129,20 @@ function ViolationReportsPage({ isEmbedded = false }) {
     setActionLoading(false);
   };
 
-  const handleDeleteReport = (reportId) => {
-    setConfirmDelete({ show: true, id: reportId });
+  const handleDeleteReport = (report) => {
+    setConfirmDelete({ show: true, report, loading: false });
   };
 
   const confirmDeleteReport = async () => {
-    const reportId = confirmDelete.id;
-    setConfirmDelete({ show: false, id: null });
-    setActionLoading(true);
+    if (!confirmDelete.report) return;
+    const reportId = confirmDelete.report.id;
+    setConfirmDelete(prev => ({ ...prev, loading: true }));
     
     const result = await deleteReport(reportId);
     if (result.success) {
       fetchReports({ currentPage, itemsPerPage, filterStatus, filterBlock, filterLot, filterType, filterDate, searchQuery });
     }
-    setActionLoading(false);
+    setConfirmDelete({ show: false, report: null, loading: false });
   };
 
   const formatDate = (dateString) => {
@@ -182,49 +197,7 @@ function ViolationReportsPage({ isEmbedded = false }) {
         />
       )}
 
-      <SearchFilter
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search reports..."
-        filters={[
-          {
-            type: 'select',
-            label: 'Status',
-            value: filterStatus,
-            onChange: setFilterStatus,
-            options: ['pending', 'approved', 'rejected']
-          },
-          {
-            type: 'select',
-            label: 'Block',
-            value: filterBlock,
-            onChange: handleBlockChange,
-            options: uniqueBlocks
-          },
-          {
-            type: 'select',
-            label: 'Lot',
-            value: filterLot,
-            onChange: handleLotChange,
-            options: filterBlock ? [...new Set(filteredResidents.filter(r => r.block === filterBlock).map(r => r.lotNumber).filter(Boolean))].sort() : [],
-            disabled: !filterBlock
-          },
-          {
-            type: 'select',
-            label: 'Type',
-            value: filterType,
-            onChange: setFilterType,
-            options: violationTypes
-          },
-          {
-            type: 'date',
-            label: 'Incident Date',
-            value: filterDate,
-            onChange: setFilterDate
-          }
-        ]}
-        onClear={clearFilters}
-      />
+
 
       {isLoading ? (
         <div className="vr-empty-card">
@@ -305,7 +278,7 @@ function ViolationReportsPage({ isEmbedded = false }) {
                           onView={isPending ? () => handleReview(report) : undefined}
                           showView={isPending}
                           viewLabel="View"
-                          onDelete={() => handleDeleteReport(report.id)}
+                          onDelete={() => handleDeleteReport(report)}
                           showDelete={true}
                           variant="violation"
                         />
@@ -372,12 +345,13 @@ function ViolationReportsPage({ isEmbedded = false }) {
 
       <ConfirmDialog
         show={confirmDelete.show}
-        title="Delete Report"
-        message="Are you sure you want to delete this report? This cannot be undone."
-        onConfirm={confirmDeleteReport}
-        onCancel={() => setConfirmDelete({ show: false, id: null })}
+        title="Delete Violation Report"
+        message={`Are you sure you want to delete report ${confirmDelete.report?.reference_number || 'VR - ' + String(confirmDelete.report?.id).padStart(2, '0')}? This action cannot be undone.`}
         confirmText="Delete"
-        variant="danger"
+        cancelText="Cancel"
+        loading={confirmDelete.loading}
+        onConfirm={confirmDeleteReport}
+        onCancel={() => setConfirmDelete({ show: false, report: null, loading: false })}
       />
 
       <ReviewViolationReportModal
@@ -389,6 +363,12 @@ function ViolationReportsPage({ isEmbedded = false }) {
           setSelectedReport(null);
         }}
         onSubmit={handleReviewSubmit}
+      />
+
+      <ViewReportedViolationModal
+        show={showViewModal}
+        report={selectedReport}
+        onClose={() => setShowViewModal(false)}
       />
     </div>
   );

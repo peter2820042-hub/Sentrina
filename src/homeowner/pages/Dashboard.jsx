@@ -10,7 +10,6 @@ function Dashboard({ user }) {
     pendingPayments: 0,
     activeViolations: 0,
     unreadAlerts: 0,
-    expectedVisitors: 0,
   });
   const [currentDate, setCurrentDate] = useState(new Date());
   const [recentBills, setRecentBills] = useState([]);
@@ -28,12 +27,11 @@ function Dashboard({ user }) {
 
     const fetchData = async () => {
       try {
-        const [billsRes, paymentsRes, violationsRes, outstandingRes, visitorsRes, notificationsRes] = await Promise.all([
+        const [billsRes, paymentsRes, violationsRes, outstandingRes, notificationsRes] = await Promise.all([
           fetch(`/api/bills/user/${encodeURIComponent(lotNumber)}/unpaid`),
           fetch(`/api/payments/user/${encodeURIComponent(lotNumber)}`),
           fetch(`/api/violations/user/${encodeURIComponent(lotNumber)}`),
           fetch(`/api/payments/outstanding/${encodeURIComponent(lotNumber)}`),
-          fetch(`/api/visitors/user/${encodeURIComponent(lotNumber)}`),
           fetch('/api/notifications/unread-count')
         ]);
 
@@ -41,13 +39,11 @@ function Dashboard({ user }) {
         const paymentsData = await paymentsRes.json();
         const violationsData = await violationsRes.json();
         const outstandingData = outstandingRes.ok ? await outstandingRes.json() : null;
-        const visitorsData = visitorsRes.ok ? await visitorsRes.json() : [];
         const notifData = notificationsRes.ok ? await notificationsRes.json() : { count: 0 };
 
         const unpaidBills = Array.isArray(billsData) ? billsData : [];
         const pendingPayments = Array.isArray(paymentsData) ? paymentsData.filter(p => p.status?.toLowerCase() === 'pending') : [];
         const violations = Array.isArray(violationsData) ? violationsData.filter(v => v.status?.toLowerCase() === 'pending' || v.status?.toLowerCase() === 'unpaid') : [];
-        const activeVisitors = Array.isArray(visitorsData) ? visitorsData.filter(v => v.status === 'expected' || v.status === 'arrived') : [];
 
         const totalUnpaid = outstandingData ? outstandingData.totalOutstanding : unpaidBills.reduce((sum, b) => sum + (parseFloat(b.amount) || 0), 0);
 
@@ -57,7 +53,6 @@ function Dashboard({ user }) {
           totalUnpaid: totalUnpaid,
           pendingPayments: pendingPayments.length,
           activeViolations: violations.length,
-          expectedVisitors: activeVisitors.length,
           unreadAlerts: notifData.count || 0
         });
       } catch (err) {
@@ -125,13 +120,6 @@ function Dashboard({ user }) {
           </div>
         </Link>
 
-        <Link to="/visitors" className="hd-action-card">
-          <div className="hd-card-info">
-            <h4>Expected Visitors</h4>
-            <p>{kpis.expectedVisitors > 0 ? `${kpis.expectedVisitors} active pass record(s)` : 'Pre-register your guests'}</p>
-          </div>
-        </Link>
-
         <Link to="/violations" className="hd-action-card">
           <div className="hd-card-info">
             <h4>Violations &amp; Notices</h4>
@@ -142,7 +130,7 @@ function Dashboard({ user }) {
         <Link to="/emergency" className="hd-action-card">
           <div className="hd-card-info">
             <h4>Security &amp; Emergency</h4>
-            <p>Direct alert to guardhouse</p>
+            <p>Report or view emergency alerts</p>
           </div>
         </Link>
       </div>
@@ -153,7 +141,7 @@ function Dashboard({ user }) {
         <div className="hd-widget-card">
           <div className="widget-header">
             <h3>Pending Payment Summary</h3>
-            <Link to="/payment" className="widget-link">Manage bills</Link>
+            <Link to="/bills" className="widget-link">Manage bills</Link>
           </div>
           <div className="widget-body">
             {recentBills.length === 0 ? (
@@ -172,7 +160,7 @@ function Dashboard({ user }) {
                     <div className="mini-bill-amt">{formatCurrency(b.amount)}</div>
                   </div>
                 ))}
-                <Link to="/payment" className="btn-pay-now-widget">
+                <Link to="/bills" className="btn-pay-now-widget">
                   Proceed to Payment ({formatCurrency(kpis.totalUnpaid)})
                 </Link>
               </div>

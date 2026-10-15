@@ -71,6 +71,8 @@ function Payment({ user }) {
       }
     };
     fetchData();
+    window.addEventListener('dashboard_update', fetchData);
+    return () => window.removeEventListener('dashboard_update', fetchData);
   }, [lotNumber, showToast]);
 
   const totalDue = bills.reduce((sum, b) => sum + b.amount, 0);
@@ -126,16 +128,16 @@ function Payment({ user }) {
     }
   };
 
-  const isAllCurrentPageSelected = paginatedBills.length > 0 && paginatedBills.every(pageItem => 
-    selectedItems.some(sel => `${sel.type}-${sel.id}` === `bill-${pageItem.id}`)
-  );
+  const isAllCurrentPageSelected = paginatedBills.length > 0 && paginatedBills.every(pageItem => {
+    const itemType = pageItem.type || 'bill';
+    return selectedItems.some(sel => `${sel.type}-${sel.id}` === `${itemType}-${pageItem.id}`);
+  });
 
 
 
   const submitPayment = async (method) => {
-    // For GCash, we just submit it as GCash for now. Paymongo logic will be handled below or by backend
     const items = selectedItems.map(item => {
-      return { billId: item.id, billNumber: item.billNumber, amount: item.amount, type: 'bill', billType: item.billType, billingPeriod: item.billingPeriod };
+      return { billId: item.id, billNumber: item.billNumber, amount: item.amount, type: item.type || 'bill', billType: item.billType, billingPeriod: item.billingPeriod };
     });
 
     try {
@@ -239,6 +241,7 @@ function Payment({ user }) {
                         style={{ cursor: 'pointer', width: '16px', height: '16px', accentColor: '#1d4ed8' }}
                       />
                     </th>
+                    <th className="vt-th">Status</th>
                     <th className="vt-th">Bill Number</th>
                     <th className="vt-th">Details</th>
                     <th className="vt-th">Due Date</th>
@@ -246,16 +249,16 @@ function Payment({ user }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedBills.map(bill => {
-                    const key = `bill-${bill.id}`;
+                  {paginatedBills.map((item) => {
+                    const itemType = item.type || 'bill';
+                    const key = `${itemType}-${item.id}`;
                     const isSelected = selectedItems.some(i => `${i.type}-${i.id}` === key);
-                    const isBillOverdue = isOverdue(bill.dueDate);
                     
                     return (
                       <tr 
-                        key={bill.id} 
+                        key={item.id} 
                         className={`vt-tr ${isSelected ? 'vt-tr-selected' : ''}`}
-                        onClick={() => handleItemToggle({ ...bill, type: 'bill' })}
+                        onClick={() => handleItemToggle({ ...item, type: itemType })}
                         style={{ cursor: 'pointer', backgroundColor: isSelected ? '#f8fafc' : 'white' }}
                       >
                         <td className="vt-td" style={{ textAlign: 'center' }}>
@@ -266,27 +269,26 @@ function Payment({ user }) {
                             style={{ cursor: 'pointer', width: '16px', height: '16px', accentColor: '#1d4ed8', pointerEvents: 'none' }}
                           />
                         </td>
+                        <td className="vt-td">
+                          <span style={{ display: 'inline-block', padding: '2px 8px', fontSize: '11px', fontWeight: '600', color: '#f59e0b', backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '12px', textTransform: 'capitalize' }}>{item.status || 'Unpaid'}</span>
+                        </td>
                         <td className="vt-td" style={{ fontWeight: '600', color: '#1e293b' }}>
-                          {bill.billNumber}
+                          {item.billNumber}
+                          {itemType === 'violation' && (
+                            <span style={{ marginLeft: '8px', display: 'inline-block', padding: '2px 8px', fontSize: '10px', fontWeight: '700', color: '#dc2626', backgroundColor: '#fee2e2', borderRadius: '10px', textTransform: 'uppercase' }}>Violation</span>
+                          )}
                         </td>
                         <td className="vt-td">
                           <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <span style={{ fontWeight: '500' }}>{bill.billType}</span>
-                            <span style={{ fontSize: '12px', color: '#64748b' }}>{bill.billingPeriod ? `For ${bill.billingPeriod}` : '-'}</span>
+                            <span style={{ fontWeight: '500' }}>{item.billType}</span>
+                            <span style={{ fontSize: '12px', color: '#64748b' }}>{item.billingPeriod ? (itemType === 'violation' ? item.billingPeriod : `For ${item.billingPeriod}`) : '-'}</span>
                           </div>
                         </td>
                         <td className="vt-td">
-                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                            <span>{formatDate(bill.dueDate)}</span>
-                            {isBillOverdue ? (
-                              <span style={{ display: 'inline-block', padding: '2px 8px', fontSize: '11px', fontWeight: '600', color: '#ef4444', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', marginTop: '4px' }}>Overdue</span>
-                            ) : (
-                              <span style={{ display: 'inline-block', padding: '2px 8px', fontSize: '11px', fontWeight: '600', color: '#f59e0b', backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '12px', marginTop: '4px' }}>Pending</span>
-                            )}
-                          </div>
+                          <span>{formatDate(item.dueDate)}</span>
                         </td>
                         <td className="vt-td" style={{ fontWeight: '700', color: '#1e293b' }}>
-                          {formatCurrency(bill.amount)}
+                          {formatCurrency(item.amount)}
                         </td>
                       </tr>
                     );

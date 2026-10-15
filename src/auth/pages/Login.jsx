@@ -46,7 +46,7 @@ function Login({ onLogin }) {
     <AuthWrapper>
       <div className="auth-card">
         <div className="auth-header">
-          <h2>LogIn</h2>
+          <h2>LOGIN</h2>
           <p className="auth-subtitle">Access your Sentrina account</p>
         </div>
 

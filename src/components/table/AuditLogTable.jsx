@@ -53,9 +53,28 @@ function AuditLogTable({
   rowsPerPage = 10,
   totalItems = 0,
   onPageChange,
-  onRowsPerPageChange
+  onRowsPerPageChange,
+  error
 }) {
-    const paginatedLogs = logs;
+  if (error) {
+    return (
+      <section className="vt-table-section">
+        {showHeader && (
+          <div className="vt-section-header">
+            <h3 className="vt-section-title">{title}</h3>
+          </div>
+        )}
+        <div className="vt-table-container">
+          <div className="vt-error-state">
+            <p>{error}</p>
+            <button className="vt-retry-btn" onClick={() => window.location.reload()}>Retry</button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const paginatedLogs = logs;
 
   const handleRowsPerPageChange = (e) => {
     if (onRowsPerPageChange) {
@@ -113,7 +132,8 @@ function AuditLogTable({
                     <div className="vt-empty-state-in-table">
                       <div className="vt-empty-check-icon">✓</div>
                       <div className="vt-empty-text">
-                        <p className="vt-empty-title">No audit logs found</p>
+                        <p className="vt-empty-title">No Audit Logs Found</p>
+                        <p className="vt-empty-message">There are no audit logs matching your filters.</p>
                       </div>
                     </div>
                   </td>

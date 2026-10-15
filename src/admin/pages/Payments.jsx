@@ -38,7 +38,10 @@ function AdminPayments() {
   const [selectedPayment, setSelectedPayment] = useState(null);
 
   useEffect(() => {
-    fetchPayments({ currentPage, itemsPerPage, filterMethod, filterStatus, searchQuery });
+    const loadPayments = () => fetchPayments({ currentPage, itemsPerPage, filterMethod, filterStatus, searchQuery });
+    loadPayments();
+    window.addEventListener('dashboard_update', loadPayments);
+    return () => window.removeEventListener('dashboard_update', loadPayments);
   }, [fetchPayments, currentPage, itemsPerPage, filterMethod, filterStatus, searchQuery]);
 
   useEffect(() => {
@@ -163,28 +166,7 @@ function AdminPayments() {
         </div>
       </div>
 
-      <SearchFilter
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search by resident, block, lot, or reference..."
-        filters={[
-          {
-            type: 'select',
-            label: 'All Methods',
-            value: filterMethod,
-            onChange: setFilterMethod,
-            options: ['GCash', 'QR Ph', 'Card', 'Cash']
-          },
-          {
-            type: 'select',
-            label: 'All Statuses',
-            value: filterStatus,
-            onChange: setFilterStatus,
-            options: ['pending', 'paid', 'rejected']
-          }
-        ]}
-        onClear={clearFilters}
-      />
+
       <PaymentTable
         payments={payments}
         loading={loading}

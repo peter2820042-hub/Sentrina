@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import './PayCashModal.css';
+import './PayBillModal.css';
 
 
 const getBillTypeColor = (type) => {
@@ -14,7 +14,7 @@ const getBillTypeColor = (type) => {
 };
 
 
-function PayCashModal({ show, bill, onClose, onSubmit }) {
+function PayBillModal({ show, bill, onClose, onSubmit }) {
   const [cashTendered, setCashTendered] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   
@@ -46,33 +46,33 @@ function PayCashModal({ show, bill, onClose, onSubmit }) {
   };
 
   return (
-    <div className="pcm-modal-overlay" onClick={onClose}>
-      <div className="pcm-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="pbm-modal-overlay" onClick={onClose}>
+      <div className="pbm-modal" onClick={(e) => e.stopPropagation()}>
         {/* Header Section */}
-        <div className="pcm-modal-header">
-          <h3 className="pcm-modal-title">Process Cash Payment</h3>
+        <div className="pbm-modal-header">
+          <h3 className="pbm-modal-title">Process Cash Payment</h3>
         </div>
 
         {/* Form Body */}
-        <form className="pcm-modal-form" onSubmit={handleSubmit}>
-          <div className="pcm-form-body">
+        <form className="pbm-modal-form" onSubmit={handleSubmit}>
+          <div className="pbm-form-body">
             
-            <div className="pcm-bill-summary">
-              <div className="pcm-summary-row">
+            <div className="pbm-bill-summary">
+              <div className="pbm-summary-row">
                 <span>Resident:</span>
                 <strong>{bill.residentName || 'N/A'} (Blk {bill.block} Lot {bill.lotNumber})</strong>
               </div>
-              <div className="pcm-summary-row">
+              <div className="pbm-summary-row">
                 <span>Bill Type:</span>
                 <strong style={{ display: 'inline-block', padding: '2px 6px', borderRadius: '4px', backgroundColor: getBillTypeColor(bill.billType).bg, color: getBillTypeColor(bill.billType).text }}>{bill.billType || 'N/A'}</strong>
               </div>
-              <div className="pcm-summary-row pcm-total-row">
+              <div className="pbm-summary-row pbm-total-row">
                 <span>Total Amount Due:</span>
-                <strong className="pcm-amount-due">{peso(bill.amount)}</strong>
+                <strong className="pbm-amount-due">{peso(bill.amount)}</strong>
               </div>
             </div>
 
-            <div className="pcm-form-group">
+            <div className="pbm-form-group">
               <label htmlFor="cashTendered">Cash Tendered (₱) <span className="required">*</span></label>
               <input
                 type="number"
@@ -87,16 +87,16 @@ function PayCashModal({ show, bill, onClose, onSubmit }) {
             </div>
 
             {parseFloat(cashTendered) > 0 && (
-              <div className="pcm-change-container">
-                <span className="pcm-change-label">Change (Sukli):</span>
-                <span className={`pcm-change-value ${parseFloat(cashTendered) < parseFloat(bill.amount) ? 'pcm-insufficient' : 'pcm-sufficient'}`}>
+              <div className="pbm-change-container">
+                <span className="pbm-change-label">Change (Sukli):</span>
+                <span className={`pbm-change-value ${parseFloat(cashTendered) < parseFloat(bill.amount) ? 'pbm-insufficient' : 'pbm-sufficient'}`}>
                   {peso((parseFloat(cashTendered) || 0) - parseFloat(bill.amount))}
                 </span>
               </div>
             )}
             
             {errorMsg && (
-              <div className="pcm-error-message" style={{ color: 'red', marginTop: '10px', fontSize: '14px', textAlign: 'center' }}>
+              <div className="pbm-error-message" style={{ color: 'red', marginTop: '10px', fontSize: '14px', textAlign: 'center' }}>
                 {errorMsg}
               </div>
             )}
@@ -104,13 +104,13 @@ function PayCashModal({ show, bill, onClose, onSubmit }) {
           </div>
 
           {/* Action Footer */}
-          <div className="pcm-modal-actions">
-            <button type="button" className="pcm-cancel-btn" onClick={onClose}>
+          <div className="pbm-modal-actions">
+            <button type="button" className="pbm-cancel-btn" onClick={onClose}>
               Cancel
             </button>
             <button 
               type="submit" 
-              className="pcm-submit-btn"
+              className="pbm-submit-btn"
               disabled={parseFloat(cashTendered) < parseFloat(bill.amount) || !cashTendered}
             >
               Confirm
@@ -122,4 +122,4 @@ function PayCashModal({ show, bill, onClose, onSubmit }) {
   );
 }
 
-export default PayCashModal;
+export default PayBillModal;

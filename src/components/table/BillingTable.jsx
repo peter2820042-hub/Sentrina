@@ -62,12 +62,7 @@ function BillingTable({
   const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 
   const statusClass = (status) => {
-    const s = (status || '').toLowerCase();
-    if (s === 'paid') return 'vt-status-paid';
-    if (s === 'pending' || s === 'unpaid') return 'vt-status-pending';
-    if (s === 'overdue') return 'vt-status-overdue';
-    if (s === 'rejected') return 'vt-status-rejected';
-    return 'vt-status-pending';
+    return `vt-status-${(status || 'pending').toLowerCase().replace(' ', '_')}`;
   };
 
   if (error) {
@@ -128,7 +123,8 @@ function BillingTable({
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
-                      <p className="vt-empty-title">No bills found</p>
+                      <p className="vt-empty-title">No Bills Found</p>
+                      <p className="vt-empty-message">There are no bills matching your filters.</p>
                     </div>
                   </div>
                 </td>

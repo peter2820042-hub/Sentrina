@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Button from '../../components/buttons/Button';
 import ViolationsPage from './ViolationsPage';
 import ViolationReportsPage from './ViolationReportsPage';
@@ -6,7 +6,22 @@ import PageHeader from '../../layouts/PageHeader';
 import './ViolationsWrapper.css';
 
 function ViolationsDashboard({ role }) {
-  const [activeTab, setActiveTab] = useState('reports');
+  const [activeTab, setActiveTab] = useState('violations');
+  const [reportsCount, setReportsCount] = useState(0);
+  const [violationsCount, setViolationsCount] = useState(0);
+
+  useEffect(() => {
+    // Quick fetch for counts
+    fetch('/api/violation-reports?page=1&limit=1')
+      .then(res => res.json())
+      .then(data => setReportsCount(data?.pagination?.total || 0))
+      .catch(() => {});
+      
+    fetch('/api/violations?page=1&limit=1')
+      .then(res => res.json())
+      .then(data => setViolationsCount(data?.pagination?.total || 0))
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="vw-premium-container">
@@ -31,27 +46,18 @@ function ViolationsDashboard({ role }) {
       <div className="vw-tabs-row">
         <div className="vw-tabs-unified">
           <button
-            className={`vw-tab-btn ${activeTab === 'reports' ? 'active' : ''}`}
-            onClick={() => setActiveTab('reports')}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-            </svg>
-            Homeowner Violation Reports
-          </button>
-          <button
             className={`vw-tab-btn ${activeTab === 'violations' ? 'active' : ''}`}
             onClick={() => setActiveTab('violations')}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
             Official Violation Records
+            <span className="vw-tab-count">{violationsCount}</span>
+          </button>
+          <button
+            className={`vw-tab-btn ${activeTab === 'reports' ? 'active' : ''}`}
+            onClick={() => setActiveTab('reports')}
+          >
+            Homeowner Violation Reports
+            <span className="vw-tab-count">{reportsCount}</span>
           </button>
         </div>
       </div>

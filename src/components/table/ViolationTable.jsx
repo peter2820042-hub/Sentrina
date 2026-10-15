@@ -24,8 +24,8 @@ function ViolationTable({
   onDelete,
   showDelete = false,
   title = 'Violations',
-  emptyTitle = 'No violations found',
-  emptyMessage = '',
+  emptyTitle = 'No Violations Found',
+  emptyMessage = 'There are no violations matching your filters.',
   showHeader = true
 }) {
   const dateFn =
@@ -36,11 +36,7 @@ function ViolationTable({
     });
 
   const statusClass = (status) => {
-    const s = (status || '').toLowerCase();
-    if (s === 'paid' || s === 'resolved') return 'vt-status-paid';
-    if (s === 'unpaid' || s === 'overdue') return 'vt-status-unpaid';
-    if (s === 'rejected') return 'vt-status-rejected';
-    return 'vt-status-pending';
+    return `vt-status-${(status || 'pending').toLowerCase().replace(' ', '_')}`;
   };
 
   if (error) {
@@ -123,7 +119,7 @@ function ViolationTable({
                   <td>{dateFn(violation.dueDate)}</td>
                   <td>
                     <span className={`vt-status-badge ${statusClass(violation.status)}`}>
-                      {(violation.status || 'pending').toLowerCase()}
+                      {(violation.status || 'pending').replace('_', ' ').toLowerCase()}
                     </span>
                   </td>
                   <td>

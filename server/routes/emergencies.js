@@ -3,7 +3,7 @@ import pool from '../config/db.js';
 import { broadcastToAdminsAndStaff, createNotification } from './notifications.js';
 import { io } from '../socket.js';
 import { emergencyCreateSchema, emergencyStatusSchema, validate } from '../utils/validate.js';
-import { requireAdminStaffOrGuard } from '../middlewares/auth.js';
+import { requireAdminOrStaff } from '../middlewares/auth.js';
 
 const router = express.Router();
 
@@ -11,7 +11,7 @@ const router = express.Router();
 const getAuthUser = (req) => req.jwtUser || null;
 
 // ============ GET ALL EMERGENCY ALERTS ============
-// Used by Guard and Admin to view and dispatch emergency alerts
+// Used by Admin and Staff to view and dispatch emergency alerts
 router.get('/', async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -152,11 +152,11 @@ router.post('/', validate(emergencyCreateSchema), async (req, res) => {
       authUser?.fullName ||
       authUser?.full_name ||
       authUser?.username ||
-      (authUser?.role === 'guard' ? 'Security Guard' : 'Homeowner');
+      (authUser?.username || 'Homeowner');
 
     const userType = req.body.userType || authUser?.role || 'homeowner';
     const userId = authUser?.id || null;
-    const initialStatus = userType === 'guard' ? 'active' : 'pending';
+    const initialStatus = 'pending';
 
     const result = await pool.query(
       `INSERT INTO emergency_alerts 
@@ -168,9 +168,9 @@ router.post('/', validate(emergencyCreateSchema), async (req, res) => {
 
     const newAlert = result.rows[0];
 
-    // Broadcast to Admins, Staff, and Guards
+    // Broadcast to Admins and Staff
     try {
-      // Fire WebSocket event for instant UI update on Guard/Admin dashboards
+      // Fire WebSocket event for instant UI update on Admin/Staff dashboards
       if (io) {
         io.emit('newEmergencyAlert', newAlert);
       }
@@ -258,7 +258,7 @@ router.put('/:id/status', validate(emergencyStatusSchema), async (req, res) => {
           userId: updated.user_id,
           type: 'emergency_update',
           title: `Emergency Report ${status === 'acknowledged' ? 'Acknowledged' : 'Resolved'}`,
-          message: `Your emergency report "${updated.title}" has been ${status} by security guard ${authUser?.username || 'on duty'}.`,
+          message: `Your emergency report "${updated.title}" has been ${status} by staff ${authUser?.username || 'on duty'}.`,
           relatedId: updated.id,
           relatedType: 'emergency',
           userType: 'homeowner',
@@ -290,7 +290,7 @@ router.put('/:id/status', validate(emergencyStatusSchema), async (req, res) => {
 });
 
 // ============ DELETE EMERGENCY ALERT ============
-  router.delete('/:id', requireAdminStaffOrGuard, async (req, res) => {
+  router.delete('/:id', requireAdminOrStaff, async (req, res) => {
   try {
     const { id } = req.params;
     await pool.query('DELETE FROM emergency_alerts WHERE id = $1', [id]);
