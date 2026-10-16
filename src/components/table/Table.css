@@ -102,7 +102,7 @@
   letter-spacing: 0.2px;
 }
 
-/* Paid / Resolved / Approved / Active - Emerald / Green (matches chart #10b981) */
+/* Paid / Resolved / Approved / Active / Success - Emerald / Green (matches chart #10b981) */
 .vt-status-badge.paid,
 .vt-status-badge.vt-status-paid,
 .vt-status-badge.resolved,
@@ -110,7 +110,9 @@
 .vt-status-badge.active,
 .vt-status-badge.vt-status-active,
 .vt-status-badge.approved,
-.vt-status-badge.vt-status-approved {
+.vt-status-badge.vt-status-approved,
+.vt-status-badge.success,
+.vt-status-badge.vt-status-success {
   background: #d1fae5;
   color: #065f46;
   border: 1px solid rgba(16, 185, 129, 0.25);
@@ -138,7 +140,7 @@
   border: 1px solid rgba(234, 88, 12, 0.25);
 }
 
-/* Overdue / Rejected / Blocked / Suspended / Inactive - Red (matches chart #ef4444) */
+/* Overdue / Rejected / Blocked / Suspended / Inactive / Failed / Error - Red (matches chart #ef4444) */
 .vt-status-badge.overdue,
 .vt-status-badge.vt-status-overdue,
 .vt-status-badge.rejected,
@@ -148,7 +150,11 @@
 .vt-status-badge.suspended,
 .vt-status-badge.vt-status-suspended,
 .vt-status-badge.inactive,
-.vt-status-badge.vt-status-inactive {
+.vt-status-badge.vt-status-inactive,
+.vt-status-badge.failed,
+.vt-status-badge.vt-status-failed,
+.vt-status-badge.error,
+.vt-status-badge.vt-status-error {
   background: #fee2e2;
   color: #991b1b;
   border: 1px solid rgba(239, 68, 68, 0.25);
@@ -189,12 +195,16 @@
 }
 
 .vt-type-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: #eff6ff;
   color: #1d4ed8;
   font-weight: 600;
-  font-size: 12px;
+  font-size: 0.72rem;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: 9999px;
+  letter-spacing: 0.2px;
 }
 
 .vt-error-state {
@@ -469,9 +479,15 @@
 }
 
 /* Audit Log cells */
-.vt-timestamp-cell {
-  display: flex;
+td.vt-timestamp-cell {
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+.vt-timestamp-content {
+  display: inline-flex;
   flex-direction: column;
+  align-items: center;
   gap: 2px;
 }
 
@@ -486,9 +502,15 @@
   color: #64748b;
 }
 
-.vt-user-cell {
-  display: flex;
+td.vt-user-cell {
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+.vt-user-info-row {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
 }
 
@@ -533,15 +555,15 @@
 }
 
 .vt-action-cell,
-.vt-module-cell {
+.vt-module-cell,
+td.vt-action-cell,
+td.vt-module-cell,
+td.vt-status-cell {
+  text-align: center !important;
+  vertical-align: middle !important;
   font-size: 13px;
   color: #374151;
   font-weight: 500;
-}
-
-.vt-status-cell {
-  display: flex;
-  justify-content: center;
 }
 
 .vt-actions-cell,

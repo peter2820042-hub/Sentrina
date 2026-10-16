@@ -37,9 +37,55 @@ const getPageNumbers = (currentPage, totalPages) => {
   for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
     if (!pages.includes(i)) pages.push(i);
   }
-  if (currentPage < totalPages - 2) pages.push('...');
   if (!pages.includes(totalPages)) pages.push(totalPages);
   return pages;
+};
+
+const getActionBadgeStyle = (action) => {
+  const a = (action || '').toLowerCase();
+  
+  // Explicit Login -> Green
+  if (a.includes('login') || a.includes('sign in')) {
+    return { bg: '#d1fae5', color: '#065f46', border: '1px solid rgba(16, 185, 129, 0.25)' }; // Green
+  }
+
+  // Explicit Logout -> Red
+  if (a.includes('logout') || a.includes('sign out')) {
+    return { bg: '#fee2e2', color: '#991b1b', border: '1px solid rgba(239, 68, 68, 0.25)' }; // Red
+  }
+
+  // Creations, Approvals, Payments -> Green
+  if (a.includes('create') || a.includes('add') || a.includes('approve') || a.includes('verify') || a.includes('pay') || a.includes('resolve')) {
+    return { bg: '#d1fae5', color: '#065f46', border: '1px solid rgba(16, 185, 129, 0.25)' }; // Green
+  }
+
+  // Updates & Modifications -> Blue
+  if (a.includes('update') || a.includes('edit') || a.includes('modify') || a.includes('change') || a.includes('notice')) {
+    return { bg: '#dbeafe', color: '#1e40af', border: '1px solid rgba(59, 130, 246, 0.25)' }; // Blue
+  }
+
+  // Deletions & Rejections -> Red
+  if (a.includes('delete') || a.includes('remove') || a.includes('reject') || a.includes('fail') || a.includes('cancel')) {
+    return { bg: '#fee2e2', color: '#991b1b', border: '1px solid rgba(239, 68, 68, 0.25)' }; // Red
+  }
+
+  // View & Export -> Amber
+  if (a.includes('view') || a.includes('export') || a.includes('audit')) {
+    return { bg: '#fef3c7', color: '#92400e', border: '1px solid rgba(245, 158, 11, 0.25)' }; // Amber
+  }
+
+  return { bg: '#f1f5f9', color: '#475569', border: '1px solid #e2e8f0' };
+};
+
+const getModuleBadgeStyle = (module) => {
+  const m = (module || '').toLowerCase();
+  if (m.includes('bill')) return { bg: '#dcfce7', color: '#166534', border: '1px solid rgba(22, 101, 52, 0.2)' }; // Green
+  if (m.includes('pay')) return { bg: '#e0f2fe', color: '#0369a1', border: '1px solid rgba(3, 105, 161, 0.2)' }; // Sky
+  if (m.includes('violation')) return { bg: '#fee2e2', color: '#991b1b', border: '1px solid rgba(239, 68, 68, 0.25)' }; // Red
+  if (m.includes('account') || m.includes('resident') || m.includes('user')) return { bg: '#f3e8ff', color: '#7e22ce', border: '1px solid rgba(147, 51, 234, 0.25)' }; // Purple
+  if (m.includes('emergency')) return { bg: '#ffedd5', color: '#c2410c', border: '1px solid rgba(234, 88, 12, 0.25)' }; // Orange
+  if (m.includes('report') || m.includes('audit')) return { bg: '#fef3c7', color: '#92400e', border: '1px solid rgba(245, 158, 11, 0.25)' }; // Amber
+  return { bg: '#eff6ff', color: '#1e40af', border: '1px solid rgba(59, 130, 246, 0.2)' }; // Primary Blue
 };
 
 function AuditLogTable({
@@ -145,32 +191,57 @@ function AuditLogTable({
                   return (
                     <tr key={log.id}>
                       <td className="vt-timestamp-cell">
-                        <span className="vt-date">{timestamp.date}</span>
-                        <span className="vt-time">{timestamp.time}</span>
-                      </td>
-                      <td className="vt-user-cell">
-                        <div className="vt-user-info">
-                          <div className="vt-user-avatar">
-                            {log.profileImage ? (
-                              <img src={log.profileImage} alt={log.user} className="vt-avatar-img" />
-                            ) : (
-                              log.user?.split(' ')[0]?.charAt(0) || '?'
-                            )}
-                          </div>
-                          <div className="vt-user-details">
-                            <span className="vt-user-name">{log.user?.split(' ')[0] || log.user}</span>
-                            <span className="vt-user-role">{log.userRole || 'N/A'}</span>
-                          </div>
+                        <div className="vt-timestamp-content">
+                          <span className="vt-date">{timestamp.date}</span>
+                          <span className="vt-time">{timestamp.time}</span>
                         </div>
                       </td>
+                      <td>
+                        <strong>{log.user || 'System'}</strong>
+                        {log.userRole && (
+                          <span style={{ display: 'block', fontSize: '11px', color: '#64748b', fontWeight: 500, marginTop: '2px' }}>
+                            {log.userRole}
+                          </span>
+                        )}
+                      </td>
                       <td className="vt-action-cell">
-                        {log.action}
+                        {(() => {
+                          const style = getActionBadgeStyle(log.action);
+                          return (
+                            <span 
+                              className="vt-status-badge" 
+                              style={{ 
+                                backgroundColor: style.bg, 
+                                color: style.color, 
+                                border: style.border,
+                                textTransform: 'capitalize' 
+                              }}
+                            >
+                              {log.action}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="vt-module-cell">
-                        {log.module}
+                        {(() => {
+                          const style = getModuleBadgeStyle(log.module);
+                          return (
+                            <span 
+                              className="vt-status-badge" 
+                              style={{ 
+                                backgroundColor: style.bg, 
+                                color: style.color, 
+                                border: style.border,
+                                textTransform: 'capitalize' 
+                              }}
+                            >
+                              {log.module}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="vt-status-cell">
-                        <span className={`vt-status-badge status-${(log.status || 'default').toLowerCase()}`}>
+                        <span className={`vt-status-badge vt-status-${(log.status || 'default').toLowerCase()} ${(log.status || 'default').toLowerCase()}`}>
                           {log.status || 'default'}
                         </span>
                       </td>

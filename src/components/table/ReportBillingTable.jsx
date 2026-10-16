@@ -13,7 +13,7 @@ function ReportBillingTable({ pageData, formatCurrency, formatDate, loading = fa
             <thead>
               <tr>
                 <th>Bill Reference</th>
-                <th>Lot / Block</th>
+                <th>Block / Lot</th>
                 <th>Resident Name</th>
                 <th>Bill Type</th>
                 <th>Period</th>
@@ -49,7 +49,15 @@ function ReportBillingTable({ pageData, formatCurrency, formatDate, loading = fa
               pageData.map((b) => (
                 <tr key={b.id}>
                   <td><strong>{b.billReference || `BILL-${b.id}`}</strong></td>
-                  <td>Lot {b.lotNumber}, Blk {b.block || '-'}</td>
+                  <td>
+                    {b.block && b.lotNumber
+                      ? `Blk ${b.block}, Lot ${b.lotNumber}`
+                      : b.block
+                      ? `Blk ${b.block}`
+                      : b.lotNumber
+                      ? `Lot ${b.lotNumber}`
+                      : '-'}
+                  </td>
                   <td>{b.residentName}</td>
                   <td><span className="vt-type-badge">{b.billType}</span></td>
                   <td>{b.billingPeriod || '-'}</td>

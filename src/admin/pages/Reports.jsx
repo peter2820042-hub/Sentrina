@@ -480,35 +480,37 @@ function Reports({ role = 'admin' }) {
                   <h3>Billing Statements Master Ledger</h3>
                   <p>Comprehensive record of all assessment fees, monthly dues, and utilities</p>
                 </div>
-                <SearchFilter
-                  searchQuery={searchTerm}
-                  onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); }}
-                  searchPlaceholder="Search bills..."
-                  filters={[
-                    {
-                      type: 'select',
-                      label: 'Block',
-                      value: reportBlockFilter,
-                      onChange: (val) => { setReportBlockFilter(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); },
-                      options: [
-                        { label: 'All Blocks', value: '' },
-                        ...[...new Set(bills.map(b => b.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
-                      ]
-                    },
-                    {
-                      type: 'select',
-                      label: 'Status',
-                      value: reportStatusFilter,
-                      onChange: (val) => { setReportStatusFilter(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); },
-                      options: [
-                        { label: 'All Statuses', value: '' },
-                        { label: 'Paid', value: 'paid' },
-                        { label: 'Pending', value: 'pending' },
-                        { label: 'Overdue', value: 'overdue' }
-                      ]
-                    }
-                  ]}
-                />
+                {role !== 'staff' && (
+                  <SearchFilter
+                    searchQuery={searchTerm}
+                    onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); }}
+                    searchPlaceholder="Search bills..."
+                    filters={[
+                      {
+                        type: 'select',
+                        label: 'Block',
+                        value: reportBlockFilter,
+                        onChange: (val) => { setReportBlockFilter(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); },
+                        options: [
+                          { label: 'All Blocks', value: '' },
+                          ...[...new Set(bills.map(b => b.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
+                        ]
+                      },
+                      {
+                        type: 'select',
+                        label: 'Status',
+                        value: reportStatusFilter,
+                        onChange: (val) => { setReportStatusFilter(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); },
+                        options: [
+                          { label: 'All Statuses', value: '' },
+                          { label: 'Paid', value: 'paid' },
+                          { label: 'Pending', value: 'pending' },
+                          { label: 'Overdue', value: 'overdue' }
+                        ]
+                      }
+                    ]}
+                  />
+                )}
               </div>
 
               {(() => {
@@ -554,35 +556,37 @@ function Reports({ role = 'admin' }) {
                   <h3>Approved Collections &amp; Remittances Audit</h3>
                   <p>Verified funds received through GCash, QR Ph, Card, or Admin Cash Desk</p>
                 </div>
-                <SearchFilter
-                  searchQuery={searchTerm}
-                  onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); }}
-                  searchPlaceholder="Search payments..."
-                  filters={[
-                    {
-                      type: 'select',
-                      label: 'Block',
-                      value: reportBlockFilter,
-                      onChange: (val) => { setReportBlockFilter(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); },
-                      options: [
-                        { label: 'All Blocks', value: '' },
-                        ...[...new Set(payments.map(p => p.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
-                      ]
-                    },
-                    {
-                      type: 'select',
-                      label: 'Status',
-                      value: reportStatusFilter,
-                      onChange: (val) => { setReportStatusFilter(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); },
-                      options: [
-                        { label: 'All Statuses', value: '' },
-                        { label: 'Verified', value: 'verified' },
-                        { label: 'Pending', value: 'pending' },
-                        { label: 'Rejected', value: 'rejected' }
-                      ]
-                    }
-                  ]}
-                />
+                {role !== 'staff' && (
+                  <SearchFilter
+                    searchQuery={searchTerm}
+                    onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); }}
+                    searchPlaceholder="Search payments..."
+                    filters={[
+                      {
+                        type: 'select',
+                        label: 'Block',
+                        value: reportBlockFilter,
+                        onChange: (val) => { setReportBlockFilter(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); },
+                        options: [
+                          { label: 'All Blocks', value: '' },
+                          ...[...new Set(payments.map(p => p.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
+                        ]
+                      },
+                      {
+                        type: 'select',
+                        label: 'Status',
+                        value: reportStatusFilter,
+                        onChange: (val) => { setReportStatusFilter(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); },
+                        options: [
+                          { label: 'All Statuses', value: '' },
+                          { label: 'Verified', value: 'verified' },
+                          { label: 'Pending', value: 'pending' },
+                          { label: 'Rejected', value: 'rejected' }
+                        ]
+                      }
+                    ]}
+                  />
+                )}
               </div>
 
               {(() => {
@@ -628,7 +632,8 @@ function Reports({ role = 'admin' }) {
                   <h3>Community Infractions &amp; Penalty Log</h3>
                   <p>Documented subdivision rule violations, notices, and financial sanctions</p>
                 </div>
-                <SearchFilter
+                {role !== 'staff' && (
+                  <SearchFilter
                     searchQuery={searchTerm}
                     onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, violations: 1 })); }}
                     searchPlaceholder="Search violations..."
@@ -657,6 +662,7 @@ function Reports({ role = 'admin' }) {
                       }
                     ]}
                   />
+                )}
               </div>
 
               {(() => {
@@ -702,7 +708,8 @@ function Reports({ role = 'admin' }) {
                   <h3>Master Resident &amp; Property Directory</h3>
                   <p>Certified census of homeowners, assigned lots, and contact points</p>
                 </div>
-                <SearchFilter
+                {role !== 'staff' && (
+                  <SearchFilter
                     searchQuery={searchTerm}
                     onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, residents: 1 })); }}
                     searchPlaceholder="Search residents..."
@@ -719,6 +726,7 @@ function Reports({ role = 'admin' }) {
                       }
                     ]}
                   />
+                )}
               </div>
 
               {(() => {

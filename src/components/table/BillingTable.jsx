@@ -97,8 +97,7 @@ function BillingTable({
             <tr>
               <th>Ref No.</th>
               <th>Resident Name</th>
-              <th>Block</th>
-              <th>Lot</th>
+              <th>Block / Lot</th>
               <th>Bill Type</th>
               <th>Due Date</th>
               <th>Amount</th>
@@ -110,7 +109,7 @@ function BillingTable({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={9} className="vt-loading-cell">
+                <td colSpan={8} className="vt-loading-cell">
                   <div className="vt-loading-state">
                     <div className="vt-spinner"></div>
                     <span>Loading bills...</span>
@@ -119,7 +118,7 @@ function BillingTable({
               </tr>
             ) : paginatedData.length === 0 ? (
               <tr>
-                <td colSpan={9} className="vt-empty-row">
+                <td colSpan={8} className="vt-empty-row">
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
@@ -136,8 +135,15 @@ function BillingTable({
                     <span className="vt-ref-number">{bill.billReference || `BILL-${bill.id}`}</span>
                   </td>
                   <td>{bill.residentName || '-'}</td>
-                  <td>{bill.block || '-'}</td>
-                  <td>{bill.lotNumber || '-'}</td>
+                  <td>
+                    {bill.block && bill.lotNumber
+                      ? `Blk ${bill.block}, Lot ${bill.lotNumber}`
+                      : bill.block
+                      ? `Blk ${bill.block}`
+                      : bill.lotNumber
+                      ? `Lot ${bill.lotNumber}`
+                      : '-'}
+                  </td>
                   <td>
                     <span className="vt-type-badge" style={{ backgroundColor: getBillTypeColor(bill.billType).bg, color: getBillTypeColor(bill.billType).text }}>{bill.billType || '-'}</span>
                   </td>

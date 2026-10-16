@@ -4,7 +4,6 @@ import PaymentTable from '../../components/table/PaymentTable';
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
-import SearchFilter from '../../components/shared/SearchFilter';
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('en-PH', {
@@ -197,21 +196,6 @@ function StaffPayment() {
         </div>
       </div>
 
-      <SearchFilter
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search by resident, block, lot, or reference..."
-        filters={[
-          {
-            type: 'select',
-            label: 'All Methods',
-            value: filterMethod,
-            onChange: setFilterMethod,
-            options: ['GCash', 'QR Ph', 'Card', 'Cash']
-          }
-        ]}
-        onClear={clearFilters}
-      />
       <PaymentTable
         payments={payments}
         loading={loading}

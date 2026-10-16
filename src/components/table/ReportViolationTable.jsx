@@ -13,7 +13,7 @@ function ReportViolationTable({ pageData, formatCurrency, formatDate, loading = 
             <thead>
               <tr>
                 <th>Ticket No.</th>
-                <th>Lot / Block</th>
+                <th>Block / Lot</th>
                 <th>Resident Name</th>
                 <th>Violation Type</th>
                 <th>Date Issued</th>
@@ -47,7 +47,15 @@ function ReportViolationTable({ pageData, formatCurrency, formatDate, loading = 
               pageData.map((v) => (
                 <tr key={v.id}>
                   <td><strong>VIO-{v.id}</strong></td>
-                  <td>Lot {v.lotNumber}, Blk {v.block || '-'}</td>
+                  <td>
+                    {v.block && v.lotNumber
+                      ? `Blk ${v.block}, Lot ${v.lotNumber}`
+                      : v.block
+                      ? `Blk ${v.block}`
+                      : v.lotNumber
+                      ? `Lot ${v.lotNumber}`
+                      : '-'}
+                  </td>
                   <td>{v.residentName}</td>
                   <td><span className="vt-type-badge">{v.violationType}</span></td>
                   <td>{formatDate(v.dateIssued)}</td>

@@ -6,7 +6,6 @@ import './AuditLogs.css';
 import AuditLogTable from '../../components/table/AuditLogTable';
 import ViewAuditLogsModal from '../../components/modals/ViewAuditLogsModal';
 import PageHeader from '../../layouts/PageHeader';
-import SearchFilter from '../../components/shared/SearchFilter';
 import Button from '../../components/buttons/Button';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -54,62 +53,18 @@ function AuditLogs() {
     logs,
     loading,
     error,
-    moduleOptions,
-    roleOptions,
-    statusOptions,
     fetchAuditLogs
   } = useAuditLogs();
 
-  // Filters
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterModule, setFilterModule] = useState('');
-  const [filterRole, setFilterRole] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
-  const [filterDate, setFilterDate] = useState('');
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   useEffect(() => {
     fetchAuditLogs();
   }, [fetchAuditLogs]);
 
-  // Filtered Logs
-  const filteredLogs = useMemo(() => {
-    return logs.filter((log) => {
-      // Module filter
-      if (filterModule && log.module?.toLowerCase() !== filterModule.toLowerCase()) {
-        return false;
-      }
-
-      // Role filter
-      if (filterRole && log.userRole?.toLowerCase() !== filterRole.toLowerCase()) {
-        return false;
-      }
-
-      // Status filter
-      if (filterStatus && (log.status || '').toLowerCase() !== filterStatus.toLowerCase()) {
-        return false;
-      }
-
-      // Date filter (matches YYYY-MM-DD)
-      if (filterDate && log.timestamp) {
-        const logDateStr = log.timestamp.split('T')[0].split(' ')[0];
-        if (logDateStr !== filterDate) return false;
-      }
-
-      // Search Query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matchesUser = (log.user || '').toLowerCase().includes(q);
-        const matchesAction = (log.action || '').toLowerCase().includes(q);
-        const matchesModule = (log.module || '').toLowerCase().includes(q);
-        const matchesDesc = (log.description || '').toLowerCase().includes(q);
-        const matchesRole = (log.userRole || '').toLowerCase().includes(q);
-        const matchesStatus = (log.status || '').toLowerCase().includes(q);
-        return matchesUser || matchesAction || matchesModule || matchesDesc || matchesRole || matchesStatus;
-      }
-
-      return true;
-    });
-  }, [logs, searchQuery, filterModule, filterRole, filterStatus, filterDate]);
+  const filteredLogs = logs;
 
   // KPI Calculations
   const stats = useMemo(() => {
@@ -126,13 +81,12 @@ function AuditLogs() {
     return { total, todayLogs, securityAlerts, activeUsers };
   }, [logs]);
 
-  const clearFilters = () => {
-    setSearchQuery('');
-    setFilterModule('');
-    setFilterRole('');
-    setFilterStatus('');
-    setFilterDate('');
-  };
+  const totalFiltered = filteredLogs.length;
+  const totalPages = Math.ceil(totalFiltered / rowsPerPage) || 1;
+  const paginatedLogs = useMemo(() => {
+    const start = (currentPage - 1) * rowsPerPage;
+    return filteredLogs.slice(start, start + rowsPerPage);
+  }, [filteredLogs, currentPage, rowsPerPage]);
 
   // Export to CSV
   const exportToCSV = async () => {
@@ -314,14 +268,21 @@ function AuditLogs() {
         </div>
       </div>
 
-
-
       <AuditLogTable
-        logs={filteredLogs}
+        logs={paginatedLogs}
         loading={loading}
         error={error}
         onView={viewLogDetails}
         title="Audit Logs Ledger"
+        currentPage={currentPage}
+        totalPages={totalPages}
+        rowsPerPage={rowsPerPage}
+        totalItems={totalFiltered}
+        onPageChange={setCurrentPage}
+        onRowsPerPageChange={(newLimit) => {
+          setRowsPerPage(newLimit);
+          setCurrentPage(1);
+        }}
       />
 
       <ViewAuditLogsModal

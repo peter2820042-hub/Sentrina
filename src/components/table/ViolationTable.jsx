@@ -71,8 +71,7 @@ function ViolationTable({
               <tr>
                 <th>Ref No.</th>
                 <th>Resident Name</th>
-                <th>Block</th>
-                <th>Lot</th>
+                <th>Block / Lot</th>
                 <th>Violation Type</th>
                 <th>Date Issued</th>
                 <th>Due Date</th>
@@ -84,7 +83,7 @@ function ViolationTable({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={9} className="vt-loading-cell">
+                <td colSpan={8} className="vt-loading-cell">
                   <div className="vt-loading-state">
                     <div className="vt-spinner"></div>
                     <span>Loading violations...</span>
@@ -93,7 +92,7 @@ function ViolationTable({
               </tr>
             ) : violations.length === 0 ? (
               <tr>
-                <td colSpan={9} className="vt-empty-row">
+                <td colSpan={8} className="vt-empty-row">
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
@@ -110,8 +109,15 @@ function ViolationTable({
                     <span className="vt-ref-number">{violation.referenceNumber || `VIO-${violation.id}`}</span>
                   </td>
                   <td>{violation.residentName || '-'}</td>
-                  <td>{violation.block || '-'}</td>
-                  <td>{violation.lotNumber || '-'}</td>
+                  <td>
+                    {violation.block && violation.lotNumber
+                      ? `Blk ${violation.block}, Lot ${violation.lotNumber}`
+                      : violation.block
+                      ? `Blk ${violation.block}`
+                      : violation.lotNumber
+                      ? `Lot ${violation.lotNumber}`
+                      : '-'}
+                  </td>
                   <td>
                     <span className="vt-type-badge" style={{ backgroundColor: getViolationTypeColor(violation.violationType).bg, color: getViolationTypeColor(violation.violationType).text }}>{violation.violationType || '-'}</span>
                   </td>

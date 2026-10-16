@@ -13,7 +13,7 @@ function ReportPaymentTable({ pageData, formatCurrency, formatDate, loading = fa
             <thead>
               <tr>
                 <th>Transaction ID</th>
-                <th>Lot / Block</th>
+                <th>Block / Lot</th>
                 <th>Resident Name</th>
                 <th>Bill Ref</th>
                 <th>Method</th>
@@ -48,7 +48,15 @@ function ReportPaymentTable({ pageData, formatCurrency, formatDate, loading = fa
               pageData.map((p) => (
                 <tr key={p.id}>
                   <td><strong>PAY-{p.id}</strong></td>
-                  <td>Lot {p.lotNumber}, Blk {p.block || '-'}</td>
+                  <td>
+                    {p.block && p.lotNumber
+                      ? `Blk ${p.block}, Lot ${p.lotNumber}`
+                      : p.block
+                      ? `Blk ${p.block}`
+                      : p.lotNumber
+                      ? `Lot ${p.lotNumber}`
+                      : '-'}
+                  </td>
                   <td>{p.residentName}</td>
                   <td>{p.billReference || '-'}</td>
                   <td><span className="vt-type-badge">{p.paymentMethod}</span></td>

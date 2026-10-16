@@ -9,7 +9,6 @@ import ViewSignedAccountModal from '../../components/modals/ViewSignedAccountMod
 import SignedAccountsTable from '../../components/table/SignedAccountsTable';
 import PageHeader from '../../layouts/PageHeader';
 import { useToast } from '../../contexts/ToastContext';
-import SearchFilter from '../../components/shared/SearchFilter';
 
 function Accounts() {
   const [residents, setResidents] = useState([]);

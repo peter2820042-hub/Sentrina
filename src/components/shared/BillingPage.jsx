@@ -406,7 +406,6 @@ function BillingPage({ user, role }) {
         formatCurrency={formatCurrency}
         formatDate={formatDate}
         onView={viewBillDetails}
-        onEdit={openEditModal}
         onDelete={handleDeleteBill}
         showDelete
         title="Bills"
@@ -475,7 +474,7 @@ function BillingPage({ user, role }) {
       />
 
       <CreateBillModal
-        show={showCreateModal || showEditModal}
+        show={showCreateModal}
         formData={formData}
         onInputChange={handleInputChange}
         onBlockChange={handleBlockChange}
@@ -485,8 +484,7 @@ function BillingPage({ user, role }) {
         uniqueBlocks={uniqueBlocks}
         filteredResidents={filteredResidents}
         billTypes={billTypes}
-        editingBill={editingBill}
-        submitText={editingBill ? 'Update' : (billMode === 'batch' ? 'Generate' : 'Create')}
+        submitText={billMode === 'batch' ? 'Generate' : 'Create'}
         mode={billMode}
         checkingDuplicate={checkingDuplicate}
         duplicateExists={duplicateExists}

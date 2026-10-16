@@ -14,7 +14,7 @@ function ReportResidentTable({ pageData, loading = false }) {
               <tr>
                 <th>Resident ID</th>
                 <th>Full Name</th>
-                <th>Lot / Block</th>
+                <th>Block / Lot</th>
                 <th>Contact No.</th>
                 <th>Email Address</th>
                 <th>Account Status</th>
@@ -47,7 +47,15 @@ function ReportResidentTable({ pageData, loading = false }) {
                 <tr key={r.id}>
                   <td><strong>RES-{r.id}</strong></td>
                   <td><strong>{r.fullName}</strong></td>
-                  <td>Lot {r.lotNumber}, Blk {r.block || '-'}</td>
+                  <td>
+                    {r.block && r.lotNumber
+                      ? `Blk ${r.block}, Lot ${r.lotNumber}`
+                      : r.block
+                      ? `Blk ${r.block}`
+                      : r.lotNumber
+                      ? `Lot ${r.lotNumber}`
+                      : '-'}
+                  </td>
                   <td>{r.phone || '-'}</td>
                   <td>{r.email || '-'}</td>
                   <td>

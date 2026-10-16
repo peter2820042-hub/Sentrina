@@ -42,7 +42,7 @@ function SignedAccountsTable({
   };
 
   const showViewButton = !!onView;
-  const colCount = showActions || showViewButton ? 7 : 6;
+  const colCount = showActions || showViewButton ? 6 : 5;
 
   return (
     <section className="vt-table-section">
@@ -54,9 +54,8 @@ function SignedAccountsTable({
       <div className="vt-table-container">
       <table className="vt-table">
         <colgroup>
-          <col style={{ width: '24%' }} />
-          <col style={{ width: '14%' }} />
-          <col style={{ width: '12%' }} />
+          <col style={{ width: '26%' }} />
+          <col style={{ width: '18%' }} />
           <col style={{ width: '20%' }} />
           <col style={{ width: '16%' }} />
           <col style={{ width: '14%' }} />
@@ -66,8 +65,7 @@ function SignedAccountsTable({
         <thead>
           <tr>
             <th>Full Name</th>
-            <th>Block</th>
-            <th>Lot</th>
+            <th>Block / Lot</th>
             <th>Email</th>
             <th>Phone</th>
             <th>Status</th>
@@ -117,8 +115,15 @@ function SignedAccountsTable({
                 className={selectedId === acc.id ? 'sat-row-selected' : ''}
               >
                 <td>{acc.fullName || '-'}</td>
-                <td>{acc.block || '-'}</td>
-                <td>{acc.lotNumber || '-'}</td>
+                <td>
+                  {acc.block && (acc.lotNumber || acc.lot_number)
+                    ? `Blk ${acc.block}, Lot ${acc.lotNumber || acc.lot_number}`
+                    : acc.block
+                    ? `Blk ${acc.block}`
+                    : (acc.lotNumber || acc.lot_number)
+                    ? `Lot ${acc.lotNumber || acc.lot_number}`
+                    : '-'}
+                </td>
                 <td>{acc.email || '-'}</td>
                 <td>{acc.phone || '-'}</td>
                 <td>

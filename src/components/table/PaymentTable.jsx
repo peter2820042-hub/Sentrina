@@ -118,8 +118,7 @@ function PaymentTable({
             <tr>
               <th>Payment Date</th>
               <th>Resident</th>
-              <th>Block</th>
-              <th>Lot</th>
+              <th>Block / Lot</th>
               <th>Bill Type</th>
               <th>Amount</th>
               <th>Payment Method</th>
@@ -131,7 +130,7 @@ function PaymentTable({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={9} className="vt-loading-cell">
+                <td colSpan={8} className="vt-loading-cell">
                   <div className="vt-loading-state">
                     <div className="vt-spinner"></div>
                     <span>Loading payments...</span>
@@ -140,7 +139,7 @@ function PaymentTable({
               </tr>
             ) : paginatedData.length === 0 ? (
               <tr>
-                <td colSpan={9} className="vt-empty-row">
+                <td colSpan={8} className="vt-empty-row">
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
@@ -155,8 +154,15 @@ function PaymentTable({
                 <tr key={payment.id || payment.paymentId}>
                   <td>{dateFn(payment.paymentDate || payment.created_at)}</td>
                   <td>{payment.residentName || '-'}</td>
-                  <td>{payment.block || '-'}</td>
-                  <td>{payment.lotNumber || '-'}</td>
+                  <td>
+                    {payment.block && payment.lotNumber
+                      ? `Blk ${payment.block}, Lot ${payment.lotNumber}`
+                      : payment.block
+                      ? `Blk ${payment.block}`
+                      : payment.lotNumber
+                      ? `Lot ${payment.lotNumber}`
+                      : '-'}
+                  </td>
                   <td>
                     <span className="vt-type-badge" style={{ backgroundColor: getBillTypeColor(payment.billType || payment.bill_type || payment.description).bg, color: getBillTypeColor(payment.billType || payment.bill_type || payment.description).text }}>{payment.billType || payment.bill_type || payment.description || '-'}</span>
                   </td>

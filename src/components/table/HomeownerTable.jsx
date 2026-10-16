@@ -39,20 +39,18 @@ function HomeownerTable({
       <div className="vt-table-container">
       <table className="vt-table">
           <colgroup>
-            <col style={{ width: '22%' }} />
+            <col style={{ width: '24%' }} />
+            <col style={{ width: '16%' }} />
             <col style={{ width: '10%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '15%' }} />
-            {showContactColumns && <><col style={{ width: '20%' }} /><col style={{ width: '15%' }} /></>}
+            <col style={{ width: '14%' }} />
+            {showContactColumns && <><col style={{ width: '18%' }} /><col style={{ width: '18%' }} /></>}
             <col style={{ width: '18%' }} />
           </colgroup>
           {!loading && items.length > 0 && (
           <thead>
             <tr>
               <th>Full Name</th>
-              <th>Block</th>
-              <th>Lot</th>
+              <th>Block / Lot</th>
               <th>Phase</th>
               <th>Ownership Type</th>
               {showContactColumns && <><th>Email</th><th>Phone</th></>}
@@ -63,7 +61,7 @@ function HomeownerTable({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={showContactColumns ? 8 : 6} className="vt-loading-cell">
+                <td colSpan={showContactColumns ? 7 : 5} className="vt-loading-cell">
                   <div className="vt-loading-state">
                     <div className="vt-spinner"></div>
                     <span>Loading homeowners...</span>
@@ -72,7 +70,7 @@ function HomeownerTable({
               </tr>
             ) : !initialLoadDone ? (
               <tr>
-                <td colSpan={showContactColumns ? 8 : 6} className="vt-empty-row">
+                <td colSpan={showContactColumns ? 7 : 5} className="vt-empty-row">
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
@@ -84,7 +82,7 @@ function HomeownerTable({
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={showContactColumns ? 8 : 6} className="vt-empty-row">
+                <td colSpan={showContactColumns ? 7 : 5} className="vt-empty-row">
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
@@ -98,8 +96,15 @@ function HomeownerTable({
               items.map((resident) => (
                 <tr key={resident.id}>
                   <td>{resident.fullName || '-'}</td>
-                  <td>{resident.block || '-'}</td>
-                  <td>{resident.lotNumber || '-'}</td>
+                  <td>
+                    {resident.block && resident.lotNumber
+                      ? `Blk ${resident.block}, Lot ${resident.lotNumber}`
+                      : resident.block
+                      ? `Blk ${resident.block}`
+                      : resident.lotNumber
+                      ? `Lot ${resident.lotNumber}`
+                      : '-'}
+                  </td>
                   <td>{resident.phase || '-'}</td>
                   <td>{resident.propertyOwnershipType || '-'}</td>
                   {showContactColumns && <><td>{resident.email || '-'}</td><td>{resident.phone || '-'}</td></>}

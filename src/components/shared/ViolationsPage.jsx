@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 
 import Button from '../../components/buttons/Button';
 import './Violations.css';
-import ChangeViolationsModal from '../../components/modals/ChangeViolationsModal';
 import CreateViolationModal from '../../components/modals/CreateViolationModal';
 import ViolationTable from '../../components/table/ViolationTable';
 import SearchFilter from '../../components/shared/SearchFilter';
@@ -301,7 +300,6 @@ function ViolationsPage({ role, isEmbedded = false }) {
         error={error}
         formatDate={formatDate}
         onView={handleViewViolation}
-        onEdit={handleEditViolation}
         onDelete={handleDeleteViolation}
         showDelete
         title="Violations"
@@ -385,21 +383,6 @@ function ViolationsPage({ role, isEmbedded = false }) {
             setViolationToPay(null);
           }
         }}
-      />
-
-      <ChangeViolationsModal
-        show={showEditModal}
-        formData={formData}
-        submitting={submitting}
-        uniqueBlocks={uniqueBlocks}
-        filteredResidents={filteredResidents}
-        violationTypes={violationTypes}
-        editingViolation={selectedViolation}
-        onChange={handleChange}
-        onBlockChange={handleBlockChange}
-        onLotChange={handleLotChange}
-        onSubmit={handleUpdateSubmit}
-        onClose={() => setShowEditModal(false)}
       />
 
       <CreateViolationModal
