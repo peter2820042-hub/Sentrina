@@ -656,6 +656,7 @@ function Reports({ role = 'admin' }) {
                         options: [
                           { label: 'All Statuses', value: '' },
                           { label: 'Pending', value: 'pending' },
+                          { label: 'Warning', value: 'warning' },
                           { label: 'Resolved', value: 'resolved' },
                           { label: 'Unpaid', value: 'unpaid' }
                         ]

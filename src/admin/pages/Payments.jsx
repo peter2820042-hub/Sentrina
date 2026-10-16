@@ -6,6 +6,7 @@ import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { usePayments } from '../../hooks/usePayments';
+import KpiCards from '../../components/dashboard/KpiCards';
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('en-PH', {
@@ -89,10 +90,15 @@ function AdminPayments() {
   };
 
   const stats = useMemo(() => {
-    const totalCollections = payments.filter(p => p.status?.toLowerCase() === 'paid' || p.status?.toLowerCase() === 'approved').reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const paidPayments = payments.filter(p => p.status?.toLowerCase() === 'paid' || p.status?.toLowerCase() === 'approved');
+    const totalCollections = paidPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
     const totalTransactions = totalCount;
-    const pendingReviews = payments.filter(p => p.status?.toLowerCase() === 'pending').length;
-    return { totalCollections, totalTransactions, pendingReviews };
+    const totalGCash = paidPayments.filter(p => (p.paymentMethod || '').toLowerCase().includes('gcash')).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const totalCash = paidPayments.filter(p => {
+      const m = (p.paymentMethod || '').toLowerCase();
+      return !m.includes('gcash') && (m.includes('cash') || m === 'cash');
+    }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    return { totalCollections, totalTransactions, totalGCash, totalCash };
   }, [payments, totalCount]);
 
   const getPageNumbers = (currentPage, totalPages) => {
@@ -133,36 +139,8 @@ function AdminPayments() {
         }
       />
 
-      <div className="sr-stats-section">
-        <div className="sr-stats-grid">
-          <div className="sr-stat-card">
-            <div className="sr-stat-icon approved-today">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-            </div>
-            <div className="sr-stat-content">
-              <div className="sr-stat-label">Total Collections</div>
-              <div className="sr-stat-value">{formatCurrency(stats.totalCollections)}</div>
-            </div>
-          </div>
-          <div className="sr-stat-card">
-            <div className="sr-stat-icon total-payments">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-            </div>
-            <div className="sr-stat-content">
-              <div className="sr-stat-label">Total Transactions</div>
-              <div className="sr-stat-value">{stats.totalTransactions}</div>
-            </div>
-          </div>
-          <div className="sr-stat-card">
-            <div className="sr-stat-icon pending-review">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-            </div>
-            <div className="sr-stat-content">
-              <div className="sr-stat-label">Pending Reviews</div>
-              <div className="sr-stat-value">{stats.pendingReviews}</div>
-            </div>
-          </div>
-        </div>
+      <div className="adm-kpi-section">
+        <KpiCards kpis={{ ...stats, formatCurrency }} type="payments" />
       </div>
 
 

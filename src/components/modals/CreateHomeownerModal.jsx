@@ -58,12 +58,6 @@ function CreateHomeownerModal({
         {/* Form Content */}
         <form className="ah-modal-form" onSubmit={onSubmit}>
           <div className="ah-form-body">
-            <div className="ah-info-banner">
-              <div className="ah-info-banner-text">
-                <strong>Homeowner Account Notice:</strong> Create a new homeowner account with auto-generated credentials. System access will be granted upon account creation.
-              </div>
-            </div>
-
             {/* Personal Details */}
             <div className="ah-form-row">
               <div className="ah-form-group">

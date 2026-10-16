@@ -194,7 +194,6 @@ function Payment({ user }) {
         icon={<CreditCardIcon />}
         title="Pay Bills"
         subtitle="Select the items you want to settle today."
-        infoNotice={{ label: 'Payment Note', text: 'Select one or more outstanding bills to pay. Payments will be submitted for verification.' }}
         actions={
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
             <span style={{ fontSize: '12px', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '600' }}>Total Outstanding</span>

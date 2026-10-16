@@ -4,6 +4,7 @@ import PaymentTable from '../../components/table/PaymentTable';
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
+import KpiCards from '../../components/dashboard/KpiCards';
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('en-PH', {
@@ -119,10 +120,15 @@ function StaffPayment() {
   };
 
   const stats = useMemo(() => {
-    const totalCollections = payments.filter(p => p.status?.toLowerCase() === 'paid' || p.status?.toLowerCase() === 'approved').reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const paidPayments = payments.filter(p => p.status?.toLowerCase() === 'paid' || p.status?.toLowerCase() === 'approved');
+    const totalCollections = paidPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
     const totalTransactions = totalCount;
-    const pendingReviews = payments.filter(p => p.status?.toLowerCase() === 'pending').length;
-    return { totalCollections, totalTransactions, pendingReviews };
+    const totalGCash = paidPayments.filter(p => (p.paymentMethod || '').toLowerCase().includes('gcash')).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const totalCash = paidPayments.filter(p => {
+      const m = (p.paymentMethod || '').toLowerCase();
+      return !m.includes('gcash') && (m.includes('cash') || m === 'cash');
+    }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    return { totalCollections, totalTransactions, totalGCash, totalCash };
   }, [payments, totalCount]);
 
   const getPageNumbers = (currentPage, totalPages) => {
@@ -149,8 +155,7 @@ function StaffPayment() {
     <div className="adm-reports-container">
       <PageHeader
         icon={
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-          infoNotice={{ label: 'Payment Processing Notice', text: 'Verify GCash reference numbers and cash receipts thoroughly before marking accounts as settled.' }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
             <line x1="1" y1="10" x2="23" y2="10" />
           </svg>
@@ -164,36 +169,8 @@ function StaffPayment() {
         }
       />
 
-      <div className="sr-stats-section">
-        <div className="sr-stats-grid">
-          <div className="sr-stat-card">
-            <div className="sr-stat-icon approved-today">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-            </div>
-            <div className="sr-stat-content">
-              <div className="sr-stat-label">Total Collections</div>
-              <div className="sr-stat-value">{formatCurrency(stats.totalCollections)}</div>
-            </div>
-          </div>
-          <div className="sr-stat-card">
-            <div className="sr-stat-icon total-payments">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-            </div>
-            <div className="sr-stat-content">
-              <div className="sr-stat-label">Total Transactions</div>
-              <div className="sr-stat-value">{stats.totalTransactions}</div>
-            </div>
-          </div>
-          <div className="sr-stat-card">
-            <div className="sr-stat-icon pending-review">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-            </div>
-            <div className="sr-stat-content">
-              <div className="sr-stat-label">Pending Reviews</div>
-              <div className="sr-stat-value">{stats.pendingReviews}</div>
-            </div>
-          </div>
-        </div>
+      <div className="adm-kpi-section">
+        <KpiCards kpis={{ ...stats, formatCurrency }} type="payments" />
       </div>
 
       <PaymentTable

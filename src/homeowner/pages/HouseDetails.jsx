@@ -133,7 +133,6 @@ function HouseDetails({ user }) {
         icon={<HomeIcon />}
         title="House Information"
         subtitle="Manage your property details, household members, and registered vehicles"
-        infoNotice={{ label: 'Household Notice', text: 'Keep your vehicle and household member lists updated for seamless gate entry.' }}
         actions={
           <Button variant="primary" icon="edit" onClick={() => setIsEditing(true)}>Edit Details</Button>
         }

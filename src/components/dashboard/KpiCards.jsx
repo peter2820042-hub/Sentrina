@@ -146,22 +146,28 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
     if (type === 'payments') {
       baseCards.push(
         {
-          label: 'Total Collection',
-          value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalPayments || 0) : (kpis.totalPayments || 0),
-          iconClass: 'total-payments',
+          label: 'Total Collections',
+          value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalCollections || 0) : (kpis.totalCollections || 0),
+          iconClass: 'active-homeowners',
           svg: <SvgTotalPayments />,
         },
         {
-          label: 'Total Bills',
-          value: kpis.totalBills || 0,
-          iconClass: 'pending-review',
+          label: 'Total Transactions',
+          value: kpis.totalTransactions || 0,
+          iconClass: 'total-payments',
           svg: <SvgTotalBills />,
         },
         {
-          label: 'Total Violations',
-          value: kpis.totalViolations || 0,
-          iconClass: 'approved-today',
-          svg: <SvgViolations />,
+          label: 'Total GCash',
+          value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalGCash || 0) : (kpis.totalGCash || 0),
+          iconClass: 'gcash-payments',
+          svg: <SvgDues />,
+        },
+        {
+          label: 'Total Cash',
+          value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalCash || 0) : (kpis.totalCash || 0),
+          iconClass: 'cash-payments',
+          svg: <SvgAmountDue />,
         }
       );
     }

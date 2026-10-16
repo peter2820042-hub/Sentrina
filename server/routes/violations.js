@@ -10,6 +10,9 @@ import { requireAdminOrStaff, requireAnyAuthenticated, requireHomeowner } from '
 
 const router = express.Router();
 
+// Auto-migrate any existing 'pending_warning' to 'warning'
+pool.query("UPDATE violations SET status = 'warning' WHERE status = 'pending_warning'").catch(() => {});
+
 const mapViolation = (v) => ({
   id: v.id,
   referenceNumber: v.reference_number || `V - ${v.id.toString().padStart(2, '0')}`,
@@ -20,7 +23,7 @@ const mapViolation = (v) => ({
   description: v.description,
   dateIssued: v.date_issued,
   dueDate: v.due_date,
-  status: v.status,
+  status: v.status === 'pending_warning' ? 'warning' : v.status,
   fine: v.penalty
 });
 
@@ -51,7 +54,7 @@ router.get('/user/:lotNumber', requireAnyAuthenticated, async (req, res) => {
       description: v.description,
       dateIssued: v.date_issued,
       dueDate: v.due_date,
-      status: v.status,
+      status: v.status === 'pending_warning' ? 'warning' : v.status,
       penalty: v.penalty
     }));
     res.json(mapped);
@@ -210,7 +213,7 @@ router.post('/', validate(violationCreateSchema), async (req, res) => {
     const result = await pool.query(
       `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty)
        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [homeowner.id, violationType, description, dateIssued, dueDate, status || 'pending_warning', penaltyAmount]
+      [homeowner.id, violationType, description, dateIssued, dueDate, status || 'warning', penaltyAmount]
     );
 
     const newViolation = result.rows[0];

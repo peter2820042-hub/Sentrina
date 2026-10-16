@@ -64,12 +64,6 @@ function CreateViolationModal({
         {/* Form Body */}
         <form className="av-modal-form" onSubmit={onSubmit}>
           <div className="av-form-body">
-            <div className="av-info-banner">
-              <div className="av-info-banner-text">
-                <strong>Violation Notice:</strong> Document subdivision infractions accurately. Issued violations will be appended to the homeowner permanent record.
-              </div>
-            </div>
-
             {/* Target Location */}
             <div className="av-form-row">
               <div className="av-form-group">

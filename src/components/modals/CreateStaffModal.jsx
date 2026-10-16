@@ -45,12 +45,6 @@ function CreateStaffModal({
 
         <form className="as-modal-form" onSubmit={onSubmit}>
           <div className="as-form-body">
-            <div className="as-info-banner">
-              <div className="as-info-banner-text">
-                <strong>Staff Account Notice:</strong> Create a new staff account with auto-generated credentials. The staff member can log in immediately using the provided username and password.
-              </div>
-            </div>
-
             <div className="as-form-row">
               <div className="as-form-group">
                 <label htmlFor="username">Username <span className="as-badge">Auto-generated</span></label>

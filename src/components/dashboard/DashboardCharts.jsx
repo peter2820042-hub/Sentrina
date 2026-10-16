@@ -117,7 +117,7 @@ const DistributionDonutTabs = ({ billStatusData, billAmounts, paymentMethodData 
       </div>
 
       {activeTab === 'billStatus' ? (
-        <>
+        <div className="adm-donut-body">
           <div className="adm-pie-chart-container">
             <ResponsiveContainer width="100%" height={210}>
               <PieChart>
@@ -163,7 +163,7 @@ const DistributionDonutTabs = ({ billStatusData, billAmounts, paymentMethodData 
             </div>
           </div>
 
-          <div className="adm-chart-legend">
+          <div className="adm-donut-legend-right">
             {billChartData.map((item, index) => {
               const pct = totalAmount > 0 ? ((item.value / totalAmount) * 100).toFixed(0) : 0;
               return (
@@ -176,9 +176,9 @@ const DistributionDonutTabs = ({ billStatusData, billAmounts, paymentMethodData 
               );
             })}
           </div>
-        </>
+        </div>
       ) : (
-        <>
+        <div className="adm-donut-body">
           <div className="adm-pie-chart-container">
             <ResponsiveContainer width="100%" height={210}>
               <PieChart>
@@ -222,7 +222,7 @@ const DistributionDonutTabs = ({ billStatusData, billAmounts, paymentMethodData 
             </div>
           </div>
 
-          <div className="adm-chart-legend">
+          <div className="adm-donut-legend-right">
             {paymentChartData.map((item, index) => {
               const pct = totalPayments > 0 ? ((item.value / totalPayments) * 100).toFixed(0) : 0;
               return (
@@ -235,7 +235,7 @@ const DistributionDonutTabs = ({ billStatusData, billAmounts, paymentMethodData 
               );
             })}
           </div>
-        </>
+        </div>
       )}
     </div>
   );
@@ -267,7 +267,7 @@ const MonthlyCollectionBar = ({ data }) => {
             <span style={{ color: '#475569' }}>Collected</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#94a3b8' }}></span>
+            <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#38bdf8' }}></span>
             <span style={{ color: '#475569' }}>Billed</span>
           </div>
         </div>
@@ -276,13 +276,16 @@ const MonthlyCollectionBar = ({ data }) => {
         <ResponsiveContainer width="100%" height={210}>
           <AreaChart data={displayData} margin={{ top: 12, right: 10, left: -10, bottom: 0 }}>
             <defs>
-              <linearGradient id="colorCollected" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#059669" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#059669" stopOpacity={0.0} />
+              {/* Billed: fades out gently before reaching bottom so green underneath stays vibrant and crisp */}
+              <linearGradient id="colorBilledWave" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.28} />
+                <stop offset="55%" stopColor="#38bdf8" stopOpacity={0.08} />
+                <stop offset="90%" stopColor="#38bdf8" stopOpacity={0.0} />
               </linearGradient>
-              <linearGradient id="colorBilled" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#94a3b8" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#94a3b8" stopOpacity={0.0} />
+              {/* Collected: solid vibrant emerald green */}
+              <linearGradient id="colorCollectedWave" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#10b981" stopOpacity={0.55} />
+                <stop offset="100%" stopColor="#059669" stopOpacity={0.35} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} horizontal={true} />
@@ -319,23 +322,23 @@ const MonthlyCollectionBar = ({ data }) => {
               type="monotone"
               dataKey="billed"
               name="billed"
-              stroke="#94a3b8"
-              strokeWidth={2}
+              stroke="#0284c7"
+              strokeWidth={2.5}
               fillOpacity={1}
-              fill="url(#colorBilled)"
-              dot={{ r: 3, fill: '#94a3b8', strokeWidth: 1, stroke: '#ffffff' }}
-              activeDot={{ r: 6, fill: '#64748b', stroke: '#ffffff', strokeWidth: 2 }}
+              fill="url(#colorBilledWave)"
+              dot={{ r: 3, fill: '#0284c7', strokeWidth: 1, stroke: '#ffffff' }}
+              activeDot={{ r: 6, fill: '#0369a1', stroke: '#ffffff', strokeWidth: 2 }}
             />
             <Area
               type="monotone"
               dataKey="collected"
               name="collected"
               stroke="#059669"
-              strokeWidth={3}
+              strokeWidth={3.5}
               fillOpacity={1}
-              fill="url(#colorCollected)"
+              fill="url(#colorCollectedWave)"
               dot={{ r: 4, fill: '#059669', strokeWidth: 2, stroke: '#ffffff' }}
-              activeDot={{ r: 7, fill: '#059669', stroke: '#ffffff', strokeWidth: 2 }}
+              activeDot={{ r: 7, fill: '#047857', stroke: '#ffffff', strokeWidth: 2 }}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -504,8 +507,8 @@ const ViolationTrendArea = ({ data }) => {
               name="Violations"
               stroke="#e11d48"
               strokeWidth={3}
-              fillOpacity={1}
-              fill="url(#violationGradient)"
+              fillOpacity={0.3}
+              fill="#e11d48"
               activeDot={{ r: 6, fill: '#0B2239', stroke: '#e11d48', strokeWidth: 2 }}
               dot={{ r: 4, fill: '#0B2239', stroke: '#e11d48', strokeWidth: 2 }}
             />
@@ -548,12 +551,6 @@ const ViolationTypesDonut = ({ data }) => {
       <div className="adm-bar-chart-container">
         <ResponsiveContainer width="100%" height={210}>
           <AreaChart data={displayData} margin={{ top: 12, right: 15, left: -15, bottom: 0 }}>
-            <defs>
-              <linearGradient id="colorViolationsWave" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#e11d48" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#e11d48" stopOpacity={0.0} />
-              </linearGradient>
-            </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} horizontal={true} />
             <XAxis
               dataKey="name"
@@ -588,8 +585,8 @@ const ViolationTypesDonut = ({ data }) => {
               name="Violations"
               stroke="#e11d48"
               strokeWidth={3}
-              fillOpacity={1}
-              fill="url(#colorViolationsWave)"
+              fillOpacity={0.3}
+              fill="#e11d48"
               dot={{ r: 4, fill: '#e11d48', strokeWidth: 2, stroke: '#ffffff' }}
               activeDot={{ r: 7, fill: '#e11d48', stroke: '#ffffff', strokeWidth: 2 }}
             />

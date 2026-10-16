@@ -57,9 +57,10 @@
   to { transform: translateX(0); opacity: 1; }
 }
 
-/* KPI Stats */
+/* KPI Stats - Matched to Dashboard KPI Cards (Fixed Horizontal) */
 .sr-stats-section {
-  margin-bottom: 24px;
+  margin-bottom: 28px;
+  width: 100%;
 }
 
 .sr-stats-grid {
@@ -71,25 +72,26 @@
 }
 
 .sr-stat-card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 16px 18px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  transition: transform 0.2s, box-shadow 0.2s;
+  gap: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  border: 1px solid #f1f5f9;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  min-width: 0;
 }
 
 .sr-stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
 .sr-stat-icon {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -98,43 +100,60 @@
 }
 
 .sr-stat-icon svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 
 .sr-stat-icon.total-payments {
-  background: #dbeafe;
-  color: #4A90E2;
+  background: #eff6ff;
+  color: #3b82f6;
 }
 
 .sr-stat-icon.pending-review {
-  background: #fef3c7;
+  background: #fffbeb;
   color: #d97706;
 }
 
 .sr-stat-icon.approved-today {
-  background: #dcfce7;
-  color: #16a34a;
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.sr-stat-icon.gcash-payments {
+  background: #eff6ff;
+  color: #0284c7;
+}
+
+.sr-stat-icon.cash-payments {
+  background: #fefce8;
+  color: #ca8a04;
 }
 
 .sr-stat-content {
   display: flex;
   flex-direction: column;
-  flex: 1;
-}
-
-.sr-stat-label {
-  font-size: 13px;
-  color: #64748b;
-  margin-bottom: 4px;
-  font-weight: 500;
+  min-width: 0;
 }
 
 .sr-stat-value {
-  font-size: 24px;
+  font-size: clamp(18px, 1.9vw, 28px);
   font-weight: 700;
   color: #0f172a;
-  line-height: 1;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sr-stat-label {
+  font-size: clamp(11px, 0.95vw, 13px);
+  color: #64748b;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
 }
 
 /* Table Section */

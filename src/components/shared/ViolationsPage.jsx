@@ -173,7 +173,7 @@ function ViolationsPage({ role, isEmbedded = false }) {
     setFormData({
       lotNumber: violation.lotNumber || '', block: violation.block || '', residentName: violation.residentName || '',
       violationType: violation.violationType || '', description: violation.description || '',
-      status: violation.status || 'pending_warning',
+      status: (violation.status === 'pending_warning' ? 'warning' : violation.status) || 'warning',
       dateIssued: violation.dateIssued ? violation.dateIssued.split('T')[0] : new Date().toISOString().split('T')[0],
       dueDate: violation.dueDate ? violation.dueDate.split('T')[0] : new Date().toISOString().split('T')[0],
       penalty: violation.penalty != null ? violation.penalty : (violation.fine != null ? violation.fine : '')

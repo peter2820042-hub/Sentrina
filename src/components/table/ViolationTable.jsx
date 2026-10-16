@@ -124,9 +124,15 @@ function ViolationTable({
                   <td>{dateFn(violation.dateIssued)}</td>
                   <td>{dateFn(violation.dueDate)}</td>
                   <td>
-                    <span className={`vt-status-badge ${statusClass(violation.status)}`}>
-                      {(violation.status || 'pending').replace('_', ' ').toLowerCase()}
-                    </span>
+                    {(() => {
+                      const rawStatus = (violation.status || 'pending').toLowerCase();
+                      const displayStatus = rawStatus === 'pending_warning' ? 'warning' : rawStatus;
+                      return (
+                        <span className={`vt-status-badge ${statusClass(displayStatus)}`}>
+                          {displayStatus.replace('_', ' ')}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td>
                     <Button

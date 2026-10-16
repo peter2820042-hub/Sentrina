@@ -123,6 +123,16 @@
   color: #ef4444;
 }
 
+.kpi-icon.gcash-payments {
+  background: #eff6ff;
+  color: #0284c7;
+}
+
+.kpi-icon.cash-payments {
+  background: #fefce8;
+  color: #ca8a04;
+}
+
 .kpi-icon.active-alerts {
   background: #fef2f2;
   color: #dc2626;

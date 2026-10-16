@@ -55,7 +55,8 @@ function ViewViolationsModal({
     }).format(num || 0);
   };
 
-  const status = (violation.status || 'pending').toLowerCase();
+  const rawStatus = (violation.status || 'pending').toLowerCase();
+  const status = rawStatus === 'pending_warning' ? 'warning' : rawStatus;
   const isPaid = status === 'paid';
   const hasPayment = payment && (payment.status === 'paid' || payment.status === 'rejected');
   const paymentStatus = payment?.status ? payment.status.toLowerCase() : null;

@@ -136,7 +136,6 @@ function ViolationReports({ hideHeader = false }) {
               <line x1="16" y1="17" x2="8" y2="17" />
             </svg>
           }
-          infoNotice={{ label: 'Review Required', text: 'Carefully examine homeowner reports and evidence before approving.' }}
           title="Resident Violation Reports"
           subtitle="Review and manage violations reported by homeowners"
         />
