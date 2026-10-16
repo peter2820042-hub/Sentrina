@@ -60,9 +60,14 @@ function Payment({ user }) {
       try {
         setLoading(true);
         const response = await fetch(`/api/payments/user/${encodeURIComponent(lotNumber)}/unpaid-items`);
-        if (!response.ok) throw new Error('Failed to fetch items');
         const data = await response.json();
-        setBills(data.bills || []);
+        const billsOnly = (data.bills || []).filter(item => 
+          item.type !== 'violation' && 
+          !String(item.billType || '').toLowerCase().includes('violation') &&
+          !String(item.billNumber || '').toUpperCase().startsWith('VR-') &&
+          !String(item.billNumber || '').toUpperCase().startsWith('VIO-')
+        );
+        setBills(billsOnly);
         setCurrentPage(1); // Reset to page 1 on new data
       } catch (err) {
         showToast('error', err.message || 'Failed to connect to server');

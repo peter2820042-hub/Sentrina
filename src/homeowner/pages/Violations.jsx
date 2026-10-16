@@ -115,7 +115,7 @@ function Violations({ user }) {
           <p>Loading your violation records...</p>
         </div>
       ) : (
-        <HomeownerViolationsTable violations={filteredViolations} formatDate={formatDate} formatCurrency={formatCurrency} onView={setSelectedViolation} onPay={(v) => setViolationToPay(v)} />
+        <HomeownerViolationsTable violations={filteredViolations} formatDate={formatDate} formatCurrency={formatCurrency} onView={setSelectedViolation} />
       )}
 
       {/* Details Modal */}
@@ -125,10 +125,6 @@ function Violations({ user }) {
         variant="homeowner"
         formatDate={formatDate}
         onClose={() => setSelectedViolation(null)}
-        onPay={(violation) => {
-          setSelectedViolation(null);
-          setViolationToPay(violation);
-        }}
       />
 
       {/* Report Modal */}
