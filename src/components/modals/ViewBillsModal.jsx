@@ -8,7 +8,8 @@ const getBillTypeColor = (type) => {
   if (t.includes('electric')) return { bg: '#fef08a', text: '#ca8a04' };
   if (t.includes('maintenance')) return { bg: '#f3e8ff', text: '#9333ea' };
   if (t.includes('security')) return { bg: '#fee2e2', text: '#dc2626' };
-  if (t.includes('association') || t.includes('dues')) return { bg: '#dcfce7', text: '#16a34a' };
+  if (t.includes('association')) return { bg: '#e0e7ff', text: '#4338ca' };
+  if (t.includes('dues')) return { bg: '#dcfce7', text: '#16a34a' };
   if (t.includes('utility')) return { bg: '#ffedd5', text: '#ea580c' };
   return { bg: '#f3f4f6', text: '#4b5563' };
 };
