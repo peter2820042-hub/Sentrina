@@ -44,11 +44,10 @@ export function useBilling() {
     } catch (error) {
       console.error('Error fetching bills:', error);
       setError('Failed to fetch bills');
-      showToast('error', 'Failed to load bills');
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   const saveBill = async (billData, editingId = null) => {
     try {
@@ -74,7 +73,7 @@ export function useBilling() {
       }
     } catch (error) {
       console.error('Error saving bill:', error);
-      showToast('error', 'Failed to save bill');
+      showToast('error', error.message === 'Failed to fetch' ? 'Cannot connect to server' : (error.message || 'Failed to save bill'));
       return { success: false };
     }
   };
@@ -87,7 +86,7 @@ export function useBilling() {
           'Content-Type': 'application/json',
         }
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (response.ok) {
         showToast('deleted', data.message || 'Bill deleted successfully!');
         return { success: true };
@@ -95,7 +94,8 @@ export function useBilling() {
         showToast('error', data.error || 'Failed to delete bill');
         return { success: false };
       }
-    } catch {
+    } catch (error) {
+      console.error('Delete bill error:', error);
       showToast('error', 'Cannot connect to server');
       return { success: false };
     }
@@ -112,10 +112,7 @@ export function useBilling() {
       });
       const data = await response.json();
       if (response.ok) {
-        showToast('success', data.message || `Generated ${data.generated} bill(s)`);
-        if (data.idempotent) {
-          showToast('info', `Already generated: ${data.generated} bills exist for this period.`);
-        }
+        showToast('success', data.message || `Generated ${data.generated} monthly dues successfully!`);
         return { success: true };
       } else {
         showToast('error', data.error || 'Failed to generate dues');

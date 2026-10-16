@@ -48,11 +48,11 @@ export function useHomeowners() {
       const data = await response.json();
 
       if (response.ok) {
-        showToast('success', 'Homeowner added successfully!');
+        showToast('success', 'Homeowner account created successfully!');
         fetchHomeowners();
         return { success: true };
       } else {
-        showToast('error', data.error || data.message || 'Failed to add homeowner');
+        showToast('error', data.error || data.message || 'Failed to create homeowner account');
         return { success: false };
       }
     } catch (error) {

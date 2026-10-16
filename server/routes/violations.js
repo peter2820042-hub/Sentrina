@@ -7,6 +7,7 @@ import { createNotification, broadcastToAdminsAndStaff } from './notifications.j
 import { getHomeownerByLotBlock } from '../utils/helpers.js';
 import { violationCreateSchema, violationUpdateSchema, violationReportSchema, validate } from '../utils/validate.js';
 import { requireAdminOrStaff, requireAnyAuthenticated, requireHomeowner } from '../middlewares/auth.js';
+import { io } from '../socket.js';
 
 const router = express.Router();
 

@@ -67,14 +67,15 @@ export function useViolations() {
       const data = await response.json();
       
       if (response.ok) {
-        showToast(editingId ? 'updated' : 'success', editingId ? 'Violation updated successfully!' : 'Violation added successfully!');
+        showToast(editingId ? 'updated' : 'success', editingId ? 'Violation record updated successfully!' : 'Violation record created successfully!');
         return { success: true };
       } else {
         showToast('error', data.error || 'Failed to save violation');
         return { success: false };
       }
-    } catch {
-      showToast('error', 'Cannot connect to server');
+    } catch (err) {
+      console.error('Save violation error:', err);
+      showToast('error', err.message === 'Failed to fetch' ? 'Cannot connect to server' : (err.message || 'Failed to save violation'));
       return { success: false };
     }
   };
@@ -85,14 +86,16 @@ export function useViolations() {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' }
       });
+      const data = await response.json().catch(() => ({}));
       if (response.ok) {
         showToast('deleted', 'Violation deleted successfully!');
         return { success: true };
       } else {
-        showToast('error', 'Failed to delete violation');
+        showToast('error', data.error || 'Failed to delete violation');
         return { success: false };
       }
-    } catch {
+    } catch (err) {
+      console.error('Delete violation network error:', err);
       showToast('error', 'Cannot connect to server');
       return { success: false };
     }

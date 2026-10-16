@@ -105,11 +105,11 @@ function HouseDetails({ user }) {
       } else {
         const errorData = await response.json().catch(() => ({}));
         console.error('Failed to update house information:', errorData);
-        alert((errorData.error || 'Failed to update') + ' ' + (errorData.details ? JSON.stringify(errorData.details) : ''));
+        showToast('error', errorData.error || 'Failed to update house information');
       }
     } catch (error) {
       console.error('Error saving house info:', error);
-      alert('Error saving house information. Please try again.');
+      showToast('error', 'Error saving house information. Please try again.');
     } finally {
       setSaving(false);
     }

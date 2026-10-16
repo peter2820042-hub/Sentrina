@@ -18,7 +18,6 @@ function Violations({ user }) {
   const [loading, setLoading] = useState(true);
   const [showReportModal, setShowReportModal] = useState(false);
   const [selectedViolation, setSelectedViolation] = useState(null);
-  const [violationToPay, setViolationToPay] = useState(null);
 
   const lotNumber = user?.lotNumber;
 
@@ -133,17 +132,6 @@ function Violations({ user }) {
         user={user}
         onClose={() => setShowReportModal(false)}
         onSubmit={handleReportSubmit}
-      />
-
-      {/* Pay Violation Modal */}
-      <PayViolationModal
-        show={!!violationToPay}
-        violation={violationToPay}
-        onClose={() => setViolationToPay(null)}
-        onSubmit={(data) => {
-          showToast('success', data.message || 'Payment submitted successfully!');
-          fetchViolations();
-        }}
       />
     </div>
   );

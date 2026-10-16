@@ -88,16 +88,6 @@ function HomeownerViolationsTable({ violations, error, formatDate, formatCurrenc
                         viewLabel="View"
                         variant="violation"
                       />
-                      {onPay && !isPaidOrResolved && Number(v.penalty) > 0 && (
-                        <Button
-                          onClick={() => onPay(v)}
-                          variant="primary"
-                          className="table-action-btn table-action-pay-btn"
-                          style={{ padding: '6px 12px', fontSize: '12px' }}
-                        >
-                          Pay
-                        </Button>
-                      )}
                     </td>
                   </tr>
                 );

@@ -70,7 +70,7 @@ function Payment({ user }) {
         setBills(billsOnly);
         setCurrentPage(1); // Reset to page 1 on new data
       } catch (err) {
-        showToast('error', err.message || 'Failed to connect to server');
+        console.error('Payment fetch error:', err);
       } finally {
         setLoading(false);
       }
@@ -78,7 +78,7 @@ function Payment({ user }) {
     fetchData();
     window.addEventListener('dashboard_update', fetchData);
     return () => window.removeEventListener('dashboard_update', fetchData);
-  }, [lotNumber, showToast]);
+  }, [lotNumber]);
 
   const totalDue = bills.reduce((sum, b) => sum + b.amount, 0);
   const selectedItemsTotal = selectedItems.reduce((sum, item) => sum + item.amount, 0);

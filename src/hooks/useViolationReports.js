@@ -83,9 +83,9 @@ export function useViolationReports() {
       const response = await fetch(`/api/violations/reports/${reportId}`, {
         method: 'DELETE'
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (response.ok) {
-        showToast('success', 'Violation report deleted successfully');
+        showToast('deleted', 'Violation report deleted successfully!');
         return { success: true };
       } else {
         showToast('error', data.error || 'Failed to delete report');

@@ -43,7 +43,6 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
       const params = new URLSearchParams();
       params.set('page', notificationPage);
       params.set('limit', '10');
-      params.set('status', 'unread');
 
       const res = await fetch(`/api/notifications/my-notifications?${params.toString()}`, {
         headers: {}
@@ -61,6 +60,7 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
   };
 
   const handleNotificationClick = async (notification) => {
+    // 1. Mark as read if unread
     if ((notification.status || '').toLowerCase() === 'unread') {
       try {
         await fetch(`/api/notifications/${notification.id}/read`, {
@@ -74,14 +74,44 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
       }
     }
     setIsNotificationOpen(false);
+
+    // 2. Smart navigation based on role and notification type
+    const role = user?.role;
+    const type = (notification.type || '').toLowerCase();
+
+    if (role === 'homeowner') {
+      if (type.includes('bill') || type.includes('due') || type.includes('invoice')) {
+        navigate('/bills');
+      } else if (type.includes('violation')) {
+        navigate('/violations');
+      } else if (type.includes('payment')) {
+        navigate('/history');
+      }
+    } else if (role === 'admin') {
+      if (type.includes('bill')) {
+        navigate('/billing');
+      } else if (type.includes('violation')) {
+        navigate('/violations');
+      } else if (type.includes('payment')) {
+        navigate('/payments');
+      }
+    } else if (role === 'staff') {
+      if (type.includes('bill')) {
+        navigate('/billing');
+      } else if (type.includes('violation')) {
+        navigate('/violations');
+      } else if (type.includes('payment')) {
+        navigate('/payments');
+      }
+    }
   };
 
   const handleMarkAllRead = async () => {
     try {
-        await fetch('/api/notifications/mark-all-read', {
-          method: 'PUT',
-          headers: {}
-        });
+      await fetch('/api/notifications/mark-all-read', {
+        method: 'PUT',
+        headers: {}
+      });
       setNotifications(prev => prev.map(n => ({ ...n, status: 'read' })));
       setUnreadCount(0);
     } catch (err) {
@@ -101,34 +131,41 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
     let mounted = true;
     const socketRef = { current: null };
 
-    import('socket.io-client').then(({ io }) => {
-      const socket = io('/', {
-        transports: ['websocket', 'polling'],
-      });
-      socketRef.current = socket;
-
-      const userType = user.role === 'homeowner' ? 'homeowner' : user.role === 'staff' ? 'staff' : 'admin';
-      const room = `user:${user.id}:${userType}`;
-
-      socket.on('connect', () => {
-        socket.emit('join', { userId: user.id, userType });
-      });
-
-            socket.on('dashboard_update', () => {
-        window.dispatchEvent(new Event('dashboard_update'));
-      });
-
-      socket.on('newNotification', (payload) => {
+    import('socket.io-client')
+      .then((module) => {
         if (!mounted) return;
-        setNotifications(prev => {
-          const exists = prev.some(n => n.id && n.id === payload.id);
-          if (exists) return prev;
-          const next = [payload, ...prev].slice(0, 10);
-          setUnreadCount(next.filter(n => (n.status || '').toLowerCase() === 'unread').length);
-          return next;
+        const socketIo = module.io || module.default || module;
+        if (typeof socketIo !== 'function') return;
+
+        const socket = socketIo('/', {
+          transports: ['websocket', 'polling'],
         });
+        socketRef.current = socket;
+
+        const userType = user.role === 'homeowner' ? 'homeowner' : user.role === 'staff' ? 'staff' : 'admin';
+
+        socket.on('connect', () => {
+          socket.emit('join', { userId: user.id, userType });
+        });
+
+        socket.on('dashboard_update', () => {
+          window.dispatchEvent(new Event('dashboard_update'));
+        });
+
+        socket.on('newNotification', (payload) => {
+          if (!mounted) return;
+          setNotifications(prev => {
+            const exists = prev.some(n => n.id && n.id === payload.id);
+            if (exists) return prev;
+            const next = [payload, ...prev].slice(0, 10);
+            setUnreadCount(next.filter(n => (n.status || '').toLowerCase() === 'unread').length);
+            return next;
+          });
+        });
+      })
+      .catch((err) => {
+        console.warn('Socket.io connection bypassed or unavailable:', err);
       });
-    });
 
     return () => {
       mounted = false;
@@ -174,41 +211,47 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
   };
 
   const getNotificationIcon = (type) => {
-    const iconStyle = { width: 18, height: 18, stroke: '#0B2239', fill: 'none', strokeWidth: 2 };
-
     switch (type) {
       case 'bill':
       case 'bill_update':
         return (
-          <svg viewBox="0 0 24 24" {...iconStyle}>
-            <rect x="2" y="5" width="20" height="14" rx="2" />
-            <line x1="2" y1="10" x2="22" y2="10" />
-          </svg>
+          <div className="notif-icon-circle bill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+          </div>
         );
       case 'violation':
       case 'violation_update':
         return (
-          <svg viewBox="0 0 24 24" {...iconStyle}>
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
+          <div className="notif-icon-circle violation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          </div>
         );
       case 'payment':
         return (
-          <svg viewBox="0 0 24 24" {...iconStyle}>
-            <line x1="12" y1="1" x2="12" y2="23" />
-            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-          </svg>
+          <div className="notif-icon-circle payment">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="12" y1="1" x2="12" y2="23" />
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg>
+          </div>
         );
       case 'announcement':
       case 'notice':
       default:
         return (
-          <svg viewBox="0 0 24 24" {...iconStyle}>
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-          </svg>
+          <div className="notif-icon-circle notice">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+          </div>
         );
     }
   };

@@ -266,10 +266,26 @@ function ViewViolationsModal({
             </button>
           ) : null}
 
-          {onPay && variant === 'homeowner' && !isPaid && penaltyAmount > 0 && (
-            <button className="vvm-btn primary" onClick={() => onPay(violation)}>
-              Pay Violation
-            </button>
+          {variant === 'homeowner' && !isPaid && penaltyAmount > 0 && (
+            <div className="vvm-cash-only-notice" style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 14px',
+              backgroundColor: '#eff6ff',
+              border: '1px solid #bfdbfe',
+              borderRadius: '8px',
+              color: '#1e40af',
+              fontSize: '13px',
+              fontWeight: '500'
+            }}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+              <span>Violation penalties are strictly payable in <strong>Cash</strong> at the HOA Administration Office.</span>
+            </div>
           )}
 
           {onMarkAsPaid && !isPaid && hasPayment && paymentStatus === 'rejected' && (
