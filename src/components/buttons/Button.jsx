@@ -15,19 +15,22 @@ function Button({ type,
   onDelete,
   onApprove,
   onReject,
+  onRestore,
   item,
   viewLabel = 'View',
   editLabel = 'Edit',
-  deleteLabel = 'Delete',
+  deleteLabel = 'Remove',
   approveLabel = 'Approve',
   rejectLabel = 'Reject',
+  restoreLabel = 'Restore',
   showView = false,
   showEdit = false,
   showDelete = false,
   showApprove = false,
   showReject = false,
+  showRestore = false,
 }) {
-  const isActionMode = showView || showEdit || showDelete || showApprove || showReject;
+  const isActionMode = showView || showEdit || showDelete || showApprove || showReject || showRestore;
 
   if (isActionMode) {
     return (
@@ -45,6 +48,18 @@ function Button({ type,
         {showDelete && onDelete && (
           <button className="table-action-btn table-action-delete-btn" onClick={() => onDelete(item)}>
             {deleteLabel}
+          </button>
+        )}
+        {showRestore && onRestore && (
+          <button
+            type="button"
+            className="table-action-btn table-action-restore-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRestore(item);
+            }}
+          >
+            {restoreLabel}
           </button>
         )}
         {showApprove && onApprove && (

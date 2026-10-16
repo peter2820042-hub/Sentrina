@@ -4,6 +4,7 @@ import ChangeProfileModal from '../../components/modals/ChangeProfileModal';
 import ChangePasswordModal from '../../components/modals/ChangePasswordModal';
 import Button from '../../components/buttons/Button';
 import { useToast } from '../../contexts/ToastContext';
+import sentrinaBanner from '../../auth/assets/background.webp';
 
 const Profile = ({ user }) => {
   const { showToast } = useToast();
@@ -202,7 +203,7 @@ const Profile = ({ user }) => {
       <div className="profile-wrapper">
         {/* Profile Header Container */}
         <div className="profile-card-modern">
-          <div className="profile-banner" style={{ backgroundImage: `linear-gradient(135deg, rgba(11, 34, 57, 0.85) 0%, rgba(11, 34, 57, 0.85) 50%, rgba(15, 23, 42, 0.85) 100%), url(/long.png)` }}>
+          <div className="profile-banner" style={{ backgroundImage: `linear-gradient(135deg, rgba(11, 34, 57, 0.75) 0%, rgba(11, 34, 57, 0.65) 50%, rgba(15, 23, 42, 0.8) 100%), url(${sentrinaBanner})` }}>
             <div className="profile-banner-overlay"></div>
           </div>
 

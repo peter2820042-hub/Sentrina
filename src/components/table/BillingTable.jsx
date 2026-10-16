@@ -25,8 +25,14 @@ function BillingTable({
   onView,
   onEdit,
   onDelete,
+  onRestore,
+  showDelete = true,
+  showRestore = false,
   title = 'Bills',
-  showHeader = true
+  emptyTitle = 'No Bills Found',
+  emptyMessage = 'There are no bills matching your filters.',
+  showHeader = true,
+  headerRight = null
 }) {
   const [localPage, setLocalPage] = React.useState(1);
   const [localRowsPerPage, setLocalRowsPerPage] = React.useState(10);
@@ -87,8 +93,9 @@ function BillingTable({
   return (
     <section className="vt-table-section">
       {showHeader && (
-        <div className="vt-section-header">
+        <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
           <h3 className="vt-section-title">{title}</h3>
+          {headerRight && <div className="vt-section-right">{headerRight}</div>}
         </div>
       )}
       <div className="vt-table-container">
@@ -123,8 +130,8 @@ function BillingTable({
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
-                      <p className="vt-empty-title">No Bills Found</p>
-                      <p className="vt-empty-message">There are no bills matching your filters.</p>
+                      <p className="vt-empty-title">{emptyTitle}</p>
+                      <p className="vt-empty-message">{emptyMessage}</p>
                     </div>
                   </div>
                 </td>
@@ -160,10 +167,12 @@ function BillingTable({
                       onView={onView}
                       onEdit={onEdit}
                       onDelete={onDelete}
+                      onRestore={onRestore}
                       item={bill}
                       showView={!!onView}
-                      showEdit={!!onEdit}
-                      showDelete={!!onDelete}
+                      showEdit={!showRestore && !!onEdit}
+                      showDelete={showDelete && !!onDelete}
+                      showRestore={showRestore && !!onRestore}
                       variant="billing"
                     />
                   </td>

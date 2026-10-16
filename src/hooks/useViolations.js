@@ -38,6 +38,7 @@ export function useViolations() {
       if (params.filterType) queryParams.set('type', params.filterType);
       if (params.filterDate) queryParams.set('date', params.filterDate);
       if (params.searchQuery?.trim()) queryParams.set('q', params.searchQuery.trim());
+      if (params.isArchived) queryParams.set('is_archived', 'true');
 
       const response = await fetch(`/api/violations?${queryParams.toString()}`);
       if (!response.ok) throw new Error('Failed to fetch violations');
@@ -88,14 +89,35 @@ export function useViolations() {
       });
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
-        showToast('deleted', 'Violation deleted successfully!');
+        showToast('deleted', 'Violation moved to archive successfully!');
         return { success: true };
       } else {
-        showToast('error', data.error || 'Failed to delete violation');
+        showToast('error', data.error || 'Failed to remove violation');
         return { success: false };
       }
     } catch (err) {
       console.error('Delete violation network error:', err);
+      showToast('error', 'Cannot connect to server');
+      return { success: false };
+    }
+  };
+
+  const restoreViolation = async (id) => {
+    try {
+      const response = await fetch(`/api/violations/${id}/restore`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        showToast('success', 'Violation restored to active list successfully!');
+        return { success: true };
+      } else {
+        showToast('error', data.error || 'Failed to restore violation');
+        return { success: false };
+      }
+    } catch (err) {
+      console.error('Restore violation network error:', err);
       showToast('error', 'Cannot connect to server');
       return { success: false };
     }
@@ -156,6 +178,7 @@ export function useViolations() {
     fetchViolations,
     saveViolation,
     deleteViolation,
+    restoreViolation,
     updateViolationStatus,
     sendNotice
   };

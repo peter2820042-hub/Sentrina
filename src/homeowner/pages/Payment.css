@@ -2,7 +2,7 @@
 
 .hp-new-page {
   padding: 2.5rem 2rem;
-  background-color: #f8fafc;
+  background-color: transparent;
   min-height: calc(100vh - 60px);
   font-family: 'Plus Jakarta Sans', sans-serif;
   color: #0f172a;

@@ -39,7 +39,7 @@
 /* Banner Design */
 .profile-banner {
   height: 120px;
-  background-image: url('/long.png');
+  background-image: url('../../auth/assets/background.webp');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;

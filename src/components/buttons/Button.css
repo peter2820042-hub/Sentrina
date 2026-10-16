@@ -261,6 +261,14 @@
   background: #ef4444;
 }
 
+.table-action-restore-btn {
+  background: #10b981;
+}
+
+.table-action-restore-btn:hover {
+  background: #059669;
+}
+
 .table-action-approve-btn {
   background: #059669;
 }

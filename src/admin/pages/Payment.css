@@ -9,7 +9,7 @@
   min-height: calc(100vh - 60px);
   font-family: 'Inter', sans-serif;
   color: #0f172a;
-  background: #f8fafc;
+  background: transparent;
 }
 
 /* Toast */

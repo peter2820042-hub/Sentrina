@@ -82,7 +82,7 @@
 }
 
 .profile-avatar {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -138,9 +138,9 @@
 }
 
 .badge-role {
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
 }
 
 .badge-status {
@@ -219,7 +219,7 @@
 }
 
 .section-title-icon-info {
-  color: #10b981;
+  color: #2563eb;
 }
 
 .house-section-title-text {
@@ -290,12 +290,12 @@
   width: 28px;
   height: 28px;
   border-radius: 5px;
-  background: #ffffff;
-  border: 1px solid var(--border-color);
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #10b981;
+  color: #2563eb;
   flex-shrink: 0;
   box-shadow: none;
 }

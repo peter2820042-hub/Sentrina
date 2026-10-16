@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 
-function ConfirmDialog({ show, title, message, confirmText, cancelText, onConfirm, onCancel, loading }) {
+function ConfirmDialog({ show, title, message, confirmText, cancelText, onConfirm, onCancel, loading, confirmVariant = 'danger' }) {
   useEffect(() => {
     const handleEscape = (e) => {
       if (e.key === 'Escape' && !loading) onCancel();
@@ -10,6 +10,8 @@ function ConfirmDialog({ show, title, message, confirmText, cancelText, onConfir
   }, [show, loading, onCancel]);
 
   if (!show) return null;
+
+  const confirmBg = confirmVariant === 'success' ? '#10b981' : confirmVariant === 'primary' ? '#0284c7' : '#dc2626';
 
   return (
     <div style={{
@@ -28,9 +30,9 @@ function ConfirmDialog({ show, title, message, confirmText, cancelText, onConfir
             borderRadius: 8, cursor: loading ? 'not-allowed' : 'pointer', fontSize: 14
           }}>{cancelText}</button>
           <button onClick={onConfirm} disabled={loading} style={{
-            padding: '10px 16px', border: 'none', background: '#dc2626', color: '#fff',
+            padding: '10px 16px', border: 'none', background: confirmBg, color: '#fff',
             borderRadius: 8, cursor: loading ? 'not-allowed' : 'pointer', fontSize: 14, fontWeight: 500
-          }}>{loading ? 'Deleting...' : confirmText}</button>
+          }}>{loading ? 'Processing...' : (confirmText || 'Confirm')}</button>
         </div>
       </div>
     </div>

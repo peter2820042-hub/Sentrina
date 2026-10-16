@@ -11,6 +11,7 @@ import PageHeader from '../../layouts/PageHeader';
 import ConfirmDialog from './ConfirmDialog';
 
 import { useBilling } from '../../hooks/useBilling';
+import './ViolationsWrapper.css';
 
 const getNextMonthDate = (dateIssued) => {
   if (!dateIssued) return '';
@@ -35,12 +36,14 @@ function BillingPage({ user, role }) {
     fetchBills,
     saveBill,
     deleteBill,
+    restoreBill,
     generateDues,
     payCash,
     sendNotice,
     error
   } = useBilling();
 
+  const [activeTab, setActiveTab] = useState('bills');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,6 +74,7 @@ function BillingPage({ user, role }) {
   const [genReferenceDay, setGenReferenceDay] = useState(null);
 
   const [confirmDelete, setConfirmDelete] = useState({ show: false, bill: null, loading: false });
+  const [confirmRestore, setConfirmRestore] = useState({ show: false, bill: null, loading: false });
 
   const [checkingDuplicate, setCheckingDuplicate] = useState(false);
   const [duplicateExists, setDuplicateExists] = useState(false);
@@ -135,17 +139,18 @@ function BillingPage({ user, role }) {
     const handleDashboardUpdate = () => {
       fetchBills({
         currentPage, itemsPerPage, filterBlock, filterLot,
-        filterType, filterStatus, filterDate, searchQuery
+        filterType, filterStatus, filterDate, searchQuery,
+        isArchived: activeTab === 'archive'
       });
     };
     handleDashboardUpdate();
     window.addEventListener('dashboard_update', handleDashboardUpdate);
     return () => window.removeEventListener('dashboard_update', handleDashboardUpdate);
-  }, [fetchBills, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery]);
+  }, [fetchBills, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery, activeTab]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, filterBlock, filterLot, filterType, filterStatus, filterDate]);
+  }, [searchQuery, filterBlock, filterLot, filterType, filterStatus, filterDate, activeTab]);
 
   const uniqueBlocks = useMemo(() => [...new Set(residents.map(r => r.block).filter(Boolean))].sort(), [residents]);
 
@@ -367,9 +372,24 @@ function BillingPage({ user, role }) {
     setConfirmDelete(prev => ({ ...prev, loading: true }));
     const result = await deleteBill(confirmDelete.bill.id);
     if (result.success) {
-      fetchBills({ currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery });
+      fetchBills({ currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery, isArchived: activeTab === 'archive' });
     }
     setConfirmDelete({ show: false, bill: null, loading: false });
+  };
+
+  const handleRestoreBill = (bill) => {
+    if (!bill?.id) return;
+    setConfirmRestore({ show: true, bill, loading: false });
+  };
+
+  const confirmRestoreBill = async () => {
+    if (!confirmRestore.bill) return;
+    setConfirmRestore(prev => ({ ...prev, loading: true }));
+    const result = await restoreBill(confirmRestore.bill.id);
+    if (result.success) {
+      fetchBills({ currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery, isArchived: activeTab === 'archive' });
+    }
+    setConfirmRestore({ show: false, bill: null, loading: false });
   };
 
   return (
@@ -388,14 +408,13 @@ function BillingPage({ user, role }) {
           <>
             <Button onClick={openAddBillModal} icon="plus">Create Bill</Button>
             {(isAdmin || role === 'staff') && (
-                <Button onClick={openGenerateModal} icon="plus" style={{ marginLeft: 8 }}>
-                  Generate Monthly Dues
-                </Button>
-              )}
+              <Button onClick={openGenerateModal} icon="plus" style={{ marginLeft: 8 }}>
+                Generate Monthly Dues
+              </Button>
+            )}
           </>
         }
       />
-
 
       <BillingTable
         bills={bills}
@@ -405,8 +424,57 @@ function BillingPage({ user, role }) {
         formatDate={formatDate}
         onView={viewBillDetails}
         onDelete={handleDeleteBill}
-        showDelete
-        title="Bills"
+        onRestore={handleRestoreBill}
+        showDelete={activeTab !== 'archive'}
+        showRestore={activeTab === 'archive'}
+        title={activeTab === 'archive' ? 'Archived Bills' : 'Bills'}
+        emptyTitle={activeTab === 'archive' ? 'No Archived Bills' : 'No Bills Found'}
+        emptyMessage={activeTab === 'archive' ? 'There are no archived bills.' : 'There are no bills matching your filters.'}
+        headerRight={
+          activeTab === 'bills' ? (
+            <button
+              type="button"
+              onClick={() => setActiveTab('archive')}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#0284c7',
+                cursor: 'pointer',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                padding: '4px 6px',
+                textDecoration: 'none',
+                transition: 'color 0.15s ease'
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = '#0369a1')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = '#0284c7')}
+              title="View removed bills"
+            >
+              Archive
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setActiveTab('bills')}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#0284c7',
+                cursor: 'pointer',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                padding: '4px 6px',
+                textDecoration: 'none',
+                transition: 'color 0.15s ease'
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = '#0369a1')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = '#0284c7')}
+              title="Back to active bills"
+            >
+              Back to Active Bills
+            </button>
+          )
+        }
       />
 
       {totalPages > 1 && (
@@ -490,13 +558,24 @@ function BillingPage({ user, role }) {
       />
       <ConfirmDialog
         show={confirmDelete.show}
-        title="Delete Bill"
-        message={`Are you sure you want to delete this bill? This action cannot be undone.`}
-        confirmText="Delete"
+        title="Remove Bill"
+        message="Are you sure you want to remove this bill? It will be moved to the Archive."
+        confirmText="Remove"
         cancelText="Cancel"
         loading={confirmDelete.loading}
         onConfirm={confirmDeleteBill}
         onCancel={() => setConfirmDelete({ show: false, bill: null, loading: false })}
+      />
+      <ConfirmDialog
+        show={confirmRestore.show}
+        title="Restore Bill"
+        message="Are you sure you want to restore this bill to the active list?"
+        confirmText="Restore"
+        cancelText="Cancel"
+        confirmVariant="success"
+        loading={confirmRestore.loading}
+        onConfirm={confirmRestoreBill}
+        onCancel={() => setConfirmRestore({ show: false, bill: null, loading: false })}
       />
 
       <PayBillModal

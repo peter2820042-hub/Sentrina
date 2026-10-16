@@ -515,7 +515,7 @@ router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
     const billsResult = await pool.query(
       `SELECT b.id, b.bill_reference as bill_number, b.bill_type, b.billing_period, b.amount, b.due_date, b.status
         FROM bills b
-        WHERE b.homeowner_id = $1 AND b.status IN ('unpaid', 'overdue')
+        WHERE b.homeowner_id = $1 AND b.status IN ('unpaid', 'overdue') AND b.deleted_at IS NULL
         AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
         ORDER BY b.due_date ASC`,
       [homeowner.id]
@@ -1240,7 +1240,7 @@ router.get('/outstanding/:lotNumber', async (req, res) => {
       `SELECT b.id, b.bill_reference, b.bill_type, b.billing_period, b.amount, b.due_date, b.status,
               b.date_paid, b.payment_method, b.amount_paid
         FROM bills b
-        WHERE b.homeowner_id = $1 AND b.status IN ('pending', 'unpaid', 'overdue', 'partially_paid')
+        WHERE b.homeowner_id = $1 AND b.status IN ('pending', 'unpaid', 'overdue', 'partially_paid') AND b.deleted_at IS NULL
         AND b.bill_type::text NOT IN ('Violation', 'Violations', 'Violation Penalty', 'Penalty', 'Fine')
         AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
         ORDER BY b.due_date ASC`,

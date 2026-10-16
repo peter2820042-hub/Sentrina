@@ -10,14 +10,14 @@ const router = express.Router();
 // Shared helper for dashboard statistics
 const getDashboardStats = async () => {
   const totalResidents = await pool.query('SELECT COUNT(*) as count FROM homeowners');
-  const totalViolations = await pool.query('SELECT COUNT(*) as count FROM violations');
-  const totalBills = await pool.query('SELECT COUNT(*) as count FROM bills');
+  const totalViolations = await pool.query('SELECT COUNT(*) as count FROM violations WHERE deleted_at IS NULL');
+  const totalBills = await pool.query('SELECT COUNT(*) as count FROM bills WHERE deleted_at IS NULL');
   const totalPaymentsCount = await pool.query('SELECT COUNT(*) as count FROM payments WHERE status = $1', ['paid']);
   const totalPaymentsAmount = await pool.query('SELECT COALESCE(SUM(COALESCE(paymongo_net_amount, amount)), 0) as total FROM payments WHERE status = $1', ['paid']);
   const pendingPayments = await pool.query('SELECT COUNT(*) as count FROM payments WHERE status = $1', ['pending']);
-  const overdueBills = await pool.query('SELECT COUNT(*) as count FROM bills WHERE status = $1', ['overdue']);
-  const pendingBills = await pool.query('SELECT COUNT(*) as count FROM bills WHERE status = $1', ['pending']);
-  const pendingViolations = await pool.query('SELECT COUNT(*) as count FROM violations WHERE status = $1', ['pending']);
+  const overdueBills = await pool.query('SELECT COUNT(*) as count FROM bills WHERE status = $1 AND deleted_at IS NULL', ['overdue']);
+  const pendingBills = await pool.query('SELECT COUNT(*) as count FROM bills WHERE status = $1 AND deleted_at IS NULL', ['pending']);
+  const pendingViolations = await pool.query('SELECT COUNT(*) as count FROM violations WHERE status = $1 AND deleted_at IS NULL', ['pending']);
 
   return {
     totalResidents: parseInt(totalResidents.rows[0].count),
@@ -48,9 +48,9 @@ router.get('/data', async (req, res) => {
   try {
     const [stats, bills, payments, violations, residents] = await Promise.all([
       getDashboardStats(),
-      pool.query('SELECT id, billing_period, date_issued, amount, status FROM bills'),
+      pool.query('SELECT id, billing_period, date_issued, amount, status FROM bills WHERE deleted_at IS NULL'),
       pool.query('SELECT COALESCE(paymongo_net_amount, amount) as amount, payment_date, status, payment_method FROM payments WHERE status = $1', ['paid']),
-      pool.query('SELECT v.id, v.violation_type, h.block, v.date_issued, v.status, v.penalty FROM violations v JOIN homeowners h ON v.homeowner_id = h.id'),
+      pool.query('SELECT v.id, v.violation_type, h.block, v.date_issued, v.status, v.penalty FROM violations v JOIN homeowners h ON v.homeowner_id = h.id WHERE v.deleted_at IS NULL'),
       pool.query('SELECT COUNT(*) as total FROM homeowners')
     ]);
 

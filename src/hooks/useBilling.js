@@ -33,6 +33,7 @@ export function useBilling() {
       if (params.filterStatus) queryParams.set('status', params.filterStatus);
       if (params.filterDate) queryParams.set('date', params.filterDate);
       if (params.searchQuery?.trim()) queryParams.set('q', params.searchQuery.trim());
+      if (params.isArchived) queryParams.set('is_archived', 'true');
 
       const response = await fetch(`/api/bills?${queryParams.toString()}`);
       if (!response.ok) throw new Error('Failed to fetch bills');
@@ -88,14 +89,37 @@ export function useBilling() {
       });
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
-        showToast('deleted', data.message || 'Bill deleted successfully!');
+        showToast('deleted', 'Bill moved to archive successfully!');
         return { success: true };
       } else {
-        showToast('error', data.error || 'Failed to delete bill');
+        showToast('error', data.error || 'Failed to remove bill');
         return { success: false };
       }
     } catch (error) {
       console.error('Delete bill error:', error);
+      showToast('error', 'Cannot connect to server');
+      return { success: false };
+    }
+  };
+
+  const restoreBill = async (id) => {
+    try {
+      const response = await fetch(`/api/bills/${id}/restore`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        showToast('success', 'Bill restored to active list successfully!');
+        return { success: true };
+      } else {
+        showToast('error', data.error || 'Failed to restore bill');
+        return { success: false };
+      }
+    } catch (error) {
+      console.error('Restore bill error:', error);
       showToast('error', 'Cannot connect to server');
       return { success: false };
     }
@@ -190,6 +214,7 @@ export function useBilling() {
     fetchBills,
     saveBill,
     deleteBill,
+    restoreBill,
     generateDues,
     payCash,
     sendNotice,

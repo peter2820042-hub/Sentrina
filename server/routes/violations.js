@@ -128,7 +128,8 @@ router.get('/', requireAdminOrStaff, async (req, res) => {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
     const offset = (page - 1) * limit;
 
-    const conditions = ['v.deleted_at IS NULL'];
+    const isArchived = req.query.is_archived === 'true';
+    const conditions = [isArchived ? 'v.deleted_at IS NOT NULL' : 'v.deleted_at IS NULL'];
     const values = [];
     let idx = 1;
 
@@ -379,6 +380,28 @@ router.delete('/:id', async (req, res) => {
     res.json({ success: true, message: 'Violation soft deleted' });
   } catch (error) {
     console.error('Error soft deleting violation:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ RESTORE SOFT DELETED VIOLATION ============
+router.all('/:id/restore', async (req, res) => {
+  if (req.method !== 'POST' && req.method !== 'PUT') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  const authUser = req.jwtUser;
+  if (!authUser || (authUser.role !== 'admin' && authUser.role !== 'staff')) {
+    return res.status(403).json({ error: 'Unauthorized: Only admin and staff can restore violations' });
+  }
+  try {
+    const result = await pool.query('UPDATE violations SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL RETURNING *', [req.params.id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Violation not found in archive' });
+    }
+    if (io) io.emit('dashboard_update');
+    res.json({ success: true, message: 'Violation restored successfully' });
+  } catch (error) {
+    console.error('Error restoring violation:', error);
     res.status(500).json({ error: error.message });
   }
 });

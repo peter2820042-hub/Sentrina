@@ -52,7 +52,8 @@ router.get('/', async (req, res) => {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
     const offset = (page - 1) * limit;
 
-    const conditions = ['b.deleted_at IS NULL'];
+    const isArchived = req.query.is_archived === 'true';
+    const conditions = [isArchived ? 'b.deleted_at IS NOT NULL' : 'b.deleted_at IS NULL'];
     const values = [];
     let idx = 1;
 
@@ -617,6 +618,23 @@ router.delete('/:id', requireAdminOrStaff, async (req, res) => {
     res.json({ success: true, message: 'Bill soft deleted' });
   } catch (error) {
     console.error('Error soft deleting bill:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ RESTORE SOFT DELETED BILL ============
+router.all('/:id/restore', requireAdminOrStaff, async (req, res) => {
+  if (req.method !== 'POST' && req.method !== 'PUT') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  try {
+    const result = await pool.query('UPDATE bills SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL RETURNING *', [req.params.id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Bill not found in archive' });
+    }
+    res.json({ success: true, message: 'Bill restored successfully' });
+  } catch (error) {
+    console.error('Error restoring bill:', error);
     res.status(500).json({ error: error.message });
   }
 });

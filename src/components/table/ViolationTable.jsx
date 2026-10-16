@@ -22,11 +22,14 @@ function ViolationTable({
   onView,
   onEdit,
   onDelete,
+  onRestore,
   showDelete = false,
+  showRestore = false,
   title = 'Violations',
   emptyTitle = 'No Violations Found',
   emptyMessage = 'There are no violations matching your filters.',
-  showHeader = true
+  showHeader = true,
+  headerRight = null
 }) {
   const dateFn =
     formatDate ||
@@ -60,8 +63,9 @@ function ViolationTable({
   return (
     <section className="vt-table-section">
       {showHeader && (
-        <div className="vt-section-header">
+        <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
           <h3 className="vt-section-title">{title}</h3>
+          {headerRight && <div className="vt-section-right">{headerRight}</div>}
         </div>
       )}
       <div className="vt-table-container">
@@ -139,10 +143,12 @@ function ViolationTable({
                       onView={onView}
                       onEdit={onEdit}
                       onDelete={onDelete}
+                      onRestore={onRestore}
                       item={violation}
                       showView={!!onView}
-                      showEdit={!!onEdit}
+                      showEdit={!showRestore && !!onEdit}
                       showDelete={showDelete && !!onDelete}
+                      showRestore={showRestore && !!onRestore}
                       variant="violation"
                     />
                   </td>

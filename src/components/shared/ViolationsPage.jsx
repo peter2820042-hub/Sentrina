@@ -14,7 +14,7 @@ import { useViolations } from '../../hooks/useViolations';
 
 const violationTypes = ['Illegal Parking', 'Waste Disposal', 'Pet Violation', 'Noise after hours'];
 
-function ViolationsPage({ role, isEmbedded = false }) {
+function ViolationsPage({ role, isEmbedded = false, isArchiveMode = false, onToggleArchive = null }) {
   const isAdmin = role === 'admin';
   const isStaff = role === 'staff';
 
@@ -29,6 +29,7 @@ function ViolationsPage({ role, isEmbedded = false }) {
     fetchViolations,
     saveViolation,
     deleteViolation,
+    restoreViolation,
     updateViolationStatus,
     sendNotice
   } = useViolations();
@@ -52,6 +53,7 @@ function ViolationsPage({ role, isEmbedded = false }) {
   const [violationToPay, setViolationToPay] = useState(null);
 
   const [confirmDelete, setConfirmDelete] = useState({ show: false, violation: null, loading: false });
+  const [confirmRestore, setConfirmRestore] = useState({ show: false, violation: null, loading: false });
 
   const [formData, setFormData] = useState({
     lotNumber: '', block: '', residentName: '', violationType: '', description: '',
@@ -85,9 +87,10 @@ function ViolationsPage({ role, isEmbedded = false }) {
   useEffect(() => {
     fetchViolations({
       currentPage, itemsPerPage, isAdmin, isStaff,
-      filterBlock, filterLot, filterType, filterDate, searchQuery
+      filterBlock, filterLot, filterType, filterDate, searchQuery,
+      isArchived: isArchiveMode
     });
-  }, [fetchViolations, isAdmin, isStaff, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterDate, searchQuery, refreshTrigger]);
+  }, [fetchViolations, isAdmin, isStaff, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterDate, searchQuery, refreshTrigger, isArchiveMode]);
 
   const autoPenalty = useMemo(() => {
     if (!formData.block || !formData.lotNumber || !formData.violationType) return null;
@@ -209,6 +212,22 @@ function ViolationsPage({ role, isEmbedded = false }) {
     setConfirmDelete({ show: false, violation: null, loading: false });
   };
 
+  const handleRestoreViolation = (violation) => {
+    if (!violation?.id) return;
+    setConfirmRestore({ show: true, violation, loading: false });
+  };
+
+  const confirmRestoreViolation = async () => {
+    if (!confirmRestore.violation) return;
+    setConfirmRestore(prev => ({ ...prev, loading: true }));
+    const result = await restoreViolation(confirmRestore.violation.id);
+    if (result.success) {
+      setCurrentPage(1);
+      setRefreshTrigger(prev => prev + 1);
+    }
+    setConfirmRestore({ show: false, violation: null, loading: false });
+  };
+
   const handleMarkAsPaid = async (violationId) => {
     const result = await updateViolationStatus(violationId, 'paid');
     if (result.success) {
@@ -301,10 +320,36 @@ function ViolationsPage({ role, isEmbedded = false }) {
         formatDate={formatDate}
         onView={handleViewViolation}
         onDelete={handleDeleteViolation}
-        showDelete
-        title="Violations"
-        emptyTitle="No Reports Found"
-        emptyMessage="There are no violation reports matching your filters."
+        onRestore={handleRestoreViolation}
+        showDelete={!isArchiveMode}
+        showRestore={isArchiveMode}
+        title={isArchiveMode ? "Archived Violations" : "Violations"}
+        emptyTitle={isArchiveMode ? "No Archived Violations" : "No Violations Found"}
+        emptyMessage={isArchiveMode ? "There are no archived violations." : "There are no violations matching your filters."}
+        headerRight={
+          onToggleArchive ? (
+            <button
+              type="button"
+              onClick={onToggleArchive}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#0284c7',
+                cursor: 'pointer',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                padding: '4px 6px',
+                textDecoration: 'none',
+                transition: 'color 0.15s ease'
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = '#0369a1')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = '#0284c7')}
+              title={isArchiveMode ? "Back to active violations" : "View removed violations"}
+            >
+              {isArchiveMode ? "Back to Violations" : "Archive"}
+            </button>
+          ) : null
+        }
       />
 
       {totalPages > 1 && (
@@ -403,13 +448,24 @@ function ViolationsPage({ role, isEmbedded = false }) {
 
       <ConfirmDialog
         show={confirmDelete.show}
-        title="Delete Violation"
-        message={`Are you sure you want to delete this violation? This action cannot be undone.`}
-        confirmText="Delete"
+        title="Remove Violation"
+        message="Are you sure you want to remove this violation? It will be moved to the Archive."
+        confirmText="Remove"
         cancelText="Cancel"
         loading={confirmDelete.loading}
         onConfirm={confirmDeleteViolation}
         onCancel={() => setConfirmDelete({ show: false, violation: null, loading: false })}
+      />
+      <ConfirmDialog
+        show={confirmRestore.show}
+        title="Restore Violation"
+        message="Are you sure you want to restore this violation to the active list?"
+        confirmText="Restore"
+        cancelText="Cancel"
+        confirmVariant="success"
+        loading={confirmRestore.loading}
+        onConfirm={confirmRestoreViolation}
+        onCancel={() => setConfirmRestore({ show: false, violation: null, loading: false })}
       />
     </div>
   );

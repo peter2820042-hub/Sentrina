@@ -42,24 +42,26 @@ function ViolationsDashboard({ role }) {
         }
       />
 
-      <div className="vw-tabs-row">
-        <div className="vw-tabs-unified">
-          <button
-            className={`vw-tab-btn ${activeTab === 'violations' ? 'active' : ''}`}
-            onClick={() => setActiveTab('violations')}
-          >
-            Official Violation Records
-            <span className="vw-tab-count">{violationsCount}</span>
-          </button>
-          <button
-            className={`vw-tab-btn ${activeTab === 'reports' ? 'active' : ''}`}
-            onClick={() => setActiveTab('reports')}
-          >
-            Homeowner Violation Reports
-            <span className="vw-tab-count">{reportsCount}</span>
-          </button>
+      {activeTab !== 'archive' && (
+        <div className="vw-tabs-row">
+          <div className="vw-tabs-unified">
+            <button
+              className={`vw-tab-btn ${activeTab === 'violations' ? 'active' : ''}`}
+              onClick={() => setActiveTab('violations')}
+            >
+              Official Violation Records
+              <span className="vw-tab-count">{violationsCount}</span>
+            </button>
+            <button
+              className={`vw-tab-btn ${activeTab === 'reports' ? 'active' : ''}`}
+              onClick={() => setActiveTab('reports')}
+            >
+              Homeowner Violation Reports
+              <span className="vw-tab-count">{reportsCount}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="vw-tab-content-card">
           {activeTab === 'reports' && (
@@ -69,7 +71,21 @@ function ViolationsDashboard({ role }) {
           )}
           {activeTab === 'violations' && (
             <div className="vw-fade-in" key="violations">
-              <ViolationsPage role={role} isEmbedded={true} />
+              <ViolationsPage
+                role={role}
+                isEmbedded={true}
+                onToggleArchive={() => setActiveTab('archive')}
+              />
+            </div>
+          )}
+          {activeTab === 'archive' && (
+            <div className="vw-fade-in" key="archive">
+              <ViolationsPage
+                role={role}
+                isEmbedded={true}
+                isArchiveMode={true}
+                onToggleArchive={() => setActiveTab('violations')}
+              />
             </div>
           )}
         </div>
