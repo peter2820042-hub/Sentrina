@@ -37,6 +37,7 @@ const roleConfig = {
       { label: 'DASHBOARD', path: '/dashboard', icon: <DashboardIcon /> },
       { label: 'HOUSE INFO', path: '/house', icon: <HomeIcon /> },
       { label: 'BILLS', path: '/bills', icon: <BillingIcon /> },
+      { label: 'PAYMENT HISTORY', path: '/payment-history', icon: <PaymentsIcon /> },
       { label: 'VIOLATIONS', path: '/violations', icon: <ViolationsIcon /> },
       { label: 'EMERGENCY', path: '/emergency', icon: <NotificationIcon /> },
       { label: 'PROFILE', path: '/profile', icon: <ProfileIcon /> },

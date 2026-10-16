@@ -1,13 +1,17 @@
+/* ==========================================================================
+   CHANGE HOUSE INFORMATION MODAL STYLES
+   ========================================================================== */
+
 /* Backdrop Overlay */
 .ahm-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.65);
+  background: rgba(15, 23, 42, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  padding: 12px;
+  padding: 16px;
   animation: ahm-fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -19,51 +23,63 @@
 /* Modal Card */
 .ahm-modal {
   background: #ffffff;
-  border-radius: 10px;
+  border-radius: 14px;
   width: 100%;
-  max-width: 900px;
+  max-width: 820px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  border: none;
   overflow: hidden;
   animation: ahm-slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes ahm-slideUp {
-  from { transform: translateY(12px) scale(0.98); opacity: 0; }
+  from { transform: translateY(16px) scale(0.98); opacity: 0; }
   to { transform: translateY(0) scale(1); opacity: 1; }
 }
 
 /* Modal Header */
 .ahm-modal-header {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
-  padding: 12px 16px;
+  padding: 18px 24px;
   background: #0B2239;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: none;
   position: relative;
+}
+
+.ahm-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .ahm-modal-title {
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 500;
+  font-size: 1.125rem;
+  font-weight: 700;
   color: #ffffff;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+}
+
+.ahm-modal-subtitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #94a3b8;
+  font-weight: 400;
 }
 
 .ahm-close-btn {
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  font-size: 18px;
-  line-height: 1;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
   cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
-  transition: all 0.2s;
+  padding: 6px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -71,148 +87,270 @@
 
 .ahm-close-btn:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(239, 68, 68, 0.25);
+  border-color: rgba(239, 68, 68, 0.4);
 }
 
 /* Modal Form Body */
 .ahm-modal-form {
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  overflow: hidden;
+  flex: 1;
 }
 
 .ahm-form-body {
-  padding: 16px;
+  padding: 24px;
+  overflow-y: auto;
+  max-height: calc(90vh - 145px);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
+/* Form Sections */
 .ahm-form-section {
-  margin-bottom: 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02);
 }
 
-.ahm-form-section h4 {
-  font-size: 0.875rem;
-  font-weight: 600;
+.ahm-section-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ahm-section-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ahm-section-header-row .ahm-section-header {
+  margin-bottom: 0;
+}
+
+.ahm-section-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #bfdbfe;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ahm-section-header h4 {
+  font-size: 0.9375rem;
+  font-weight: 700;
   color: #0B2239;
-  margin: 0 0 10px 0;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #e2e8f0;
+  margin: 0;
+  letter-spacing: -0.01em;
 }
 
+.ahm-section-header p {
+  font-size: 0.775rem;
+  color: #64748b;
+  margin: 2px 0 0 0;
+}
+
+/* Grid Rows */
 .ahm-form-row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.ahm-form-row:last-child {
+  margin-bottom: 0;
 }
 
 .ahm-form-group {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
 }
 
 .ahm-form-group label {
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: #334155;
+}
+
+.ahm-req {
+  color: #ef4444;
+  font-weight: 700;
 }
 
 .ahm-form-group input,
 .ahm-form-group select {
-  padding: 6px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.75rem;
+  padding: 9px 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.84rem;
   transition: all 0.15s ease-in-out;
   background: #ffffff;
   color: #0f172a;
   outline: none;
   width: 100%;
   box-sizing: border-box;
+  font-family: inherit;
 }
 
 .ahm-form-group input:focus,
 .ahm-form-group select:focus {
-  border-color: #0B2239;
-  box-shadow: 0 0 0 2px rgba(11, 34, 57, 0.12);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
-.ahm-item-row {
+.ahm-readonly-input {
+  background-color: #f8fafc !important;
+  color: #64748b !important;
+  border-color: #e2e8f0 !important;
+  cursor: not-allowed;
+  font-weight: 500;
+}
+
+/* Add Button in Section Header */
+.ahm-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.ahm-add-btn:hover {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+}
+
+/* Empty placeholder */
+.ahm-empty-list {
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.825rem;
+}
+
+.ahm-empty-list p {
+  margin: 0;
+}
+
+/* Item Card (for members and vehicles) */
+.ahm-items-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ahm-item-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 14px 16px;
+  transition: all 0.15s ease;
+}
+
+.ahm-item-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+}
+
+.ahm-item-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 6px 10px;
-  border: 1px solid #e2e8f0;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ahm-item-card-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ahm-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  color: #ef4444;
+  border: 1px solid #fecaca;
+  padding: 4px 8px;
   border-radius: 6px;
-  margin-bottom: 6px;
   font-size: 0.75rem;
-}
-
-.ahm-item-row button {
-  background: #ef4444;
-  color: #ffffff;
-  border: none;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 0.7rem;
+  font-weight: 600;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.ahm-add-form {
+.ahm-remove-btn:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #dc2626;
+}
+
+.ahm-member-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-  background: #f8fafc;
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px dashed #cbd5e1;
+  grid-template-columns: 2fr 1.5fr 1.5fr 1fr;
+  gap: 12px;
 }
 
-.ahm-add-form input,
-.ahm-add-form select {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  box-sizing: border-box;
-}
-
-.ahm-add-form button {
-  grid-column: 1 / -1;
-  background: #0B2239;
-  color: #ffffff;
-  border: none;
-  padding: 8px 14px;
-  border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
-  justify-self: end;
-}
-
-.ahm-add-form button:hover {
-  background: #1e3a8a;
+.ahm-vehicle-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr 1.5fr;
+  gap: 12px;
 }
 
 /* Actions Footer */
 .ahm-modal-actions {
   display: flex;
   justify-content: center;
-  gap: 10px;
-  padding: 10px 16px;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
   background: #f8fafc;
   border-top: 1px solid #e2e8f0;
 }
 
 .ahm-cancel-btn,
 .ahm-submit-btn {
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 500;
+  padding: 9px 20px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease-in-out;
   display: inline-flex;
@@ -223,24 +361,25 @@
 .ahm-cancel-btn {
   background: #ffffff;
   color: #475569;
-  border: 1px solid #cbd5e1;
+  border: 1.5px solid #cbd5e1;
 }
 
 .ahm-cancel-btn:hover:not(:disabled) {
   background: #f1f5f9;
-  border-color: #9ca3af;
+  border-color: #94a3b8;
   color: #1e293b;
 }
 
 .ahm-submit-btn {
-  background: #0B2239;
+  background: #2563eb;
   color: #ffffff;
   border: 1px solid transparent;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
 }
 
 .ahm-submit-btn:hover:not(:disabled) {
-  background: #143556;
+  background: #1d4ed8;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
 }
 
 .ahm-cancel-btn:active,
@@ -254,10 +393,40 @@
   cursor: not-allowed;
 }
 
+/* Spinner */
+.ahm-spinner-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ahm-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: ahm-spin 0.6s linear infinite;
+}
+
+@keyframes ahm-spin {
+  to { transform: rotate(360deg); }
+}
+
 /* Responsive Layout */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .ahm-member-grid,
+  .ahm-vehicle-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
   .ahm-form-row {
     grid-template-columns: 1fr;
+  }
+
+  .ahm-modal {
+    max-height: 94vh;
   }
 
   .ahm-modal-actions {

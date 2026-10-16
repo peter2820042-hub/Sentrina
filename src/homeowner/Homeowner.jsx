@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard';
 import History from './pages/History';
 import Violations from './pages/Violations';
 import Payment from './pages/Payment';
+import PaymentHistory from './pages/PaymentHistory';
 import PaymentVerification from './pages/PaymentVerification';
 import HouseDetails from './pages/HouseDetails';
 import Emergency from './pages/Emergency';
@@ -35,6 +36,7 @@ function User({ user, onLogout }) {
             <Route path="/dashboard" element={renderPage("Dashboard", <Dashboard user={user} />)} />
             <Route path="/house" element={renderPage("House Information", <HouseDetails user={user} />)} />
             <Route path="/history" element={renderPage("History", <History user={user} defaultTab="payments" />)} />
+            <Route path="/payment-history" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
             <Route path="/bills" element={renderPage("Bills", <Payment user={user} />)} />
             <Route path="/bills/verify/:paymentId" element={renderPage("Payment Verification", <PaymentVerification user={user} />)} />
             <Route path="/payment" element={renderPage("Bills", <Payment user={user} />)} />
