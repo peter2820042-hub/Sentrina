@@ -76,11 +76,26 @@ function BillingPage({ user, role }) {
   const [duplicateExists, setDuplicateExists] = useState(false);
   const [duplicateBill, setDuplicateBill] = useState(null);
 
+  const FIXED_MONTHLY_DUES = 1000;
+
+  // Fixed subdivision rates based on Sentrina HOA standard rates
+  const FIXED_BILL_RATES = {
+    'Monthly Dues': 1000,
+    'Association Fee': 1000,
+    'Security Fee': 500,
+    'Maintenance Fee': 450,
+    'Water Bill': 650,
+    'Electricity Bill': 1200
+  };
+
   const [formData, setFormData] = useState(() => {
     const today = new Date().toISOString().split('T')[0];
+    const defaultType = genBillType || 'Monthly Dues';
+    const defaultAmount = (FIXED_BILL_RATES[defaultType] || 1000).toString();
     return {
-      lotNumber: '', block: '', residentName: '', billType: genBillType,
-      amount: '', dateIssued: today, dueDate: getNextMonthDate(today),
+      lotNumber: '', block: '', residentName: '', billType: defaultType,
+      amount: defaultAmount,
+      dateIssued: today, dueDate: getNextMonthDate(today),
       billingPeriod: '', status: 'pending', cashTendered: '', changeAmount: ''
     };
   });
@@ -152,13 +167,13 @@ function BillingPage({ user, role }) {
     setDuplicateBill(null);
     setGenBillType('Monthly Dues');
     setGenPeriod('');
-    setGenAmount('');
+    setGenAmount(FIXED_MONTHLY_DUES.toString());
     setGenBlock('ALL');
     setPreviewCount(null);
     setPreviewExisting(null);
     setFormData({
       lotNumber: '', block: '', residentName: '', billType: 'Monthly Dues',
-      amount: '', dateIssued: today, dueDate: getNextMonthDate(today),
+      amount: FIXED_MONTHLY_DUES.toString(), dateIssued: today, dueDate: getNextMonthDate(today),
       billingPeriod, status: 'pending'
     });
     setShowCreateModal(true);
@@ -170,13 +185,13 @@ function BillingPage({ user, role }) {
     const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate());
     const dueDate = nextMonth.toISOString().split('T')[0];
-    setGenPeriod(ym); setGenAmount(''); setGenBillType('Monthly Dues');
+    setGenPeriod(ym); setGenAmount(FIXED_MONTHLY_DUES.toString()); setGenBillType('Monthly Dues');
     setGenDueDate(dueDate); setGenBlock('ALL'); setPreviewCount(null);
     setPreviewExisting(null); setGenReferenceDay(now.getDate());
     setEditingBill(null); setDuplicateExists(false); setDuplicateBill(null);
     setFormData({
       lotNumber: '', block: '', residentName: '', billType: 'Monthly Dues',
-      amount: '', dateIssued: now.toISOString().split('T')[0], dueDate,
+      amount: FIXED_MONTHLY_DUES.toString(), dateIssued: now.toISOString().split('T')[0], dueDate,
       billingPeriod: ym, status: 'pending'
     });
     setShowCreateModal(true);
@@ -189,7 +204,7 @@ function BillingPage({ user, role }) {
     setDuplicateBill(null); setPreviewCount(null); setPreviewExisting(null);
     setFormData({
       lotNumber: '', block: '', residentName: '', billType: 'Monthly Dues',
-      amount: '', dateIssued: today, dueDate: getNextMonthDate(today),
+      amount: FIXED_MONTHLY_DUES.toString(), dateIssued: today, dueDate: getNextMonthDate(today),
       billingPeriod: '', status: 'pending', cashTendered: '', changeAmount: ''
     });
   };
@@ -275,7 +290,11 @@ function BillingPage({ user, role }) {
     const { name, value } = e.target;
     const nextFormData = { [name]: value };
 
-    if (name === 'dateIssued' && value) {
+    if (name === 'billType') {
+      if (FIXED_BILL_RATES[value]) {
+        nextFormData.amount = FIXED_BILL_RATES[value].toString();
+      }
+    } else if (name === 'dateIssued' && value) {
       nextFormData.dueDate = getNextMonthDate(value);
       const d = new Date(value);
       nextFormData.billingPeriod = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -359,8 +378,7 @@ function BillingPage({ user, role }) {
     <div className="adm-reports-container">
       <PageHeader
         icon={
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-          infoNotice={{ label: 'Billing Notice', text: 'Generate and review monthly association dues before publishing them to homeowner accounts.' }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="2" y="3" width="20" height="18" rx="2" />
             <line x1="2" y1="9" x2="22" y2="9" />
             <line x1="9" y1="21" x2="9" y2="9" />

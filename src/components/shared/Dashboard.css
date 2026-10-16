@@ -301,16 +301,6 @@
     padding: 24px;
   }
 
-  .adm-dashboard-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .adm-datetime-section {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
   .adm-charts-section {
     gap: 20px;
   }

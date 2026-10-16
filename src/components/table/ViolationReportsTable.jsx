@@ -94,7 +94,7 @@ function ViolationReportsTable({
                       </span>
                     </td>
                     <td>{formatDate(report.created_at)}</td>
-                    <td>
+                    <td className="vt-actions-cell">
                       <Button
                         item={report}
                         onView={onView ? () => onView(report) : undefined}

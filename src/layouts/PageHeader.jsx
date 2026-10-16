@@ -1,6 +1,6 @@
 import React from 'react';
 import './PageHeader.css';
-
+ 
 function PageHeader({ icon, title, subtitle, actions, infoNotice }) {
   return (
     <>

@@ -206,3 +206,41 @@
   top: 0; left: 0; right: 0; height: 1px;
   background: linear-gradient(90deg, rgba(225,29,72,0) 0%, rgba(225,29,72,0.5) 50%, rgba(225,29,72,0) 100%);
 }
+
+.adm-chart-tab-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-bottom: 16px;
+}
+
+.adm-chart-tabs-pill {
+  display: inline-flex;
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: 8px;
+  gap: 2px;
+}
+
+.adm-chart-tab-btn {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.2;
+}
+
+.adm-chart-tab-btn:hover {
+  color: #0f172a;
+}
+
+.adm-chart-tab-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}

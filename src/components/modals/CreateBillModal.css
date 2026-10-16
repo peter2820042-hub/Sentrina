@@ -180,6 +180,26 @@
   padding-left: 22px !important;
 }
 
+/* Amount Display Box (Fixed/Preset Fee) */
+.cbm-amount-display-box {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.cbm-amount-fixed-badge {
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #0f172a;
+}
+
 /* Actions Footer */
 .cbm-modal-actions {
   display: flex;

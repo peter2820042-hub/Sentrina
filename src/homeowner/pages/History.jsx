@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import HomeownerHistoryTable from '../../components/table/HomeownerHistoryTable';
+import PageHeader from '../../layouts/PageHeader';
 import './History.css';
 
 function History({ user, defaultTab = 'bills' }) {
@@ -53,6 +54,15 @@ function History({ user, defaultTab = 'bills' }) {
 
   return (
     <div className="history-container">
+      <PageHeader
+        icon={
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        }
+        title="Billing & Payment History"
+        subtitle="Review records of your previous billing statements and completed payments"
+      />
       {/* Tabs */}
       <div className="history-tabs">
         <button

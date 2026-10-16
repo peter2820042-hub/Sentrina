@@ -34,6 +34,7 @@ function Accounts() {
   const [signedAccounts, setSignedAccounts] = useState([]);
   const [signedAccountsLoading, setSignedAccountsLoading] = useState(true);
   const [accountTab, setAccountTab] = useState('homeowners');
+  const [approvalSubTab, setApprovalSubTab] = useState('pending');
   const [selectedSignedAccount, setSelectedSignedAccount] = useState(null);
   const [showViewSignedAccount, setShowViewSignedAccount] = useState(false);
   const [selectedSignedAccountForView, setSelectedSignedAccountForView] = useState(null);
@@ -284,22 +285,15 @@ function Accounts() {
 
   const displayedSignedAccounts = useMemo(() => {
     let result = filteredSignedAccounts;
-    if (accountTab === 'pending') {
+    if (approvalSubTab === 'pending') {
       result = result.filter(a => a.status === 'pending');
-    } else if (accountTab === 'approved') {
+    } else if (approvalSubTab === 'approved') {
       result = result.filter(a => a.status === 'approved');
-    } else if (accountTab === 'rejected') {
+    } else if (approvalSubTab === 'rejected') {
       result = result.filter(a => a.status === 'rejected');
     }
     return result;
-  }, [filteredSignedAccounts, accountTab]);
-
-  const accountTabs = [
-    { id: 'homeowners', label: 'Homeowners' },
-    { id: 'pending', label: 'Signed Accounts' },
-    { id: 'approved', label: 'Approved' },
-    { id: 'rejected', label: 'Rejected' }
-  ];
+  }, [filteredSignedAccounts, approvalSubTab]);
 
   return (
     <div className="adm-reports-container">
@@ -312,75 +306,84 @@ function Accounts() {
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
         }
-        title="Accounts"
-        subtitle="Manage and view all registered residents and their account information"
+        title="Accounts & Resident Management"
+        subtitle="Manage subdivision homeowners and registrations"
         actions={
-          <Button onClick={() => setShowModal(true)} icon="plus">Create Owner</Button>
+          <Button onClick={() => setShowModal(true)} icon="plus">Create Homeowner</Button>
         }
       />
 
       <div className="account-tabs-row">
-        <div className="account-tabs">
-          {accountTabs.filter(tab => ['homeowners', 'pending'].includes(tab.id)).map(tab => (
-            <button
-              key={tab.id}
-              className={`account-tab ${accountTab === tab.id ? 'active' : ''}`}
-              onClick={() => { setAccountTab(tab.id); setSelectedSignedAccount(null); }}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="account-tabs-unified">
+          <button
+            className={`account-tab-btn ${accountTab === 'homeowners' ? 'active' : ''}`}
+            onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); }}
+          >
+            Homeowners
+            <span className="account-tab-count">{residents.length}</span>
+          </button>
+          <button
+            className={`account-tab-btn ${accountTab === 'approvals' ? 'active' : ''}`}
+            onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); }}
+          >
+            Registrations &amp; Approvals
+            {pendingCount > 0 ? (
+              <span className="account-tab-count alert">{pendingCount}</span>
+            ) : (
+              <span className="account-tab-count">{signedAccounts.length}</span>
+            )}
+          </button>
         </div>
-        <div className="account-tabs">
-          {accountTabs.filter(tab => ['approved', 'rejected'].includes(tab.id)).map(tab => (
-            <button
-              key={tab.id}
-              className={`account-tab ${accountTab === tab.id ? 'active' : ''}`}
-              onClick={() => { setAccountTab(tab.id); setSelectedSignedAccount(null); }}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-        {accountTab === 'pending' && selectedSignedAccount && (
+
+        {accountTab === 'approvals' && selectedSignedAccount && (
           <div className="account-actions">
-            <button className="account-action-btn approve" onClick={() => { handleApprove(selectedSignedAccount); setSelectedSignedAccount(null); }}>
+            <button
+              className="account-action-btn approve"
+              onClick={() => { handleApprove(selectedSignedAccount); setSelectedSignedAccount(null); }}
+            >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
-              Approve
+              Approve Selected
+            </button>
+            <button
+              className="account-action-btn reject"
+              onClick={() => { handleReject(selectedSignedAccount); setSelectedSignedAccount(null); }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+              Reject Selected
             </button>
           </div>
         )}
       </div>
 
-      <div className="account-filters-row">
-        <SearchFilter
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          searchPlaceholder={`Search ${accountTab === 'homeowners' ? 'residents' : 'accounts'}...`}
-          filters={[
-            {
-              type: 'select',
-              label: 'Block',
-              value: filterBlock,
-              onChange: setFilterBlock,
-              options: [...new Set((accountTab === 'homeowners' ? residents : signedAccounts).map(r => r.block).filter(Boolean))].sort()
-            },
-            {
-              type: 'select',
-              label: 'Lot',
-              value: filterLot,
-              onChange: setFilterLot,
-              options: filterBlock
-                ? [...new Set((accountTab === 'homeowners' ? residents : signedAccounts).filter(r => r.block === filterBlock).map(r => r.lotNumber).filter(Boolean))].sort()
-                : [],
-              disabled: !filterBlock
-            }
-          ]}
-          onClear={clearFilters}
-        />
-      </div>
+      {accountTab === 'approvals' && (
+        <div className="approvals-subtabs-row">
+          <div className="approvals-subtabs">
+            <button
+              className={`subtab-btn ${approvalSubTab === 'pending' ? 'active' : ''}`}
+              onClick={() => { setApprovalSubTab('pending'); setSelectedSignedAccount(null); }}
+            >
+              Pending Verification ({pendingCount})
+            </button>
+            <button
+              className={`subtab-btn ${approvalSubTab === 'approved' ? 'active' : ''}`}
+              onClick={() => { setApprovalSubTab('approved'); setSelectedSignedAccount(null); }}
+            >
+              Approved Accounts ({approvedCount})
+            </button>
+            <button
+              className={`subtab-btn ${approvalSubTab === 'rejected' ? 'active' : ''}`}
+              onClick={() => { setApprovalSubTab('rejected'); setSelectedSignedAccount(null); }}
+            >
+              Rejected ({rejectedCount})
+            </button>
+          </div>
+        </div>
+      )}
 
       {accountTab === 'homeowners' && (
         <HomeownerTable
@@ -388,10 +391,10 @@ function Accounts() {
           loading={loading}
           initialLoadDone={initialLoadDone}
           onView={handleView}
-          onDelete={handleDelete}
+          showContactColumns={false}
         />
       )}
-      {(accountTab === 'pending' || accountTab === 'approved' || accountTab === 'rejected') && (
+      {accountTab === 'approvals' && (
         <SignedAccountsTable
           accounts={displayedSignedAccounts}
           loading={signedAccountsLoading}
@@ -400,7 +403,7 @@ function Accounts() {
           onReject={handleReject}
           onView={handleViewSignedAccount}
           onRowClick={setSelectedSignedAccount}
-          showActions={accountTab === 'pending'}
+          showActions={true}
         />
       )}
 

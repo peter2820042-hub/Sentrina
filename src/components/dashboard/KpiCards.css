@@ -1,35 +1,26 @@
-/* Modern KPI Cards */
+/* Modern KPI Cards - Always Horizontal */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 16px;
   margin-bottom: 28px;
-}
-
-@media (max-width: 1200px) {
-  .kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .kpi-grid {
-    grid-template-columns: 1fr;
-  }
+  width: 100%;
 }
 
 .kpi-card {
   background: #ffffff;
   border-radius: 16px;
-  padding: 22px;
+  padding: 16px 18px;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
   border: 1px solid #f1f5f9;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   text-decoration: none;
   color: inherit;
+  min-width: 0;
 }
 
 .kpi-card:hover {
@@ -38,9 +29,9 @@
 }
 
 .kpi-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -48,8 +39,8 @@
 }
 
 .kpi-icon svg {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
 }
 
 .kpi-icon.residents {
@@ -144,15 +135,18 @@
 }
 
 .kpi-value {
-  font-size: 30px;
+  font-size: clamp(18px, 1.9vw, 28px);
   font-weight: 700;
   color: #0f172a;
-  line-height: 1;
+  line-height: 1.1;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kpi-label {
-  font-size: 13px;
+  font-size: clamp(11px, 0.95vw, 13px);
   color: #64748b;
   margin-top: 4px;
   white-space: nowrap;

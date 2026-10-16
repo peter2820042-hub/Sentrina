@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './Dashboard.css';
 import KpiCards from '../dashboard/KpiCards';
-import QuickActions from '../dashboard/QuickActions';
 import DashboardCharts from '../dashboard/DashboardCharts';
 
 const Dashboard = ({ user }) => {
@@ -90,10 +89,6 @@ const Dashboard = ({ user }) => {
 
       <div className="adm-kpi-section">
         <KpiCards kpis={{ ...kpis, formatCurrency }} type="dashboard" />
-      </div>
-
-      <div className="adm-quick-actions">
-        <QuickActions role={role} />
       </div>
 
       {dashboardError && (

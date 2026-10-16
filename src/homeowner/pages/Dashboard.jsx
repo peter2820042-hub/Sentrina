@@ -111,29 +111,7 @@ function Dashboard({ user }) {
       {/* KPI Cards */}
       <KpiCards kpis={{ ...kpis, formatCurrency }} type="homeowner" />
 
-      {/* Homeowner Quick Navigation Cards */}
-      <div className="hd-quick-actions-grid">
-        <Link to="/payment" className="hd-action-card">
-          <div className="hd-card-info">
-            <h4>Pay Bills &amp; Dues</h4>
-            <p>{kpis.unpaidBills > 0 ? `${kpis.unpaidBills} pending bill item(s)` : 'All bills settled'}</p>
-          </div>
-        </Link>
-
-        <Link to="/violations" className="hd-action-card">
-          <div className="hd-card-info">
-            <h4>Violations &amp; Notices</h4>
-            <p>{kpis.activeViolations > 0 ? `${kpis.activeViolations} active notice(s)` : 'Clean property record'}</p>
-          </div>
-        </Link>
-
-        <Link to="/emergency" className="hd-action-card">
-          <div className="hd-card-info">
-            <h4>Security &amp; Emergency</h4>
-            <p>Report or view emergency alerts</p>
-          </div>
-        </Link>
-      </div>
+      {/* Overview Grid */}
 
       {/* Overview Grid */}
       <div className="hd-bottom-grid">

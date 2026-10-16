@@ -1,5 +1,5 @@
 /* ============================================================
-   Staff Accounts Page - Modern Card Design
+   Staff Accounts Page - Tabbed Design (Synced with Admin)
    ============================================================ */
 
 /* Container */
@@ -9,10 +9,7 @@
   min-height: calc(100vh - 60px);
 }
 
-
-
 /* Header Buttons */
-
 .sr-btn {
   display: inline-flex;
   align-items: center;
@@ -57,45 +54,109 @@
   height: 14px;
 }
 
-/* Tables Grid */
-.sr-tables-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-  align-items: stretch;
-}
-
-/* Account Tabs */
-.account-tabs {
-  display: flex;
-  gap: 0.4rem;
+/* Account Tabs Unified */
+.account-tabs-unified {
+  display: inline-flex;
+  gap: 6px;
   background: #ffffff;
-  border-radius: 10px;
-  padding: 0.4rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  margin-bottom: 14px;
+  border-radius: 12px;
+  padding: 5px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(11, 34, 57, 0.04);
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
-.account-tab {
-  padding: 0.6rem 1rem;
+.account-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
   border: none;
   background: transparent;
   color: #64748b;
-  font-size: 0.8rem;
+  font-size: 13px;
   font-weight: 600;
-  border-radius: 7px;
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.account-tab:hover {
+.account-tab-btn:hover {
   background: #f1f5f9;
-  color: #475569;
+  color: #0f172a;
 }
 
-.account-tab.active {
+.account-tab-btn.active {
   background: #0B2239;
   color: #ffffff;
+}
+
+.account-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 12px;
+  background: #e2e8f0;
+  color: #475569;
+  min-width: 20px;
+  line-height: 1;
+}
+
+.account-tab-btn.active .account-tab-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.account-tab-count.alert {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+}
+
+/* Approvals Subtabs Row */
+.approvals-subtabs-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.approvals-subtabs {
+  display: inline-flex;
+  gap: 8px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 8px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.subtab-btn {
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.subtab-btn:hover {
+  color: #0f172a;
+}
+
+.subtab-btn.active {
+  background: #ffffff;
+  color: #0B2239;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .account-tabs-row {
@@ -104,6 +165,9 @@
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 14px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .account-filters-row {

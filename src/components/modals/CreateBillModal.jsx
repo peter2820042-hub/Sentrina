@@ -22,7 +22,19 @@ function CreateBillModal({
 }) {
   if (!show) return null;
 
-  const noBlockSelected = !formData.block;
+  const noBlockSelected = !formData?.block;
+
+  const formatBillingPeriodDisplay = (period) => {
+    if (!period) return '';
+    try {
+      const [year, month] = period.split('-').map(Number);
+      if (!year || !month) return period;
+      const d = new Date(year, month - 1, 1);
+      return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    } catch {
+      return period;
+    }
+  };
 
   return (
     <div className="cbm-modal-overlay" onClick={onClose}>
@@ -37,12 +49,6 @@ function CreateBillModal({
            <div className="cbm-form-body">
                {mode === 'batch' ? (
                  <>
-                    <div className="cbm-info-banner">
-                      <div className="cbm-info-banner-text">
-                        <strong>Billing Notice:</strong> Bills will be generated for all homeowners who do not yet have this bill type for the selected period.
-                      </div>
-                    </div>
-
                     <div className="cbm-form-row">
                     <div className="cbm-form-group">
                       <label htmlFor="billType">Bill Type <span className="required">*</span></label>
@@ -55,21 +61,13 @@ function CreateBillModal({
                     </div>
 
                     <div className="cbm-form-group">
-                      <label htmlFor="amount">Amount (₱) <span className="required">*</span></label>
-                      <div className="cbm-input-prefix-wrapper">
-                        <span className="cbm-input-prefix">₱</span>
-                        <input
-                          id="amount"
-                          type="number"
-                          name="amount"
-                          value={formData.amount || ''}
-                          onChange={onInputChange}
-                          placeholder="0.00"
-                          step="0.01"
-                          min="0"
-                          className="cbm-input-prefixed"
-                          required
-                        />
+                      <label htmlFor="amount">
+                        Amount (₱) <span className="required">*</span>
+                      </label>
+                      <div className="cbm-amount-display-box">
+                        <span className="cbm-amount-fixed-badge">
+                          ₱{parseFloat(formData.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -79,11 +77,9 @@ function CreateBillModal({
                       <label htmlFor="billingPeriod">Billing Period <span className="required">*</span></label>
                       <input
                         id="billingPeriod"
-                        type="month"
+                        type="text"
                         name="billingPeriod"
-                        value={formData.billingPeriod || ''}
-                        onChange={onInputChange}
-                        required
+                        value={formatBillingPeriodDisplay(formData.billingPeriod)}
                         readOnly
                         className="cbm-input ez-readonly"
                       />
@@ -104,12 +100,6 @@ function CreateBillModal({
                 </>
               ) : (
                <>
-            <div className="cbm-info-banner">
-              <div className="cbm-info-banner-text">
-                <strong>Billing Notice:</strong> Create a new bill for a specific homeowner. Bills are created individually for the selected lot and billing period.
-              </div>
-            </div>
-
             <div className="cbm-form-row">
               <div className="cbm-form-group">
                 <label htmlFor="block">Block <span className="required">*</span></label>
@@ -122,9 +112,9 @@ function CreateBillModal({
               </div>
 
               <div className="cbm-form-group">
-                <label htmlFor="lotNumber">Lot Number <span className="required">*</span></label>
+                <label htmlFor="lotNumber">Lot <span className="required">*</span></label>
                   <select id="lotNumber" name="lotNumber" value={formData.lotNumber || ''} onChange={onInputChange} required disabled={noBlockSelected}>
-                    <option value="">Select Lot Number</option>
+                    <option value="">Select Lot</option>
                     {filteredResidents.map((resident) => (
                       <option key={resident.id || resident.lotNumber} value={resident.lotNumber}>
                         {resident.lotNumber}
@@ -145,7 +135,7 @@ function CreateBillModal({
                   value={formData.residentName || ''}
                   onChange={onInputChange}
                   readOnly
-                  placeholder="Auto-filled based on selected lot"
+                  placeholder=""
                   className="cbm-input ez-readonly"
                 />
               </div>
@@ -154,11 +144,9 @@ function CreateBillModal({
                 <label htmlFor="billingPeriod">Billing Period <span className="required">*</span></label>
                 <input
                   id="billingPeriod"
-                  type="month"
+                  type="text"
                   name="billingPeriod"
-                  value={formData.billingPeriod || ''}
-                  onChange={onInputChange}
-                  required
+                  value={formatBillingPeriodDisplay(formData.billingPeriod)}
                   readOnly
                   className="cbm-input ez-readonly"
                 />
@@ -178,21 +166,13 @@ function CreateBillModal({
               </div>
 
               <div className="cbm-form-group">
-                <label htmlFor="amount">Amount <span className="required">*</span></label>
-                <div className="cbm-input-prefix-wrapper">
-                  <span className="cbm-input-prefix">₱</span>
-                  <input 
-                    id="amount"
-                    type="number" 
-                    name="amount" 
-                    value={formData.amount || ''} 
-                    onChange={onInputChange} 
-                    placeholder="0.00" 
-                    step="0.01" 
-                    min="0" 
-                    className="cbm-input-prefixed"
-                    required 
-                  />
+                <label htmlFor="amount">
+                  Amount <span className="required">*</span>
+                </label>
+                <div className="cbm-amount-display-box">
+                  <span className="cbm-amount-fixed-badge">
+                    ₱{parseFloat(formData.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
                 </div>
               </div>
             </div>

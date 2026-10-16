@@ -71,6 +71,9 @@
 .vw-tabs-row {
   display: flex;
   margin-bottom: 20px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .vw-tabs-unified {
@@ -81,7 +84,8 @@
   padding: 5px;
   border: 1px solid #e2e8f0;
   box-shadow: 0 1px 3px rgba(11, 34, 57, 0.04);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 .vw-tab-btn {
@@ -97,6 +101,8 @@
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .vw-tab-btn:hover {

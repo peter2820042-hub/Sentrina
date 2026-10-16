@@ -17,6 +17,9 @@
   display: flex;
   gap: 12px;
   margin-bottom: 24px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .history-tab-btn {
@@ -29,6 +32,8 @@
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .history-tab-btn:hover {

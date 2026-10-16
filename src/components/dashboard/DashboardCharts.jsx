@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 
 
 import {
@@ -29,10 +29,10 @@ const BRAND_COLORS = {
 };
 
 const BILL_STATUS_CONFIG = [
-  { name: 'Paid', color: '#10b981' }, // emerald-500
-  { name: 'Unpaid', color: '#f59e0b' }, // amber-500
-  { name: 'Overdue', color: '#ef4444' }, // red-500
-  { name: 'Pending', color: '#64748b' }, // slate-500
+  { name: 'Paid', color: '#10b981' }, // Emerald green
+  { name: 'Pending', color: '#f59e0b' }, // Amber / Yellow
+  { name: 'Unpaid', color: '#ea580c' }, // Orange / Amber
+  { name: 'Overdue', color: '#ef4444' }, // Red
 ];
 
 const formatCurrency = (amount) => {
@@ -44,88 +44,199 @@ const formatCurrency = (amount) => {
   }).format(amount || 0);
 };
 
-const BillStatusDonut = ({ data, billAmounts }) => {
-  const chartData = useMemo(() => {
+const DistributionDonutTabs = ({ billStatusData, billAmounts, paymentMethodData }) => {
+  const [activeTab, setActiveTab] = useState('billStatus');
+
+  // Bill Status Data calculation
+  const billChartData = useMemo(() => {
     const byName = {};
-    (data || []).forEach((item) => {
+    (billStatusData || []).forEach((item) => {
       byName[item.name] = { count: item.value || 0, amount: parseFloat(item.amount) || 0 };
     });
     return BILL_STATUS_CONFIG.map((s) => ({
       name: s.name,
       count: byName[s.name]?.count || 0,
-      value: byName[s.name]?.amount || 0, // value is now amount for pie sizing
+      value: byName[s.name]?.amount || 0,
       color: s.color,
     }));
-  }, [data]);
+  }, [billStatusData]);
 
   const totalAmount = billAmounts?.total || 0;
   const paidAmount = billAmounts?.paid || 0;
   const collectionRate = totalAmount > 0 ? Math.round((paidAmount / totalAmount) * 100) : 0;
+  const displayBillChartData = totalAmount > 0 ? billChartData : [{ name: 'No Invoices', value: 1, color: '#f1f5f9' }];
 
-  const displayChartData =
-    totalAmount > 0 ? chartData : [{ name: 'No Invoices', value: 1, color: '#f1f5f9' }];
+  // Payment Method Data calculation
+  const PAYMENT_METHOD_COLORS = {
+    'GCash': '#0ea5e9',
+    'Cash': '#eab308',
+    'QR Ph': '#22c55e',
+    'Card': '#ef4444',
+    'Online': '#6366f1',
+    'Other': '#94a3b8'
+  };
+
+  const paymentChartData = useMemo(() => {
+    if (!paymentMethodData || paymentMethodData.length === 0) {
+      return [
+        { name: 'GCash', value: 0, color: PAYMENT_METHOD_COLORS['GCash'] },
+        { name: 'Cash', value: 0, color: PAYMENT_METHOD_COLORS['Cash'] },
+        { name: 'QR Ph', value: 0, color: PAYMENT_METHOD_COLORS['QR Ph'] },
+        { name: 'Card', value: 0, color: PAYMENT_METHOD_COLORS['Card'] },
+        { name: 'Online', value: 0, color: PAYMENT_METHOD_COLORS['Online'] },
+      ];
+    }
+    return paymentMethodData.map((item) => ({
+      ...item,
+      color: PAYMENT_METHOD_COLORS[item.name] || '#e2e8f0',
+    }));
+  }, [paymentMethodData]);
+
+  const totalPayments = paymentChartData.reduce((sum, item) => sum + item.value, 0);
+  const displayPaymentData = totalPayments > 0 ? paymentChartData : [{ name: 'No Payments', value: 1, color: '#f1f5f9' }];
 
   return (
     <div className="adm-chart-card">
-      
-      <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: '600', color: '#000000' }}>Bill Status Overview</h3><div className="adm-pie-chart-container">
-        <ResponsiveContainer width="100%" height={210}>
-          <PieChart>
-            <Pie
-              data={displayChartData}
-              cx="50%"
-              cy="50%"
-              innerRadius={65}
-              outerRadius={88}
-              paddingAngle={totalAmount > 0 ? 3 : 0}
-              dataKey="value"
-              nameKey="name"
-              label={false}
-              stroke="none"
-            >
-              {displayChartData.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} />
-              ))}
-            </Pie>
-            {totalAmount > 0 && (
-              <Tooltip
-                formatter={(val, name) => [formatCurrency(val).replace('PHP', '₱').trim(), name]}
-                contentStyle={{
-                  backgroundColor: '#ffffff',
-                  color: '#333333',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  boxShadow: '0 8px 24px rgba(11,34,57,0.2)',
-                  fontSize: '12px', 
-                }}
-                itemStyle={{ color: '#333333' }}
-              />
-            )}
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="adm-donut-center">
-          <span className="adm-donut-total">{collectionRate}%</span>
-          <span className="adm-donut-label">
-            {totalAmount > 0
-              ? `${formatCurrency(paidAmount).replace('PHP', '₱').trim()} / ${formatCurrency(totalAmount).replace('PHP', '₱').trim()}`
-              : 'Zero Active Invoices'}
-          </span>
+      <div className="adm-chart-tab-header">
+        <div className="adm-chart-tabs-pill">
+          <button
+            type="button"
+            className={`adm-chart-tab-btn ${activeTab === 'billStatus' ? 'active' : ''}`}
+            onClick={() => setActiveTab('billStatus')}
+          >
+            Bill Status Overview
+          </button>
+          <button
+            type="button"
+            className={`adm-chart-tab-btn ${activeTab === 'paymentMethods' ? 'active' : ''}`}
+            onClick={() => setActiveTab('paymentMethods')}
+          >
+            Payment Methods
+          </button>
         </div>
       </div>
 
-      <div className="adm-chart-legend">
-        {chartData.map((item, index) => {
-          const pct = totalAmount > 0 ? ((item.value / totalAmount) * 100).toFixed(0) : 0;
-          return (
-            <div key={index} className="adm-legend-item">
-              <span className="adm-legend-dot" style={{ backgroundColor: item.color }} />
-              <span className="adm-legend-text">
-                {item.name}: <strong>{formatCurrency(item.value).replace('PHP', '₱').trim()}</strong> <small>({pct}%)</small>
+      {activeTab === 'billStatus' ? (
+        <>
+          <div className="adm-pie-chart-container">
+            <ResponsiveContainer width="100%" height={210}>
+              <PieChart>
+                <Pie
+                  data={displayBillChartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={65}
+                  outerRadius={88}
+                  paddingAngle={totalAmount > 0 ? 3 : 0}
+                  dataKey="value"
+                  nameKey="name"
+                  label={false}
+                  stroke="none"
+                >
+                  {displayBillChartData.map((entry, index) => (
+                    <Cell key={`bill-cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                {totalAmount > 0 && (
+                  <Tooltip
+                    formatter={(val, name) => [formatCurrency(val).replace('PHP', '₱').trim(), name]}
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      color: '#333333',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '8px',
+                      boxShadow: '0 8px 24px rgba(11,34,57,0.2)',
+                      fontSize: '12px',
+                    }}
+                    itemStyle={{ color: '#333333' }}
+                  />
+                )}
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="adm-donut-center">
+              <span className="adm-donut-total">{collectionRate}%</span>
+              <span className="adm-donut-label">
+                {totalAmount > 0
+                  ? `${formatCurrency(paidAmount).replace('PHP', '₱').trim()} / ${formatCurrency(totalAmount).replace('PHP', '₱').trim()}`
+                  : 'Zero Active Invoices'}
               </span>
             </div>
-          );
-        })}
-      </div>
+          </div>
+
+          <div className="adm-chart-legend">
+            {billChartData.map((item, index) => {
+              const pct = totalAmount > 0 ? ((item.value / totalAmount) * 100).toFixed(0) : 0;
+              return (
+                <div key={index} className="adm-legend-item">
+                  <span className="adm-legend-dot" style={{ backgroundColor: item.color }} />
+                  <span className="adm-legend-text">
+                    {item.name}: <strong>{formatCurrency(item.value).replace('PHP', '₱').trim()}</strong> <small>({pct}%)</small>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="adm-pie-chart-container">
+            <ResponsiveContainer width="100%" height={210}>
+              <PieChart>
+                <Pie
+                  data={displayPaymentData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={65}
+                  outerRadius={88}
+                  paddingAngle={totalPayments > 0 ? 3 : 0}
+                  dataKey="value"
+                  nameKey="name"
+                  label={false}
+                  stroke="none"
+                >
+                  {displayPaymentData.map((entry, index) => (
+                    <Cell key={`pay-cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                {totalPayments > 0 && (
+                  <Tooltip
+                    formatter={(val, name) => [`${val} transaction(s)`, name]}
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      color: '#333333',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '8px',
+                      boxShadow: '0 8px 24px rgba(11,34,57,0.2)',
+                      fontSize: '12px',
+                    }}
+                    itemStyle={{ color: '#333333' }}
+                  />
+                )}
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="adm-donut-center">
+              <span className="adm-donut-total">{totalPayments}</span>
+              <span className="adm-donut-label">
+                {totalPayments > 0 ? 'Total Transactions' : 'No Payments Yet'}
+              </span>
+            </div>
+          </div>
+
+          <div className="adm-chart-legend">
+            {paymentChartData.map((item, index) => {
+              const pct = totalPayments > 0 ? ((item.value / totalPayments) * 100).toFixed(0) : 0;
+              return (
+                <div key={index} className="adm-legend-item">
+                  <span className="adm-legend-dot" style={{ backgroundColor: item.color }} />
+                  <span className="adm-legend-text">
+                    {item.name}: <strong>{item.value}</strong> <small>({pct}%)</small>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 };
@@ -148,10 +259,33 @@ const MonthlyCollectionBar = ({ data }) => {
 
   return (
     <div className="adm-chart-card">
-      <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: '600', color: '#000000' }}>Monthly Dues Collection</h3><div className="adm-bar-chart-container">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#000000' }}>Monthly Dues Collection</h3>
+        <div style={{ display: 'flex', gap: '14px', fontSize: '12px', fontWeight: '500' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#059669' }}></span>
+            <span style={{ color: '#475569' }}>Collected</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#94a3b8' }}></span>
+            <span style={{ color: '#475569' }}>Billed</span>
+          </div>
+        </div>
+      </div>
+      <div className="adm-bar-chart-container">
         <ResponsiveContainer width="100%" height={210}>
-          <BarChart data={displayData} margin={{ top: 12, right: 10, left: -10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} horizontal={false} />
+          <AreaChart data={displayData} margin={{ top: 12, right: 10, left: -10, bottom: 0 }}>
+            <defs>
+              <linearGradient id="colorCollected" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#059669" stopOpacity={0.35} />
+                <stop offset="95%" stopColor="#059669" stopOpacity={0.0} />
+              </linearGradient>
+              <linearGradient id="colorBilled" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#94a3b8" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="#94a3b8" stopOpacity={0.0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} horizontal={true} />
             <XAxis
               dataKey="label"
               tick={{ fontSize: 11, fill: '#333333' }}
@@ -172,19 +306,38 @@ const MonthlyCollectionBar = ({ data }) => {
                 border: '1px solid #e2e8f0',
                 borderRadius: '8px',
                 boxShadow: '0 8px 24px rgba(11,34,57,0.2)',
-                fontSize: '12px', 
-                }}
-                itemStyle={{ color: '#333333' }}
+                fontSize: '12px',
+              }}
+              itemStyle={{ color: '#333333' }}
               formatter={(value, name) => [
                 formatCurrency(value),
                 name === 'billed' ? 'Billed' : 'Collected',
               ]}
               labelStyle={{ color: '#475569', fontWeight: 600, marginBottom: 4 }}
             />
-            
-            <Bar dataKey="billed" name="Billed" fill={BRAND_COLORS.slate} radius={[4, 4, 0, 0]} maxBarSize={32} />
-            <Bar dataKey="collected" name="Collected" fill={BRAND_COLORS.emerald} radius={[4, 4, 0, 0]} maxBarSize={32} />
-          </BarChart>
+            <Area
+              type="monotone"
+              dataKey="billed"
+              name="billed"
+              stroke="#94a3b8"
+              strokeWidth={2}
+              fillOpacity={1}
+              fill="url(#colorBilled)"
+              dot={{ r: 3, fill: '#94a3b8', strokeWidth: 1, stroke: '#ffffff' }}
+              activeDot={{ r: 6, fill: '#64748b', stroke: '#ffffff', strokeWidth: 2 }}
+            />
+            <Area
+              type="monotone"
+              dataKey="collected"
+              name="collected"
+              stroke="#059669"
+              strokeWidth={3}
+              fillOpacity={1}
+              fill="url(#colorCollected)"
+              dot={{ r: 4, fill: '#059669', strokeWidth: 2, stroke: '#ffffff' }}
+              activeDot={{ r: 7, fill: '#059669', stroke: '#ffffff', strokeWidth: 2 }}
+            />
+          </AreaChart>
         </ResponsiveContainer>
       </div>
     </div>
@@ -368,75 +521,80 @@ const ViolationTrendArea = ({ data }) => {
 const ViolationTypesDonut = ({ data }) => {
   const displayData = useMemo(() => {
     if (!data || data.length === 0) {
-      return [{ name: 'No Data', value: 1, color: '#e2e8f0' }];
+      return [
+        { name: 'Parking', value: 0 },
+        { name: 'Noise', value: 0 },
+        { name: 'Trash', value: 0 },
+        { name: 'Pets', value: 0 },
+        { name: 'Speeding', value: 0 }
+      ];
     }
-    const colors = ['#e11d48', '#d97706', '#059669', '#3b82f6', '#8b5cf6'];
-    return data.map((item, index) => ({
-      ...item,
-      color: colors[index % colors.length]
+    return data.map((item) => ({
+      name: item.name || 'Other',
+      value: item.value || item.count || 0,
     }));
   }, [data]);
 
-  const total = displayData.reduce((sum, item) => sum + (item.name !== 'No Data' ? item.value : 0), 0);
+  const total = displayData.reduce((sum, item) => sum + item.value, 0);
 
   return (
     <div className="adm-chart-card">
-      <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: '600', color: '#000000' }}>Top Violation Types</h3>
-      <div className="adm-pie-chart-container">
-        <ResponsiveContainer width="100%" height={210}>
-          <PieChart>
-            <Pie
-              data={displayData}
-              cx="50%"
-              cy="50%"
-              innerRadius={65}
-              outerRadius={88}
-              paddingAngle={total > 0 ? 3 : 0}
-              dataKey="value"
-              nameKey="name"
-              label={false}
-              stroke="none"
-            >
-              {displayData.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} />
-              ))}
-            </Pie>
-            {total > 0 && (
-              <Tooltip
-                formatter={(val, name) => [`${val} incident(s)`, name]}
-                contentStyle={{
-                  backgroundColor: '#ffffff',
-                  color: '#333333',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  boxShadow: '0 8px 24px rgba(11,34,57,0.2)',
-                  fontSize: '12px',
-                }}
-                itemStyle={{ color: '#333333' }}
-              />
-            )}
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="adm-donut-center">
-          <span className="adm-donut-total">{total}</span>
-          <span className="adm-donut-label">
-            {total > 0 ? 'Total Violations' : 'No Data'}
-          </span>
-        </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#000000' }}>Top Violation Types</h3>
+        <span style={{ fontSize: '12px', fontWeight: '600', color: '#e11d48', background: '#ffe4e6', padding: '3px 9px', borderRadius: '12px' }}>
+          {total} Total Reported
+        </span>
       </div>
-      <div className="adm-chart-legend">
-        {displayData.map((item, index) => {
-          if (item.name === 'No Data') return null;
-          const pct = total > 0 ? ((item.value / total) * 100).toFixed(0) : 0;
-          return (
-            <div key={index} className="adm-legend-item">
-              <span className="adm-legend-dot" style={{ backgroundColor: item.color }} />
-              <span className="adm-legend-text">
-                {item.name}: <strong>{item.value}</strong> <small>({pct}%)</small>
-              </span>
-            </div>
-          );
-        })}
+      <div className="adm-bar-chart-container">
+        <ResponsiveContainer width="100%" height={210}>
+          <AreaChart data={displayData} margin={{ top: 12, right: 15, left: -15, bottom: 0 }}>
+            <defs>
+              <linearGradient id="colorViolationsWave" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#e11d48" stopOpacity={0.35} />
+                <stop offset="95%" stopColor="#e11d48" stopOpacity={0.0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} horizontal={true} />
+            <XAxis
+              dataKey="name"
+              tick={{ fontSize: 11, fill: '#333333' }}
+              axisLine={{ stroke: '#e2e8f0' }}
+              tickLine={false}
+              padding={{ left: 20, right: 20 }}
+            />
+            <YAxis
+              tick={{ fontSize: 11, fill: '#333333' }}
+              axisLine={false}
+              tickLine={false}
+              allowDecimals={false}
+              domain={[0, 'auto']}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: '#ffffff',
+                color: '#333333',
+                border: '1px solid #e2e8f0',
+                borderRadius: '8px',
+                boxShadow: '0 8px 24px rgba(11,34,57,0.2)',
+                fontSize: '12px',
+              }}
+              itemStyle={{ color: '#e11d48', fontWeight: 600 }}
+              formatter={(val) => [`${val} incident(s)`, 'Recorded']}
+              labelStyle={{ color: '#475569', fontWeight: 600, marginBottom: 4 }}
+            />
+            <Area
+              type="monotone"
+              dataKey="value"
+              name="Violations"
+              stroke="#e11d48"
+              strokeWidth={3}
+              fillOpacity={1}
+              fill="url(#colorViolationsWave)"
+              dot={{ r: 4, fill: '#e11d48', strokeWidth: 2, stroke: '#ffffff' }}
+              activeDot={{ r: 7, fill: '#e11d48', stroke: '#ffffff', strokeWidth: 2 }}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );
@@ -481,19 +639,14 @@ const DashboardCharts = ({ data }) => {
 
   return (
     
-    <div>
-      <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', color: '#1e293b' }}>Financial & Billing Overview</h3>
-      <div className="adm-charts-section" style={{ marginBottom: '32px' }}>
-        <BillStatusDonut data={billStatusData} billAmounts={data?.billAmounts} />
-        <MonthlyCollectionBar data={revenueData} />
-      </div>
-      <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', color: '#1e293b' }}>Payments & Operations</h3>
-      <div className="adm-charts-section">
-        <PaymentMethodPie data={paymentMethodData} />
-        <ViolationTypesDonut data={data?.violationsByType} />
-      </div>
+    <div className="adm-charts-section" style={{ marginTop: '0px', marginBottom: '24px' }}>
+      <DistributionDonutTabs 
+        billStatusData={billStatusData} 
+        billAmounts={data?.billAmounts} 
+        paymentMethodData={paymentMethodData} 
+      />
+      <MonthlyCollectionBar data={revenueData} />
     </div>
-
   );
 };
 

@@ -205,21 +205,32 @@
 
 /* Table action buttons */
 .table-actions-container {
-  display: flex;
+  display: inline-flex !important;
+  flex-direction: row;
+  flex-wrap: nowrap !important;
   gap: 6px;
-  justify-content: center;
-  flex-wrap: wrap;
+  justify-content: center !important;
+  align-items: center !important;
+  margin: 0 auto !important;
+  text-align: center !important;
+  white-space: nowrap;
 }
 
 .table-action-btn {
-  padding: 5px 10px;
+  padding: 6px 14px;
   border: none;
-  border-radius: 5px;
-  font-size: 0.7rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
   color: #ffffff;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 auto !important;
 }
 
 .table-action-btn:hover {

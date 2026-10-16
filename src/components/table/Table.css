@@ -68,8 +68,11 @@
   font-weight: 500;
 }
 
+.vt-table th:last-child,
 .vt-table td:last-child {
   text-align: center !important;
+  white-space: nowrap !important;
+  width: 1%;
 }
 
 .vt-table tbody tr {
@@ -87,52 +90,86 @@
 }
 
 /* Status Badges */
+/* Status Badges */
 .vt-status-badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: 9999px;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
   text-transform: capitalize;
+  letter-spacing: 0.2px;
 }
 
-.vt-status-badge.vt-status-pending {
-  background: #fef3c7;
-  color: #92400e;
-}
-
+/* Paid / Resolved / Approved / Active - Emerald / Green (matches chart #10b981) */
+.vt-status-badge.paid,
 .vt-status-badge.vt-status-paid,
+.vt-status-badge.resolved,
 .vt-status-badge.vt-status-resolved,
+.vt-status-badge.active,
 .vt-status-badge.vt-status-active,
+.vt-status-badge.approved,
 .vt-status-badge.vt-status-approved {
   background: #d1fae5;
   color: #065f46;
+  border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
-.vt-status-badge.vt-status-unpaid,
-.vt-status-badge.vt-status-rejected,
+/* Pending / Warning / In Progress - Amber / Yellow (matches chart #f59e0b) */
+.vt-status-badge.pending,
+.vt-status-badge.vt-status-pending,
+.vt-status-badge.pending_warning,
+.vt-status-badge.vt-status-pending_warning,
+.vt-status-badge.warning,
+.vt-status-badge.vt-status-warning,
+.vt-status-badge.in_progress,
+.vt-status-badge.vt-status-in_progress {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+/* Unpaid - Orange (matches chart #ea580c) */
+.vt-status-badge.unpaid,
+.vt-status-badge.vt-status-unpaid {
+  background: #ffedd5;
+  color: #c2410c;
+  border: 1px solid rgba(234, 88, 12, 0.25);
+}
+
+/* Overdue / Rejected / Blocked / Suspended / Inactive - Red (matches chart #ef4444) */
+.vt-status-badge.overdue,
 .vt-status-badge.vt-status-overdue,
+.vt-status-badge.rejected,
+.vt-status-badge.vt-status-rejected,
+.vt-status-badge.blocked,
 .vt-status-badge.vt-status-blocked,
+.vt-status-badge.suspended,
 .vt-status-badge.vt-status-suspended,
+.vt-status-badge.inactive,
 .vt-status-badge.vt-status-inactive {
   background: #fee2e2;
   color: #991b1b;
+  border: 1px solid rgba(239, 68, 68, 0.25);
 }
 
-.vt-status-badge.vt-status-pending_warning {
-  background: #fef3c7;
-  color: #d97706;
-}
-
-.vt-status-badge.vt-status-partially_paid {
+/* Partially Paid / Dispatched - Blue */
+.vt-status-badge.partially_paid,
+.vt-status-badge.vt-status-partially_paid,
+.vt-status-badge.dispatched,
+.vt-status-badge.vt-status-dispatched {
   background: #dbeafe;
   color: #1e40af;
+  border: 1px solid rgba(59, 130, 246, 0.25);
 }
 
+/* Default / Neutral */
+.vt-status-badge.default,
 .vt-status-badge.vt-status-default {
   background: #f1f5f9;
   color: #475569;
+  border: 1px solid #e2e8f0;
 }
 
 .vt-warning-text {
@@ -507,24 +544,28 @@
   justify-content: center;
 }
 
-.vt-actions-cell {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.vt-actions-cell,
+td.vt-actions-cell {
+  text-align: center !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
 }
 
 /* Action buttons */
 .vt-action-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 6px 14px;
   border: none;
   border-radius: 6px;
   background: #f1f5f9;
   color: #475569;
   cursor: pointer;
   transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin: 0 auto;
 }
 
 .vt-action-btn:hover {
@@ -538,10 +579,11 @@
 }
 
 /* Resident table actions */
-.vt-resident-tbl-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.vt-resident-tbl-actions,
+td.vt-resident-tbl-actions {
+  text-align: center !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
 }
 
 /* Signed accounts row selected */
@@ -713,8 +755,11 @@
 
 .ga-action-buttons {
   display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap !important;
   gap: 8px;
-  flex-wrap: wrap;
+  align-items: center;
+  white-space: nowrap;
 }
 
 /* Report table helpers */
@@ -766,23 +811,15 @@
 }
 
 /* Actions cell center alignment */
-.vt-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-}
-
-.vt-actions-cell {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.vt-resident-tbl-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.vt-actions,
+td.vt-actions,
+.vt-actions-cell,
+td.vt-actions-cell,
+.vt-resident-tbl-actions,
+td.vt-resident-tbl-actions {
+  text-align: center !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
 }
 
 /* Sub-phone text */
@@ -846,24 +883,6 @@
 }
 
 /* vt-actions shared */
-.vt-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-}
-
-.vt-actions-cell {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.vt-resident-tbl-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
 
 /* Type badge */
 .vt-type-badge {

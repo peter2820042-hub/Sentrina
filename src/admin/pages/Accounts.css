@@ -56,14 +56,15 @@
 
 /* Account Tabs Unified */
 .account-tabs-unified {
-  display: flex;
+  display: inline-flex;
   gap: 6px;
   background: #ffffff;
   border-radius: 12px;
   padding: 5px;
   border: 1px solid #e2e8f0;
   box-shadow: 0 1px 3px rgba(11, 34, 57, 0.04);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 .account-tab-btn {
@@ -79,6 +80,8 @@
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .account-tab-btn:hover {
@@ -123,11 +126,13 @@
 }
 
 .approvals-subtabs {
-  display: flex;
+  display: inline-flex;
   gap: 8px;
   background: #f1f5f9;
   padding: 4px;
   border-radius: 8px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 .subtab-btn {
@@ -140,6 +145,8 @@
   color: #64748b;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .subtab-btn:hover {
@@ -158,7 +165,9 @@
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 14px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .account-filters-row {

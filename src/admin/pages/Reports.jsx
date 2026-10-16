@@ -11,6 +11,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, L
 import './Reports.css';
 import PageHeader from '../../layouts/PageHeader';
 import { useToast } from '../../contexts/ToastContext';
+import DashboardCharts from '../../components/dashboard/DashboardCharts';
 
 function Reports({ role = 'admin' }) {
   const { showToast } = useToast();
@@ -19,6 +20,7 @@ function Reports({ role = 'admin' }) {
 
   // Data states
   const [summary, setSummary] = useState(null);
+  const [dashboardData, setDashboardData] = useState(null);
   const [bills, setBills] = useState([]);
   const [billsPagination, setBillsPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [payments, setPayments] = useState([]);
@@ -44,15 +46,17 @@ function Reports({ role = 'admin' }) {
   const fetchReportData = async () => {
     try {
       setLoading(true);
-      const [sumRes, billsRes, payRes, vioRes, resRes] = await Promise.all([
+      const [sumRes, billsRes, payRes, vioRes, resRes, dashRes] = await Promise.all([
         fetch('/api/reports/summary'),
         fetch('/api/reports/bills?limit=1000'),
         fetch('/api/reports/payments?limit=1000'),
         fetch('/api/reports/violations?limit=1000'),
         fetch('/api/reports/residents?limit=1000'),
+        fetch('/api/dashboard/data'),
       ]);
 
       if (sumRes.ok) setSummary(await sumRes.json());
+      if (dashRes.ok) setDashboardData(await dashRes.json());
       if (billsRes.ok) {
         const billsData = await billsRes.json();
         setBills(Array.isArray(billsData.data) ? billsData.data : []);
@@ -296,8 +300,7 @@ function Reports({ role = 'admin' }) {
       <div className="no-print">
         <PageHeader
           icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-          infoNotice={{ label: 'Executive Analytics Notice', text: 'Reports are generated based on real-time transactional and operational data across the entire subdivision.' }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
               <polyline points="14 2 14 8 20 8" />
               <line x1="16" y1="13" x2="8" y2="13" />
@@ -309,30 +312,7 @@ function Reports({ role = 'admin' }) {
           subtitle="Generate, audit, analyze, and export comprehensive subdivision accounts, payments, and community logs"
           actions={
             <div className="rep-header-actions">
-              <Button variant="pdf" icon="file-text" onClick={() => {
-                if (activeReportTab === 'bills') handleExportPDF(bills, 'Sentrina_Billing_Ledger', 'Billing & Invoicing Ledger');
-                else if (activeReportTab === 'payments') handleExportPDF(payments, 'Sentrina_Payments_Audit', 'Payments & Collections Audit');
-                else if (activeReportTab === 'violations') handleExportPDF(violations, 'Sentrina_Violations_Log', 'Community Violations Log');
-                else if (activeReportTab === 'residents') handleExportPDF(residents, 'Sentrina_Occupancy_Directory', 'Subdivision Occupancy Directory');
-                else {
-                  handleExportPDF(
-                    [
-                      { Metric: 'Subdivision Total Residents', Value: summary?.totalResidents || 0 },
-                      { Metric: 'Total Billed Statements', Value: summary?.totalBills || 0 },
-                      { Metric: 'Total Invoiced Amount (PHP)', Value: formatCurrency(summary?.totalBillsAmount || 0) },
-                      { Metric: 'Total Collections (PHP)', Value: formatCurrency(summary?.totalPaymentsAmount || 0) },
-                      { Metric: 'Collection Efficiency Rate (%)', Value: `${collectionRate}%` },
-                      { Metric: 'Active Delinquent Accounts', Value: summary?.overdueBills || 0 },
-                      { Metric: 'Total Violation Penalties (PHP)', Value: formatCurrency(summary?.totalViolationsAmount || 0) },
-                    ],
-                    'Sentrina_Executive_Financial_Summary',
-                    'Executive Financial & Governance Summary'
-                  );
-                }
-              }}>
-                Export to PDF
-              </Button>
-              <Button variant="csv" icon="download" onClick={() => {
+              <Button variant="csv" onClick={() => {
                   if (activeReportTab === 'bills') exportToCSV(bills, 'Sentrina_Billing_Ledger');
                   else if (activeReportTab === 'payments') exportToCSV(payments, 'Sentrina_Payments_Audit');
                   else if (activeReportTab === 'violations') exportToCSV(violations, 'Sentrina_Violations_Log');
@@ -353,7 +333,7 @@ function Reports({ role = 'admin' }) {
                   }
                 }}
               >
-                Export to Excel / CSV
+                Export CSV
               </Button>
             </div>
           }
@@ -486,75 +466,11 @@ function Reports({ role = 'admin' }) {
               </div>
 
               
-                <div className="rep-health-container">
-                  <div className="rep-efficiency-card">
-                    <div className="eff-header">
-                      <div>
-                        <h4>Financial Overview (Amount)</h4>
-                        <p>Total Invoiced Dues vs. Validated Collections</p>
-                      </div>
-                      <span className="eff-percentage" style={{ background: '#dbeafe', color: '#1e40af', padding: '4px 10px', borderRadius: '20px', fontWeight: 600 }}>{collectionRate}% Collection Rate</span>
-                    </div>
-                    <div style={{ width: '100%', height: '180px', marginTop: '20px' }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={financialData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                          <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                          <XAxis type="number" tickFormatter={(val) => `Php${(val/1000).toFixed(0)}k`} />
-                          <YAxis type="category" dataKey="name" hide />
-                          <RechartsTooltip formatter={(value) => formatCurrency(value)} />
-                          <Legend />
-                          <Bar dataKey="Invoiced Dues" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={30} />
-                          <Bar dataKey="Total Collections" fill="#16a34a" radius={[0, 4, 4, 0]} barSize={30} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-
-                  <div className="rep-breakdown-card">
-                    <h4>Statement Resolution Health</h4>
-                    <p style={{ margin: 0, fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>Status distribution of all generated statements</p>
-                    
-                    <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                      <div style={{ width: '160px', height: '160px', flexShrink: 0 }}>
-                        <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                            <Pie
-                              data={statementData}
-                              cx="50%"
-                              cy="50%"
-                              innerRadius={60}
-                              outerRadius={80}
-                              paddingAngle={5}
-                              dataKey="value"
-                            >
-                              {statementData.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={entry.color} />
-                              ))}
-                            </Pie>
-                            <RechartsTooltip />
-                          </PieChart>
-                        </ResponsiveContainer>
-                      </div>
-
-                      <div className="rep-breakdown-grid" style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        <div className="breakdown-item settled" style={{ borderLeft: '4px solid #16a34a', paddingLeft: '12px', background: '#f0fdf4', padding: '10px 14px', borderRadius: '6px' }}>
-                          <span className="label" style={{ display: 'block', fontSize: '11px', color: '#16a34a', fontWeight: 600 }}>Settled Statements</span>
-                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#14532d' }}>{safeSummary.paidBills}</span>
-                        </div>
-                        <div className="breakdown-item pending" style={{ borderLeft: '4px solid #eab308', paddingLeft: '12px', background: '#fefce8', padding: '10px 14px', borderRadius: '6px' }}>
-                          <span className="label" style={{ display: 'block', fontSize: '11px', color: '#ca8a04', fontWeight: 600 }}>Pending Payments</span>
-                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#713f12' }}>{safeSummary.pendingBills}</span>
-                        </div>
-                        <div className="breakdown-item overdue" style={{ borderLeft: '4px solid #dc2626', paddingLeft: '12px', background: '#fef2f2', padding: '10px 14px', borderRadius: '6px' }}>
-                          <span className="label" style={{ display: 'block', fontSize: '11px', color: '#dc2626', fontWeight: 600 }}>Overdue Delinquencies</span>
-                          <span className="num" style={{ display: 'block', fontSize: '18px', fontWeight: 700, color: '#7f1d1d' }}>{safeSummary.overdueBills}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              <div style={{ marginTop: '24px' }}>
+                <DashboardCharts data={dashboardData} />
               </div>
-            )}
+            </div>
+          )}
 
           {/* TAB 2: BILLING LEDGER */}
           {activeReportTab === 'bills' && (
