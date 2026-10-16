@@ -83,9 +83,7 @@ function BillingPage({ user, role }) {
     'Monthly Dues': 1000,
     'Association Fee': 1000,
     'Security Fee': 500,
-    'Maintenance Fee': 450,
-    'Water Bill': 650,
-    'Electricity Bill': 1200
+    'Maintenance Fee': 450
   };
 
   const [formData, setFormData] = useState(() => {
@@ -101,7 +99,7 @@ function BillingPage({ user, role }) {
   });
   const [submitting, setSubmitting] = useState(false);
 
-  const billTypes = ['Monthly Dues', 'Water Bill', 'Electricity Bill', 'Maintenance Fee', 'Security Fee', 'Association Fee'];
+  const billTypes = ['Monthly Dues', 'Association Fee', 'Maintenance Fee', 'Security Fee'];
 
   const formatCurrency = (amount) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amount || 0);
   const formatDate = (dateString) => dateString ? new Date(dateString).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';

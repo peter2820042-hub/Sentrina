@@ -66,30 +66,27 @@ const DistributionDonutTabs = ({ billStatusData, billAmounts, paymentMethodData 
   const collectionRate = totalAmount > 0 ? Math.round((paidAmount / totalAmount) * 100) : 0;
   const displayBillChartData = totalAmount > 0 ? billChartData : [{ name: 'No Invoices', value: 1, color: '#f1f5f9' }];
 
-  // Payment Method Data calculation
+  // Payment Method Data calculation (GCash and Cash only)
   const PAYMENT_METHOD_COLORS = {
     'GCash': '#0ea5e9',
-    'Cash': '#eab308',
-    'QR Ph': '#22c55e',
-    'Card': '#ef4444',
-    'Online': '#6366f1',
-    'Other': '#94a3b8'
+    'Cash': '#eab308'
   };
 
   const paymentChartData = useMemo(() => {
-    if (!paymentMethodData || paymentMethodData.length === 0) {
-      return [
-        { name: 'GCash', value: 0, color: PAYMENT_METHOD_COLORS['GCash'] },
-        { name: 'Cash', value: 0, color: PAYMENT_METHOD_COLORS['Cash'] },
-        { name: 'QR Ph', value: 0, color: PAYMENT_METHOD_COLORS['QR Ph'] },
-        { name: 'Card', value: 0, color: PAYMENT_METHOD_COLORS['Card'] },
-        { name: 'Online', value: 0, color: PAYMENT_METHOD_COLORS['Online'] },
-      ];
-    }
-    return paymentMethodData.map((item) => ({
-      ...item,
-      color: PAYMENT_METHOD_COLORS[item.name] || '#e2e8f0',
-    }));
+    const counts = { 'GCash': 0, 'Cash': 0 };
+    (paymentMethodData || []).forEach(item => {
+      const name = item.name;
+      if (name === 'GCash' || (name || '').toLowerCase().includes('gcash')) {
+        counts['GCash'] += (item.value || 0);
+      } else {
+        counts['Cash'] += (item.value || 0);
+      }
+    });
+
+    return [
+      { name: 'GCash', value: counts['GCash'], color: PAYMENT_METHOD_COLORS['GCash'] },
+      { name: 'Cash', value: counts['Cash'], color: PAYMENT_METHOD_COLORS['Cash'] }
+    ];
   }, [paymentMethodData]);
 
   const totalPayments = paymentChartData.reduce((sum, item) => sum + item.value, 0);
@@ -351,27 +348,24 @@ const MonthlyCollectionBar = ({ data }) => {
 const PaymentMethodPie = ({ data }) => {
   const PAYMENT_METHOD_COLORS = {
     'GCash': '#0ea5e9',
-    'Cash': '#eab308',
-    'QR Ph': '#22c55e',
-    'Card': '#ef4444',
-    'Online': '#6366f1',
-    'Other': '#94a3b8'
+    'Cash': '#eab308'
   };
 
   const chartData = useMemo(() => {
-    if (!data || data.length === 0) {
-      return [
-        { name: 'GCash', value: 0, color: PAYMENT_METHOD_COLORS['GCash'] },
-        { name: 'Cash', value: 0, color: PAYMENT_METHOD_COLORS['Cash'] },
-        { name: 'QR Ph', value: 0, color: PAYMENT_METHOD_COLORS['QR Ph'] },
-        { name: 'Card', value: 0, color: PAYMENT_METHOD_COLORS['Card'] },
-        { name: 'Online', value: 0, color: PAYMENT_METHOD_COLORS['Online'] },
-      ];
-    }
-    return data.map((item) => ({
-      ...item,
-      color: PAYMENT_METHOD_COLORS[item.name] || '#e2e8f0',
-    }));
+    const counts = { 'GCash': 0, 'Cash': 0 };
+    (data || []).forEach(item => {
+      const name = item.name;
+      if (name === 'GCash' || (name || '').toLowerCase().includes('gcash')) {
+        counts['GCash'] += (item.value || 0);
+      } else {
+        counts['Cash'] += (item.value || 0);
+      }
+    });
+
+    return [
+      { name: 'GCash', value: counts['GCash'], color: PAYMENT_METHOD_COLORS['GCash'] },
+      { name: 'Cash', value: counts['Cash'], color: PAYMENT_METHOD_COLORS['Cash'] }
+    ];
   }, [data]);
 
   const total = chartData.reduce((sum, item) => sum + item.value, 0);

@@ -52,11 +52,22 @@ export default function ToastItem({ toast, onClose }) {
   else if (toast.type === 'info') progressStyle.backgroundColor = '#2563eb'
   else progressStyle.backgroundColor = '#6b7280'
 
+  const defaultTitles = {
+    success: 'Success',
+    error: 'Error',
+    updated: 'Updated',
+    deleted: 'Deleted',
+    warning: 'Warning',
+    info: 'Information'
+  };
+
+  const displayTitle = toast.title || defaultTitles[toast.type] || '';
+
   return (
     <div className={`toast toast-${toast.type}`} role="alert">
       <div className="toast-icon">{icons[toast.type] || icons.info}</div>
       <div className="toast-content">
-        {toast.title && <div className="toast-title">{toast.title}</div>}
+        {displayTitle && <div className="toast-title">{displayTitle}</div>}
         {toast.message && <div className="toast-message">{toast.message}</div>}
       </div>
       <button className="toast-close" onClick={onClose} aria-label="Dismiss">

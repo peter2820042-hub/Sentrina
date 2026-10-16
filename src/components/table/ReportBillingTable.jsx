@@ -61,7 +61,7 @@ function ReportBillingTable({ pageData, formatCurrency, formatDate, loading = fa
                   <td>{b.residentName}</td>
                   <td><span className="vt-type-badge">{b.billType}</span></td>
                   <td>{b.billingPeriod || '-'}</td>
-                  <td>{formatDate(b.issueDate)}</td>
+                  <td>{formatDate(b.dateIssued || b.issueDate)}</td>
                   <td>{formatDate(b.dueDate)}</td>
                   <td className="vt-amount">{formatCurrency(b.amount)}</td>
                   <td>

@@ -93,7 +93,7 @@ function Dashboard({ user }) {
         <div className="use-header-text">
           <h1 className="use-dashboard-title">Welcome back, {user?.fullName?.split(' ')[0] || user?.username || 'Resident'}!</h1>
           <p className="use-dashboard-subtitle">
-            Calamba Sentrina Homeowner Portal • Block {user?.block || '-'}, Lot {user?.lotNumber || '-'}
+            Calamba Sentrina Homeowner Portal Blk {user?.block || '-'}, Lot {user?.lotNumber || '-'},Phase {user?.phase || '1'}
           </p>
         </div>
         <div className="hd-datetime-section">

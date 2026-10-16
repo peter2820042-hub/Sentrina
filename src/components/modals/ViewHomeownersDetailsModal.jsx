@@ -15,12 +15,12 @@ const getBillTypeColor = (type) => {
 
 
 function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], violations = [], onClose }) {
-  const [activeTab, setActiveTab] = useState('household'); // 'household', 'bills', 'violations'
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'household', 'vehicles', 'bills', 'violations'
 
   useEffect(() => {
     if (show) {
       document.body.style.overflow = 'hidden';
-      setActiveTab('household');
+      setActiveTab('overview');
     } else {
       document.body.style.overflow = '';
     }
@@ -76,389 +76,459 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
   const resolvedViolations = violations.filter(v => v.status?.toLowerCase() === 'resolved' || v.status?.toLowerCase() === 'paid');
   const totalActivePenalties = activeViolations.reduce((acc, curr) => acc + (Number(curr.penalty) || 0), 0);
 
+  // Get Initials for Profile Avatar
+  const getInitials = (name) => {
+    if (!name) return 'HO';
+    const parts = name.trim().split(' ');
+    if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+  };
+
+  const residentName = resident.fullName || resident.residentName || `${resident.firstName || ''} ${resident.lastName || ''}`.trim() || 'Homeowner';
+  const blockNum = resident.block || hi.block || '-';
+  const lotNum = resident.lotNumber || resident.lot || hi.lot || hi.lot_number || '-';
+  const phaseNum = hi.phase || resident.phase || '1';
+  const ownershipType = resident.propertyOwnershipType || hi.property_ownership_type || resident.ownershipType || 'Owner';
+  const statusStr = resident.status || 'Active';
+
   return (
     <div className="vhm-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div className="vhm-modal" onClick={(e) => e.stopPropagation()}>
         
-        {/* Profile Header */}
-        <div className="vhm-header" style={{ justifyContent: 'center' }}>
-          <div className="vhm-title">
-            <h3 style={{ fontSize: '18px', fontWeight: '600', margin: 0, textAlign: 'center' }}>Homeowner Details</h3>
+        {/* Modal Header */}
+        <div className="vhm-header">
+          <div className="vhm-header-left">
+            <span className="vhm-title-badge">Homeowner Account Details</span>
+            <h3 className="vhm-title">{residentName}</h3>
+            <span className="vhm-subtitle">
+              Blk {blockNum}, Lot {lotNum},Phase {phaseNum}
+            </span>
           </div>
-          <button className="vhm-close-btn" onClick={onClose} aria-label="Close" style={{ position: 'absolute', right: '22px' }}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <button className="vhm-close" onClick={onClose} aria-label="Close modal" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
           </button>
         </div>
 
-        {/* Modal Navigation Tabs */}
-        <div className="vhm-nav-tabs">
-          <button
-            className={`vhm-nav-tab ${activeTab === 'household' ? 'active' : ''}`}
-            onClick={() => setActiveTab('household')}
-          >
-            House Info
-          </button>
-          <button
-            className={`vhm-nav-tab ${activeTab === 'bills' ? 'active' : ''}`}
-            onClick={() => setActiveTab('bills')}
-          >
-            Bills & Dues
-            {activeBills.length > 0 && <span className="vhm-tab-badge warning">{activeBills.length}</span>}
-          </button>
-          <button
-            className={`vhm-nav-tab ${activeTab === 'violations' ? 'active' : ''}`}
-            onClick={() => setActiveTab('violations')}
-          >
-            Violations
-            {activeViolations.length > 0 && <span className="vhm-tab-badge danger">{activeViolations.length}</span>}
-          </button>
-        </div>
-
         {/* Modal Scrollable Body */}
         <div className="vhm-body">
 
-          {/* TAB 1: HOUSEHOLD & PROPERTY */}
-          {activeTab === 'household' && (
-            <>
+          {/* System KPI Cards Horizontal Row - Each card opens its own table */}
+          <div className="kpi-grid">
+            <div
+              className={`kpi-card clickable-kpi ${activeTab === 'household' ? 'kpi-active' : ''}`}
+              onClick={() => setActiveTab('household')}
+              title="Click to view Household Members"
+            >
+              <div className="kpi-icon residents">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
+              <div className="kpi-content">
+                <span className="kpi-value">{members.length}</span>
+                <span className="kpi-label">Household Members</span>
+              </div>
+            </div>
 
+            <div
+              className={`kpi-card clickable-kpi ${activeTab === 'vehicles' ? 'kpi-active' : ''}`}
+              onClick={() => setActiveTab('vehicles')}
+              title="Click to view Registered Vehicles"
+            >
+              <div className="kpi-icon total-payments">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="1" y="3" width="22" height="13" rx="2" />
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                  <circle cx="5.5" cy="18.5" r="2.5" />
+                  <circle cx="18.5" cy="18.5" r="2.5" />
+                </svg>
+              </div>
+              <div className="kpi-content">
+                <span className="kpi-value">{vehicles.length}</span>
+                <span className="kpi-label">Registered Vehicles</span>
+              </div>
+            </div>
 
-              {/* Quick Overview Stats */}
-              <div className="vhm-stats-grid" style={{ marginTop: '16px' }}>
-                <div className="vhm-stat-card stat-blue">
-                  <span className="vhm-stat-label">Total Household</span>
-                  <span className="vhm-stat-value">{members.length} {members.length === 1 ? 'Member' : 'Members'}</span>
-                </div>
-                <div className="vhm-stat-card stat-amber">
-                  <span className="vhm-stat-label">Senior Citizens</span>
-                  <span className="vhm-stat-value">{seniorCount} Senior{seniorCount !== 1 ? 's' : ''}</span>
-                </div>
-                <div className="vhm-stat-card stat-slate">
-                  <span className="vhm-stat-label">PWDs Registered</span>
-                  <span className="vhm-stat-value">{pwdCount} PWD{pwdCount !== 1 ? 's' : ''}</span>
+            <div
+              className={`kpi-card clickable-kpi ${activeTab === 'bills' ? 'kpi-active' : ''}`}
+              onClick={() => setActiveTab('bills')}
+              title="Click to view Billing Statements"
+            >
+              <div className="kpi-icon dues">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="12" y1="1" x2="12" y2="23" />
+                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                </svg>
+              </div>
+              <div className="kpi-content">
+                <span className="kpi-value">{formatCurrency(totalActiveBillsAmt)}</span>
+                <span className="kpi-label">Outstanding Bills ({activeBills.length})</span>
+              </div>
+            </div>
+
+            <div
+              className={`kpi-card clickable-kpi ${activeTab === 'violations' ? 'kpi-active' : ''}`}
+              onClick={() => setActiveTab('violations')}
+              title="Click to view Violations & Penalties"
+            >
+              <div className="kpi-icon violations">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+              </div>
+              <div className="kpi-content">
+                <span className="kpi-value">{activeViolations.length}</span>
+                <span className="kpi-label">Active Violations</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Top 2 Info Cards - Visible on initial open / overview, hidden when KPI tables are viewed */}
+          {activeTab === 'overview' && (
+            <div className="vhm-cards-grid">
+              {/* Property Information Card */}
+              <div className="vhm-info-card">
+                <h4 className="vhm-card-title">Property Information</h4>
+                <div className="vhm-card-rows">
+                  <div className="vhm-card-row">
+                    <span className="vhm-row-label">Block</span>
+                    <span className="vhm-row-value">{blockNum}</span>
+                  </div>
+                  <div className="vhm-card-row">
+                    <span className="vhm-row-label">Lot</span>
+                    <span className="vhm-row-value">{lotNum}</span>
+                  </div>
+                  <div className="vhm-card-row">
+                    <span className="vhm-row-label">Phase</span>
+                    <span className="vhm-row-value">{phaseNum}</span>
+                  </div>
+                  <div className="vhm-card-row">
+                    <span className="vhm-row-label">Ownership Type</span>
+                    <span className="vhm-row-value">{ownershipType}</span>
+                  </div>
+                  <div className="vhm-card-row">
+                    <span className="vhm-row-label">Account Status</span>
+                    <span className="vhm-row-value">
+                      <span className="vt-status-badge active">{statusStr}</span>
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {/* Property Information Section */}
-              <div className="vhm-section">
-                <div className="vhm-section-header">
-                  <h4>Property Information</h4>
-                </div>
-                <div className="vhm-property-grid">
-                  <div className="vhm-property-item">
-                    <span className="label">Block</span>
-                    <span className="value">{hi.block || resident.block || '-'}</span>
+              {/* Emergency & Contact Card */}
+              <div className="vhm-info-card">
+                <h4 className="vhm-card-title">Emergency &amp; Contact Details</h4>
+                <div className="vhm-card-rows">
+                  <div className="vhm-card-row">
+                    <span className="vhm-row-label">Emergency Contact</span>
+                    <span className="vhm-row-value">{hi.emergency_contact || '-'}</span>
                   </div>
-                  <div className="vhm-property-item">
-                    <span className="label">Lot</span>
-                    <span className="value">{hi.lot || hi.lot_number || resident.lotNumber || resident.lot || '-'}</span>
+                  <div className="vhm-card-row">
+                    <span className="vhm-row-label">Relationship</span>
+                    <span className="vhm-row-value">{hi.emergency_relationship || '-'}</span>
                   </div>
-                  <div className="vhm-property-item">
-                    <span className="label">Phase</span>
-                    <span className="value">{hi.phase || resident.phase || '-'}</span>
+                  <div className="vhm-card-row">
+                    <span className="vhm-row-label">Emergency Phone</span>
+                    <span className="vhm-row-value">{hi.emergency_phone || '-'}</span>
                   </div>
-                  <div className="vhm-property-item">
-                    <span className="label">Ownership Type</span>
-                    <span className="value">{hi.property_ownership_type || '-'}</span>
+                  <div className="vhm-card-row">
+                    <span className="vhm-row-label">Email Address</span>
+                    <span className="vhm-row-value">{resident.email || '-'}</span>
                   </div>
-                </div>
-              </div>
-
-              {/* Household Members Section */}
-              <div className="vhm-section">
-                <div className="vhm-section-header">
-                  <h4>Household Members</h4>
-                  <span className="vhm-count-badge">{members.length}</span>
-                </div>
-
-                {members.length > 0 ? (
-                  <div className="vhm-cards-list">
-                    {members.map((member, index) => {
-                      const isSenior = Number(member.age) >= 60;
-                      const isPwd = member.is_pwd === true || member.is_pwd === 'yes' || member.is_pwd === 'true' || member.is_pwd === 1;
-
-                      return (
-                        <div key={member.id || index} className="vhm-member-card">
-                          <div className="vhm-member-details">
-                            <span className="vhm-member-name">{member.name || 'Unnamed Member'}</span>
-                            <span className="vhm-member-sub">
-                              {member.relation || 'Member'} {member.age ? `• ${member.age} yrs old` : ''}
-                            </span>
-                          </div>
-                          <div className="vhm-badges">
-                            {isSenior && <span className="vhm-badge badge-amber">Senior</span>}
-                            {isPwd && <span className="vhm-badge badge-blue">PWD</span>}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="vhm-empty-state">No household members recorded.</div>
-                )}
-              </div>
-
-              {/* Registered Vehicles Section */}
-              <div className="vhm-section">
-                <div className="vhm-section-header">
-                  <h4>Vehicle Registrations</h4>
-                  <span className="vhm-count-badge">{vehicles.length}</span>
-                </div>
-
-                {vehicles.length > 0 ? (
-                  <div className="vhm-cards-list">
-                    {vehicles.map((vehicle, index) => (
-                      <div key={vehicle.id || index} className="vhm-vehicle-card">
-                        <div className="vhm-vehicle-details">
-                          <span className="vhm-vehicle-type">{vehicle.type || 'Vehicle'}</span>
-                          <div className="vhm-vehicle-meta">
-                            <span>Plate No: <strong>{vehicle.plate || vehicle.plate_number || 'N/A'}</strong></span>
-                            <span>CS No: <strong>{vehicle.cs_number || 'N/A'}</strong></span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="vhm-empty-state">No vehicle registration recorded.</div>
-                )}
-              </div>
-
-              {/* Emergency Contact Section */}
-              <div className="vhm-section">
-                <div className="vhm-section-header">
-                  <h4>Emergency Contact</h4>
-                </div>
-                
-                <div className="vhm-emergency-card">
-                  <div className="vhm-emergency-header">
-                    <div>
-                      <span className="vhm-emergency-name">{hi.emergency_contact || 'Not provided'}</span>
-                      <span className="vhm-emergency-relation">{hi.emergency_relationship ? `(${hi.emergency_relationship})` : ''}</span>
-                    </div>
-                  </div>
-
-                  <div className="vhm-emergency-grid">
-                    <div className="vhm-emergency-item">
-                      <span className="label">Phone Number</span>
-                      <span className="value">{hi.emergency_phone || 'Not provided'}</span>
-                    </div>
-                    <div className="vhm-emergency-item">
-                      <span className="label">Alternative Address</span>
-                      <span className="value">{hi.emergency_address || 'Not provided'}</span>
-                    </div>
+                  <div className="vhm-card-row">
+                    <span className="vhm-row-label">Contact Number</span>
+                    <span className="vhm-row-value">{resident.contactNumber || '-'}</span>
                   </div>
                 </div>
               </div>
-            </>
-          )}
-
-          {/* TAB 2: ACTIVE & PAST BILLS */}
-          {activeTab === 'bills' && (
-            <div className="vhm-tab-content">
-              {/* Bills Summary Banner */}
-              <div className="vhm-summary-banner">
-                <div className="banner-item">
-                  <span className="banner-lbl">Active Unpaid Bills</span>
-                  <span className="banner-val danger">{formatCurrency(totalActiveBillsAmt)}</span>
-                  <span className="banner-sub">{activeBills.length} pending bill item{activeBills.length !== 1 ? 's' : ''}</span>
-                </div>
-                <div className="banner-item">
-                  <span className="banner-lbl">Settled Bills</span>
-                  <span className="banner-val success">{paidBills.length}</span>
-                  <span className="banner-sub">Paid statement records</span>
-                </div>
-              </div>
-
-              {/* Active / Unpaid Bills List */}
-              <div className="vhm-section">
-                <div className="vhm-section-header">
-                  <h4>Pending &amp; Active Statements</h4>
-                  <span className="vhm-count-badge warning">{activeBills.length}</span>
-                </div>
-
-                {activeBills.length === 0 ? (
-                  <div className="vhm-empty-state positive">
-                    ✓ All clear! Resident has no outstanding or overdue bills.
-                  </div>
-                ) : (
-                  <div className="vhm-items-table-wrapper">
-                    <table className="vhm-items-table">
-                      <thead>
-                        <tr>
-                          <th>Bill No.</th>
-                          <th>Type / Period</th>
-                          <th>Due Date</th>
-                          <th>Amount</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {activeBills.map((b) => (
-                          <tr key={b.id}>
-                            <td><strong>{b.billNumber || `BILL-${b.id}`}</strong></td>
-                            <td>
-                              <div style={{ display: 'inline-block', padding: '2px 6px', borderRadius: '4px', backgroundColor: getBillTypeColor(b.billType).bg, color: getBillTypeColor(b.billType).text, fontSize: '0.85em', fontWeight: '500' }}>{b.billType}</div>
-                              {b.billingPeriod && <small className="text-muted">{b.billingPeriod}</small>}
-                            </td>
-                            <td>{formatDate(b.dueDate)}</td>
-                            <td className="amt-cell danger">{formatCurrency(b.amount)}</td>
-                            <td>
-                              <span className={`status-pill ${b.status?.toLowerCase() === 'overdue' ? 'overdue' : 'pending'}`}>
-                                {b.status || 'Pending'}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-
-              {/* Paid Bills History */}
-              {paidBills.length > 0 && (
-                <div className="vhm-section">
-                  <div className="vhm-section-header">
-                    <h4>Paid Bills History</h4>
-                    <span className="vhm-count-badge">{paidBills.length}</span>
-                  </div>
-                  <div className="vhm-items-table-wrapper">
-                    <table className="vhm-items-table">
-                      <thead>
-                        <tr>
-                          <th>Bill No.</th>
-                          <th>Type</th>
-                          <th>Amount</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {paidBills.map((b) => (
-                          <tr key={b.id}>
-                            <td>{b.billNumber || `BILL-${b.id}`}</td>
-                            <td><span style={{ display: 'inline-block', padding: '2px 6px', borderRadius: '4px', backgroundColor: getBillTypeColor(b.billType).bg, color: getBillTypeColor(b.billType).text, fontSize: '0.85em', fontWeight: '500' }}>{b.billType}</span></td>
-                            <td className="amt-cell">{formatCurrency(b.amount)}</td>
-                            <td><span className="status-pill settled">Paid</span></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
-          {/* TAB 3: ACTIVE & PAST VIOLATIONS */}
+
+
+          {/* TAB 1: HOUSEHOLD MEMBERS TABLE */}
+          {activeTab === 'household' && (
+            <div className="vhm-tab-pane">
+              <section id="vhm-household-section" className="vt-table-section">
+                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 className="vt-section-title">Household Members</h3>
+                  <button
+                    type="button"
+                    className="vhm-back-btn"
+                    onClick={() => setActiveTab('overview')}
+                  >
+                    Back to Overview
+                  </button>
+                </div>
+                <div className="vt-table-container">
+                  <table className="vt-table">
+                    <thead>
+                      <tr>
+                        <th className="vt-th">Name</th>
+                        <th className="vt-th">Relationship</th>
+                        <th className="vt-th">Age</th>
+                        <th className="vt-th">Classification</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {members.length > 0 ? (
+                        members.map((member, index) => {
+                          const isSenior = Number(member.age) >= 60;
+                          const isPwd = member.is_pwd === true || member.is_pwd === 'yes' || member.is_pwd === 'true' || member.is_pwd === 1;
+
+                          return (
+                            <tr key={member.id || index} className="vt-tr">
+                              <td className="vt-td" style={{ fontWeight: '600', color: '#1e293b' }}>
+                                {member.name || 'Unnamed Member'}
+                              </td>
+                              <td className="vt-td">{member.relation || 'Resident'}</td>
+                              <td className="vt-td">{member.age ? `${member.age} yrs` : '-'}</td>
+                              <td className="vt-td">
+                                {isSenior && <span className="vt-status-badge warning" style={{ marginRight: 4 }}>Senior</span>}
+                                {isPwd && <span className="vt-status-badge partially_paid">PWD</span>}
+                                {!isSenior && !isPwd && <span className="vt-status-badge default">Regular</span>}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={4} className="vt-empty-row">
+                            <div className="vt-empty-state-in-table">
+                              <div className="vt-empty-check-icon">✓</div>
+                              <div className="vt-empty-text">
+                                <p className="vt-empty-title">No household members added</p>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* TAB 2: REGISTERED VEHICLES TABLE */}
+          {activeTab === 'vehicles' && (
+            <div className="vhm-tab-pane">
+              <section id="vhm-vehicles-section" className="vt-table-section">
+                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 className="vt-section-title">Registered Vehicles</h3>
+                  <button
+                    type="button"
+                    className="vhm-back-btn"
+                    onClick={() => setActiveTab('overview')}
+                  >
+                    Back to Overview
+                  </button>
+                </div>
+                <div className="vt-table-container">
+                  <table className="vt-table">
+                    <thead>
+                      <tr>
+                        <th className="vt-th">Plate Number</th>
+                        <th className="vt-th">Vehicle Type</th>
+                        <th className="vt-th">Make / Model / Color</th>
+                        <th className="vt-th">Conduction Sticker (CS)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {vehicles.length > 0 ? (
+                        vehicles.map((v, index) => (
+                          <tr key={v.id || index} className="vt-tr">
+                            <td className="vt-td" style={{ fontWeight: '600' }}>
+                              <span style={{ background: '#f1f5f9', padding: '3px 8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+                                {v.plate || v.plate_number || 'No Plate'}
+                              </span>
+                            </td>
+                            <td className="vt-td" style={{ textTransform: 'capitalize' }}>{v.type || '-'}</td>
+                            <td className="vt-td">{v.make_model_color || '-'}</td>
+                            <td className="vt-td">{v.cs_number || '-'}</td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={4} className="vt-empty-row">
+                            <div className="vt-empty-state-in-table">
+                              <div className="vt-empty-check-icon">✓</div>
+                              <div className="vt-empty-text">
+                                <p className="vt-empty-title">No vehicles registered</p>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* TAB 3: BILLING STATEMENTS (Uses Sentrina vt-table) */}
+          {activeTab === 'bills' && (
+            <div className="vhm-tab-pane">
+              <section id="vhm-bills-section" className="vt-table-section">
+                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 className="vt-section-title">Billing Ledger &amp; Statements</h3>
+                  <button
+                    type="button"
+                    className="vhm-back-btn"
+                    onClick={() => setActiveTab('overview')}
+                  >
+                    Back to Overview
+                  </button>
+                </div>
+                <div className="vt-table-container">
+                  <table className="vt-table">
+                    <thead>
+                      <tr>
+                        <th className="vt-th">Bill Reference</th>
+                        <th className="vt-th">Bill Type</th>
+                        <th className="vt-th">Billing Period</th>
+                        <th className="vt-th">Due Date</th>
+                        <th className="vt-th">Amount</th>
+                        <th className="vt-th">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bills.length > 0 ? (
+                        bills.map((b) => {
+                          const bStatus = (b.status || 'pending').toLowerCase();
+                          return (
+                            <tr key={b.id} className="vt-tr">
+                              <td className="vt-td" style={{ fontWeight: '600' }}>
+                                {b.billNumber || b.billReference || `BILL-${b.id}`}
+                              </td>
+                              <td className="vt-td">
+                                <span
+                                  style={{
+                                    display: 'inline-block',
+                                    padding: '2px 8px',
+                                    borderRadius: '4px',
+                                    backgroundColor: getBillTypeColor(b.billType).bg,
+                                    color: getBillTypeColor(b.billType).text,
+                                    fontSize: '0.8rem',
+                                    fontWeight: '600'
+                                  }}
+                                >
+                                  {b.billType}
+                                </span>
+                              </td>
+                              <td className="vt-td">{b.billingPeriod || '-'}</td>
+                              <td className="vt-td">{formatDate(b.dueDate)}</td>
+                              <td className="vt-td" style={{ fontWeight: '700' }}>
+                                {formatCurrency(b.amount)}
+                              </td>
+                              <td className="vt-td">
+                                <span className={`vt-status-badge ${bStatus}`}>
+                                  {b.status || 'Pending'}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={6} className="vt-empty-row">
+                            <div className="vt-empty-state-in-table">
+                              <div className="vt-empty-check-icon">✓</div>
+                              <div className="vt-empty-text">
+                                <p className="vt-empty-title">No billing records found</p>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* TAB 3: VIOLATIONS & PENALTIES (Uses Sentrina vt-table) */}
           {activeTab === 'violations' && (
-            <div className="vhm-tab-content">
-              {/* Violation Summary Banner */}
-              <div className="vhm-summary-banner">
-                <div className="banner-item">
-                  <span className="banner-lbl">Unresolved Violations</span>
-                  <span className="banner-val danger">{activeViolations.length}</span>
-                  <span className="banner-sub">Pending / unsettled notices</span>
+            <div className="vhm-tab-pane">
+              <section id="vhm-violations-section" className="vt-table-section">
+                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 className="vt-section-title">Violation Notices &amp; History</h3>
+                  <button
+                    type="button"
+                    className="vhm-back-btn"
+                    onClick={() => setActiveTab('overview')}
+                  >
+                    Back to Overview
+                  </button>
                 </div>
-                <div className="banner-item">
-                  <span className="banner-lbl">Total Unpaid Penalties</span>
-                  <span className="banner-val danger">{formatCurrency(totalActivePenalties)}</span>
-                  <span className="banner-sub">Linked to resident balance</span>
-                </div>
-                <div className="banner-item">
-                  <span className="banner-lbl">Settled Cases</span>
-                  <span className="banner-val success">{resolvedViolations.length}</span>
-                  <span className="banner-sub">Resolved notices</span>
-                </div>
-              </div>
-
-              {/* Active Violations List */}
-              <div className="vhm-section">
-                <div className="vhm-section-header">
-                  <h4>Active / Unsettled Violations</h4>
-                  <span className="vhm-count-badge danger">{activeViolations.length}</span>
-                </div>
-
-                {activeViolations.length === 0 ? (
-                  <div className="vhm-empty-state positive">
-                    ✓ Clean record! No unresolved violations or penalties on file for this property.
-                  </div>
-                ) : (
-                  <div className="vhm-items-table-wrapper">
-                    <table className="vhm-items-table">
-                      <thead>
+                <div className="vt-table-container">
+                  <table className="vt-table">
+                    <thead>
+                      <tr>
+                        <th className="vt-th">Ticket No.</th>
+                        <th className="vt-th">Violation Type</th>
+                        <th className="vt-th">Date Issued</th>
+                        <th className="vt-th">Penalty</th>
+                        <th className="vt-th">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {violations.length > 0 ? (
+                        violations.map((v) => {
+                          const vStatus = (v.status || 'pending').toLowerCase();
+                          return (
+                            <tr key={v.id} className="vt-tr">
+                              <td className="vt-td" style={{ fontWeight: '600' }}>
+                                {v.referenceNumber || `VIO-${v.id}`}
+                              </td>
+                              <td className="vt-td">
+                                <div style={{ fontWeight: '600', color: '#1e293b' }}>{v.violationType}</div>
+                                {v.description && (
+                                  <div style={{ color: '#64748b', fontSize: '0.8rem' }}>{v.description}</div>
+                                )}
+                              </td>
+                              <td className="vt-td">{formatDate(v.dateIssued)}</td>
+                              <td className="vt-td" style={{ fontWeight: '700' }}>
+                                {Number(v.penalty) > 0 ? formatCurrency(v.penalty) : 'Warning'}
+                              </td>
+                              <td className="vt-td">
+                                <span className={`vt-status-badge ${vStatus === 'resolved' || vStatus === 'paid' ? 'paid' : 'pending'}`}>
+                                  {v.status || 'Pending'}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
                         <tr>
-                          <th>Ticket No.</th>
-                          <th>Violation Type</th>
-                          <th>Issued Date</th>
-                          <th>Penalty</th>
-                          <th>Status</th>
+                          <td colSpan={5} className="vt-empty-row">
+                            <div className="vt-empty-state-in-table">
+                              <div className="vt-empty-check-icon">✓</div>
+                              <div className="vt-empty-text">
+                                <p className="vt-empty-title">Clean record! No violations found</p>
+                              </div>
+                            </div>
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {activeViolations.map((v) => (
-                          <tr key={v.id}>
-                            <td><strong>{v.referenceNumber || `VIO-${v.id}`}</strong></td>
-                            <td>
-                              <div>{v.violationType}</div>
-                              {v.description && <small className="text-muted">{v.description}</small>}
-                            </td>
-                            <td>{formatDate(v.dateIssued)}</td>
-                            <td className="amt-cell danger">
-                              {Number(v.penalty) > 0 ? formatCurrency(v.penalty) : 'Warning'}
-                            </td>
-                            <td>
-                              <span className="status-pill pending">{v.status || 'Pending'}</span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-
-              {/* Resolved Violations History */}
-              {resolvedViolations.length > 0 && (
-                <div className="vhm-section">
-                  <div className="vhm-section-header">
-                    <h4>Resolved Violations History</h4>
-                    <span className="vhm-count-badge">{resolvedViolations.length}</span>
-                  </div>
-                  <div className="vhm-items-table-wrapper">
-                    <table className="vhm-items-table">
-                      <thead>
-                        <tr>
-                          <th>Ticket No.</th>
-                          <th>Type</th>
-                          <th>Issued Date</th>
-                          <th>Penalty</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {resolvedViolations.map((v) => (
-                          <tr key={v.id}>
-                            <td>{v.referenceNumber || `VIO-${v.id}`}</td>
-                            <td>{v.violationType}</td>
-                            <td>{formatDate(v.dateIssued)}</td>
-                            <td className="amt-cell">{formatCurrency(v.penalty)}</td>
-                            <td><span className="status-pill settled">Resolved</span></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                      )}
+                    </tbody>
+                  </table>
                 </div>
-              )}
+              </section>
             </div>
           )}
 
         </div>
-
-
 
       </div>
     </div>

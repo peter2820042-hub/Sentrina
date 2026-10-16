@@ -5,7 +5,7 @@ const paymentAmount = z.coerce.number().positive('Amount must be a positive numb
 const penaltyAmount = z.coerce.number().nonnegative('Penalty cannot be negative').max(100000, 'Penalty exceeds maximum allowed value');
 const nonEmptyString = z.string().min(1, 'This field is required');
 
-export const billTypeEnum = z.enum(['Monthly Dues', 'Water Bill', 'Electricity Bill', 'Maintenance Fee', 'Security Fee', 'Association Fee']);
+export const billTypeEnum = z.enum(['Monthly Dues', 'Maintenance Fee', 'Security Fee', 'Association Fee']);
 
 export const billCreateSchema = z.object({
   lotNumber: nonEmptyString,

@@ -162,23 +162,22 @@ router.get('/data', async (req, res) => {
       .map(([name, value]) => ({ name: `Block ${name}`, value }))
       .sort((a, b) => b.value - a.value);
 
-    const paymentMethodCounts = {};
+    const paymentMethodCounts = { 'GCash': 0, 'Cash': 0 };
     payments.rows.forEach(p => {
-      const raw = (p.payment_method || 'Unknown').trim().toLowerCase();
-      let method = null;
-      if (raw.includes('gcash')) method = 'GCash';
-      else if (raw.includes('qr')) method = 'QR Ph';
-      else if (raw.includes('card')) method = 'Card';
-      else if (raw.includes('cash')) method = 'Cash';
-      else if (raw.includes('paymongo') || raw.includes('online')) method = 'Online';
-      
-      if (method) {
-        paymentMethodCounts[method] = (paymentMethodCounts[method] || 0) + 1;
+      const raw = (p.payment_method || '').trim().toLowerCase();
+      if (raw.includes('gcash') || raw.includes('paymongo') || raw.includes('online')) {
+        paymentMethodCounts['GCash'] += 1;
+      } else if (raw.includes('cash')) {
+        paymentMethodCounts['Cash'] += 1;
+      } else {
+        // Default unclassified payments to Cash
+        paymentMethodCounts['Cash'] += 1;
       }
     });
-    const paymentsByMethod = Object.entries(paymentMethodCounts)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value);
+    const paymentsByMethod = [
+      { name: 'GCash', value: paymentMethodCounts['GCash'] },
+      { name: 'Cash', value: paymentMethodCounts['Cash'] }
+    ];
 
     const residentStatusCounts = { active: 0, inactive: 0 };
     residents.rows.forEach(r => {

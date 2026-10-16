@@ -56,9 +56,8 @@ function CreateViolationModal({
         {/* Header Section */}
         <div className="av-modal-header">
           <h3 className="av-modal-title">
-            {editingViolation ? 'Change Violation' : 'Create New Violation'}
+            {editingViolation ? 'Edit Violation' : 'Create New Violation'}
           </h3>
-
         </div>
 
         {/* Form Body */}
