@@ -9,8 +9,11 @@ import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
 import PayViolationModal from '../../components/modals/PayViolationModal';
 import PageHeader from '../../layouts/PageHeader';
 import ConfirmDialog from './ConfirmDialog';
+import ReviewViolationReportModal from '../modals/ReviewViolationReportModal';
+import ViewReportedViolationModal from '../modals/ViewReportedViolationModal';
 
 import { useViolations } from '../../hooks/useViolations';
+import { useViolationReports } from '../../hooks/useViolationReports';
 
 const violationTypes = [
   'Illegal Parking',
@@ -22,7 +25,7 @@ const violationTypes = [
   'Other'
 ];
 
-function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onToggleArchive = null }) {
+function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArchive = null }) {
   const isAdmin = role === 'admin';
   const isStaff = role === 'staff';
 
@@ -33,8 +36,8 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
   const {
     violations,
     residents,
-    isLoading,
-    error,
+    isLoading: isViolationsLoading,
+    error: violationsError,
     totalPages,
     totalCount,
     fetchResidents,
@@ -45,6 +48,15 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
     updateViolationStatus,
     sendNotice
   } = useViolations();
+
+  const {
+    reports,
+    isLoading: isReportsLoading,
+    error: reportsError,
+    fetchReports,
+    reviewReport,
+    deleteReport
+  } = useViolationReports();
 
   const [filteredResidents, setFilteredResidents] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -57,6 +69,11 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
   const [filterType, setFilterType] = useState('');
   const [filterDate, setFilterDate] = useState('');
 
+  const [selectedReport, setSelectedReport] = useState(null);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [showViewReportModal, setShowViewReportModal] = useState(false);
+  const [reviewLoading, setReviewLoading] = useState(false);
+
   const [showViewModal, setShowViewModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -64,7 +81,7 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [violationToPay, setViolationToPay] = useState(null);
 
-  const [confirmDelete, setConfirmDelete] = useState({ show: false, violation: null, loading: false });
+  const [confirmDelete, setConfirmDelete] = useState({ show: false, item: null, isReport: false, loading: false });
   const [confirmRestore, setConfirmRestore] = useState({ show: false, violation: null, loading: false });
 
   const [formData, setFormData] = useState({
@@ -98,11 +115,65 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
 
   useEffect(() => {
     fetchViolations({
-      currentPage, itemsPerPage, isAdmin, isStaff,
+      currentPage: 1, itemsPerPage: 100, isAdmin, isStaff,
       filterBlock, filterLot, filterType, filterDate, searchQuery,
       isArchived: activeArchiveMode
     });
-  }, [fetchViolations, isAdmin, isStaff, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterDate, searchQuery, refreshTrigger, activeArchiveMode]);
+    if (!activeArchiveMode) {
+      fetchReports({
+        currentPage: 1, itemsPerPage: 100,
+        filterBlock, filterLot, filterType, filterDate, searchQuery
+      });
+    }
+  }, [fetchViolations, fetchReports, isAdmin, isStaff, filterBlock, filterLot, filterType, filterDate, searchQuery, refreshTrigger, activeArchiveMode]);
+
+  const unifiedList = useMemo(() => {
+    const formattedViolations = (violations || []).map(v => ({
+      ...v,
+      recordType: 'violation',
+      isReport: false
+    }));
+
+    if (activeArchiveMode) {
+      return formattedViolations;
+    }
+
+    const formattedReports = (reports || [])
+      .filter(r => (r.status || '').toLowerCase() !== 'approved')
+      .map(r => ({
+        id: r.id,
+        referenceNumber: r.reference_number || `VR-${String(r.id).padStart(2, '0')}`,
+        residentName: r.resident_name || 'Resident',
+        block: r.block,
+        lotNumber: r.lot_number,
+        violationType: r.violation_type,
+        description: r.description,
+        dateIssued: r.incident_date || r.created_at,
+        incidentDate: r.incident_date,
+        dueDate: null,
+        status: r.status || 'pending',
+        penalty: 0,
+        fine: 0,
+        image: r.image || null,
+        recordType: 'report',
+        isReport: true,
+        rawReport: r
+      }));
+
+    // Combine and sort by date descending
+    return [...formattedViolations, ...formattedReports].sort((a, b) => {
+      const dateA = new Date(a.dateIssued || a.incidentDate || 0).getTime();
+      const dateB = new Date(b.dateIssued || b.incidentDate || 0).getTime();
+      return dateB - dateA;
+    });
+  }, [violations, reports, activeArchiveMode]);
+
+  const totalUnifiedCount = unifiedList.length;
+  const totalUnifiedPages = Math.ceil(totalUnifiedCount / itemsPerPage) || 1;
+  const paginatedViolations = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return unifiedList.slice(start, start + itemsPerPage);
+  }, [unifiedList, currentPage, itemsPerPage]);
 
   const autoPenalty = useMemo(() => {
     if (!formData.block || !formData.lotNumber || !formData.violationType) return null;
@@ -178,9 +249,29 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
     setSubmitting(false);
   };
 
-  const handleViewViolation = (violation) => {
-    setSelectedViolation(violation);
-    setShowViewModal(true);
+  const handleViewItem = (item) => {
+    if (item.isReport || item.recordType === 'report') {
+      setSelectedReport(item.rawReport || item);
+      if ((item.status || '').toLowerCase() === 'pending') {
+        setShowReviewModal(true);
+      } else {
+        setShowViewReportModal(true);
+      }
+    } else {
+      setSelectedViolation(item);
+      setShowViewModal(true);
+    }
+  };
+
+  const handleReviewSubmit = async (reportId, action, reviewNotes, penalty) => {
+    setReviewLoading(true);
+    const result = await reviewReport(reportId, action, reviewNotes, penalty);
+    if (result.success) {
+      setShowReviewModal(false);
+      setSelectedReport(null);
+      setRefreshTrigger(prev => prev + 1);
+    }
+    setReviewLoading(false);
   };
 
   const handleEditViolation = (violation) => {
@@ -209,20 +300,25 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
     setSubmitting(false);
   };
 
-  const handleDeleteViolation = (violation) => {
-    if (!violation?.id) return;
-    setConfirmDelete({ show: true, violation, loading: false });
+  const handleDeleteItem = (item) => {
+    if (!item?.id) return;
+    const isReport = item.isReport || item.recordType === 'report';
+    setConfirmDelete({ show: true, item, isReport, loading: false });
   };
 
-  const confirmDeleteViolation = async () => {
-    if (!confirmDelete.violation) return;
+  const confirmDeleteItem = async () => {
+    if (!confirmDelete.item) return;
     setConfirmDelete(prev => ({ ...prev, loading: true }));
-    const result = await deleteViolation(confirmDelete.violation.id);
-    if (result.success) {
-      setCurrentPage(1);
+    if (confirmDelete.isReport) {
+      await deleteReport(confirmDelete.item.id);
       setRefreshTrigger(prev => prev + 1);
+    } else {
+      const result = await deleteViolation(confirmDelete.item.id);
+      if (result.success) {
+        setRefreshTrigger(prev => prev + 1);
+      }
     }
-    setConfirmDelete({ show: false, violation: null, loading: false });
+    setConfirmDelete({ show: false, item: null, isReport: false, loading: false });
   };
 
   const handleRestoreViolation = (violation) => {
@@ -303,8 +399,8 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
     return pages;
   };
 
-  const startEntry = totalCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
-  const endEntry = Math.min(currentPage * itemsPerPage, totalCount);
+  const startEntry = totalUnifiedCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+  const endEntry = Math.min(currentPage * itemsPerPage, totalUnifiedCount);
 
   return (
     <div className={`adm-reports-container ${isEmbedded ? 'vr-embedded' : ''}`}>
@@ -318,7 +414,7 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
             </svg>
           }
           title="Violations"
-          subtitle="Manage and monitor community policy infractions"
+          subtitle="Manage and monitor community policy infractions and reports"
           actions={
             <Button onClick={() => setShowAddModal(true)} icon="plus">Create Violation</Button>
           }
@@ -327,18 +423,19 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
 
 
       <ViolationTable
-        violations={violations}
-        isLoading={isLoading}
-        error={error}
+        violations={paginatedViolations}
+        loading={isViolationsLoading || isReportsLoading}
+        error={violationsError || reportsError}
         formatDate={formatDate}
-        onView={handleViewViolation}
-        onDelete={handleDeleteViolation}
+        onView={handleViewItem}
+        onEdit={handleEditViolation}
+        onDelete={handleDeleteItem}
         onRestore={handleRestoreViolation}
         showDelete={!activeArchiveMode}
         showRestore={activeArchiveMode}
-        title={activeArchiveMode ? "Archived Violations" : "Violations"}
+        title={activeArchiveMode ? "Archived Violations" : "Violations & Reports"}
         emptyTitle={activeArchiveMode ? "No Archived Violations" : "No Violations Found"}
-        emptyMessage={activeArchiveMode ? "There are no archived violations." : "There are no violations matching your filters."}
+        emptyMessage={activeArchiveMode ? "There are no archived violations." : "There are no violations or reports matching your filters."}
         headerRight={
           <button
             type="button"
@@ -378,10 +475,10 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
         }
       />
 
-      {totalPages > 1 && (
+      {totalUnifiedPages > 1 && (
         <div className="vt-pagination">
           <div className="vt-pagination-info">
-            Showing {startEntry} to {endEntry} of {totalCount} entries
+            Showing {startEntry} to {endEntry} of {totalUnifiedCount} entries
           </div>
           <div className="vt-pagination-controls">
             <select
@@ -390,7 +487,6 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
               onChange={(e) => {
                 setItemsPerPage(Number(e.target.value));
                 setCurrentPage(1);
-                setRefreshTrigger(prev => prev + 1);
               }}
             >
               <option value={10}>10 / page</option>
@@ -405,7 +501,7 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
               Previous
             </button>
             <div className="vt-pagination-pages">
-              {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+              {getPageNumbers(currentPage, totalUnifiedPages).map((page, idx) =>
                 page === '...' ? (
                   <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
                 ) : (
@@ -422,13 +518,30 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
             <button
               className="vt-pagination-btn"
               onClick={() => setCurrentPage(currentPage + 1)}
-              disabled={currentPage === totalPages}
+              disabled={currentPage === totalUnifiedPages}
             >
               Next
             </button>
           </div>
         </div>
       )}
+
+      <ReviewViolationReportModal
+        show={showReviewModal}
+        report={selectedReport}
+        loading={reviewLoading}
+        onClose={() => {
+          setShowReviewModal(false);
+          setSelectedReport(null);
+        }}
+        onSubmit={handleReviewSubmit}
+      />
+
+      <ViewReportedViolationModal
+        show={showViewReportModal}
+        report={selectedReport}
+        onClose={() => setShowViewReportModal(false)}
+      />
 
       <ViewViolationsModal
         show={showViewModal}
@@ -474,13 +587,17 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
 
       <ConfirmDialog
         show={confirmDelete.show}
-        title="Remove Violation"
-        message="Are you sure you want to remove this violation? It will be moved to the Archive."
-        confirmText="Remove"
+        title={confirmDelete.isReport ? "Delete Violation Report" : "Remove Violation"}
+        message={
+          confirmDelete.isReport
+            ? `Are you sure you want to delete report ${confirmDelete.item?.referenceNumber || 'VR-' + String(confirmDelete.item?.id).padStart(2, '0')}?`
+            : "Are you sure you want to remove this violation? It will be moved to the Archive."
+        }
+        confirmText={confirmDelete.isReport ? "Delete" : "Remove"}
         cancelText="Cancel"
         loading={confirmDelete.loading}
-        onConfirm={confirmDeleteViolation}
-        onCancel={() => setConfirmDelete({ show: false, violation: null, loading: false })}
+        onConfirm={confirmDeleteItem}
+        onCancel={() => setConfirmDelete({ show: false, item: null, isReport: false, loading: false })}
       />
       <ConfirmDialog
         show={confirmRestore.show}
@@ -497,4 +614,5 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onTogg
   );
 }
 
-export default ViolationsPage;
+export default Violation;
+

@@ -11,7 +11,6 @@ import PageHeader from '../../layouts/PageHeader';
 import ConfirmDialog from './ConfirmDialog';
 
 import { useBilling } from '../../hooks/useBilling';
-import './ViolationsWrapper.css';
 
 const getNextMonthDate = (dateIssued) => {
   if (!dateIssued) return '';

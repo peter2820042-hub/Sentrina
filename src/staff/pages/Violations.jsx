@@ -1,8 +1,8 @@
 import React from 'react';
-import ViolationsPage from '../../components/shared/ViolationsPage';
+import Violation from '../../components/shared/Violation';
 
 function Violations() {
-  return <ViolationsPage role="staff" />;
+  return <Violation role="staff" />;
 }
 
 export default Violations;

@@ -5,7 +5,7 @@ import Header from '../layouts/Header';
 import Dashboard from '../components/shared/Dashboard';
 import Violations from './pages/Violations';
 import Reports from './pages/Reports';
-import ViolationReports from '../components/shared/ViolationReportsPage';
+import ViolationReports from '../components/shared/Violation';
 import Profile from '../components/shared/Profile';
 import Payments from './pages/Payments';
 import Billing from './pages/Billing';

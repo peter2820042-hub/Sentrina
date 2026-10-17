@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import EmergencyAlertTable from '../../components/table/EmergencyAlertTable';
 import '../../components/table/Table.css';
-import '../../components/shared/ViolationsWrapper.css';
 import PageHeader from '../../layouts/PageHeader';
 import { ViolationsIcon, NotificationIcon } from '../../assets/Icons';
 

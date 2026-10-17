@@ -77,7 +77,7 @@ function ViolationTable({
                 <th>Resident Name</th>
                 <th>Block / Lot</th>
                 <th>Violation Type</th>
-                <th>Date Issued</th>
+                <th>Date Issued / Incident</th>
                 <th>Due Date</th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -107,53 +107,56 @@ function ViolationTable({
                 </td>
               </tr>
             ) : (
-              violations.map((violation) => (
-                <tr key={violation.id}>
-                  <td className="vt-ref-cell">
-                    <span className="vt-ref-number">{violation.referenceNumber || `VIO-${violation.id}`}</span>
-                  </td>
-                  <td>{violation.residentName || '-'}</td>
-                  <td>
-                    {violation.block && violation.lotNumber
-                      ? `Blk ${violation.block}, Lot ${violation.lotNumber}`
-                      : violation.block
-                      ? `Blk ${violation.block}`
-                      : violation.lotNumber
-                      ? `Lot ${violation.lotNumber}`
-                      : '-'}
-                  </td>
-                  <td>
-                    <span className="vt-type-badge" style={{ backgroundColor: getViolationTypeColor(violation.violationType).bg, color: getViolationTypeColor(violation.violationType).text }}>{violation.violationType || '-'}</span>
-                  </td>
-                  <td>{dateFn(violation.dateIssued)}</td>
-                  <td>{dateFn(violation.dueDate)}</td>
-                  <td>
-                    {(() => {
-                      const rawStatus = (violation.status || 'pending').toLowerCase();
-                      const displayStatus = rawStatus === 'pending_warning' ? 'warning' : rawStatus;
-                      return (
-                        <span className={`vt-status-badge ${statusClass(displayStatus)}`}>
-                          {displayStatus.replace('_', ' ')}
-                        </span>
-                      );
-                    })()}
-                  </td>
-                  <td>
-                    <Button
-                      onView={onView}
-                      onEdit={onEdit}
-                      onDelete={onDelete}
-                      onRestore={onRestore}
-                      item={violation}
-                      showView={!!onView}
-                      showEdit={!showRestore && !!onEdit}
-                      showDelete={showDelete && !!onDelete}
-                      showRestore={showRestore && !!onRestore}
-                      variant="violation"
-                    />
-                  </td>
-                </tr>
-              ))
+              violations.map((violation) => {
+                const isReport = violation.recordType === 'report' || violation.isReport;
+                return (
+                  <tr key={`${isReport ? 'rep' : 'vio'}-${violation.id}`}>
+                    <td className="vt-ref-cell">
+                      <span className="vt-ref-number">{violation.referenceNumber || (isReport ? `VR-${violation.id}` : `VIO-${violation.id}`)}</span>
+                    </td>
+                    <td>{violation.residentName || '-'}</td>
+                    <td>
+                      {violation.block && violation.lotNumber
+                        ? `Blk ${violation.block}, Lot ${violation.lotNumber}`
+                        : violation.block
+                        ? `Blk ${violation.block}`
+                        : violation.lotNumber
+                        ? `Lot ${violation.lotNumber}`
+                        : '-'}
+                    </td>
+                    <td>
+                      <span className="vt-type-badge" style={{ backgroundColor: getViolationTypeColor(violation.violationType).bg, color: getViolationTypeColor(violation.violationType).text }}>{violation.violationType || '-'}</span>
+                    </td>
+                    <td>{dateFn(violation.dateIssued || violation.incidentDate)}</td>
+                    <td>{violation.dueDate ? dateFn(violation.dueDate) : '-'}</td>
+                    <td>
+                      {(() => {
+                        const rawStatus = (violation.status || 'pending').toLowerCase();
+                        const displayStatus = rawStatus === 'pending_warning' ? 'warning' : rawStatus;
+                        return (
+                          <span className={`vt-status-badge ${statusClass(displayStatus)}`}>
+                            {displayStatus.replace('_', ' ')}
+                          </span>
+                        );
+                      })()}
+                    </td>
+                    <td>
+                      <Button
+                        onView={onView}
+                        onDelete={onDelete}
+                        onRestore={onRestore}
+                        item={violation}
+                        showView={!!onView}
+                        viewLabel={isReport && (violation.status || '').toLowerCase() === 'pending' ? 'Review' : 'View'}
+                        showEdit={false}
+                        showDelete={showDelete && !!onDelete}
+                        showRestore={showRestore && !!onRestore}
+                        variant="violation"
+                      />
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

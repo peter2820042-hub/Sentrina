@@ -10,7 +10,7 @@ import Violations from './pages/Violations';
 import Reports from './pages/Reports';
 import AuditLogs from './pages/AuditLogs';
 import Profile from '../components/shared/Profile';
-import ViolationReports from '../components/shared/ViolationReportsPage';
+import ViolationReports from '../components/shared/Violation';
 import Emergency from '../staff/pages/Emergency';
 import PageTransition from '../layouts/PageTransition';
 import useSidebar from '../hooks/useSidebar';
