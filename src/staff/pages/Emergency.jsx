@@ -137,7 +137,7 @@ function Emergency({ user }) {
   const endEntry = Math.min(currentPage * itemsPerPage, totalCount);
 
   return (
-    <div className="vw-premium-container">
+    <div className="adm-reports-container">
       <PageHeader
         icon={<ViolationsIcon />}
         title="Emergency Alerts"
