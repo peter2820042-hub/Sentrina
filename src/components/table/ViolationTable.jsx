@@ -112,7 +112,25 @@ function ViolationTable({
                 return (
                   <tr key={`${isReport ? 'rep' : 'vio'}-${violation.id}`}>
                     <td className="vt-ref-cell">
-                      <span className="vt-ref-number">{violation.referenceNumber || (isReport ? `VR-${violation.id}` : `VIO-${violation.id}`)}</span>
+                      {isReport ? (
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          backgroundColor: '#e0f2fe',
+                          color: '#0369a1',
+                          border: '1px solid #bae6fd',
+                          letterSpacing: '0.3px',
+                          textTransform: 'uppercase'
+                        }}>
+                          Reported
+                        </span>
+                      ) : (
+                        <span className="vt-ref-number">{violation.referenceNumber || `VIO-${violation.id}`}</span>
+                      )}
                     </td>
                     <td>{violation.residentName || '-'}</td>
                     <td>
@@ -132,10 +150,26 @@ function ViolationTable({
                     <td>
                       {(() => {
                         const rawStatus = (violation.status || 'pending').toLowerCase();
-                        const displayStatus = rawStatus === 'pending_warning' ? 'warning' : rawStatus;
+                        let displayStatus = rawStatus === 'pending_warning' ? 'warning' : rawStatus;
+                        
+                        // Check if violation is past due date and unpaid
+                        if (!isReport && displayStatus === 'unpaid' && violation.dueDate) {
+                          const today = new Date().toISOString().split('T')[0];
+                          const due = violation.dueDate.split('T')[0];
+                          if (today > due) {
+                            displayStatus = 'overdue';
+                          }
+                        }
+
+                        let label = displayStatus.replace('_', ' ');
+                        let badgeStatus = displayStatus;
+                        if (isReport && rawStatus === 'pending') {
+                          label = 'Pending';
+                          badgeStatus = 'pending';
+                        }
                         return (
-                          <span className={`vt-status-badge ${statusClass(displayStatus)}`}>
-                            {displayStatus.replace('_', ' ')}
+                          <span className={`vt-status-badge ${statusClass(badgeStatus)}`}>
+                            {label}
                           </span>
                         );
                       })()}

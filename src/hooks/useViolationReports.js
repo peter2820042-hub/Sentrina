@@ -39,7 +39,12 @@ export function useViolationReports() {
       if (params.filterDate) queryParams.set('date', params.filterDate);
       if (params.searchQuery?.trim()) queryParams.set('q', params.searchQuery.trim());
 
-      const response = await fetch(`/api/violations/reports?${queryParams.toString()}`);
+      const token = sessionStorage.getItem('jwt_token');
+      const response = await fetch(`/api/violations/reports?${queryParams.toString()}`, {
+        headers: {
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        }
+      });
       if (!response.ok) throw new Error('Failed to fetch violation reports');
       const data = await response.json();
       const reportsArray = Array.isArray(data?.data) ? data.data : [];
@@ -56,10 +61,14 @@ export function useViolationReports() {
 
   const reviewReport = async (reportId, action, reviewNotes, penalty) => {
     try {
+      const token = sessionStorage.getItem('jwt_token');
       const endpoint = action === 'approve' ? `/api/violations/reports/${reportId}/approve` : `/api/violations/reports/${reportId}/reject`;
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({ reviewNotes, penalty })
       });
 
@@ -70,7 +79,7 @@ export function useViolationReports() {
         return { success: true };
       } else {
         showToast('error', data.error || `Failed to ${action} report`);
-        return { success: false };
+        return { success: false, error: data.error };
       }
     } catch {
       showToast('error', 'Failed to connect to server');
@@ -80,8 +89,13 @@ export function useViolationReports() {
 
   const deleteReport = async (reportId) => {
     try {
+      const token = sessionStorage.getItem('jwt_token');
       const response = await fetch(`/api/violations/reports/${reportId}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        }
       });
       const data = await response.json().catch(() => ({}));
       if (response.ok) {

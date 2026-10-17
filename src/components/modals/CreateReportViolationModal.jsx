@@ -222,7 +222,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   Submitting...
                 </span>
               ) : (
-                'Submit Report'
+                'Report'
               )}
             </button>
           </div>

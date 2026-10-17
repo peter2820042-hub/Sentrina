@@ -204,14 +204,14 @@
 }
 
 .av-submit-btn {
-  background: #0B2239;
+  background: #2563eb;
   color: #ffffff;
   border: 1px solid transparent;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px 0 rgba(37, 99, 235, 0.2);
 }
 
 .av-submit-btn:hover:not(:disabled) {
-  background: #143556;
+  background: #1d4ed8;
 }
 
 .av-cancel-btn:active,

@@ -118,13 +118,22 @@
   border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
-/* Pending / Warning / In Progress - Amber / Yellow (matches chart #f59e0b) */
-.vt-status-badge.pending,
-.vt-status-badge.vt-status-pending,
-.vt-status-badge.pending_warning,
-.vt-status-badge.vt-status-pending_warning,
+/* Warning - Warm Gold/Amber */
 .vt-status-badge.warning,
 .vt-status-badge.vt-status-warning,
+.vt-status-badge.pending_warning,
+.vt-status-badge.vt-status-pending_warning {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  font-weight: 700;
+}
+
+/* Pending / In Progress - Amber / Yellow (matches chart #f59e0b) */
+.vt-status-badge.pending,
+.vt-status-badge.vt-status-pending,
+.vt-status-badge.pending_review,
+.vt-status-badge.vt-status-pending_review,
 .vt-status-badge.in_progress,
 .vt-status-badge.vt-status-in_progress {
   background: #fef3c7;

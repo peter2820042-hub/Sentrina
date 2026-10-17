@@ -111,7 +111,19 @@ function ViewViolationsModal({
                 <div className={`vvm-fine-amount ${penaltySizeClass}`}>
                   {(() => {
                     const p = parseFloat(violation.penalty || violation.fine || 0);
-                    if (!p || p === 0) return 'Warning';
+                    if (!p || p === 0) {
+                      return (
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          color: '#d97706',
+                          fontWeight: 800
+                        }}>
+                          Warning
+                        </span>
+                      );
+                    }
                     return peso(p);
                   })()}
                 </div>
@@ -178,8 +190,7 @@ function ViewViolationsModal({
 
           {/* Details Grid */}
           <div className="vvm-sections-grid">
-            
-            {/* Resident Card */}
+            {/* Card 1: Resident / Offender Details */}
             <div className="vvm-card">
               <div className="vvm-card-header">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -189,20 +200,59 @@ function ViewViolationsModal({
                 <span>Offender Details</span>
               </div>
               <div className="vvm-card-body">
-                <div className="vvm-data-row">
-                  <span className="vvm-label">Resident Name</span>
-                  <span className="vvm-value highlight">{violation.residentName || 'N/A'}</span>
-                </div>
-                <div className="vvm-data-row">
-                  <span className="vvm-label">Location</span>
-                  <span className="vvm-value">
-                    Block {violation.block || 'N/A'}, Lot {violation.lotNumber || 'N/A'}
-                  </span>
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+                  gap: '12px',
+                  background: 'transparent',
+                  padding: '2px 0'
+                }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Resident Name</span>
+                    <span style={{ fontSize: '14.5px', fontWeight: 700, color: '#390B22' }}>{violation.residentName || 'N/A'}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Location</span>
+                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#1e293b' }}>
+                      Block {violation.block || 'N/A'}, Lot {violation.lotNumber || 'N/A'}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Violation Description & Info */}
+            {/* Card 2: Dates & Timeline */}
+            <div className="vvm-card">
+              <div className="vvm-card-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>Timeline & Schedule</span>
+              </div>
+              <div className="vvm-card-body">
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+                  gap: '12px',
+                  background: 'transparent',
+                  padding: '2px 0'
+                }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Date Issued</span>
+                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#1e293b' }}>{violation.dateIssued ? formatDateFn(violation.dateIssued) : 'N/A'}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Due Date</span>
+                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#1e293b' }}>{violation.dueDate ? formatDateFn(violation.dueDate) : 'N/A'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 3: Description / Particulars */}
             <div className="vvm-card">
               <div className="vvm-card-header">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -211,38 +261,93 @@ function ViewViolationsModal({
                   <line x1="16" y1="13" x2="8" y2="13"></line>
                   <line x1="16" y1="17" x2="8" y2="17"></line>
                 </svg>
-                <span>Violation Record Details</span>
+                <span>Description / Particulars</span>
               </div>
               <div className="vvm-card-body">
-                <div className="vvm-data-row">
-                  <span className="vvm-label">Date Issued</span>
-                  <span className="vvm-value">{violation.dateIssued ? formatDateFn(violation.dateIssued) : 'N/A'}</span>
-                </div>
-                <div className="vvm-data-row">
-                  <span className="vvm-label">Due Date</span>
-                  <span className="vvm-value">{violation.dueDate ? formatDateFn(violation.dueDate) : 'N/A'}</span>
-                </div>
-                <div className="vvm-data-block">
-                  <span className="vvm-label">Description / Particulars</span>
-                  <p className="vvm-description">{violation.description || 'No description provided.'}</p>
-                </div>
-                {violation.image && (
-                  <div className="vvm-data-block" style={{ marginTop: '12px' }}>
-                    <span className="vvm-label">Photo Evidence / Proof</span>
-                    <div style={{ marginTop: '6px' }}>
-                      <img
-                        src={violation.image}
-                        alt="Violation Proof"
-                        style={{
-                          maxWidth: '100%',
-                          maxHeight: '220px',
-                          objectFit: 'contain',
-                          borderRadius: '6px',
-                          border: '1px solid #e2e8f0',
-                          display: 'block'
-                        }}
-                      />
-                    </div>
+                <p style={{
+                  margin: '0',
+                  fontSize: '13.5px',
+                  color: '#1e293b',
+                  lineHeight: '1.5',
+                  background: '#f8fafc',
+                  padding: '12px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid #f1f5f9',
+                  minHeight: '75px',
+                  wordBreak: 'break-word'
+                }}>
+                  {violation.description || 'No description provided.'}
+                </p>
+              </div>
+            </div>
+
+            {/* Card 4: Photo Evidence / Proof */}
+            <div className="vvm-card">
+              <div className="vvm-card-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <span>Photo Evidence / Proof</span>
+              </div>
+              <div className="vvm-card-body" style={{ alignItems: 'center', justifyContent: 'center' }}>
+                {violation.image ? (
+                  <div style={{
+                    width: '100%',
+                    background: '#ffffff',
+                    padding: '8px',
+                    borderRadius: '8px',
+                    border: '1px solid #e2e8f0',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <img
+                      src={violation.image}
+                      alt="Violation Proof"
+                      style={{
+                        maxWidth: '220px',
+                        maxHeight: '130px',
+                        width: 'auto',
+                        height: 'auto',
+                        objectFit: 'contain',
+                        borderRadius: '6px',
+                        background: '#ffffff',
+                        border: '1px solid #e2e8f0',
+                        display: 'block'
+                      }}
+                    />
+                    <a
+                      href={violation.image}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        color: '#2563eb',
+                        textDecoration: 'none',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                    >
+                      🔍 Open full image in new tab
+                    </a>
+                  </div>
+                ) : (
+                  <div style={{
+                    width: '100%',
+                    padding: '24px 12px',
+                    background: '#f8fafc',
+                    borderRadius: '8px',
+                    textAlign: 'center',
+                    color: '#94a3b8',
+                    fontSize: '13px',
+                    border: '1px dashed #cbd5e1'
+                  }}>
+                    No image proof attached
                   </div>
                 )}
               </div>

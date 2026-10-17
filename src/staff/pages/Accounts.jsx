@@ -313,19 +313,35 @@ function Accounts() {
       />
 
       <div className="account-tabs-row">
-        <div className="account-tabs-unified">
+        <div className="account-tabs-unified" role="tablist">
           <button
+            type="button"
+            role="tab"
+            aria-selected={accountTab === 'homeowners'}
             className={`account-tab-btn ${accountTab === 'homeowners' ? 'active' : ''}`}
             onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); }}
           >
-            Homeowners
+            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span className="account-tab-label">Homeowners</span>
             <span className="account-tab-count">{residents.length}</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={accountTab === 'approvals'}
             className={`account-tab-btn ${accountTab === 'approvals' ? 'active' : ''}`}
             onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); }}
           >
-            Registrations &amp; Approvals
+            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 11l3 3L22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+            <span className="account-tab-label">Registrations &amp; Approvals</span>
             {pendingCount > 0 ? (
               <span className="account-tab-count alert">{pendingCount}</span>
             ) : (
@@ -363,22 +379,28 @@ function Accounts() {
         <div className="approvals-subtabs-row">
           <div className="approvals-subtabs">
             <button
+              type="button"
               className={`subtab-btn ${approvalSubTab === 'pending' ? 'active' : ''}`}
               onClick={() => { setApprovalSubTab('pending'); setSelectedSignedAccount(null); }}
             >
-              Pending Verification ({pendingCount})
+              <span className="subtab-label">Pending Verification</span>
+              <span className={`subtab-badge ${pendingCount > 0 ? 'alert' : ''}`}>{pendingCount}</span>
             </button>
             <button
+              type="button"
               className={`subtab-btn ${approvalSubTab === 'approved' ? 'active' : ''}`}
               onClick={() => { setApprovalSubTab('approved'); setSelectedSignedAccount(null); }}
             >
-              Approved Accounts ({approvedCount})
+              <span className="subtab-label">Approved Accounts</span>
+              <span className="subtab-badge">{approvedCount}</span>
             </button>
             <button
+              type="button"
               className={`subtab-btn ${approvalSubTab === 'rejected' ? 'active' : ''}`}
               onClick={() => { setApprovalSubTab('rejected'); setSelectedSignedAccount(null); }}
             >
-              Rejected ({rejectedCount})
+              <span className="subtab-label">Rejected</span>
+              <span className="subtab-badge">{rejectedCount}</span>
             </button>
           </div>
         </div>

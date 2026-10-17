@@ -234,12 +234,13 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
       String(v.violationType) === String(formData.violationType)
     ).length;
     const autoPenaltyValue = existingCount === 0 ? 0 : existingCount === 1 ? 500 : 1000;
+    const initialStatus = autoPenaltyValue === 0 ? 'warning' : 'unpaid';
 
-    const result = await saveViolation({ ...formData, penalty: autoPenaltyValue });
+    const result = await saveViolation({ ...formData, penalty: autoPenaltyValue, status: initialStatus });
     if (result.success) {
       setFormData({
         lotNumber: '', block: '', residentName: '', violationType: '', description: '',
-        status: 'pending', dateIssued: new Date().toISOString().split('T')[0],
+        status: 'warning', dateIssued: new Date().toISOString().split('T')[0],
         dueDate: new Date().toISOString().split('T')[0], penalty: '', image: null
       });
       setCurrentPage(1);

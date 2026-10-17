@@ -84,6 +84,7 @@ function ReviewViolationReportModal({ show, report, loading, onClose, onSubmit }
 
         <form className="vvm-body">
           <div className="vvm-sections-grid">
+            {/* Card 1: Offender / Incident Details */}
             <div className="vvm-card">
               <div className="vvm-card-header">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -93,91 +94,275 @@ function ReviewViolationReportModal({ show, report, loading, onClose, onSubmit }
                 <span>Report Details</span>
               </div>
               <div className="vvm-card-body">
-                <div className="vvm-data-row">
-                  <span className="vvm-label">Offender</span>
-                  <span className="vvm-value highlight">{report.resident_name || 'N/A'}</span>
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+                  gap: '12px',
+                  background: 'transparent',
+                  padding: '2px 0'
+                }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Offender</span>
+                    <span style={{ fontSize: '14.5px', fontWeight: 700, color: '#390B22' }}>{report.resident_name || 'N/A'}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Location</span>
+                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#1e293b' }}>Block {report.block || 'N/A'}, Lot {report.lot_number || 'N/A'}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Incident Date</span>
+                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#1e293b' }}>{formatDate(report.incident_date)}</span>
+                  </div>
                 </div>
-                <div className="vvm-data-row">
-                  <span className="vvm-label">Location</span>
-                  <span className="vvm-value">Block {report.block || 'N/A'}, Lot {report.lot_number || 'N/A'}</span>
-                </div>
-                <div className="vvm-data-row">
-                  <span className="vvm-label">Incident Date</span>
-                  <span className="vvm-value">{formatDate(report.incident_date)}</span>
-                </div>
-                <div className="vvm-data-block">
-                  <span className="vvm-label">Description</span>
-                  <p className="vvm-description">{report.description || 'No description provided.'}</p>
-                </div>
-                {report.image && (
-                  <div className="vvm-data-block">
-                    <span className="vvm-label">Evidence</span>
-                    <img src={report.image} alt="Evidence" style={{maxWidth: '100%', borderRadius: '4px', marginTop: '5px', border: '1px solid #e5e7eb'}} />
+              </div>
+            </div>
+
+            {/* Card 2: Description / Remarks */}
+            <div className="vvm-card">
+              <div className="vvm-card-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <span>Description / Remarks</span>
+              </div>
+              <div className="vvm-card-body">
+                <p style={{
+                  margin: '0',
+                  fontSize: '13.5px',
+                  color: '#1e293b',
+                  lineHeight: '1.5',
+                  background: '#f8fafc',
+                  padding: '12px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid #f1f5f9',
+                  minHeight: '75px',
+                  wordBreak: 'break-word'
+                }}>
+                  {report.description || 'No description provided.'}
+                </p>
+              </div>
+            </div>
+
+            {/* Card 3: Photo Evidence / Proof */}
+            <div className="vvm-card">
+              <div className="vvm-card-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <span>Photo Evidence / Proof</span>
+              </div>
+              <div className="vvm-card-body" style={{ alignItems: 'center', justifyContent: 'center' }}>
+                {report.image ? (
+                  <div style={{
+                    width: '100%',
+                    background: '#f8fafc',
+                    padding: '10px',
+                    borderRadius: '8px',
+                    border: '1px solid #f1f5f9',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <img
+                      src={report.image}
+                      alt="Report Evidence"
+                      style={{
+                        maxWidth: '220px',
+                        maxHeight: '130px',
+                        width: 'auto',
+                        height: 'auto',
+                        objectFit: 'contain',
+                        borderRadius: '6px',
+                        background: '#ffffff',
+                        border: '1px solid #cbd5e1',
+                        display: 'block'
+                      }}
+                    />
+                    <a
+                      href={report.image}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        color: '#2563eb',
+                        textDecoration: 'none',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                    >
+                      🔍 Open full image in new tab
+                    </a>
+                  </div>
+                ) : (
+                  <div style={{
+                    width: '100%',
+                    padding: '24px 12px',
+                    background: '#f8fafc',
+                    borderRadius: '8px',
+                    textAlign: 'center',
+                    color: '#94a3b8',
+                    fontSize: '13px',
+                    border: '1px dashed #cbd5e1'
+                  }}>
+                    No image proof attached
                   </div>
                 )}
               </div>
             </div>
-          </div>
 
-          <div className="vvm-card" style={{ marginTop: '20px' }}>
-             <div className="vvm-card-header">
+            {/* Review Decision Card */}
+            <div className="vvm-card">
+              <div className="vvm-card-header">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 20h9"></path>
-                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
-                <span>Action & Notes</span>
-             </div>
-              <div className="vvm-card-body" style={{ gap: '15px' }}>
-                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                   <label style={{ fontSize: '13px', fontWeight: 600, color: '#4b5563' }}>
-                     Review Notes <span style={{color: '#dc2626'}}>* (Required for Rejection)</span>
-                   </label>
-                   <textarea
-                     style={{ width: '100%', minHeight: '80px', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db', fontFamily: 'inherit', fontSize: '14px', resize: 'vertical' }}
-                     placeholder="Optional notes for approval, or provide a reason for rejection..."
-                     value={reviewNotes}
-                     onChange={(e) => setReviewNotes(e.target.value)}
-                     disabled={submitting || loading}
-                   />
-                 </div>
-
-                 {action === 'approve' && (
-                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                     <label style={{ fontSize: '13px', fontWeight: 600, color: '#4b5563' }}>
-                       Penalty Amount (₱) <span style={{ color: '#6b7280', fontWeight: 400 }}>— Leave blank to auto-calculate based on recurrence</span>
-                     </label>
-                     <input
-                       type="number"
-                       min="0"
-                       step="1"
-                       placeholder="Auto-calculated"
-                       value={penalty}
-                       onChange={(e) => setPenalty(e.target.value)}
-                       disabled={submitting || loading}
-                       style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db', fontFamily: 'inherit', fontSize: '14px' }}
-                     />
-                   </div>
-                 )}
+                <span>Review Decision</span>
               </div>
+              <div className="vvm-card-body">
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setAction('approve')}
+                    style={{
+                      padding: '11px 14px',
+                      borderRadius: '8px',
+                      border: action === 'approve' ? '2px solid #10b981' : '1px solid #cbd5e1',
+                      background: action === 'approve' ? '#ecfdf5' : '#ffffff',
+                      color: action === 'approve' ? '#065f46' : '#64748b',
+                      fontWeight: 700,
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      transition: 'all 0.15s ease',
+                      boxShadow: action === 'approve' ? '0 2px 6px rgba(16, 185, 129, 0.2)' : 'none'
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAction('reject')}
+                    style={{
+                      padding: '11px 14px',
+                      borderRadius: '8px',
+                      border: action === 'reject' ? '2px solid #ef4444' : '1px solid #cbd5e1',
+                      background: action === 'reject' ? '#fef2f2' : '#ffffff',
+                      color: action === 'reject' ? '#991b1b' : '#64748b',
+                      fontWeight: 700,
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      transition: 'all 0.15s ease',
+                      boxShadow: action === 'reject' ? '0 2px 6px rgba(239, 68, 68, 0.2)' : 'none'
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    Reject
+                  </button>
+                </div>
+
+                {action === 'approve' && (
+                  <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                    marginTop: '2px'
+                  }}>
+                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      Penalty Amount (₱)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="Leave blank for automatic penalty calculation"
+                      value={penalty}
+                      onChange={(e) => setPenalty(e.target.value)}
+                      disabled={submitting || loading}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        fontFamily: 'inherit',
+                        fontSize: '13.5px',
+                        backgroundColor: '#ffffff',
+                        color: '#0f172a'
+                      }}
+                    />
+                    <span style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.4, marginTop: '2px' }}>
+                      💡 <strong>Tip:</strong> If left blank, system automatically assesses: 1st offense = Warning (₱0), 2nd = ₱500, 3rd+ = ₱1,000.
+                    </span>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '2px' }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    Review Notes {action === 'reject' ? <span style={{ color: '#dc2626' }}>* (Required for Rejection)</span> : <span style={{ color: '#94a3b8', textTransform: 'none', fontWeight: 500 }}>(Optional remarks)</span>}
+                  </label>
+                  <textarea
+                    style={{ width: '100%', minHeight: '90px', padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontFamily: 'inherit', fontSize: '13.5px', color: '#0f172a', resize: 'vertical' }}
+                    placeholder={action === 'reject' ? "Provide reason for dismissing report (e.g., lack of clear proof, dispute already settled)..." : "Optional notes or instructions for the resident..."}
+                    value={reviewNotes}
+                    onChange={(e) => setReviewNotes(e.target.value)}
+                    disabled={submitting || loading}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="vvm-footer" style={{ marginTop: '20px', display: 'flex', gap: '10px', justifyContent: 'center' }}>
-            <button 
-              type="button" 
-              className="vvm-btn reject-btn" 
-              onClick={() => handleActionSubmit('reject')} 
+          <div className="vvm-footer" style={{ marginTop: '20px', display: 'flex', gap: '12px', justifyContent: 'center', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="vvm-btn"
+              onClick={onClose}
               disabled={submitting || loading}
+              style={{ background: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1' }}
             >
-              {submitting && action === 'reject' ? 'Processing...' : 'Reject'}
+              Cancel
             </button>
-            <button 
-              type="button" 
-              className="vvm-btn primary" 
-              onClick={() => handleActionSubmit('approve')} 
-              disabled={submitting || loading}
-            >
-              {submitting && action === 'approve' ? 'Processing...' : 'Approve'}
-            </button>
+            {action === 'reject' ? (
+              <button 
+                type="button" 
+                className="vvm-btn reject-btn" 
+                onClick={() => handleActionSubmit('reject')} 
+                disabled={submitting || loading}
+                style={{ minWidth: '110px' }}
+              >
+                {submitting ? 'Rejecting...' : 'Reject'}
+              </button>
+            ) : (
+              <button 
+                type="button" 
+                className="vvm-btn primary" 
+                onClick={() => handleActionSubmit('approve')} 
+                disabled={submitting || loading}
+                style={{ minWidth: '110px' }}
+              >
+                {submitting ? 'Approving...' : 'Approve'}
+              </button>
+            )}
           </div>
         </form>
       </div>

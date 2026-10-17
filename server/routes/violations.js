@@ -593,11 +593,11 @@ router.post('/reports/:id/approve', async (req, res) => {
    const reviewNotes = (req.body.reviewNotes || '').trim();
    const penalty = parseFloat(req.body.penalty);
 
-   try {
-     const reportResult = await pool.query('SELECT * FROM violation_reports WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
-     if (reportResult.rows.length === 0) {
-       return res.status(404).json({ error: 'Violation report not found' });
-     }
+    try {
+      const reportResult = await pool.query('SELECT * FROM violation_reports WHERE id = $1', [req.params.id]);
+      if (reportResult.rows.length === 0) {
+        return res.status(404).json({ error: 'Violation report not found' });
+      }
 
      const report = reportResult.rows[0];
      if (report.status !== 'pending') {
@@ -615,8 +615,6 @@ router.post('/reports/:id/approve', async (req, res) => {
 
      const dateIssued = report.incident_date || new Date().toISOString().split('T')[0];
      const dueDate = new Date(new Date(dateIssued).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-     
-     const violationRef = report.reference_number || `VR - ${String(report.id).padStart(2, '0')}`;
 
      let penaltyValue = 0;
      if (!isNaN(penalty) && penalty !== null && penalty !== undefined && penalty !== '') {
@@ -636,13 +634,18 @@ router.post('/reports/:id/approve', async (req, res) => {
        }
      }
 
+     const initialViolationStatus = penaltyValue === 0 ? 'warning' : 'unpaid';
+
      const violationResult = await pool.query(
-       `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty, reference_number, image)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-       [offender.id, report.violation_type, report.description || '', dateIssued, dueDate, 'pending', penaltyValue, violationRef, report.image || null]
+       `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty, image)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+       [offender.id, report.violation_type, report.description || '', dateIssued, dueDate, initialViolationStatus, penaltyValue, report.image || null]
      );
 
-    const newViolation = violationResult.rows[0];
+     const newViolation = violationResult.rows[0];
+     const violationRef = `V - ${String(newViolation.id).padStart(2, '0')}`;
+     await pool.query(`UPDATE violations SET reference_number = $1 WHERE id = $2`, [violationRef, newViolation.id]);
+     newViolation.reference_number = violationRef;
 
     // Notify the reporter
     if (report.homeowner_id) {
@@ -666,7 +669,7 @@ router.post('/reports/:id/approve', async (req, res) => {
         userId: offender.id,
         type: 'violation',
         title: `New Violation: ${report.violation_type}`,
-        message: `An official violation has been recorded against your property based on a community report. Reference: ${violationRef}. Penalty: ₱${penalty}.`,
+        message: `An official violation has been recorded against your property based on a community report. Reference: ${violationRef}. Penalty: ₱${penaltyValue}.`,
         relatedId: newViolation.id,
         relatedType: 'violation'
       });
@@ -695,7 +698,7 @@ router.post('/reports/:id/reject', async (req, res) => {
   }
 
   try {
-    const reportResult = await pool.query('SELECT * FROM violation_reports WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
+    const reportResult = await pool.query('SELECT * FROM violation_reports WHERE id = $1', [req.params.id]);
     if (reportResult.rows.length === 0) {
       return res.status(404).json({ error: 'Violation report not found' });
     }
@@ -724,9 +727,27 @@ router.post('/reports/:id/reject', async (req, res) => {
     }
 
     if (io) io.emit('dashboard_update');
-    res.json({ success: true, report });
+    res.json({ success: true, message: 'Violation report rejected successfully', report });
   } catch (error) {
     console.error('Error rejecting violation report:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ DELETE VIOLATION REPORT ============
+router.delete('/reports/:id', requireAdminOrStaff, async (req, res) => {
+  try {
+    const reportResult = await pool.query('SELECT * FROM violation_reports WHERE id = $1', [req.params.id]);
+    if (reportResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Violation report not found' });
+    }
+
+    await pool.query('DELETE FROM violation_reports WHERE id = $1', [req.params.id]);
+
+    if (io) io.emit('dashboard_update');
+    res.json({ success: true, message: 'Violation report removed successfully' });
+  } catch (error) {
+    console.error('Error deleting violation report:', error);
     res.status(500).json({ error: error.message });
   }
 });

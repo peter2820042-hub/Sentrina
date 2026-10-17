@@ -223,7 +223,7 @@ function CreateViolationModal({
                   Saving...
                 </span>
               ) : (
-                submitText
+                'Create'
               )}
             </button>
           </div>

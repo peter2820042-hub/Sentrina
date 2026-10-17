@@ -340,41 +340,84 @@ function Reports({ role = 'admin' }) {
         />
 
         {/* Report Navigation Tabs */}
-        <div className="vw-tabs-row">
-          <div className="vw-tabs-unified">
-          <button
-            className={`vw-tab-btn ${activeReportTab === 'summary' ? 'active' : ''}`}
-            onClick={() => handleTabChange('summary')}
-          >
-            Executive Analytics
-          </button>
-          <button
-            className={`vw-tab-btn ${activeReportTab === 'bills' ? 'active' : ''}`}
-            onClick={() => setActiveReportTab('bills')}
-          >
-            Billing Ledger ({bills.length})
-          </button>
-          <button
-            className={`vw-tab-btn ${activeReportTab === 'payments' ? 'active' : ''}`}
-            onClick={() => setActiveReportTab('payments')}
-          >
-            Collections &amp; Cashflow ({payments.length})
-          </button>
-          <button
-            className={`vw-tab-btn ${activeReportTab === 'violations' ? 'active' : ''}`}
-            onClick={() => setActiveReportTab('violations')}
-          >
-            Violations &amp; Penalties ({violations.length})
-          </button>
-          <button
-            className={`vw-tab-btn ${activeReportTab === 'residents' ? 'active' : ''}`}
-            onClick={() => setActiveReportTab('residents')}
-          >
-            Homeowners Master List ({residents.length})
-          </button>
+        <div className="rep-tabs-container">
+          <div className="rep-tabs-bar" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeReportTab === 'summary'}
+              className={`rep-tab ${activeReportTab === 'summary' ? 'active' : ''}`}
+              onClick={() => handleTabChange('summary')}
+            >
+              <svg className="rep-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M3 3v18h18" />
+                <path d="m19 9-5 5-4-4-3 3" />
+              </svg>
+              <span className="rep-tab-label">Executive Analytics</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeReportTab === 'bills'}
+              className={`rep-tab ${activeReportTab === 'bills' ? 'active' : ''}`}
+              onClick={() => handleTabChange('bills')}
+            >
+              <svg className="rep-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+              </svg>
+              <span className="rep-tab-label">Billing Ledger</span>
+              <span className="rep-tab-badge">{bills.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeReportTab === 'payments'}
+              className={`rep-tab ${activeReportTab === 'payments' ? 'active' : ''}`}
+              onClick={() => handleTabChange('payments')}
+            >
+              <svg className="rep-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+                <path d="M12 18V6" />
+              </svg>
+              <span className="rep-tab-label">Collections &amp; Cashflow</span>
+              <span className="rep-tab-badge">{payments.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeReportTab === 'violations'}
+              className={`rep-tab ${activeReportTab === 'violations' ? 'active' : ''}`}
+              onClick={() => handleTabChange('violations')}
+            >
+              <svg className="rep-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              <span className="rep-tab-label">Violations &amp; Penalties</span>
+              <span className="rep-tab-badge">{violations.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeReportTab === 'residents'}
+              className={`rep-tab ${activeReportTab === 'residents' ? 'active' : ''}`}
+              onClick={() => handleTabChange('residents')}
+            >
+              <svg className="rep-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span className="rep-tab-label">Homeowners Master List</span>
+              <span className="rep-tab-badge">{residents.length}</span>
+            </button>
           </div>
         </div>
-        </div>
+      </div>
 
         {/* Printable Report Header */}
       <div className="rep-printable-header">
