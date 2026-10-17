@@ -134,7 +134,7 @@ function HouseDetails({ user }) {
         title="House Information"
         subtitle="Manage your property details, household members, and registered vehicles"
         actions={
-          <Button variant="primary" icon="edit" onClick={() => setIsEditing(true)}>Edit Details</Button>
+          <Button variant="primary" onClick={() => setIsEditing(true)}>Edit Details</Button>
         }
       />
 

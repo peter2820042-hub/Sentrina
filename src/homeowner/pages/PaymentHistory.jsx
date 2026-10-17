@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
@@ -59,6 +60,7 @@ const getStatusBadgeClass = (status) => {
 };
 
 function PaymentHistory({ user }) {
+  const navigate = useNavigate();
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -74,6 +76,8 @@ function PaymentHistory({ user }) {
   const [showViewModal, setShowViewModal] = useState(false);
 
   const lotNumber = user?.lotNumber;
+  const userBlock = user?.block;
+  const userName = user?.fullName || user?.full_name;
 
   const fetchPayments = async () => {
     if (!lotNumber) {
@@ -82,9 +86,55 @@ function PaymentHistory({ user }) {
     }
     try {
       setLoading(true);
-      const res = await fetch(`/api/payments/user/${encodeURIComponent(lotNumber)}`);
-      const data = await res.json();
-      setPayments(Array.isArray(data) ? data : []);
+      // Fetch from /api/payments which expands clustered multi-payments into each distinct bill
+      const res = await fetch(`/api/payments?limit=200`);
+      if (res.ok) {
+        const data = await res.json();
+        const allPayments = Array.isArray(data?.data) ? data.data : [];
+        // Filter strictly for this homeowner's lot number and exclude pending
+        const userRows = allPayments.filter((p) => {
+          const matchLot = String(p.lotNumber || '').trim() === String(lotNumber || '').trim();
+          const matchBlock = userBlock ? String(p.block || '').trim() === String(userBlock || '').trim() : true;
+          const notPending = (p.status || '').toLowerCase() !== 'pending';
+          return matchLot && matchBlock && notPending;
+        });
+
+        if (userRows.length > 0) {
+          // Normalize fields for homeowner view & modal
+          const normalized = userRows.map((item) => ({
+            ...item,
+            id: item.id || item.paymentId,
+            paymentId: item.paymentId,
+            amount: parseFloat(item.amount || item.totalAmount || 0),
+            billReference: item.itemReference || item.billReference || (item.itemId ? `B-${String(item.itemId).padStart(4, '0')}` : null),
+            paymentReference: item.paymongoReferenceNumber || `P-${String(item.paymentId || String(item.id).split('-')[0]).padStart(2, '0')}`,
+            paymongoReferenceNumber: item.paymongoReferenceNumber || `P-${String(item.paymentId || String(item.id).split('-')[0]).padStart(2, '0')}`,
+            billType: item.billType || (item.itemType === 'violation' ? 'Violation Fine' : 'Association Dues'),
+            description: item.description || item.billType || 'Settled Bill',
+            residentName: item.residentName || userName || 'Homeowner',
+            block: item.block || userBlock,
+            lotNumber: item.lotNumber || lotNumber,
+            paymentMethod: item.paymentMethod,
+            paymentDate: item.paymentDate,
+            status: item.status || 'Paid',
+          }));
+          setPayments(normalized);
+          setLoading(false);
+          return;
+        }
+      }
+
+      // Fallback to /api/payments/user/:lotNumber if general endpoint is empty
+      const fallbackRes = await fetch(`/api/payments/user/${encodeURIComponent(lotNumber)}`);
+      const fallbackData = await fallbackRes.json();
+      const mappedFallback = (Array.isArray(fallbackData) ? fallbackData : []).map(p => ({
+        ...p,
+        block: p.block || userBlock,
+        residentName: p.residentName || userName,
+        paymentReference: p.paymongoReferenceNumber || `P-${String(p.id).padStart(4, '0')}`,
+        paymongoReferenceNumber: p.paymongoReferenceNumber || `P-${String(p.id).padStart(4, '0')}`,
+      }));
+      setPayments(mappedFallback);
     } catch (err) {
       console.error('Error fetching payments:', err);
     } finally {
@@ -213,8 +263,28 @@ function PaymentHistory({ user }) {
 
       {/* Transactions Table */}
       <section className="vt-table-section" style={{ marginTop: '16px' }}>
-        <div className="vt-section-header">
+        <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3 className="vt-section-title">Transactions ({total})</h3>
+          <button
+            type="button"
+            onClick={() => navigate('/bills')}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#0284c7',
+              cursor: 'pointer',
+              fontSize: '12.5px',
+              fontWeight: 600,
+              padding: '4px 6px',
+              textDecoration: 'none',
+              transition: 'color 0.15s ease'
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = '#0369a1')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = '#0284c7')}
+            title="Back to bills"
+          >
+            BACK
+          </button>
         </div>
 
         <div className="vt-table-container">
@@ -254,12 +324,20 @@ function PaymentHistory({ user }) {
                 </tr>
               ) : (
                 paginatedData.map((payment) => {
-                  const refNum = payment.paymongoReferenceNumber || payment.billReference || `P-${String(payment.id).padStart(4, '0')}`;
+                  const billRef = payment.billReference || (payment.itemId ? `B-${String(payment.itemId).padStart(4, '0')}` : null);
+                  const payRef = payment.paymongoReferenceNumber || payment.paymentReference || `P-${String(payment.paymentId || payment.id).padStart(4, '0')}`;
                   return (
                     <tr key={payment.id}>
                       <td>{formatDate(payment.paymentDate || payment.created_at)}</td>
                       <td className="vt-ref-cell">
-                        <span className="vt-ref-number">{refNum}</span>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
+                          <span className="vt-ref-number" style={{ color: '#0B2239', fontWeight: '700' }}>{payRef}</span>
+                          {billRef && (
+                            <span style={{ fontSize: '11px', color: '#0284c7', fontFamily: 'monospace', fontWeight: '600' }}>
+                              Ref: {billRef}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <span

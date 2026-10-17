@@ -4,6 +4,7 @@
    ============================================================ */
 
 .sf-container {
+  display: none !important;
   background: #ffffff;
   padding: 12px;
   border-radius: 12px;

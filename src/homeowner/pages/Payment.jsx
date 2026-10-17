@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../layouts/PageHeader';
 import './Payment.css';
 import { useToast } from '../../contexts/ToastContext';
@@ -12,11 +13,10 @@ const CreditCardIcon = () => (
 );
 
 function Payment({ user }) {
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const [bills, setBills] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedItems, setSelectedItems] = useState([]);
-  const [processingPayment, setProcessingPayment] = useState(false);
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -81,9 +81,7 @@ function Payment({ user }) {
   }, [lotNumber]);
 
   const totalDue = bills.reduce((sum, b) => sum + b.amount, 0);
-  const selectedItemsTotal = selectedItems.reduce((sum, item) => sum + item.amount, 0);
-  const totalSelected = selectedItemsTotal;
-  const selectedCount = selectedItems.length;
+  const [payingBillId, setPayingBillId] = useState(null);
 
   // Pagination Logic
   const totalItems = bills.length;
@@ -99,82 +97,42 @@ function Payment({ user }) {
     return [1, '...', current - 1, current, current + 1, '...', total];
   };
 
-  const handleItemToggle = (item) => {
-    const key = `${item.type}-${item.id}`;
-    setSelectedItems(prev => {
-      const exists = prev.find(i => `${i.type}-${i.id}` === key);
-      if (exists) return prev.filter(i => `${i.type}-${i.id}` !== key);
-      return [...prev, item];
-    });
-  };
-
-  const handleSelectAllCurrentPage = () => {
-    const currentPageItems = paginatedBills.map(b => ({ ...b, type: 'bill' }));
-    const allSelectedOnPage = currentPageItems.every(pageItem => 
-      selectedItems.some(sel => `${sel.type}-${sel.id}` === `${pageItem.type}-${pageItem.id}`)
-    );
-
-    if (allSelectedOnPage) {
-      // Remove all current page items from selected
-      setSelectedItems(prev => prev.filter(sel => 
-        !currentPageItems.some(pageItem => `${pageItem.type}-${pageItem.id}` === `${sel.type}-${sel.id}`)
-      ));
-    } else {
-      // Add all current page items to selected (avoiding duplicates)
-      setSelectedItems(prev => {
-        const newItems = [...prev];
-        currentPageItems.forEach(pageItem => {
-          if (!newItems.some(sel => `${sel.type}-${sel.id}` === `${pageItem.type}-${pageItem.id}`)) {
-            newItems.push(pageItem);
-          }
-        });
-        return newItems;
-      });
-    }
-  };
-
-  const isAllCurrentPageSelected = paginatedBills.length > 0 && paginatedBills.every(pageItem => {
-    const itemType = pageItem.type || 'bill';
-    return selectedItems.some(sel => `${sel.type}-${sel.id}` === `${itemType}-${pageItem.id}`);
-  });
-
-
-
-  const submitPayment = async (method) => {
-    const items = selectedItems.map(item => {
-      return { billId: item.id, billNumber: item.billNumber, amount: item.amount, type: item.type || 'bill', billType: item.billType, billingPeriod: item.billingPeriod };
-    });
-
+  const handlePayBill = async (bill) => {
     try {
-      setProcessingPayment(true);
+      setPayingBillId(bill.id);
+      const items = [{
+        billId: bill.id,
+        billNumber: bill.billNumber,
+        amount: bill.amount,
+        type: bill.type || 'bill',
+        billType: bill.billType,
+        billingPeriod: bill.billingPeriod
+      }];
+
       const response = await fetch('/api/payments/multi', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           lot_number: lotNumber,
           resident_name: residentName,
-          amount: totalSelected,
-          payment_method: method,
+          amount: bill.amount,
+          payment_method: 'GCash',
           items,
         }),
       });
       const data = await response.json();
       if (response.ok) {
-        
-         // If backend returned a checkout url for Paymongo, redirect!
-         if (data.checkoutUrl) {
-            sessionStorage.setItem('paymongoReturn', 'true');
-            sessionStorage.setItem('lastPath', '/payment');
-            console.log('[Payment] Set paymongoReturn flag, redirecting to:', data.checkoutUrl);
-            window.location.href = data.checkoutUrl;
-            return;
-         }
-
+        if (data.checkoutUrl) {
+          sessionStorage.setItem('paymongoReturn', 'true');
+          sessionStorage.setItem('lastPath', '/payment');
+          console.log('[Payment] Set paymongoReturn flag, redirecting to:', data.checkoutUrl);
+          window.location.href = data.checkoutUrl;
+          return;
+        }
         showToast('success', data.message || `Payment submitted successfully!`);
         const refreshResponse = await fetch(`/api/payments/user/${encodeURIComponent(lotNumber)}/unpaid-items`);
         const refreshData = await refreshResponse.json();
         setBills(refreshData.bills || []);
-        setSelectedItems([]);
         setCurrentPage(1);
       } else {
         showToast('error', data.error || 'Payment failed');
@@ -182,23 +140,23 @@ function Payment({ user }) {
     } catch {
       showToast('error', 'Failed to submit payment');
     } finally {
-      setProcessingPayment(false);
+      setPayingBillId(null);
     }
   };
 
   const hasUnpaidItems = bills.length > 0;
 
-    return (
+  return (
     <div className="hp-new-page" style={{ maxWidth: '1200px', margin: '0 auto', paddingBottom: '40px' }}>
       <PageHeader 
         icon={<CreditCardIcon />}
         title="Pay Bills"
-        subtitle="Select the items you want to settle today."
+        subtitle="Manage and settle your outstanding community bills."
         actions={
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
             <button
               type="button"
-              onClick={() => window.location.href = '/payment-history'}
+              onClick={() => navigate('/payment-history')}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -222,10 +180,6 @@ function Payment({ user }) {
                 e.currentTarget.style.color = '#334155';
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
               Payment History
             </button>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
@@ -261,164 +215,122 @@ function Payment({ user }) {
           </div>
         </section>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '24px', marginTop: '24px', alignItems: 'start' }}>
-          
-          <div className="vt-table-section" style={{ margin: 0 }}>
-            <div className="vt-section-header">
-              <h3 className="vt-section-title">Outstanding Bills</h3>
-            </div>
-            <div className="vt-table-container">
-              <table className="vt-table">
-                <thead>
-                  <tr>
-                    <th className="vt-th" style={{ width: '40px', textAlign: 'center' }}>
-                      <input 
-                        type="checkbox" 
-                        checked={isAllCurrentPageSelected}
-                        onChange={handleSelectAllCurrentPage}
-                        style={{ cursor: 'pointer', width: '16px', height: '16px', accentColor: '#1d4ed8' }}
-                      />
-                    </th>
-                    <th className="vt-th">Status</th>
-                    <th className="vt-th">Bill Number</th>
-                    <th className="vt-th">Details</th>
-                    <th className="vt-th">Due Date</th>
-                    <th className="vt-th">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedBills.map((item) => {
-                    const itemType = item.type || 'bill';
-                    const key = `${itemType}-${item.id}`;
-                    const isSelected = selectedItems.some(i => `${i.type}-${i.id}` === key);
-                    
-                    return (
-                      <tr 
-                        key={item.id} 
-                        className={`vt-tr ${isSelected ? 'vt-tr-selected' : ''}`}
-                        onClick={() => handleItemToggle({ ...item, type: itemType })}
-                        style={{ cursor: 'pointer', backgroundColor: isSelected ? '#f8fafc' : 'white' }}
-                      >
-                        <td className="vt-td" style={{ textAlign: 'center' }}>
-                          <input 
-                            type="checkbox" 
-                            checked={isSelected}
-                            readOnly
-                            style={{ cursor: 'pointer', width: '16px', height: '16px', accentColor: '#1d4ed8', pointerEvents: 'none' }}
-                          />
-                        </td>
-                        <td className="vt-td">
-                          <span style={{ display: 'inline-block', padding: '2px 8px', fontSize: '11px', fontWeight: '600', color: '#f59e0b', backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '12px', textTransform: 'capitalize' }}>{item.status || 'Unpaid'}</span>
-                        </td>
-                        <td className="vt-td" style={{ fontWeight: '600', color: '#1e293b' }}>
-                          {item.billNumber}
-                          {itemType === 'violation' && (
-                            <span style={{ marginLeft: '8px', display: 'inline-block', padding: '2px 8px', fontSize: '10px', fontWeight: '700', color: '#dc2626', backgroundColor: '#fee2e2', borderRadius: '10px', textTransform: 'uppercase' }}>Violation</span>
-                          )}
-                        </td>
-                        <td className="vt-td">
-                          <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <span style={{ fontWeight: '500' }}>{item.billType}</span>
-                            <span style={{ fontSize: '12px', color: '#64748b' }}>{item.billingPeriod ? (itemType === 'violation' ? item.billingPeriod : `For ${item.billingPeriod}`) : '-'}</span>
-                          </div>
-                        </td>
-                        <td className="vt-td">
-                          <span>{formatDate(item.dueDate)}</span>
-                        </td>
-                        <td className="vt-td" style={{ fontWeight: '700', color: '#1e293b' }}>
-                          {formatCurrency(item.amount)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              
-              {totalPages > 1 && (
-                <div className="vt-pagination">
-                  <div className="vt-pagination-info">
-                    Showing {startEntry} to {endEntry} of {totalItems} entries
-                  </div>
-                  <div className="vt-pagination-controls">
-                    <button
-                      className="vt-pagination-btn"
-                      onClick={() => setCurrentPage(currentPage - 1)}
-                      disabled={currentPage === 1}
-                    >
-                      Previous
-                    </button>
-                    <div className="vt-pagination-pages">
-                      {getPageNumbers(currentPage, totalPages).map((p, idx) =>
-                        p === '...' ? (
-                          <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
-                        ) : (
-                          <button
-                            key={p}
-                            className={`vt-pagination-page ${currentPage === p ? 'vt-pagination-page-active' : ''}`}
-                            onClick={() => setCurrentPage(p)}
-                          >
-                            {p}
-                          </button>
-                        )
-                      )}
-                    </div>
-                    <button
-                      className="vt-pagination-btn"
-                      onClick={() => setCurrentPage(currentPage + 1)}
-                      disabled={currentPage === totalPages}
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+        <div className="vt-table-section" style={{ marginTop: '24px' }}>
+          <div className="vt-section-header">
+            <h3 className="vt-section-title">Outstanding Bills</h3>
           </div>
-
-          <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)', overflow: 'hidden', position: 'sticky', top: '24px' }}>
-            <div style={{ padding: '20px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#f8fafc' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#0f172a', margin: 0 }}>Payment Summary</h2>
-            </div>
+          <div className="vt-table-container">
+            <table className="vt-table">
+              <thead>
+                <tr>
+                  <th className="vt-th">Status</th>
+                  <th className="vt-th">Bill Number</th>
+                  <th className="vt-th">Details</th>
+                  <th className="vt-th">Due Date</th>
+                  <th className="vt-th">Amount</th>
+                  <th className="vt-th" style={{ textAlign: 'center', width: '130px' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedBills.map((item) => {
+                  const isCurrentPaying = payingBillId === item.id;
+                  return (
+                    <tr key={item.id} className="vt-tr">
+                      <td className="vt-td">
+                        <span style={{ display: 'inline-block', padding: '2px 8px', fontSize: '11px', fontWeight: '600', color: '#f59e0b', backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '12px', textTransform: 'capitalize' }}>
+                          {item.status || 'Unpaid'}
+                        </span>
+                      </td>
+                      <td className="vt-td" style={{ fontWeight: '600', color: '#1e293b' }}>
+                        {item.billNumber}
+                      </td>
+                      <td className="vt-td">
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span style={{ fontWeight: '500' }}>{item.billType}</span>
+                          <span style={{ fontSize: '12px', color: '#64748b' }}>{item.billingPeriod ? `For ${item.billingPeriod}` : '-'}</span>
+                        </div>
+                      </td>
+                      <td className="vt-td">
+                        <span>{formatDate(item.dueDate)}</span>
+                      </td>
+                      <td className="vt-td" style={{ fontWeight: '700', color: '#1e293b' }}>
+                        {formatCurrency(item.amount)}
+                      </td>
+                      <td className="vt-td" style={{ textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          disabled={isCurrentPaying}
+                          onClick={() => handlePayBill(item)}
+                          style={{
+                            padding: '6px 16px',
+                            background: isCurrentPaying ? '#94a3b8' : '#1d4ed8',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '6px',
+                            fontWeight: '600',
+                            fontSize: '0.85rem',
+                            cursor: isCurrentPaying ? 'not-allowed' : 'pointer',
+                            transition: 'all 0.15s ease'
+                          }}
+                          onMouseEnter={(e) => {
+                            if (!isCurrentPaying) e.currentTarget.style.backgroundColor = '#1e40af';
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!isCurrentPaying) e.currentTarget.style.backgroundColor = '#1d4ed8';
+                          }}
+                        >
+                          {isCurrentPaying ? 'Processing...' : 'Pay'}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
             
-            <div style={{ padding: '24px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', color: '#475569', fontSize: '14px' }}>
-                <span>Selected Items ({selectedCount})</span>
-                <span style={{ fontWeight: '600', color: '#1e293b' }}>{formatCurrency(selectedItemsTotal)}</span>
+            {totalPages > 1 && (
+              <div className="vt-pagination">
+                <div className="vt-pagination-info">
+                  Showing {startEntry} to {endEntry} of {totalItems} entries
+                </div>
+                <div className="vt-pagination-controls">
+                  <button
+                    className="vt-pagination-btn"
+                    onClick={() => setCurrentPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                  >
+                    Previous
+                  </button>
+                  <div className="vt-pagination-pages">
+                    {getPageNumbers(currentPage, totalPages).map((p, idx) =>
+                      p === '...' ? (
+                        <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                      ) : (
+                        <button
+                          key={p}
+                          className={`vt-pagination-page ${currentPage === p ? 'vt-pagination-page-active' : ''}`}
+                          onClick={() => setCurrentPage(p)}
+                        >
+                          {p}
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <button
+                    className="vt-pagination-btn"
+                    onClick={() => setCurrentPage(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
-              
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '24px', paddingTop: '16px', borderTop: '1px dashed #cbd5e1', color: '#0f172a', fontSize: '16px', fontWeight: '700' }}>
-                <span>Total Amount</span>
-                <span>{formatCurrency(totalSelected)}</span>
-              </div>
-              
-              <button
-                disabled={selectedCount === 0 || processingPayment}
-                onClick={() => submitPayment('GCash')}
-                style={{ 
-                  marginTop: '28px', 
-                  width: '100%', 
-                  padding: '14px', 
-                  backgroundColor: selectedCount === 0 ? '#cbd5e1' : '#1d4ed8', 
-                  color: 'white', 
-                  border: 'none', 
-                  borderRadius: '8px', 
-                  fontSize: '15px', 
-                  fontWeight: '600', 
-                  cursor: selectedCount === 0 ? 'not-allowed' : 'pointer',
-                  transition: 'background-color 0.2s',
-                  boxShadow: selectedCount > 0 ? '0 4px 6px -1px rgba(29, 78, 216, 0.3)' : 'none'
-                }}
-              >
-                {processingPayment ? 'Processing...' : 'Pay with GCash (PayMongo)'}
-              </button>
-            </div>
+            )}
           </div>
-
         </div>
       )}
     </div>
   );
-
 }
 
 export default Payment;

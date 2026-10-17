@@ -450,7 +450,7 @@ function BillingPage({ user, role }) {
               onMouseLeave={(e) => (e.currentTarget.style.color = '#0284c7')}
               title="View removed bills"
             >
-              Archive
+              ARCHIVE
             </button>
           ) : (
             <button
@@ -471,7 +471,7 @@ function BillingPage({ user, role }) {
               onMouseLeave={(e) => (e.currentTarget.style.color = '#0284c7')}
               title="Back to active bills"
             >
-              Back to Active Bills
+              BACK
             </button>
           )
         }

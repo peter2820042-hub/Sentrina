@@ -198,27 +198,6 @@
   padding-top: 8px;
 }
 
-.adm-charts-section .recharts-default-tooltip {
-  background-color: #fff !important;
-  border: 1px solid #e2e8f0 !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
-}
-
-.adm-charts-section .recharts-tooltip-item {
-  font-weight: 500 !important;
-  color: #374151 !important;
-}
-
-.adm-charts-section .recharts-tooltip-label {
-  font-weight: 600 !important;
-  color: #0f172a !important;
-  padding: 4px 8px !important;
-  background: #f8fafc !important;
-  border-bottom: 1px solid #e2e8f0 !important;
-  border-radius: 8px 8px 0 0 !important;
-}
-
 /* Responsive */
 @media (max-width: 768px) {
   .adm-charts-section {

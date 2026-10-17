@@ -30,10 +30,36 @@ function PaymentVerification({ user }) {
           setMessage('Payment received! Your transaction has been recorded successfully.');
 
           const dbResponse = await fetch(`/api/payments/${paymentId}`);
+          let paymentInfo = {};
           if (dbResponse.ok) {
-            const paymentInfo = await dbResponse.json();
-            setPaymentDetails({ ...paymentInfo, itemCount: data.itemCount });
+            paymentInfo = await dbResponse.json();
           }
+
+          // Try fetching expanded list to get accurate billReference and item info
+          try {
+            const listRes = await fetch('/api/payments?limit=200');
+            if (listRes.ok) {
+              const listData = await listRes.json();
+              const expandedList = Array.isArray(listData?.data) ? listData.data : [];
+              const matchedItem = expandedList.find(p => String(p.paymentId || p.id) === String(paymentId));
+              if (matchedItem) {
+                paymentInfo = {
+                  ...paymentInfo,
+                  ...matchedItem,
+                  billReference: matchedItem.itemReference || matchedItem.billReference,
+                  billType: matchedItem.billType || paymentInfo.billType,
+                  amount: matchedItem.amount || paymentInfo.amount,
+                  residentName: matchedItem.residentName || paymentInfo.residentName,
+                  block: matchedItem.block || paymentInfo.block,
+                  lotNumber: matchedItem.lotNumber || paymentInfo.lotNumber
+                };
+              }
+            }
+          } catch (e) {
+            console.error('Error fetching expanded payment item:', e);
+          }
+
+          setPaymentDetails({ ...paymentInfo, itemCount: data.itemCount });
         } else if (data.status === 'rejected') {
           setStatus('error');
           setMessage('Payment was rejected. Please contact the admin office.');
@@ -115,45 +141,121 @@ function PaymentVerification({ user }) {
 
         {status === 'success' && paymentDetails && (
           <>
-            <div className="pv-icon-wrap pv-icon-success">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+            <div className="vpm-header" style={{ marginBottom: '16px' }}>
+              <div className="vpm-icon-circle" style={{ backgroundColor: '#16a34a', width: '56px', height: '56px', margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3" width="28" height="28">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
+              <h2 className="vpm-title" style={{ fontSize: '20px', fontWeight: '800', color: '#0f172a', margin: '0 0 6px' }}>Payment Successful!</h2>
+              <p className="vpm-subtitle" style={{ fontSize: '13px', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
+                Your payment has been received and your bills have been updated.
+              </p>
             </div>
-            <h2 className="pv-title">Payment Successful!</h2>
-            <p className="pv-message">Payment received! Your transaction has been recorded successfully.</p>
 
-            <div className="pv-details-card">
-              <div className="pv-detail-row">
-                <span className="pv-label">Transaction / Payment ID</span>
-                <span className="pv-value">#{paymentId}</span>
+            <div className="vpm-receipt-box" style={{ textAlign: 'left', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div className="vpm-row vpm-row-stack">
+                <span className="vpm-label" style={{ fontSize: '11px', color: '#64748b', fontWeight: '600' }}>Payment Reference</span>
+                <span className="vpm-value vpm-mono" style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: '700', color: '#0f172a', background: '#e2e8f0', padding: '3px 8px', borderRadius: '4px' }}>
+                  {(() => {
+                    const raw = paymentDetails.paymongoReferenceNumber || paymentDetails.paymentReference || paymentDetails.id || paymentId;
+                    const cleaned = String(raw).replace(/^P\s*-\s*/i, '').replace(/-[BV]-.*$/i, '').trim();
+                    return `P - ${cleaned.padStart(2, '0')}`;
+                  })()}
+                </span>
               </div>
-              <div className="pv-detail-row">
-                <span className="pv-label">Amount Paid</span>
-                <span className="pv-value pv-highlight">{formatCurrency(paymentDetails.amount)}</span>
-              </div>
-              <div className="pv-detail-row">
-                <span className="pv-label">Payment Method</span>
-                <span className="pv-value">GCash (PayMongo)</span>
-              </div>
-              <div className="pv-detail-row">
-                <span className="pv-label">Verified Date</span>
-                <span className="pv-value">{formatDate(paymentDetails.approvedDate || paymentDetails.paymentDate)}</span>
-              </div>
-              {paymentDetails.itemCount !== undefined && (
-                <div className="pv-detail-row">
-                  <span className="pv-label">Bills Paid</span>
-                  <span className="pv-value pv-highlight">{paymentDetails.itemCount} bill{paymentDetails.itemCount !== 1 ? 's' : ''}</span>
+
+              {(paymentDetails.billReference || paymentDetails.itemReference) && (
+                <div className="vpm-row vpm-row-stack">
+                  <span className="vpm-label" style={{ fontSize: '11px', color: '#64748b', fontWeight: '600' }}>Bill / Notice Reference</span>
+                  <span className="vpm-value vpm-mono" style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: '700', color: '#0284c7', background: '#e0f2fe', padding: '3px 8px', borderRadius: '4px' }}>
+                    {paymentDetails.billReference || paymentDetails.itemReference}
+                  </span>
                 </div>
+              )}
+
+              <div className="vpm-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="vpm-label" style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>Amount Paid</span>
+                <span className="vpm-value vpm-amount" style={{ fontSize: '15px', fontWeight: '800', color: '#16a34a' }}>
+                  {formatCurrency(paymentDetails.amount)}
+                </span>
+              </div>
+
+              <div className="vpm-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="vpm-label" style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>Payment Method</span>
+                <span className="vpm-value" style={{ fontSize: '12px', fontWeight: '600', color: '#0f172a' }}>
+                  {paymentDetails.paymentMethod || 'GCash (PayMongo)'}
+                </span>
+              </div>
+
+              <div className="vpm-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="vpm-label" style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>Payment Date</span>
+                <span className="vpm-value" style={{ fontSize: '12px', fontWeight: '600', color: '#0f172a' }}>
+                  {formatDate(paymentDetails.approvedDate || paymentDetails.paymentDate || new Date())}
+                </span>
+              </div>
+
+              <div className="vpm-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="vpm-label" style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>Status</span>
+                <span className="vpm-value vpm-status-text" style={{ fontSize: '11px', fontWeight: '800', color: '#16a34a', background: '#dcfce7', padding: '2px 8px', borderRadius: '12px', border: '1px solid #bbf7d0' }}>
+                  {(paymentDetails.status || 'PAID').toUpperCase()}
+                </span>
+              </div>
+
+              {/* Payer Information */}
+              <div style={{ height: '1px', background: '#e2e8f0', margin: '4px 0' }} />
+              <div style={{ fontSize: '10px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                Payer Information
+              </div>
+
+              <div className="vpm-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="vpm-label" style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>Resident Name</span>
+                <span className="vpm-value" style={{ fontSize: '12px', fontWeight: '600', color: '#0f172a' }}>
+                  {paymentDetails.residentName || user?.fullName || 'Resident'}
+                </span>
+              </div>
+
+              <div className="vpm-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="vpm-label" style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>Block / Lot</span>
+                <span className="vpm-value" style={{ fontSize: '12px', fontWeight: '600', color: '#0f172a' }}>
+                  {paymentDetails.block && paymentDetails.lotNumber
+                    ? `Block ${paymentDetails.block}, Lot ${paymentDetails.lotNumber}`
+                    : (paymentDetails.lotNumber ? `Lot ${paymentDetails.lotNumber}` : (user?.lotNumber ? `Lot ${user.lotNumber}` : '-'))}
+                </span>
+              </div>
+
+              {paymentDetails.billType && (
+                <>
+                  <div style={{ height: '1px', background: '#e2e8f0', margin: '4px 0' }} />
+                  <div style={{ fontSize: '10px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    Bill Details
+                  </div>
+                  <div className="vpm-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="vpm-label" style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>Bill Type</span>
+                    <span className="vpm-value" style={{ fontSize: '12px', fontWeight: '600', color: '#0f172a' }}>
+                      {paymentDetails.billType} {paymentDetails.billingPeriod ? `(${paymentDetails.billingPeriod})` : ''}
+                    </span>
+                  </div>
+                </>
               )}
             </div>
 
-            <div className="pv-actions">
-              <button className="pv-btn-primary" onClick={() => navigate('/history')}>
-                View Payment History
+            <div className="pv-actions" style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
+              <button 
+                type="button" 
+                className="pv-btn-primary" 
+                onClick={() => navigate('/payment-history')}
+                style={{ flex: 1, padding: '12px', background: '#0B2239', color: '#ffffff', border: 'none', borderRadius: '8px', fontWeight: '600', fontSize: '0.9rem', cursor: 'pointer' }}
+              >
+                Payment History
               </button>
-              <button className="pv-btn-outline" onClick={() => navigate('/payment')}>
-                Back to Pay Bills
+              <button 
+                type="button" 
+                className="pv-btn-outline" 
+                onClick={() => navigate('/payment')}
+                style={{ flex: 1, padding: '12px', background: '#ffffff', color: '#0B2239', border: '1.5px solid #cbd5e1', borderRadius: '8px', fontWeight: '600', fontSize: '0.9rem', cursor: 'pointer' }}
+              >
+                Back to Bills
               </button>
             </div>
           </>
@@ -174,7 +276,7 @@ function PaymentVerification({ user }) {
               <button className="pv-btn-primary" onClick={handleRetry}>
                 Retry Verification
               </button>
-              <button className="pv-btn-outline" onClick={() => navigate('/history')}>
+              <button className="pv-btn-outline" onClick={() => navigate('/payment-history')}>
                 View Payment History
               </button>
             </div>

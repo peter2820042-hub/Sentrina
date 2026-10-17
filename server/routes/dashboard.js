@@ -12,6 +12,8 @@ const getDashboardStats = async () => {
   const totalResidents = await pool.query('SELECT COUNT(*) as count FROM homeowners');
   const totalViolations = await pool.query('SELECT COUNT(*) as count FROM violations WHERE deleted_at IS NULL');
   const totalBills = await pool.query('SELECT COUNT(*) as count FROM bills WHERE deleted_at IS NULL');
+  const activeBills = await pool.query("SELECT COUNT(*) as count FROM bills WHERE status != 'paid' AND deleted_at IS NULL");
+  const activeViolations = await pool.query("SELECT COUNT(*) as count FROM violations WHERE status NOT IN ('paid', 'resolved') AND deleted_at IS NULL");
   const totalPaymentsCount = await pool.query('SELECT COUNT(*) as count FROM payments WHERE status = $1', ['paid']);
   const totalPaymentsAmount = await pool.query('SELECT COALESCE(SUM(COALESCE(paymongo_net_amount, amount)), 0) as total FROM payments WHERE status = $1', ['paid']);
   const pendingPayments = await pool.query('SELECT COUNT(*) as count FROM payments WHERE status = $1', ['pending']);
@@ -22,7 +24,9 @@ const getDashboardStats = async () => {
   return {
     totalResidents: parseInt(totalResidents.rows[0].count),
     totalViolations: parseInt(totalViolations.rows[0].count),
+    activeViolations: parseInt(activeViolations.rows[0].count),
     totalBills: parseInt(totalBills.rows[0].count),
+    activeBills: parseInt(activeBills.rows[0].count),
     totalPayments: parseFloat(totalPaymentsAmount.rows[0].total),
     totalPaymentsCount: parseInt(totalPaymentsCount.rows[0].count),
     pendingPayments: parseInt(pendingPayments.rows[0].count),
@@ -46,12 +50,24 @@ router.get('/stats', async (req, res) => {
 // Single endpoint for all dashboard chart/KPI data to reduce API calls
 router.get('/data', async (req, res) => {
   try {
-    const [stats, bills, payments, violations, residents] = await Promise.all([
+    const [stats, bills, payments, violations, residents, payerRankings] = await Promise.all([
       getDashboardStats(),
       pool.query('SELECT id, billing_period, date_issued, amount, status FROM bills WHERE deleted_at IS NULL'),
       pool.query('SELECT COALESCE(paymongo_net_amount, amount) as amount, payment_date, status, payment_method FROM payments WHERE status = $1', ['paid']),
       pool.query('SELECT v.id, v.violation_type, h.block, v.date_issued, v.status, v.penalty FROM violations v JOIN homeowners h ON v.homeowner_id = h.id WHERE v.deleted_at IS NULL'),
-      pool.query('SELECT COUNT(*) as total FROM homeowners')
+      pool.query('SELECT COUNT(*) as total FROM homeowners'),
+      pool.query(`
+        SELECT 
+          h.id, 
+          h.full_name, 
+          h.block, 
+          h.lot_number,
+          COALESCE(SUM(CASE WHEN p.status = 'paid' THEN COALESCE(p.paymongo_net_amount, p.amount) ELSE 0 END), 0) AS total_paid,
+          COUNT(CASE WHEN p.status = 'paid' THEN 1 END) AS paid_count
+        FROM homeowners h
+        LEFT JOIN payments p ON h.id = p.homeowner_id
+        GROUP BY h.id, h.full_name, h.block, h.lot_number
+      `)
     ]);
 
     const monthlyData = {};
@@ -189,6 +205,21 @@ router.get('/data', async (req, res) => {
       .map(([name, value]) => ({ name: name === 'active' ? 'Active' : 'Inactive', value }))
       .filter(item => item.value > 0);
 
+    const mappedPayers = (payerRankings?.rows || []).map(r => ({
+      id: r.id,
+      name: r.full_name || `Lot ${r.lot_number}`,
+      block: r.block,
+      lotNumber: r.lot_number,
+      totalPaid: parseFloat(r.total_paid || 0),
+      paidCount: parseInt(r.paid_count || 0)
+    }));
+
+    const sortedByPaidDesc = [...mappedPayers].sort((a, b) => b.totalPaid - a.totalPaid);
+    const sortedByPaidAsc = [...mappedPayers].sort((a, b) => a.totalPaid - b.totalPaid);
+
+    const topPayers = sortedByPaidDesc.slice(0, 5);
+    const leastPayers = sortedByPaidAsc.slice(0, 5);
+
     res.json({
       kpis: stats,
       revenueTrend,
@@ -200,6 +231,8 @@ router.get('/data', async (req, res) => {
       violationsByBlock,
       paymentsByMethod,
       residentStatus,
+      topPayers,
+      leastPayers,
       totals: { residents: residentTotal }
     });
   } catch (error) {

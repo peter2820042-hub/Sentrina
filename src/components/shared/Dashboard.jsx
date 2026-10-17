@@ -48,8 +48,8 @@ const Dashboard = ({ user }) => {
         setKpis({
           totalResidents: data.kpis?.totalResidents || 0,
           totalPayments: data.kpis?.totalPayments || 0,
-          pendingBill: data.kpis?.pendingBills || 0,
-          pendingViolation: data.kpis?.pendingViolations || 0,
+          pendingBill: data.kpis?.activeBills ?? (data.kpis?.pendingBills || 0),
+          pendingViolation: data.kpis?.activeViolations ?? (data.kpis?.pendingViolations || 0),
         });
         setChartData(data);
       } catch (err) {

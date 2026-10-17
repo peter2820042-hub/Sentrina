@@ -346,7 +346,7 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = false, onTog
               onMouseLeave={(e) => (e.currentTarget.style.color = '#0284c7')}
               title={isArchiveMode ? "Back to active violations" : "View removed violations"}
             >
-              {isArchiveMode ? "Back to Violations" : "Archive"}
+              {isArchiveMode ? "BACK" : "ARCHIVE"}
             </button>
           ) : null
         }

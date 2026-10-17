@@ -60,117 +60,125 @@ function ViewPaymentModal({ show, payment, formatCurrency, formatDate, onClose, 
 
   const statusConfig = getStatusConfig();
 
-  const StatusIcon = () => {
-    if (isPaid) {
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-      );
-    }
-    if (isPending) {
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <polyline points="12 6 12 12 16 14" />
-        </svg>
-      );
-    }
-    if (isRejected) {
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18" />
-          <line x1="6" y1="6" x2="18" y2="18" />
-        </svg>
-      );
-    }
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="10" />
-      </svg>
-    );
-  };
+
 
   return (
     <div className="vpm-overlay" onClick={onClose}>
       <div className="vpm-modal" onClick={(e) => e.stopPropagation()}>
         
-        {/* Header Icon & Title */}
+        {/* Subtle Close Button */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          className="vpm-close-btn"
+        >
+          ✕
+        </button>
+
+        {/* Header Title */}
         <div className="vpm-header">
-          <div className="vpm-icon-circle">
-            <StatusIcon />
-          </div>
-          <h2 className="vpm-title">{statusConfig.label}</h2>
-          <p className="vpm-subtitle">Your payment has been received and your bills have been updated.</p>
+          <h2 className="vpm-title" style={{ color: statusConfig.color }}>{statusConfig.label}</h2>
+          <p className="vpm-subtitle">
+            {isPaid ? 'Your payment has been received and your bills have been updated.' : (isRejected ? 'Payment transaction was rejected or cancelled.' : 'Transaction is currently awaiting verification.')}
+          </p>
         </div>
 
-        {/* Receipt Box Container */}
-        <div className="vpm-receipt-box">
+        {/* Receipt Container */}
+        <div className="vpm-receipt-card">
           
-          {/* Transaction Details */}
-          <div className="vpm-row vpm-row-stack">
-            <span className="vpm-label">Transaction Reference</span>
-            <span className="vpm-value vpm-mono">{payment.paymongoReferenceNumber || payment.billReference || `P - ${String(payment.id).padStart(2, '0')}`}</span>
+          {/* Amount Paid Header */}
+          <div className="vpm-amount-box">
+            <span className="vpm-amount-label">Amount Paid</span>
+            <span className="vpm-amount-value">{peso(payment.amount)}</span>
           </div>
 
-          <div className="vpm-row">
-            <span className="vpm-label">Amount Paid</span>
-            <span className="vpm-value vpm-amount">{peso(payment.amount)}</span>
+          {/* Reference Info */}
+          <div className="vpm-field-row">
+            <span className="vpm-field-label">Payment Reference</span>
+            <span className="vpm-mono-badge">
+              {(() => {
+                const ref = payment.paymongoReferenceNumber || payment.paymentReference;
+                if (ref) {
+                  const cleaned = String(ref).replace(/^P\s*-\s*/i, '').replace(/-[BV]-.*$/i, '').trim();
+                  return `P - ${cleaned.padStart(2, '0')}`;
+                }
+                const rawId = payment.paymentId || payment.id;
+                const cleanedId = String(rawId || '').replace(/-[BV]-.*$/i, '').trim();
+                return `P - ${cleanedId.padStart(2, '0')}`;
+              })()}
+            </span>
           </div>
 
-          <div className="vpm-row">
-            <span className="vpm-label">Payment Method</span>
-            <span className="vpm-value">{payment.paymentMethod ? getMethodDisplayName(payment.paymentMethod) : 'N/A'}</span>
+          {(payment.billReference || payment.itemReference) && (
+            <div className="vpm-field-row">
+              <span className="vpm-field-label">Bill / Notice Reference</span>
+              <span className="vpm-mono-badge vpm-bill-ref">
+                {payment.billReference || payment.itemReference}
+              </span>
+            </div>
+          )}
+
+          <div className="vpm-field-row">
+            <span className="vpm-field-label">Payment Method</span>
+            <span className="vpm-field-value">
+              {payment.paymentMethod ? getMethodDisplayName(payment.paymentMethod) : 'GCash'}
+            </span>
           </div>
 
-          <div className="vpm-row">
-            <span className="vpm-label">Payment Date</span>
-            <span className="vpm-value">{dateFn(payment.paymentDate)}</span>
+          <div className="vpm-field-row">
+            <span className="vpm-field-label">Payment Date</span>
+            <span className="vpm-field-value">
+              {dateFn(payment.paymentDate || payment.created_at)}
+            </span>
           </div>
 
-          <div className="vpm-row">
-            <span className="vpm-label">Status</span>
-            <span className="vpm-value vpm-status-text" style={{ color: statusConfig.color }}>
-              {(payment.status || 'default').toUpperCase()}
+          <div className="vpm-field-row">
+            <span className="vpm-field-label">Status</span>
+            <span className={`vpm-status-pill ${isPaid ? 'paid' : (isRejected ? 'rejected' : 'pending')}`}>
+              {(payment.status || 'PAID').toUpperCase()}
             </span>
           </div>
 
           {/* Payer Information */}
-          <div className="vpm-divider" />
-          <div className="vpm-section-header">Payer Information</div>
+          <div className="vpm-receipt-divider" />
+          <div className="vpm-section-tag">Payer Information</div>
 
-          <div className="vpm-row">
-            <span className="vpm-label">Resident Name</span>
-            <span className="vpm-value">{payment.residentName || '-'}</span>
+          <div className="vpm-field-row">
+            <span className="vpm-field-label">Resident Name</span>
+            <span className="vpm-field-value">{payment.residentName || '-'}</span>
           </div>
 
-          <div className="vpm-row">
-            <span className="vpm-label">Block / Lot</span>
-            <span className="vpm-value">{`Block ${payment.block || '-'}, Lot ${payment.lotNumber || '-'}`}</span>
+          <div className="vpm-field-row">
+            <span className="vpm-field-label">Block / Lot</span>
+            <span className="vpm-field-value">
+              {payment.block && payment.lotNumber
+                ? `Block ${payment.block}, Lot ${payment.lotNumber}`
+                : payment.block
+                ? `Block ${payment.block}`
+                : payment.lotNumber
+                ? `Lot ${payment.lotNumber}`
+                : '-'}
+            </span>
           </div>
 
           {/* Bill / Violation Details */}
-          {(payment.billType || payment.violationType) && (
+          {(payment.billType || payment.violationType || payment.description) && (
             <>
-              <div className="vpm-divider" />
-              <div className="vpm-section-header">{payment.violationType ? 'Violation' : 'Bill'} Details</div>
+              <div className="vpm-receipt-divider" />
+              <div className="vpm-section-tag">Bill Details</div>
 
-              <div className="vpm-row">
-                <span className="vpm-label">{payment.violationType ? 'Violation Type' : 'Bill Type'}</span>
-                <span className="vpm-value" style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '4px', backgroundColor: getBillTypeColor(payment.violationType || payment.billType).bg, color: getBillTypeColor(payment.violationType || payment.billType).text, fontWeight: '500', fontSize: '0.9em' }}>{payment.violationType || payment.billType}</span>
+              <div className="vpm-field-row">
+                <span className="vpm-field-label">Bill Type</span>
+                <span className="vpm-field-value" style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '4px', backgroundColor: getBillTypeColor(payment.violationType || payment.billType).bg, color: getBillTypeColor(payment.violationType || payment.billType).text, fontWeight: '600', fontSize: '0.85rem' }}>
+                  {payment.violationType || payment.billType || payment.description}
+                </span>
               </div>
 
               {payment.dueDate && (
-                <div className="vpm-row">
-                  <span className="vpm-label">Due Date</span>
-                  <span className="vpm-value">{dateFn(payment.dueDate)}</span>
-                </div>
-              )}
-
-              {payment.description && (
-                <div className="vpm-row vpm-row-stack">
-                  <span className="vpm-label">Description</span>
-                  <span className="vpm-value vpm-desc">{payment.description}</span>
+                <div className="vpm-field-row">
+                  <span className="vpm-field-label">Due Date</span>
+                  <span className="vpm-field-value">{dateFn(payment.dueDate)}</span>
                 </div>
               )}
             </>
@@ -178,22 +186,21 @@ function ViewPaymentModal({ show, payment, formatCurrency, formatDate, onClose, 
 
         </div>
 
-        {/* Action Button */}
-        <div className="vpm-footer">
-          {isPending && onVerify && (
-            <button className="vpm-btn vpm-btn-verify" onClick={() => onVerify(payment)}>
-              Verify Payment
-            </button>
-          )}
-          {isPending && onReject && (
-            <button className="vpm-btn vpm-btn-reject" onClick={() => onReject(payment)}>
-              Reject Payment
-            </button>
-          )}
-          <button className="vpm-btn vpm-btn-close" onClick={onClose}>
-            Close
-          </button>
-        </div>
+        {/* Action Buttons for Admin when verification is pending */}
+        {(isPending && (onVerify || onReject)) && (
+          <div className="vpm-footer">
+            {onVerify && (
+              <button className="vpm-btn vpm-btn-verify" onClick={() => onVerify(payment)}>
+                Verify Payment
+              </button>
+            )}
+            {onReject && (
+              <button className="vpm-btn vpm-btn-reject" onClick={() => onReject(payment)}>
+                Reject Payment
+              </button>
+            )}
+          </div>
+        )}
 
       </div>
     </div>

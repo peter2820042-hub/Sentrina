@@ -3,7 +3,6 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import Sidebar from '../layouts/Sidebar';
 import Header from '../layouts/Header';
 import Dashboard from './pages/Dashboard';
-import History from './pages/History';
 import Violations from './pages/Violations';
 import Payment from './pages/Payment';
 import PaymentHistory from './pages/PaymentHistory';
@@ -35,8 +34,9 @@ function User({ user, onLogout }) {
             <Route index element={renderPage("Dashboard", <Dashboard user={user} />)} />
             <Route path="/dashboard" element={renderPage("Dashboard", <Dashboard user={user} />)} />
             <Route path="/house" element={renderPage("House Information", <HouseDetails user={user} />)} />
-            <Route path="/history" element={renderPage("History", <History user={user} defaultTab="payments" />)} />
+            <Route path="/history" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
             <Route path="/payment-history" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
+            <Route path="/paymenthistory" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
             <Route path="/bills" element={renderPage("Bills", <Payment user={user} />)} />
             <Route path="/bills/verify/:paymentId" element={renderPage("Payment Verification", <PaymentVerification user={user} />)} />
             <Route path="/payment" element={renderPage("Bills", <Payment user={user} />)} />

@@ -300,19 +300,20 @@ const MonthlyCollectionBar = ({ data }) => {
               tickFormatter={(value) => formatCurrency(value).replace('₱', '')}
             />
             <Tooltip
+              formatter={(value, name) => [
+                formatCurrency(value),
+                name === 'billed' ? 'Billed' : 'Collected',
+              ]}
+              labelFormatter={(label) => `Month: ${label}`}
               contentStyle={{
                 backgroundColor: '#ffffff',
                 color: '#333333',
                 border: '1px solid #e2e8f0',
                 borderRadius: '8px',
-                boxShadow: '0 8px 24px rgba(11,34,57,0.2)',
+                boxShadow: '0 8px 24px rgba(11,34,57,0.12)',
                 fontSize: '12px',
               }}
               itemStyle={{ color: '#333333' }}
-              formatter={(value, name) => [
-                formatCurrency(value),
-                name === 'billed' ? 'Billed' : 'Collected',
-              ]}
               labelStyle={{ color: '#475569', fontWeight: 600, marginBottom: 4 }}
             />
             <Area
@@ -612,16 +613,9 @@ const DashboardCharts = ({ data }) => {
     return data.paymentsByMethod;
   }, [data?.paymentsByMethod]);
 
-  const violationTrendData = useMemo(() => {
-    if (!data?.violationTrends) return [];
-    return data.violationTrends;
-  }, [data?.violationTrends]);
-
   if (!data) {
     return (
       <div className="adm-charts-section">
-        <div className="adm-chart-card"><div className="adm-no-data">Loading charts...</div></div>
-        <div className="adm-chart-card"><div className="adm-no-data">Loading charts...</div></div>
         <div className="adm-chart-card"><div className="adm-no-data">Loading charts...</div></div>
         <div className="adm-chart-card"><div className="adm-no-data">Loading charts...</div></div>
       </div>
@@ -629,8 +623,7 @@ const DashboardCharts = ({ data }) => {
   }
 
   return (
-    
-    <div className="adm-charts-section" style={{ marginTop: '0px', marginBottom: '24px' }}>
+    <div className="adm-charts-section">
       <DistributionDonutTabs 
         billStatusData={billStatusData} 
         billAmounts={data?.billAmounts} 
