@@ -11,6 +11,7 @@ import Reports from './pages/Reports';
 import AuditLogs from './pages/AuditLogs';
 import Profile from '../components/shared/Profile';
 import ViolationReports from '../components/shared/ViolationReportsPage';
+import Emergency from '../staff/pages/Emergency';
 import PageTransition from '../layouts/PageTransition';
 import useSidebar from '../hooks/useSidebar';
 
@@ -40,6 +41,7 @@ function Admin({ user, onLogout }) {
             <Route path="/violation-reports" element={renderPage("Violation Reports", <ViolationReports />)} />
             <Route path="/reports" element={renderPage("Reports", <Reports role="admin" />)} />
             <Route path="/audit-logs" element={renderPage("Audit Logs", <AuditLogs />)} />
+            <Route path="/emergency" element={renderPage("Emergency", <Emergency user={user} />)} />
             <Route path="/profile" element={renderPage("Profile", <Profile user={user} />)} />
           </Routes>
       </div>

@@ -22,7 +22,11 @@ router.get('/', async (req, res) => {
     const values = [];
     let idx = 1;
 
-    if (req.query.status) {
+    if (req.query.status === 'handled') {
+      conditions.push(`status IN ('acknowledged', 'resolved')`);
+    } else if (req.query.status === 'active_only') {
+      conditions.push(`status IN ('active', 'pending')`);
+    } else if (req.query.status) {
       conditions.push(`status = $${idx++}`);
       values.push(req.query.status);
     }

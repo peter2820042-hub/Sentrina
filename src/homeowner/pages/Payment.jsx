@@ -153,39 +153,9 @@ function Payment({ user }) {
         title="Pay Bills"
         subtitle="Manage and settle your outstanding community bills."
         actions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-            <button
-              type="button"
-              onClick={() => navigate('/payment-history')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 16px',
-                background: '#ffffff',
-                border: '1.5px solid #cbd5e1',
-                borderRadius: '8px',
-                color: '#334155',
-                fontSize: '0.85rem',
-                fontWeight: '600',
-                cursor: 'pointer',
-                transition: 'all 0.15s'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#2563eb';
-                e.currentTarget.style.color = '#2563eb';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = '#cbd5e1';
-                e.currentTarget.style.color = '#334155';
-              }}
-            >
-              Payment History
-            </button>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-              <span style={{ fontSize: '12px', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '600' }}>Total Outstanding</span>
-              <span style={{ fontSize: '24px', fontWeight: '700', color: '#1e293b' }}>{formatCurrency(totalDue)}</span>
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+            <span style={{ fontSize: '12px', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '600' }}>Total Outstanding</span>
+            <span style={{ fontSize: '24px', fontWeight: '700', color: '#1e293b' }}>{formatCurrency(totalDue)}</span>
           </div>
         }
       />
@@ -196,6 +166,38 @@ function Payment({ user }) {
         </div>
       ) : !hasUnpaidItems ? (
         <section className="vt-table-section" style={{ marginTop: '24px' }}>
+          <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <h3 className="vt-section-title">Outstanding Bills</h3>
+            <button
+              type="button"
+              onClick={() => navigate('/payment-history')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#334155',
+                transition: 'all 0.15s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = '#94a3b8';
+                e.currentTarget.style.backgroundColor = '#f8fafc';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = '#cbd5e1';
+                e.currentTarget.style.backgroundColor = '#ffffff';
+              }}
+              title="View your payment history"
+            >
+              <span>Payment History</span>
+            </button>
+          </div>
           <div className="vt-table-container">
             <table className="vt-table">
               <tbody>
@@ -216,8 +218,37 @@ function Payment({ user }) {
         </section>
       ) : (
         <div className="vt-table-section" style={{ marginTop: '24px' }}>
-          <div className="vt-section-header">
+          <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <h3 className="vt-section-title">Outstanding Bills</h3>
+            <button
+              type="button"
+              onClick={() => navigate('/payment-history')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#334155',
+                transition: 'all 0.15s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = '#94a3b8';
+                e.currentTarget.style.backgroundColor = '#f8fafc';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = '#cbd5e1';
+                e.currentTarget.style.backgroundColor = '#ffffff';
+              }}
+              title="View your payment history"
+            >
+              <span>Payment History</span>
+            </button>
           </div>
           <div className="vt-table-container">
             <table className="vt-table">

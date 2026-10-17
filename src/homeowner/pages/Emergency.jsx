@@ -5,6 +5,7 @@ import Button from '../../components/buttons/Button';
 import './Emergency.css';
 import PageHeader from '../../layouts/PageHeader';
 import { EmergencyIcon, AlertBellIcon } from '../../assets/Icons';
+import { useToast } from '../../contexts/ToastContext';
 
 const PRIORITY_OPTIONS = [
   { value: 'low', label: 'Low', badgeClass: 'em-badge-low' },
@@ -21,6 +22,7 @@ const STATUS_MAP = {
 };
 
 function Emergency({ user }) {
+  const { showToast } = useToast();
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
@@ -31,7 +33,6 @@ function Emergency({ user }) {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
 
   const fetchReports = async () => {
     try {
@@ -98,15 +99,15 @@ function Emergency({ user }) {
       if (res.ok) {
         setFormData({ title: '', description: '', priority: 'medium', location: '' });
         setShowForm(false);
-        setSuccessMsg('Emergency report submitted successfully. Security and Admin have been alerted.');
-        setTimeout(() => setSuccessMsg(''), 5000);
+        showToast('success', 'Emergency report submitted successfully. Security and Admin have been alerted.');
         fetchReports();
       } else {
         const errData = await res.json();
-        alert(errData.error || 'Failed to submit emergency report');
+        showToast('error', errData.error || 'Failed to submit emergency report');
       }
     } catch (error) {
       console.error('Submit emergency report error:', error);
+      showToast('error', 'Failed to connect to server. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -138,20 +139,9 @@ function Emergency({ user }) {
         title="Emergency Reports"
         subtitle="Report urgent incidents and track dispatch status from security personnel"
         actions={
-          <Button variant="primary" icon="plus" onClick={() => setShowForm(true)}>Report Emergency</Button>
+          <Button variant="primary" onClick={() => setShowForm(true)}>Report Emergency</Button>
         }
       />
-
-      {/* Success Notification Banner */}
-      {successMsg && (
-        <div className="em-success-banner">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-            <polyline points="22 4 12 14.01 9 11.01" />
-          </svg>
-          <span>{successMsg}</span>
-        </div>
-      )}
 
       {/* Reports Table Section */}
       <div className="em-table-section">
@@ -160,59 +150,118 @@ function Emergency({ user }) {
         <HomeownerEmergencyTable title="My Submitted Incidents" reports={reports} loading={loading} formatDateTime={formatDateTime} statusMap={STATUS_MAP} priorityOptions={PRIORITY_OPTIONS} />
       </div>
 
-      {/* Submit Emergency Modal (Matching AddViolation & CreateReportViolationModal) */}
+      {/* Submit Emergency Modal (Matching Sentrina Standard Modals) */}
       {showForm && (
-        <div className="em-modal-overlay" onClick={() => setShowForm(false)}>
-          <div className="em-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="crvm-modal-overlay" onClick={() => setShowForm(false)}>
+          <div className="crvm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '720px', width: '92%' }}>
             {/* Modal Header */}
-            <div className="em-modal-header">
-              <h3 className="em-modal-title">Submit Emergency Report</h3>
+            <div className="crvm-modal-header" style={{ padding: '16px 24px' }}>
+              <h3 className="crvm-modal-title" style={{ fontSize: '1.25rem' }}>Submit Emergency Report</h3>
+              <button
+                type="button"
+                className="crvm-close-btn"
+                onClick={() => setShowForm(false)}
+                aria-label="Close modal"
+                style={{
+                  position: 'absolute',
+                  right: '18px',
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#94a3b8',
+                  fontSize: '22px',
+                  cursor: 'pointer',
+                  padding: '4px',
+                  lineHeight: 1
+                }}
+              >
+                ✕
+              </button>
             </div>
 
             {/* Modal Form */}
-            <form className="em-modal-form" onSubmit={handleSubmit}>
-              <div className="em-form-body">
-                {/* Priority Selector Row */}
-                <div className="em-form-group">
-                  <label>Priority Level <span className="required">*</span></label>
-                  <div className="em-priority-chips">
-                    {PRIORITY_OPTIONS.map((opt) => (
-                      <button
-                        type="button"
-                        key={opt.value}
-                        className={`em-chip-btn ${opt.value} ${formData.priority === opt.value ? 'selected' : ''}`}
-                        onClick={() => setFormData((prev) => ({ ...prev, priority: opt.value }))}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
+            <form className="crvm-modal-form" onSubmit={handleSubmit}>
+              <div className="crvm-form-body" style={{ padding: '24px 28px' }}>
+
+
+
+                {/* Emergency Type Segmented Tabs */}
+                <div className="crvm-form-group" style={{ marginBottom: '18px' }}>
+                  <label style={{ fontSize: '13.5px', fontWeight: '600' }}>Emergency Type <span className="required">*</span></label>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(4, 1fr)',
+                      gap: '8px',
+                      marginTop: '8px',
+                      marginBottom: '12px'
+                    }}
+                  >
+                    {[
+                      { label: 'Medical Emergency', val: 'Medical Assistance' },
+                      { label: 'Fire Incident', val: 'Fire Alert' },
+                      { label: 'Security / Intruder', val: 'Security Threat' },
+                      { label: 'Utility / Road Hazard', val: 'Hazard & Obstruction' }
+                    ].map((preset) => {
+                      const isActive = formData.title === preset.val;
+                      return (
+                        <button
+                          type="button"
+                          key={preset.val}
+                          onClick={() => setFormData((prev) => ({ ...prev, title: preset.val }))}
+                          style={{
+                            padding: '11px 8px',
+                            borderRadius: '8px',
+                            border: isActive ? '1.5px solid #0B2239' : '1px solid #cbd5e1',
+                            backgroundColor: isActive ? '#0B2239' : '#ffffff',
+                            color: isActive ? '#ffffff' : '#334155',
+                            fontSize: '12.5px',
+                            fontWeight: isActive ? '700' : '600',
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                            whiteSpace: 'normal',
+                            lineHeight: 1.3,
+                            boxShadow: isActive ? '0 2px 5px rgba(11, 34, 57, 0.22)' : '0 1px 2px rgba(0, 0, 0, 0.04)',
+                            transition: 'all 0.18s ease'
+                          }}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
                   </div>
+                  <input
+                    id="title"
+                    type="text"
+                    name="title"
+                    placeholder="Or type custom emergency type / details..."
+                    value={formData.title}
+                    onChange={handleChange}
+                    required
+                  />
                 </div>
 
-                {/* Title & Location Row */}
-                <div className="em-form-row">
-                  <div className="em-form-group" style={{width: '100%'}}>
-                    <label htmlFor="title">Emergency Title <span className="required">*</span></label>
-                    <input
-                      id="title"
-                      type="text"
-                      name="title"
-                      placeholder="e.g. Fire, Medical, Intruder..."
-                      value={formData.title}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
+                {/* Location / Property Details */}
+                <div className="crvm-form-group" style={{ marginBottom: '14px' }}>
+                  <label htmlFor="location">Incident Location <span className="required">*</span></label>
+                  <input
+                    id="location"
+                    type="text"
+                    name="location"
+                    placeholder={`e.g. Block ${user?.block || 1} Lot ${user?.lotNumber || 1}, or Clubhouse Area`}
+                    value={formData.location || (user?.block && user?.lotNumber ? `Block ${user.block} Lot ${user.lotNumber}` : '')}
+                    onChange={handleChange}
+                    required
+                  />
                 </div>
 
-                {/* Description Row */}
-                <div className="em-form-group">
+                {/* Description */}
+                <div className="crvm-form-group">
                   <label htmlFor="description">Details / Description <span className="required">*</span></label>
                   <textarea
                     id="description"
                     name="description"
                     rows="3"
-                    placeholder="Provide details of the emergency situation..."
+                    placeholder="Describe the situation clearly for security guards and first responders..."
                     value={formData.description}
                     onChange={handleChange}
                     required
@@ -220,20 +269,43 @@ function Emergency({ user }) {
                 </div>
               </div>
 
-              {/* Action Footer (Exact match to AddViolation) */}
-              <div className="av-modal-actions">
-                <button type="button" className="av-cancel-btn" onClick={() => setShowForm(false)} disabled={submitting}>
+              {/* Action Footer */}
+              <div className="crvm-modal-actions" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', padding: '16px 18px', borderTop: '1px solid #f1f5f9', background: '#f8fafc' }}>
+                <button
+                  type="button"
+                  className="crvm-cancel-btn"
+                  onClick={() => setShowForm(false)}
+                  disabled={submitting}
+                  style={{
+                    padding: '9px 24px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#475569',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    cursor: 'pointer'
+                  }}
+                >
                   Cancel
                 </button>
-                <button type="submit" className="av-submit-btn" disabled={submitting}>
-                  {submitting ? (
-                  <span className="av-spinner-container">
-                    <span className="av-spinner"></span>
-                    Submitting Report...
-                  </span>
-                ) : (
-                  'Submit Report'
-                )}
+                <button
+                  type="submit"
+                  className="crvm-submit-btn"
+                  disabled={submitting}
+                  style={{
+                    padding: '9px 24px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#dc2626',
+                    color: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(220, 38, 38, 0.25)'
+                  }}
+                >
+                  {submitting ? 'Sending...' : 'Send'}
                 </button>
               </div>
             </form>

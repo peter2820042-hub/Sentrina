@@ -1,15 +1,19 @@
 import React from 'react';
+import Button from '../buttons/Button';
 import './Table.css';
 
-function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, formatDateTime, onAcknowledge, onResolve, priorityOptions, statusMap, title = 'Emergency Alert', recordCount }) {
+function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, formatDateTime, onAcknowledge, onResolve, priorityOptions, statusMap, title = 'Emergency Alert', recordCount, actionHeader }) {
   if (loading) {
     return (
       <section className="vt-table-section">
-        <div className="vt-section-header">
-          <h3 className="vt-section-title">{title}</h3>
-          {recordCount !== undefined && (
-            <span className="ga-record-count">{recordCount} past record{recordCount !== 1 ? 's' : ''}</span>
-          )}
+        <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 className="vt-section-title">{title}</h3>
+            {recordCount !== undefined && (
+              <span className="ga-record-count">{recordCount} past record{recordCount !== 1 ? 's' : ''}</span>
+            )}
+          </div>
+          {actionHeader && <div>{actionHeader}</div>}
         </div>
         <div className="vt-table-container">
           <table className="vt-table">
@@ -32,11 +36,16 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
   if (!alerts || alerts.length === 0) {
     return (
       <section className="vt-table-section">
-        <div className="vt-section-header">
-          <h3 className="vt-section-title">{title}</h3>
-          {recordCount !== undefined && (
-            <span className="ga-record-count">{recordCount} past record{recordCount !== 1 ? 's' : ''}</span>
-          )}
+        <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 className="vt-section-title">{title}</h3>
+            {recordCount !== undefined && (
+              <span style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>
+                {recordCount} past record{recordCount !== 1 ? 's' : ''}
+              </span>
+            )}
+          </div>
+          {actionHeader && <div>{actionHeader}</div>}
         </div>
         <div className="vt-table-container">
           <table className="vt-table">
@@ -61,31 +70,30 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
 
   return (
     <section className="vt-table-section">
-      <div className="vt-section-header">
-        <h3 className="vt-section-title">{title}</h3>
-        {recordCount !== undefined && (
-          <span className="ga-record-count">{recordCount} past record{recordCount !== 1 ? 's' : ''}</span>
-        )}
+      <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h3 className="vt-section-title">{title}</h3>
+          {recordCount !== undefined && (
+            <span style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>
+              {recordCount} past record{recordCount !== 1 ? 's' : ''}
+            </span>
+          )}
+        </div>
+        {actionHeader && <div>{actionHeader}</div>}
       </div>
       <div className="vt-table-container">
-        <table className="vt-table">
+        <table className="vt-table" style={{ tableLayout: 'fixed', width: '100%' }}>
           <thead>
             <tr>
-              <th>Date & Time</th>
-              <th>Incident Details</th>
-              <th>Location</th>
-              <th>Priority</th>
-              <th>Reported By</th>
-              <th>{type === 'active' ? 'Actions' : 'Status'}</th>
+              <th style={{ width: '20%', textAlign: 'center' }}>Date & Time</th>
+              <th style={{ width: '32%', textAlign: 'center' }}>Incident Details</th>
+              <th style={{ width: '18%', textAlign: 'center' }}>Location</th>
+              <th style={{ width: '15%', textAlign: 'center' }}>Reported By</th>
+              <th style={{ width: '15%', textAlign: 'center' }}>{type === 'active' ? 'Actions' : 'Status'}</th>
             </tr>
           </thead>
           <tbody>
             {alerts.map((alert) => {
-              const priorityObj = priorityOptions.find((p) => p.value === alert.priority) || {
-                label: alert.priority || 'Medium',
-                badgeClass: 'vt-status-pending',
-              };
-              
               let statusInfo = null;
               if (type === 'resolved') {
                  statusInfo = statusMap[alert.status] || {
@@ -96,42 +104,37 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
 
               return (
                 <tr key={alert.id} className={type === 'active' ? 'ga-active-row' : ''}>
-                  <td className="ga-cell-date">{formatDateTime(alert.alertedAt || alert.createdAt)}</td>
-                  <td className="ga-cell-title">
-                    <strong>{alert.title}</strong>
-                    {alert.description && <p className="vt-table-desc">{alert.description}</p>}
+                  <td className="ga-cell-date" style={{ textAlign: 'center' }}>{formatDateTime(alert.alertedAt || alert.createdAt)}</td>
+                  <td className="ga-cell-title" style={{ textAlign: 'center', wordBreak: 'break-word' }}>
+                    <strong style={{ display: 'block' }}>{alert.title}</strong>
+                    {alert.description && <p className="vt-table-desc" style={{ textAlign: 'center', margin: '4px 0 0' }}>{alert.description}</p>}
                   </td>
-                  <td className="ga-cell-loc">{alert.location || '-'}</td>
-                  <td>
-                    <span className={`vt-status-badge ${priorityObj.badgeClass}`}>
-                      {priorityObj.label}
-                    </span>
-                  </td>
-                  <td className="ga-cell-reporter">{alert.alertedBy || 'Resident'}</td>
-                  <td>
-                    {type === 'active' ? (
-                      <div className="ga-action-buttons">
-                        {alert.status !== 'acknowledged' && (
-                          <button
-                            type="button"
-                            className="vt-gate-btn vt-gate-in"
-                            onClick={() => onAcknowledge(alert.id)}
-                          >
-                            Acknowledge
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="vt-gate-btn vt-gate-out"
-                          onClick={() => onResolve(alert.id)}
-                        >
-                          Resolve
-                        </button>
+                  <td className="ga-cell-loc" style={{ textAlign: 'center', wordBreak: 'break-word' }}>{alert.location || '-'}</td>
+                  <td className="ga-cell-reporter" style={{ textAlign: 'center' }}>{alert.alertedBy || 'Resident'}</td>
+                  <td style={{ textAlign: 'center' }}>
+                    {alert.status === 'resolved' ? (
+                      <span className="vt-status-badge vt-status-paid paid">
+                        Resolved
+                      </span>
+                    ) : alert.status === 'acknowledged' ? (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                        <span className="vt-status-badge vt-status-unpaid acknowledged">
+                          Acknowledged
+                        </span>
+                        <Button
+                          showResolve={true}
+                          onResolve={() => onResolve(alert.id)}
+                          item={alert}
+                        />
                       </div>
                     ) : (
-                      <span className={`vt-status-badge ${statusInfo.badgeClass}`}>
-                        {statusInfo.label}
-                      </span>
+                      <Button
+                        showAcknowledge={true}
+                        showResolve={true}
+                        onAcknowledge={() => onAcknowledge(alert.id)}
+                        onResolve={() => onResolve(alert.id)}
+                        item={alert}
+                      />
                     )}
                   </td>
                 </tr>

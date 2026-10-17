@@ -16,6 +16,8 @@ function Button({ type,
   onApprove,
   onReject,
   onRestore,
+  onAcknowledge,
+  onResolve,
   item,
   viewLabel = 'View',
   editLabel = 'Edit',
@@ -23,14 +25,18 @@ function Button({ type,
   approveLabel = 'Approve',
   rejectLabel = 'Reject',
   restoreLabel = 'Restore',
+  acknowledgeLabel = 'Acknowledge',
+  resolveLabel = 'Resolve',
   showView = false,
   showEdit = false,
   showDelete = false,
   showApprove = false,
   showReject = false,
   showRestore = false,
+  showAcknowledge = false,
+  showResolve = false,
 }) {
-  const isActionMode = showView || showEdit || showDelete || showApprove || showReject || showRestore;
+  const isActionMode = showView || showEdit || showDelete || showApprove || showReject || showRestore || showAcknowledge || showResolve;
 
   if (isActionMode) {
     return (
@@ -70,6 +76,24 @@ function Button({ type,
         {showReject && onReject && (
           <button className="table-action-btn table-action-reject-btn" onClick={() => onReject(item)}>
             {rejectLabel}
+          </button>
+        )}
+        {showAcknowledge && onAcknowledge && (
+          <button
+            type="button"
+            className="table-action-btn table-action-acknowledge-btn"
+            onClick={() => onAcknowledge(item)}
+          >
+            {acknowledgeLabel}
+          </button>
+        )}
+        {showResolve && onResolve && (
+          <button
+            type="button"
+            className="table-action-btn table-action-resolve-btn"
+            onClick={() => onResolve(item)}
+          >
+            {resolveLabel}
           </button>
         )}
       </div>

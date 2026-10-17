@@ -72,7 +72,9 @@ function ViolationReportsTable({
                 </td>
               </tr>
             ) : (
-              reports.map((report) => {
+              reports
+                .filter((report) => (report.status || '').toLowerCase() !== 'approved')
+                .map((report) => {
                 const isPending = report.status === 'pending';
                 const typeColor = getViolationTypeColor(report.violation_type) || { bg: '#eff6ff', text: '#1d4ed8' };
                 return (

@@ -88,7 +88,7 @@ function HomeownerHistoryTable({ data = [], loading = false, activeTab = 'bills'
                 <td>{formatDate(isBills ? item.dueDate : (item.paymentDate || item.date))}</td>
                 <td>
                   <span className={`vt-status-badge ${statusClass}`}>
-                    {item.status}
+                    {item.status ? item.status.charAt(0).toUpperCase() + item.status.slice(1).toLowerCase() : '-'}
                   </span>
                 </td>
               </tr>

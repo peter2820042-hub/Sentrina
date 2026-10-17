@@ -436,42 +436,64 @@ function BillingPage({ user, role }) {
               type="button"
               onClick={() => setActiveTab('archive')}
               style={{
-                background: 'none',
-                border: 'none',
-                color: '#0284c7',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: '600',
                 cursor: 'pointer',
-                fontSize: '12.5px',
-                fontWeight: 600,
-                padding: '4px 6px',
-                textDecoration: 'none',
-                transition: 'color 0.15s ease'
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#334155',
+                transition: 'all 0.15s ease'
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#0369a1')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#0284c7')}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = '#94a3b8';
+                e.currentTarget.style.backgroundColor = '#f8fafc';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = '#cbd5e1';
+                e.currentTarget.style.backgroundColor = '#ffffff';
+              }}
               title="View removed bills"
             >
-              ARCHIVE
+              <span>Archive</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={() => setActiveTab('bills')}
               style={{
-                background: 'none',
-                border: 'none',
-                color: '#0284c7',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: '600',
                 cursor: 'pointer',
-                fontSize: '12.5px',
-                fontWeight: 600,
-                padding: '4px 6px',
-                textDecoration: 'none',
-                transition: 'color 0.15s ease'
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#334155',
+                transition: 'all 0.15s ease'
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#0369a1')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#0284c7')}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = '#94a3b8';
+                e.currentTarget.style.backgroundColor = '#f8fafc';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = '#cbd5e1';
+                e.currentTarget.style.backgroundColor = '#ffffff';
+              }}
               title="Back to active bills"
             >
-              BACK
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              <span>Back</span>
             </button>
           )
         }

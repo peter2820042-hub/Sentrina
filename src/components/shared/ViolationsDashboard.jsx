@@ -11,16 +11,20 @@ function ViolationsDashboard({ role }) {
   const [violationsCount, setViolationsCount] = useState(0);
 
   useEffect(() => {
-    // Quick fetch for counts
-    fetch('/api/violation-reports?page=1&limit=1')
-      .then(res => res.json())
-      .then(data => setReportsCount(data?.pagination?.total || 0))
-      .catch(() => {});
-      
-    fetch('/api/violations?page=1&limit=1')
-      .then(res => res.json())
-      .then(data => setViolationsCount(data?.pagination?.total || 0))
-      .catch(() => {});
+    const fetchCounts = () => {
+      fetch('/api/violations/reports?page=1&limit=1')
+        .then(res => res.json())
+        .then(data => setReportsCount(data?.pagination?.total || 0))
+        .catch(() => {});
+        
+      fetch('/api/violations?page=1&limit=1')
+        .then(res => res.json())
+        .then(data => setViolationsCount(data?.pagination?.total || 0))
+        .catch(() => {});
+    };
+    fetchCounts();
+    window.addEventListener('dashboard_update', fetchCounts);
+    return () => window.removeEventListener('dashboard_update', fetchCounts);
   }, []);
 
   return (

@@ -49,6 +49,32 @@ function CreateViolationModal({
     />
   );
 
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      alert('Please upload an image file');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Image must be under 5MB');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      if (onInputChange) {
+        onInputChange({ target: { name: 'image', value: ev.target.result } });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveImage = () => {
+    if (onInputChange) {
+      onInputChange({ target: { name: 'image', value: null } });
+    }
+  };
+
   return (
     <div className="av-modal-overlay" onClick={onClose}>
       <div className="av-modal" onClick={(e) => e.stopPropagation()}>
@@ -138,6 +164,43 @@ function CreateViolationModal({
                 rows="3"
                 placeholder="Enter details or notes regarding the violation..."
               />
+            </div>
+
+            {/* Picture / Evidence Proof Attachment */}
+            <div className="av-form-group">
+              <label htmlFor="violationImage">Picture / Evidence (Optional)</label>
+              {!formData.image ? (
+                <label className="av-file-upload-box" htmlFor="violationImage">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                  </svg>
+                  <span>Click to attach photo evidence (Max 5MB)</span>
+                  <input
+                    id="violationImage"
+                    name="image"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="av-file-input"
+                  />
+                </label>
+              ) : (
+                <div className="av-preview-container">
+                  <img src={formData.image} alt="Preview" className="av-preview-img" />
+                  <div className="av-preview-details">
+                    <span className="av-preview-label">Photo attached</span>
+                    <button
+                      type="button"
+                      className="av-remove-img-btn"
+                      onClick={handleRemoveImage}
+                    >
+                      Remove photo
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Penalty Amount */}

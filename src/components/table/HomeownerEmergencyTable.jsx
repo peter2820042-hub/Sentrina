@@ -1,7 +1,7 @@
 import React from 'react';
 import './Table.css';
 
-function HomeownerEmergencyTable({ title, reports, loading, formatDateTime, statusMap, priorityOptions }) {
+function HomeownerEmergencyTable({ title, reports, loading, formatDateTime, statusMap }) {
   if (loading) {
     return (
     <section className="vt-table-section">
@@ -9,10 +9,10 @@ function HomeownerEmergencyTable({ title, reports, loading, formatDateTime, stat
         <h3 className="vt-section-title">{title || "Homeowner Emergency"}</h3>
       </div>
       <div className="vt-table-container">
-        <table className="vt-table">
+        <table className="vt-table" style={{ tableLayout: 'fixed', width: '100%' }}>
           <tbody>
             <tr>
-              <td colSpan="5" className="vt-empty-row">
+              <td colSpan="4" className="vt-empty-row">
                 <div className="vt-loading-state">
                   <div className="vt-spinner"></div>
                   <span>Loading emergency reports...</span>
@@ -33,10 +33,10 @@ function HomeownerEmergencyTable({ title, reports, loading, formatDateTime, stat
         <h3 className="vt-section-title">{title || "Homeowner Emergency"}</h3>
       </div>
       <div className="vt-table-container">
-        <table className="vt-table">
+        <table className="vt-table" style={{ tableLayout: 'fixed', width: '100%' }}>
           <tbody>
             <tr>
-              <td colSpan="5" className="vt-empty-row">
+              <td colSpan="4" className="vt-empty-row">
                 <div className="vt-empty-state-in-table">
                   <div className="vt-empty-check-icon">✓</div>
                   <div className="vt-empty-text">
@@ -58,52 +58,35 @@ function HomeownerEmergencyTable({ title, reports, loading, formatDateTime, stat
         <h3 className="vt-section-title">{title || "Homeowner Emergency"}</h3>
       </div>
       <div className="vt-table-container">
-      <table className="vt-table">
+      <table className="vt-table" style={{ tableLayout: 'fixed', width: '100%' }}>
         <thead>
           <tr>
-            <th>Date & Time</th>
-            <th>Incident Title</th>
-            <th>Location</th>
-            <th>Priority</th>
-            <th>Status</th>
+            <th style={{ width: '22%', textAlign: 'center' }}>Date & Time</th>
+            <th style={{ width: '38%', textAlign: 'center' }}>Incident Details</th>
+            <th style={{ width: '22%', textAlign: 'center' }}>Location</th>
+            <th style={{ width: '18%', textAlign: 'center' }}>Status</th>
           </tr>
         </thead>
         <tbody>
           {reports.map((report) => {
-            const statusInfo = statusMap[report.status] || {
-              label: report.status || 'Pending',
-              badgeClass: 'vt-status-pending',
-            };
-            const priorityObj = priorityOptions.find((p) => p.value === report.priority) || {
-              label: report.priority || 'Medium',
-              badgeClass: 'vt-status-pending',
-            };
+            const rawStatus = (report.status || 'pending').toLowerCase();
+            const statusClass = rawStatus === 'resolved' ? 'vt-status-paid paid' :
+                                rawStatus === 'active' ? 'vt-status-rejected rejected' :
+                                rawStatus === 'acknowledged' ? 'vt-status-unpaid acknowledged' : 'vt-status-pending pending';
 
-            // Map old em-badge to standard vt-badge
-            const priorityClass = priorityObj.badgeClass.includes('critical') ? 'vt-status-rejected' : 
-                                  priorityObj.badgeClass.includes('high') ? 'vt-status-unpaid' : 
-                                  priorityObj.badgeClass.includes('low') ? 'vt-status-paid' : 'vt-status-pending';
-
-            const statusClass = statusInfo.badgeClass.includes('resolved') ? 'vt-status-paid' : 
-                                statusInfo.badgeClass.includes('active') ? 'vt-status-rejected' : 
-                                statusInfo.badgeClass.includes('acknowledged') ? 'vt-status-unpaid' : 'vt-status-pending';
+            const statusLabel = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
 
             return (
               <tr key={report.id}>
-                <td className="vt-cell-date">{formatDateTime(report.submittedAt || report.createdAt)}</td>
-                <td className="vt-cell-title">
-                  <strong>{report.title}</strong>
-                  {report.description && <p className="vt-table-desc">{report.description}</p>}
+                <td className="vt-cell-date" style={{ textAlign: 'center' }}>{formatDateTime(report.submittedAt || report.createdAt)}</td>
+                <td className="vt-cell-title" style={{ textAlign: 'center', wordBreak: 'break-word' }}>
+                  <strong style={{ display: 'block' }}>{report.title}</strong>
+                  {report.description && <p className="vt-table-desc" style={{ textAlign: 'center', margin: '4px 0 0' }}>{report.description}</p>}
                 </td>
-                <td className="vt-cell-loc">{report.location || '-'}</td>
-                <td>
-                  <span className={`vt-status-badge ${priorityClass}`}>
-                    {priorityObj.label}
-                  </span>
-                </td>
-                <td>
+                <td className="vt-cell-loc" style={{ textAlign: 'center', wordBreak: 'break-word' }}>{report.location || '-'}</td>
+                <td style={{ textAlign: 'center' }}>
                   <span className={`vt-status-badge ${statusClass}`}>
-                    {statusInfo.label}
+                    {statusLabel}
                   </span>
                 </td>
               </tr>

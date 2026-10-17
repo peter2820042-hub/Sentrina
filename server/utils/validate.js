@@ -100,6 +100,7 @@ export const violationCreateSchema = z.object({
   dateIssued: z.string().optional(),
   status: z.string().optional(),
   penalty: penaltyAmount,
+  image: z.string().nullable().optional(),
 });
 
 export const violationUpdateSchema = z.object({
@@ -110,6 +111,7 @@ export const violationUpdateSchema = z.object({
   dueDate: z.string().nullable().optional(),
   status: z.string().nullable().optional(),
   penalty: penaltyAmount.nullable().optional(),
+  image: z.string().nullable().optional(),
   cashTendered: z.coerce.number().nonnegative('Cash tendered cannot be negative').max(1000000, 'Cash tendered exceeds maximum allowed value').nullable().optional(),
   changeAmount: z.coerce.number().nonnegative('Change amount cannot be negative').max(1000000, 'Change amount exceeds maximum allowed value').nullable().optional(),
 });
@@ -120,6 +122,7 @@ export const violationReportSchema = z.object({
   incidentDate: z.string().optional(),
   block: nonEmptyString,
   lotNumber: nonEmptyString,
+  image: z.string().nullable().optional(),
 });
 
 export const loginSchema = z.object({

@@ -25,7 +25,9 @@ const mapViolation = (v) => ({
   dateIssued: v.date_issued,
   dueDate: v.due_date,
   status: v.status === 'pending_warning' ? 'warning' : v.status,
-  fine: v.penalty
+  fine: v.penalty,
+  penalty: v.penalty,
+  image: v.image || null
 });
 
 // ============ GET VIOLATIONS FOR USER ============
@@ -46,18 +48,7 @@ router.get('/user/:lotNumber', requireAnyAuthenticated, async (req, res) => {
        ORDER BY v.id DESC`,
       [lotNumber]
     );
-    const mapped = result.rows.map(v => ({
-      id: v.id,
-      referenceNumber: v.reference_number || `V - ${v.id.toString().padStart(2, '0')}`,
-      lotNumber: v.lot_number,
-      residentName: v.full_name || 'Unknown',
-      violationType: v.violation_type,
-      description: v.description,
-      dateIssued: v.date_issued,
-      dueDate: v.due_date,
-      status: v.status === 'pending_warning' ? 'warning' : v.status,
-      penalty: v.penalty
-    }));
+    const mapped = result.rows.map(mapViolation);
     res.json(mapped);
   } catch (error) {
     console.error('Error fetching user violations:', error);
@@ -173,7 +164,7 @@ router.get('/', requireAdminOrStaff, async (req, res) => {
     const total = parseInt(countResult.rows[0].count);
 
     const dataSql = `
-      SELECT v.id, v.homeowner_id, v.violation_type, v.description, v.date_issued, v.status, v.penalty, v.due_date, v.reference_number, v.created_at, v.updated_at,
+      SELECT v.id, v.homeowner_id, v.violation_type, v.description, v.date_issued, v.status, v.penalty, v.due_date, v.reference_number, v.image, v.created_at, v.updated_at,
              h.lot_number, h.block, h.full_name
       FROM violations v
       JOIN homeowners h ON v.homeowner_id = h.id
@@ -201,7 +192,7 @@ router.post('/', validate(violationCreateSchema), async (req, res) => {
   if (!authUser || (authUser.role !== 'admin' && authUser.role !== 'staff')) {
     return res.status(403).json({ error: 'Unauthorized: Only admin and staff can create violations' });
   }
-  const { lotNumber, block, residentName, violationType, description, dateIssued, status, penalty } = req.validatedBody;
+  const { lotNumber, block, residentName, violationType, description, dateIssued, status, penalty, image } = req.validatedBody;
 
   try {
     const dueDate = dateIssued ? new Date(new Date(dateIssued).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : null;
@@ -213,9 +204,9 @@ router.post('/', validate(violationCreateSchema), async (req, res) => {
     }
 
     const result = await pool.query(
-      `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [homeowner.id, violationType, description, dateIssued, dueDate, status || 'warning', penaltyAmount]
+      `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty, image)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+      [homeowner.id, violationType, description, dateIssued, dueDate, status || 'warning', penaltyAmount, image || null]
     );
 
     const newViolation = result.rows[0];
@@ -469,7 +460,7 @@ router.post('/run-overdue', requireAdminOrStaff, async (req, res) => {
 // Allows homeowners to submit a violation report for verification by staff/admin.
 router.post('/report', requireHomeowner, validate(violationReportSchema), async (req, res) => {
   const authUser = req.jwtUser;
-  const { violationType, description, incidentDate, block, lotNumber } = req.validatedBody;
+  const { violationType, description, incidentDate, block, lotNumber, image } = req.validatedBody;
 
   let lot_number = lotNumber;
   let blockVal = block;
@@ -496,9 +487,9 @@ router.post('/report', requireHomeowner, validate(violationReportSchema), async 
 
     const incidentDateVal = incidentDate || new Date().toISOString().split('T')[0];
     const result = await pool.query(
-      `INSERT INTO violation_reports (homeowner_id, lot_number, block, resident_name, violation_type, description, incident_date, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-      [homeownerId, lot_number, blockVal, offenderName, violationType, description || '', incidentDateVal, 'pending']
+      `INSERT INTO violation_reports (homeowner_id, lot_number, block, resident_name, violation_type, description, incident_date, status, image)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [homeownerId, lot_number, blockVal, offenderName, violationType, description || '', incidentDateVal, 'pending', image || null]
     );
 
     const newReport = result.rows[0];
@@ -530,7 +521,7 @@ router.get('/reports', requireAdminOrStaff, async (req, res) => {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
     const offset = (page - 1) * limit;
 
-    const conditions = [];
+    const conditions = ["LOWER(COALESCE(vr.status, '')) != 'approved'"];
     const values = [];
     let idx = 1;
 
@@ -646,9 +637,9 @@ router.post('/reports/:id/approve', async (req, res) => {
      }
 
      const violationResult = await pool.query(
-       `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty, reference_number)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-       [offender.id, report.violation_type, report.description || '', dateIssued, dueDate, 'pending', penaltyValue, violationRef]
+       `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty, reference_number, image)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+       [offender.id, report.violation_type, report.description || '', dateIssued, dueDate, 'pending', penaltyValue, violationRef, report.image || null]
      );
 
     const newViolation = violationResult.rows[0];

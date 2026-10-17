@@ -284,3 +284,19 @@
 .table-action-reject-btn:hover {
   background: #ef4444;
 }
+
+.table-action-acknowledge-btn {
+  background: #f97316;
+}
+
+.table-action-acknowledge-btn:hover {
+  background: #ea580c;
+}
+
+.table-action-resolve-btn {
+  background: #10b981;
+}
+
+.table-action-resolve-btn:hover {
+  background: #059669;
+}

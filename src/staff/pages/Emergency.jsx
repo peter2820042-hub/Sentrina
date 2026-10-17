@@ -20,7 +20,6 @@ const STATUS_MAP = {
 };
 
 function Emergency({ user }) {
-  const [activeTab, setActiveTab] = useState('active');
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -35,9 +34,8 @@ function Emergency({ user }) {
     try {
       setLoading(true);
       const params = new URLSearchParams();
-      params.set('page', currentPage);
-      params.set('limit', itemsPerPage);
-      if (statusFilter) params.set('status', statusFilter);
+      params.set('page', '1');
+      params.set('limit', '100');
       if (priorityFilter) params.set('priority', priorityFilter);
       if (searchTerm.trim()) params.set('q', searchTerm.trim());
 
@@ -60,7 +58,7 @@ function Emergency({ user }) {
     fetchAlerts();
     const interval = setInterval(fetchAlerts, 15000);
     return () => clearInterval(interval);
-  }, [currentPage, itemsPerPage, statusFilter, priorityFilter, searchTerm]);
+  }, [priorityFilter, searchTerm]);
 
   const handleAcknowledge = async (id) => {
     try {
@@ -100,7 +98,9 @@ function Emergency({ user }) {
     }
   };
 
+  // Active emergencies: reports that are newly alerted/pending
   const activeAlerts = alerts.filter((a) => a.status === 'active' || a.status === 'pending');
+  // Resolved & Acknowledged incidents: reports that are acknowledged by security or fully resolved
   const handledAlerts = alerts.filter((a) => a.status === 'acknowledged' || a.status === 'resolved');
 
   const formatDateTime = (dateStr) => {
@@ -154,111 +154,130 @@ function Emergency({ user }) {
         </div>
       )}
 
-      <div className="vw-tabs-row" style={{ marginTop: '24px' }}>
-        <div className="vw-tabs-unified">
-          <button
-            className={`vw-tab-btn ${activeTab === 'active' ? 'active' : ''}`}
-            onClick={() => setActiveTab('active')}
-          >
-            <ViolationsIcon width={18} height={18} />
-            Active Emergencies
-          </button>
-          <button
-            className={`vw-tab-btn ${activeTab === 'resolved' ? 'active' : ''}`}
-            onClick={() => setActiveTab('resolved')}
-          >
-            <ViolationsIcon width={18} height={18} />
-            Resolved & Acknowledged
-          </button>
-        </div>
-      </div>
-
-      <div className="vw-tab-content-card">
-        {activeTab === 'active' && (
-          <>
-            {loading ? (
-              <EmergencyAlertTable
-                type="active"
-                formatDateTime={formatDateTime}
-                priorityOptions={PRIORITY_OPTIONS}
-              />
-            ) : (
-              <EmergencyAlertTable
-                type="active"
-                alerts={activeAlerts}
-                formatDateTime={formatDateTime}
-                onAcknowledge={handleAcknowledge}
-                onResolve={handleResolve}
-                priorityOptions={PRIORITY_OPTIONS}
-                title="Active Emergencies"
-                recordCount={activeAlerts.length}
-              />
-            )}
-
-            {totalPages > 1 && (
-              <div className="vt-pagination">
-                <div className="vt-pagination-info">
-                  Showing {startEntry} to {endEntry} of {totalCount} entries
-                </div>
-                <div className="vt-pagination-controls">
-                  <select
-                    className="vt-pagination-select"
-                    value={itemsPerPage}
-                    onChange={(e) => {
-                      setItemsPerPage(Number(e.target.value));
-                      setCurrentPage(1);
-                    }}
-                  >
-                    <option value="10">10 / page</option>
-                    <option value="25">25 / page</option>
-                    <option value="50">50 / page</option>
-                  </select>
-                  <button
-                    className="vt-pagination-btn"
-                    onClick={() => setCurrentPage(currentPage - 1)}
-                    disabled={currentPage === 1}
-                  >
-                    Previous
-                  </button>
-                  <div className="vt-pagination-pages">
-                    {getPageNumbers(currentPage, totalPages).map((page, idx) =>
-                      page === '...' ? (
-                        <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
-                      ) : (
-                        <button
-                          key={page}
-                          className={`vt-pagination-page ${currentPage === page ? 'vt-pagination-page-active' : ''}`}
-                          onClick={() => setCurrentPage(page)}
-                        >
-                          {page}
-                        </button>
-                      )
-                    )}
-                  </div>
-                  <button
-                    className="vt-pagination-btn"
-                    onClick={() => setCurrentPage(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
+      <div className="vw-table-section" style={{ marginTop: '24px' }}>
+        {loading ? (
+          <EmergencyAlertTable
+            loading={true}
+            formatDateTime={formatDateTime}
+            title={statusFilter === 'handled' ? 'Resolved & Acknowledged Incidents' : 'Emergency Alerts'}
+          />
+        ) : (
+          <EmergencyAlertTable
+            type={statusFilter === 'handled' ? 'resolved' : 'active'}
+            alerts={statusFilter === 'handled' ? (alerts.filter(a => a.status === 'acknowledged' || a.status === 'resolved')) : (alerts.filter(a => a.status !== 'resolved'))}
+            formatDateTime={formatDateTime}
+            onAcknowledge={handleAcknowledge}
+            onResolve={handleResolve}
+            statusMap={STATUS_MAP}
+            title={statusFilter === 'handled' ? 'Resolved & Acknowledged Incidents' : 'Emergency Alerts'}
+            recordCount={statusFilter === 'handled' ? (alerts.filter(a => a.status === 'acknowledged' || a.status === 'resolved').length) : (alerts.filter(a => a.status !== 'resolved').length)}
+            actionHeader={
+              statusFilter === 'handled' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('');
+                    setCurrentPage(1);
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 14px',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#334155',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                  </svg>
+                  <span>Back</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('handled');
+                    setCurrentPage(1);
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 14px',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#334155',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <span>Resolved & Acknowledged</span>
+                </button>
+              )
+            }
+          />
         )}
 
-        {activeTab === 'resolved' && (
-          <EmergencyAlertTable
-            type="resolved"
-            alerts={handledAlerts}
-            loading={loading}
-            formatDateTime={formatDateTime}
-            priorityOptions={PRIORITY_OPTIONS}
-            statusMap={STATUS_MAP}
-            title="Resolved & Acknowledged Incidents"
-            recordCount={handledAlerts.length}
-          />
+        {totalPages > 1 && (
+          <div className="vt-pagination">
+            <div className="vt-pagination-info">
+              Showing {startEntry} to {endEntry} of {totalCount} entries
+            </div>
+            <div className="vt-pagination-controls">
+              <select
+                className="vt-pagination-select"
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+              >
+                <option value="10">10 / page</option>
+                <option value="25">25 / page</option>
+                <option value="50">50 / page</option>
+              </select>
+              <button
+                className="vt-pagination-btn"
+                onClick={() => setCurrentPage(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                Previous
+              </button>
+              <div className="vt-pagination-pages">
+                {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+                  page === '...' ? (
+                    <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                  ) : (
+                    <button
+                      key={page}
+                      className={`vt-pagination-page ${currentPage === page ? 'vt-pagination-page-active' : ''}`}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  )
+                )}
+              </div>
+              <button
+                className="vt-pagination-btn"
+                onClick={() => setCurrentPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </div>

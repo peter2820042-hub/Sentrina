@@ -150,28 +150,16 @@ function ViewViolationsModal({
                     <span className="vvm-value">{formatDateFn(payment.approvedDate)}</span>
                   </div>
                 )}
-                {payment.paymongoNetAmount && (
+                {payment.cashTendered && (
                   <div className="vvm-data-row">
-                    <span className="vvm-label">Net Received</span>
-                    <span className="vvm-value highlight">{peso(payment.paymongoNetAmount)}</span>
+                    <span className="vvm-label">Cash Tendered</span>
+                    <span className="vvm-value">{peso(payment.cashTendered)}</span>
                   </div>
                 )}
-                {payment.paymongoFeeAmount && (
+                {payment.changeAmount !== undefined && payment.changeAmount !== null && (
                   <div className="vvm-data-row">
-                    <span className="vvm-label">Gateway Fee</span>
-                    <span className="vvm-value">{peso(payment.paymongoFeeAmount)}</span>
-                  </div>
-                )}
-                {payment.isOnlinePayment && (
-                  <div className="vvm-data-row">
-                    <span className="vvm-label">Payment Type</span>
-                    <span className="vvm-value">Online (PayMongo)</span>
-                  </div>
-                )}
-                {payment.paymongoReferenceNumber && (
-                  <div className="vvm-data-row">
-                    <span className="vvm-label">Reference</span>
-                    <span className="vvm-value" style={{fontSize: 12, wordBreak: 'break-all'}}>{payment.paymongoReferenceNumber}</span>
+                    <span className="vvm-label">Change (Sukli)</span>
+                    <span className="vvm-value">{peso(payment.changeAmount)}</span>
                   </div>
                 )}
                 {paymentStatus === 'rejected' && (
@@ -238,6 +226,25 @@ function ViewViolationsModal({
                   <span className="vvm-label">Description / Particulars</span>
                   <p className="vvm-description">{violation.description || 'No description provided.'}</p>
                 </div>
+                {violation.image && (
+                  <div className="vvm-data-block" style={{ marginTop: '12px' }}>
+                    <span className="vvm-label">Photo Evidence / Proof</span>
+                    <div style={{ marginTop: '6px' }}>
+                      <img
+                        src={violation.image}
+                        alt="Violation Proof"
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '220px',
+                          objectFit: 'contain',
+                          borderRadius: '6px',
+                          border: '1px solid #e2e8f0',
+                          display: 'block'
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

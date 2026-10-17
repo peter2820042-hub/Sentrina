@@ -12,11 +12,23 @@ import ConfirmDialog from './ConfirmDialog';
 
 import { useViolations } from '../../hooks/useViolations';
 
-const violationTypes = ['Illegal Parking', 'Waste Disposal', 'Pet Violation', 'Noise after hours'];
+const violationTypes = [
+  'Illegal Parking',
+  'Waste Disposal',
+  'Pet Violation',
+  'Noise after hours',
+  'Property Damage',
+  'Unauthorized Construction',
+  'Other'
+];
 
-function ViolationsPage({ role, isEmbedded = false, isArchiveMode = false, onToggleArchive = null }) {
+function ViolationsPage({ role, isEmbedded = false, isArchiveMode = null, onToggleArchive = null }) {
   const isAdmin = role === 'admin';
   const isStaff = role === 'staff';
+
+  const [internalArchiveMode, setInternalArchiveMode] = useState(false);
+  const activeArchiveMode = isArchiveMode !== null ? isArchiveMode : internalArchiveMode;
+  const handleToggleArchive = onToggleArchive || (() => setInternalArchiveMode(prev => !prev));
 
   const {
     violations,
@@ -58,7 +70,7 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = false, onTog
   const [formData, setFormData] = useState({
     lotNumber: '', block: '', residentName: '', violationType: '', description: '',
     status: 'pending', dateIssued: new Date().toISOString().split('T')[0],
-    dueDate: new Date().toISOString().split('T')[0], penalty: ''
+    dueDate: new Date().toISOString().split('T')[0], penalty: '', image: null
   });
 
   const [submitting, setSubmitting] = useState(false);
@@ -88,9 +100,9 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = false, onTog
     fetchViolations({
       currentPage, itemsPerPage, isAdmin, isStaff,
       filterBlock, filterLot, filterType, filterDate, searchQuery,
-      isArchived: isArchiveMode
+      isArchived: activeArchiveMode
     });
-  }, [fetchViolations, isAdmin, isStaff, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterDate, searchQuery, refreshTrigger, isArchiveMode]);
+  }, [fetchViolations, isAdmin, isStaff, currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterDate, searchQuery, refreshTrigger, activeArchiveMode]);
 
   const autoPenalty = useMemo(() => {
     if (!formData.block || !formData.lotNumber || !formData.violationType) return null;
@@ -157,7 +169,7 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = false, onTog
       setFormData({
         lotNumber: '', block: '', residentName: '', violationType: '', description: '',
         status: 'pending', dateIssued: new Date().toISOString().split('T')[0],
-        dueDate: new Date().toISOString().split('T')[0], penalty: ''
+        dueDate: new Date().toISOString().split('T')[0], penalty: '', image: null
       });
       setCurrentPage(1);
       setRefreshTrigger(prev => prev + 1);
@@ -179,7 +191,8 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = false, onTog
       status: (violation.status === 'pending_warning' ? 'warning' : violation.status) || 'warning',
       dateIssued: violation.dateIssued ? violation.dateIssued.split('T')[0] : new Date().toISOString().split('T')[0],
       dueDate: violation.dueDate ? violation.dueDate.split('T')[0] : new Date().toISOString().split('T')[0],
-      penalty: violation.penalty != null ? violation.penalty : (violation.fine != null ? violation.fine : '')
+      penalty: violation.penalty != null ? violation.penalty : (violation.fine != null ? violation.fine : ''),
+      image: violation.image || null
     });
     setShowEditModal(true);
   };
@@ -321,34 +334,47 @@ function ViolationsPage({ role, isEmbedded = false, isArchiveMode = false, onTog
         onView={handleViewViolation}
         onDelete={handleDeleteViolation}
         onRestore={handleRestoreViolation}
-        showDelete={!isArchiveMode}
-        showRestore={isArchiveMode}
-        title={isArchiveMode ? "Archived Violations" : "Violations"}
-        emptyTitle={isArchiveMode ? "No Archived Violations" : "No Violations Found"}
-        emptyMessage={isArchiveMode ? "There are no archived violations." : "There are no violations matching your filters."}
+        showDelete={!activeArchiveMode}
+        showRestore={activeArchiveMode}
+        title={activeArchiveMode ? "Archived Violations" : "Violations"}
+        emptyTitle={activeArchiveMode ? "No Archived Violations" : "No Violations Found"}
+        emptyMessage={activeArchiveMode ? "There are no archived violations." : "There are no violations matching your filters."}
         headerRight={
-          onToggleArchive ? (
-            <button
-              type="button"
-              onClick={onToggleArchive}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#0284c7',
-                cursor: 'pointer',
-                fontSize: '12.5px',
-                fontWeight: 600,
-                padding: '4px 6px',
-                textDecoration: 'none',
-                transition: 'color 0.15s ease'
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#0369a1')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#0284c7')}
-              title={isArchiveMode ? "Back to active violations" : "View removed violations"}
-            >
-              {isArchiveMode ? "BACK" : "ARCHIVE"}
-            </button>
-          ) : null
+          <button
+            type="button"
+            onClick={handleToggleArchive}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 14px',
+              borderRadius: '6px',
+              fontSize: '12px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              border: '1px solid #cbd5e1',
+              background: '#ffffff',
+              color: '#334155',
+              transition: 'all 0.15s ease'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = '#94a3b8';
+              e.currentTarget.style.backgroundColor = '#f8fafc';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = '#cbd5e1';
+              e.currentTarget.style.backgroundColor = '#ffffff';
+            }}
+            title={activeArchiveMode ? "Back to active violations" : "View removed violations"}
+          >
+            {activeArchiveMode && (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+            )}
+            <span>{activeArchiveMode ? "Back" : "Archive"}</span>
+          </button>
         }
       />
 

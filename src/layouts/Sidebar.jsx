@@ -13,6 +13,7 @@ const roleConfig = {
       { label: "PAYMENTS", path: "/payments", icon: <PaymentsIcon /> },
       { label: "BILLING", path: "/billing", icon: <BillingIcon /> },
       { label: "VIOLATIONS", path: "/violations", icon: <ViolationsIcon /> },
+      { label: "EMERGENCY", path: "/emergency", icon: <NotificationIcon /> },
       { label: "REPORTS", path: "/reports", icon: <ReportsIcon /> },
       { label: "AUDIT LOGS", path: "/audit-logs", icon: <AuditLogsIcon /> },
       { label: "PROFILE", path: "/profile", icon: <ProfileIcon /> },

@@ -251,7 +251,9 @@ function ViolationReportsPage({ isEmbedded = false }) {
                 </tr>
               </thead>
               <tbody>
-                {reports.map((report) => {
+                {reports
+                  .filter((report) => (report.status || '').toLowerCase() !== 'approved')
+                  .map((report) => {
                   const isPending = report.status === 'pending';
                   return (
                     <tr key={report.id} className={!isPending ? 'row-resolved' : ''}>
