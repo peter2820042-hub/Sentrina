@@ -98,7 +98,7 @@ function ChangePasswordModal({
   return (
     <div className="ap-modal-overlay" onClick={onClose} role="presentation">
       <div
-        className="ap-modal"
+        className="ap-modal ap-password-modal"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -109,7 +109,7 @@ function ChangePasswordModal({
         </div>
 
         <form className="ap-modal-form" onSubmit={handleSubmit}>
-          <div className="ap-form-body">
+          <div className="ap-form-body ap-password-form-body">
             <PasswordField
               id="currentPassword"
               label="Current Password"
