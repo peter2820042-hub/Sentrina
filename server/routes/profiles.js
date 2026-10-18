@@ -312,11 +312,9 @@ router.get('/:id/:role', async (req, res) => {
 router.put('/:id/:role/password', validate(passwordChangeSchema), async (req, res) => {
   const { id, role } = req.params;
   const { current_password, new_password } = req.validatedBody;
+  const authUser = req.jwtUser;
 
-  // Authorization check
-
-
-// Determine the table name based on role
+  // Determine the table name based on role
   let tableName;
   let idColumn;
   let passwordColumn;
