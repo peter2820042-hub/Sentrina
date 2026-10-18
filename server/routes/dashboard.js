@@ -198,22 +198,55 @@ router.get('/data', async (req, res) => {
       count: violationPeriods[key]
     }));
 
-    const violationTypeCounts = {};
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const dailyCounts = {};
+    const weeklyCounts = {};
+    const monthlyCounts = {};
+    const allTimeCounts = {};
+    const violationBlockCounts = {};
+
     violations.rows.forEach(v => {
       const type = (v.violation_type || 'Other').trim();
+      const block = (v.block || '1').trim();
       if (!type) return;
-      violationTypeCounts[type] = (violationTypeCounts[type] || 0) + 1;
-    });
-    const violationsByType = Object.entries(violationTypeCounts)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value);
 
-    const violationBlockCounts = {};
-    violations.rows.forEach(v => {
-      const block = (v.block || 'Unassigned').trim();
-      if (!block) return;
+      const dateIssued = v.date_issued ? new Date(v.date_issued) : null;
+
+      // All-time count
+      allTimeCounts[type] = (allTimeCounts[type] || 0) + 1;
       violationBlockCounts[block] = (violationBlockCounts[block] || 0) + 1;
+
+      if (dateIssued && !isNaN(dateIssued.getTime())) {
+        if (dateIssued >= todayStart) {
+          dailyCounts[type] = (dailyCounts[type] || 0) + 1;
+        }
+        if (dateIssued >= weekStart) {
+          weeklyCounts[type] = (weeklyCounts[type] || 0) + 1;
+        }
+        if (dateIssued >= monthStart) {
+          monthlyCounts[type] = (monthlyCounts[type] || 0) + 1;
+        }
+      }
     });
+
+    const formatRankedList = (countsMap) => {
+      return Object.entries(countsMap)
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value);
+    };
+
+    const topViolationsPeriod = {
+      daily: formatRankedList(dailyCounts),
+      weekly: formatRankedList(weeklyCounts),
+      monthly: formatRankedList(monthlyCounts),
+      allTime: formatRankedList(allTimeCounts)
+    };
+
+    const violationsByType = formatRankedList(allTimeCounts);
     const violationsByBlock = Object.entries(violationBlockCounts)
       .map(([name, value]) => ({ name: `Block ${name}`, value }))
       .sort((a, b) => b.value - a.value);
@@ -270,6 +303,7 @@ router.get('/data', async (req, res) => {
       violationTrends,
       violationsByType,
       violationsByBlock,
+      topViolationsPeriod,
       paymentsByMethod,
       residentStatus,
       topPayers,

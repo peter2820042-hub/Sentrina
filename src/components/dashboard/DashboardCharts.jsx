@@ -516,187 +516,184 @@ const ViolationTrendArea = ({ data }) => {
 
 
 
-const ViolationBreakdownPie = ({ violationsByType = [], violationsByBlock = [] }) => {
-  const [activeTab, setActiveTab] = useState('byType');
+const ViolationBreakdownPie = ({ topViolationsPeriod = {}, violationsByType = [], violationsByBlock = [] }) => {
+  const [periodTab, setPeriodTab] = useState('monthly'); // 'daily' | 'weekly' | 'monthly' | 'byBlock'
 
-  const TYPE_PALETTE = ['#e11d48', '#f43f5e', '#fb7185', '#fda4af', '#e2e8f0'];
-  const BLOCK_PALETTE = ['#0B2239', '#2563eb', '#0284c7', '#0d9488', '#10b981', '#f59e0b', '#8b5cf6'];
+  const activePeriodData = useMemo(() => {
+    if (periodTab === 'daily') return topViolationsPeriod?.daily || [];
+    if (periodTab === 'weekly') return topViolationsPeriod?.weekly || [];
+    if (periodTab === 'monthly') return topViolationsPeriod?.monthly || [];
+    if (periodTab === 'byBlock') return violationsByBlock || [];
+    return topViolationsPeriod?.allTime || violationsByType || [];
+  }, [periodTab, topViolationsPeriod, violationsByType, violationsByBlock]);
 
-  const typeData = useMemo(() => {
-    if (violationsByType && violationsByType.length > 0) {
-      return violationsByType.map((item, idx) => ({
-        name: item.name || 'Other',
-        value: item.value || 0,
-        color: TYPE_PALETTE[idx % TYPE_PALETTE.length]
-      }));
-    }
-    return [
-      { name: 'Parking', value: 0, color: '#e11d48' },
-      { name: 'Noise', value: 0, color: '#f43f5e' },
-      { name: 'Trash', value: 0, color: '#fb7185' }
-    ];
-  }, [violationsByType]);
+  const totalPeriodIncidents = useMemo(() => {
+    return (activePeriodData || []).reduce((sum, item) => sum + (item.value || 0), 0);
+  }, [activePeriodData]);
 
-  const blockData = useMemo(() => {
-    if (violationsByBlock && violationsByBlock.length > 0) {
-      return violationsByBlock.map((item, idx) => ({
-        name: item.name || 'Unassigned',
-        value: item.value || 0,
-        color: BLOCK_PALETTE[idx % BLOCK_PALETTE.length]
-      }));
-    }
-    return [{ name: 'Block 1', value: 0, color: BLOCK_PALETTE[0] }];
-  }, [violationsByBlock]);
+  // Distinct vibrant color palette for each violation type
+  const VIOLATION_TYPE_COLORS = {
+    'Illegal Parking': '#e11d48',       // Rose / Crimson Red
+    'Waste Disposal': '#059669',        // Emerald Green
+    'Noise after hours': '#d97706',     // Amber / Warm Orange
+    'Noise Disturbance': '#d97706',     // Amber
+    'Unauthorized Construction': '#7c3aed', // Purple
+    'Pet Violation': '#0284c7',         // Sky Blue
+    'Speeding': '#ea580c',              // Deep Orange
+    'Block 1': '#0284c7',               // Ocean Blue
+    'Block 2': '#059669',               // Emerald
+    'Block 3': '#d97706',               // Amber
+    'Block 4': '#7c3aed',               // Purple
+    'Block 5': '#e11d48',               // Crimson
+  };
 
-  const totalViolations = useMemo(() => {
-    return (violationsByType || []).reduce((sum, item) => sum + (item.value || 0), 0);
-  }, [violationsByType]);
+  const FALLBACK_PALETTE = ['#e11d48', '#0284c7', '#059669', '#d97706', '#7c3aed', '#db2777', '#0d9488'];
 
-  const hasTypeData = typeData.some(d => d.value > 0);
-  const displayTypeData = hasTypeData ? typeData : [{ name: 'No Violations', value: 1, color: '#f1f5f9' }];
+  const getViolationColor = (name, index) => {
+    if (VIOLATION_TYPE_COLORS[name]) return VIOLATION_TYPE_COLORS[name];
+    // Check partial matches (e.g. "Parking" in "Illegal Parking")
+    const lower = (name || '').toLowerCase();
+    if (lower.includes('park')) return '#e11d48';
+    if (lower.includes('waste') || lower.includes('trash')) return '#059669';
+    if (lower.includes('noise')) return '#d97706';
+    if (lower.includes('pet')) return '#0284c7';
+    if (lower.includes('speed')) return '#ea580c';
+    if (lower.includes('construct')) return '#7c3aed';
+    return FALLBACK_PALETTE[index % FALLBACK_PALETTE.length];
+  };
 
-  const hasBlockData = blockData.some(d => d.value > 0);
-  const displayBlockData = hasBlockData ? blockData : [{ name: 'No Violations', value: 1, color: '#f1f5f9' }];
+  const periodLabels = {
+    daily: 'Today (Last 24 Hours)',
+    weekly: 'This Week (Last 7 Days)',
+    monthly: 'This Month',
+    byBlock: 'By Block Location'
+  };
 
   return (
     <div className="adm-chart-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
         <div>
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>Community Violations Breakdown</h3>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>Top Community Violations</h3>
           <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>
-            Total Incidents: <strong style={{ color: '#e11d48' }}>{totalViolations}</strong>
+            {periodLabels[periodTab]}: <strong style={{ color: '#e11d48' }}>{totalPeriodIncidents} Recorded</strong>
           </p>
         </div>
 
         <div className="adm-chart-tabs-pill">
           <button
             type="button"
-            className={`adm-chart-tab-btn ${activeTab === 'byType' ? 'active' : ''}`}
-            onClick={() => setActiveTab('byType')}
+            className={`adm-chart-tab-btn ${periodTab === 'daily' ? 'active' : ''}`}
+            onClick={() => setPeriodTab('daily')}
           >
-            By Type
+            Daily
           </button>
           <button
             type="button"
-            className={`adm-chart-tab-btn ${activeTab === 'byBlock' ? 'active' : ''}`}
-            onClick={() => setActiveTab('byBlock')}
+            className={`adm-chart-tab-btn ${periodTab === 'weekly' ? 'active' : ''}`}
+            onClick={() => setPeriodTab('weekly')}
+          >
+            Weekly
+          </button>
+          <button
+            type="button"
+            className={`adm-chart-tab-btn ${periodTab === 'monthly' ? 'active' : ''}`}
+            onClick={() => setPeriodTab('monthly')}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            className={`adm-chart-tab-btn ${periodTab === 'byBlock' ? 'active' : ''}`}
+            onClick={() => setPeriodTab('byBlock')}
           >
             By Block
           </button>
         </div>
       </div>
 
-      {activeTab === 'byType' && (
-        <div className="adm-donut-body">
-          <div className="adm-pie-chart-container" style={{ position: 'relative', height: 210 }}>
-            <ResponsiveContainer width="100%" height={210}>
-              <PieChart>
-                <Pie
-                  data={displayTypeData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={65}
-                  outerRadius={88}
-                  paddingAngle={hasTypeData ? 3 : 0}
-                  dataKey="value"
-                  stroke="none"
+      <div style={{ minHeight: '230px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        {activePeriodData.length === 0 || totalPeriodIncidents === 0 ? (
+          <div style={{ textAlign: 'center', padding: '36px 0', color: '#94a3b8' }}>
+            <svg width="36" height="36" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ margin: '0 auto 8px', opacity: 0.5 }}>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p style={{ margin: 0, fontSize: '13px', fontWeight: 500 }}>No violations recorded for this period</p>
+            <span style={{ fontSize: '11px', color: '#cbd5e1' }}>Community is clear &amp; safe</span>
+          </div>
+        ) : (
+          <div>
+            <div style={{ width: '100%', height: '190px' }}>
+              <ResponsiveContainer width="100%" height={190}>
+                <BarChart
+                  data={activePeriodData.slice(0, 5)}
+                  margin={{ top: 12, right: 20, left: -15, bottom: 8 }}
                 >
-                  {displayTypeData.map((entry, index) => (
-                    <Cell key={`vtype-pie-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                {hasTypeData && (
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 11, fill: '#475569' }}
+                    tickLine={false}
+                    axisLine={{ stroke: '#e2e8f0' }}
+                    interval={0}
+                    tickFormatter={(val) => {
+                      if (val.length > 13) return `${val.substring(0, 11)}...`;
+                      return val;
+                    }}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                    domain={[0, 'auto']}
+                  />
                   <Tooltip
-                    formatter={(val, name) => [`${val} incident(s)`, name]}
+                    cursor={{ fill: 'rgba(241, 245, 249, 0.6)' }}
+                    formatter={(val) => [`${val} incident(s)`, 'Count']}
+                    labelFormatter={(name) => `Violation: ${name}`}
                     contentStyle={{
                       backgroundColor: '#ffffff',
-                      color: '#333333',
+                      color: '#0f172a',
                       border: '1px solid #e2e8f0',
                       borderRadius: '8px',
-                      boxShadow: '0 8px 24px rgba(11,34,57,0.15)',
+                      boxShadow: '0 8px 24px rgba(11,34,57,0.12)',
                       fontSize: '12px',
                     }}
                   />
-                )}
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="adm-donut-center">
-              <span className="adm-donut-total" style={{ color: '#e11d48' }}>{totalViolations}</span>
-              <span className="adm-donut-label">Violations</span>
+                  <Bar
+                    dataKey="value"
+                    radius={[6, 6, 0, 0]}
+                    barSize={40}
+                  >
+                    {activePeriodData.slice(0, 5).map((entry, index) => (
+                      <Cell 
+                        key={`bar-${index}`} 
+                        fill={getViolationColor(entry.name, index)} 
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Color Legend Bar beneath the chart */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'center', marginTop: '10px', paddingTop: '8px', borderTop: '1px solid #f1f5f9' }}>
+              {activePeriodData.slice(0, 5).map((item, index) => {
+                const itemColor = getViolationColor(item.name, index);
+                const pct = totalPeriodIncidents > 0 ? ((item.value / totalPeriodIncidents) * 100).toFixed(0) : 0;
+                return (
+                  <div key={index} style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: '#475569' }}>
+                    <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: itemColor, display: 'inline-block' }} />
+                    <span style={{ fontWeight: 500 }}>{item.name}:</span>
+                    <strong style={{ color: '#0f172a' }}>{item.value}</strong>
+                    <span style={{ color: '#94a3b8' }}>({pct}%)</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
-
-          <div className="adm-donut-legend-right">
-            {typeData.map((item, index) => {
-              const pct = totalViolations > 0 ? ((item.value / totalViolations) * 100).toFixed(0) : 0;
-              return (
-                <div key={index} className="adm-legend-item">
-                  <span className="adm-legend-dot" style={{ backgroundColor: item.color }} />
-                  <span className="adm-legend-text">
-                    {item.name}: <strong>{item.value}</strong> <small>({pct}%)</small>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'byBlock' && (
-        <div className="adm-donut-body">
-          <div className="adm-pie-chart-container" style={{ position: 'relative', height: 210 }}>
-            <ResponsiveContainer width="100%" height={210}>
-              <PieChart>
-                <Pie
-                  data={displayBlockData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={65}
-                  outerRadius={88}
-                  paddingAngle={hasBlockData ? 3 : 0}
-                  dataKey="value"
-                  stroke="none"
-                >
-                  {displayBlockData.map((entry, index) => (
-                    <Cell key={`vblock-pie-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                {hasBlockData && (
-                  <Tooltip
-                    formatter={(val, name) => [`${val} incident(s)`, name]}
-                    contentStyle={{
-                      backgroundColor: '#ffffff',
-                      color: '#333333',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '8px',
-                      boxShadow: '0 8px 24px rgba(11,34,57,0.15)',
-                      fontSize: '12px',
-                    }}
-                  />
-                )}
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="adm-donut-center">
-              <span className="adm-donut-total" style={{ color: '#e11d48' }}>{totalViolations}</span>
-              <span className="adm-donut-label">Violations</span>
-            </div>
-          </div>
-
-          <div className="adm-donut-legend-right">
-            {blockData.map((item, index) => {
-              const pct = totalViolations > 0 ? ((item.value / totalViolations) * 100).toFixed(0) : 0;
-              return (
-                <div key={index} className="adm-legend-item">
-                  <span className="adm-legend-dot" style={{ backgroundColor: item.color }} />
-                  <span className="adm-legend-text">
-                    {item.name}: <strong>{item.value}</strong> <small>({pct}%)</small>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };
@@ -939,6 +936,7 @@ const DashboardCharts = ({ data }) => {
           demographics={data?.residentDemographics} 
         />
         <ViolationBreakdownPie 
+          topViolationsPeriod={data?.topViolationsPeriod}
           violationsByType={data?.violationsByType} 
           violationsByBlock={data?.violationsByBlock} 
         />
