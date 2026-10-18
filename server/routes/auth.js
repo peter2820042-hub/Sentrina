@@ -554,18 +554,35 @@ router.delete('/clear-signed-accounts', requireAdmin, async (req, res) => {
 // ============ UPDATE STAFF ACCOUNT ===========
 router.put('/accounts/:role/:id', requireAdminOrStaff, validate(updateAccountSchema), async (req, res) => {
   const { role, id } = req.params;
-  const { email, phone, position, status, password } = req.validatedBody;
+  const { username, email, phone, position, status, password } = req.validatedBody;
 
-  if (role !== 'staff') {
+  if (role !== 'staff' && role !== 'homeowner') {
     return res.status(400).json({ error: 'Invalid account role for this endpoint' });
   }
 
-  const tableName = 'staffs';
+  const tableName = role === 'staff' ? 'staffs' : 'homeowners';
 
   try {
     let updateFields = [];
     let values = [];
     let valIndex = 1;
+
+    if (username !== undefined && username.trim().length >= 3) {
+      const cleanUsername = username.trim();
+      // Check if username is already taken by another account
+      const [checkAdmin, checkStaff, checkHomeowner] = await Promise.all([
+        pool.query('SELECT id FROM admins WHERE username = $1', [cleanUsername]),
+        pool.query(`SELECT id FROM staffs WHERE username = $1 AND id != $2`, [cleanUsername, role === 'staff' ? id : -1]),
+        pool.query(`SELECT id FROM homeowners WHERE username = $1 AND id != $2`, [cleanUsername, role === 'homeowner' ? id : -1])
+      ]);
+
+      if (checkAdmin.rows.length > 0 || checkStaff.rows.length > 0 || checkHomeowner.rows.length > 0) {
+        return res.status(400).json({ error: 'Username is already taken' });
+      }
+
+      updateFields.push(`username = $${valIndex++}`);
+      values.push(cleanUsername);
+    }
 
     if (email !== undefined) {
       updateFields.push(`email = $${valIndex++}`);
@@ -575,7 +592,7 @@ router.put('/accounts/:role/:id', requireAdminOrStaff, validate(updateAccountSch
       updateFields.push(`phone = $${valIndex++}`);
       values.push(phone);
     }
-    if (position !== undefined && role !== 'admin') {
+    if (position !== undefined && role === 'staff') {
       updateFields.push(`position = $${valIndex++}`);
       values.push(position);
     }
@@ -594,14 +611,17 @@ router.put('/accounts/:role/:id', requireAdminOrStaff, validate(updateAccountSch
     }
 
     values.push(id);
-    const query = `UPDATE ${tableName} SET ${updateFields.join(', ')} WHERE id = $${valIndex} RETURNING id, username, email, phone, position, status`;
+    const returnCols = role === 'staff'
+      ? 'id, username, email, phone, position, status'
+      : 'id, username, email, phone, full_name, lot_number, block, status';
+    const query = `UPDATE ${tableName} SET ${updateFields.join(', ')} WHERE id = $${valIndex} RETURNING ${returnCols}`;
     const result = await pool.query(query, values);
 
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Account not found' });
     }
 
-    res.json({ success: true, account: result.rows[0], message: 'Account updated successfully' });
+    res.json({ success: true, account: result.rows[0], message: `${role === 'staff' ? 'Staff' : 'Homeowner'} credentials updated successfully` });
   } catch (error) {
     console.error('Error updating account:', error);
     res.status(500).json({ error: error.message });

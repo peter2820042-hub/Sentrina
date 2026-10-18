@@ -8,6 +8,8 @@ function HomeownerTable({
   initialLoadDone,
   error,
   onView,
+  onChangeCredentials,
+  onDelete,
   showContactColumns = true,
   showHeader = true
 }) {
@@ -111,9 +113,15 @@ function HomeownerTable({
                   <td className="vt-resident-tbl-actions">
                     <Button
                       onView={onView}
+                      onEdit={onChangeCredentials}
+                      onDelete={onDelete}
                       item={resident}
                       showView={!!onView}
+                      showEdit={!!onChangeCredentials}
+                      showDelete={!!onDelete}
                       viewLabel="View"
+                      editLabel="Change"
+                      deleteLabel="Delete"
                       variant="homeowner"
                     />
                   </td>

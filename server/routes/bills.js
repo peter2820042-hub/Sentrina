@@ -4,7 +4,7 @@
 import express from 'express';
 import pool from '../config/db.js';
 import { createNotification, broadcastToAdminsAndStaff } from './notifications.js';
-import { getHomeownerByLotBlock } from '../utils/helpers.js';
+import { getHomeownerByLotBlock, logAudit } from '../utils/helpers.js';
 import { requireAdminOrStaff, requireAdmin } from '../middlewares/auth.js';
 import { assertHomeownerAccess } from '../middlewares/auth.js';
 import { billCreateSchema, billUpdateSchema, generateDuesSchema, validate } from '../utils/validate.js';

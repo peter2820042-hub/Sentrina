@@ -89,7 +89,7 @@ function StaffTable({
                       onEdit={onEdit}
                       onDelete={onDelete}
                       item={account}
-                      editLabel="Edit"
+                      editLabel="Change"
                       deleteLabel="Delete"
                       showEdit={!!onEdit}
                       showDelete={!!onDelete}

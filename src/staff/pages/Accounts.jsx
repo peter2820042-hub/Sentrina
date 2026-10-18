@@ -9,7 +9,7 @@ import ViewSignedAccountModal from '../../components/modals/ViewSignedAccountMod
 import SignedAccountsTable from '../../components/table/SignedAccountsTable';
 import StaffTable from '../../components/table/StaffTable';
 import CreateStaffModal from '../../components/modals/CreateStaffModal';
-import ChangeStaffModal from '../../components/modals/ChangeStaffModal';
+import ChangeCredentialsModal from '../../components/modals/ChangeCredentialsModal';
 import PageHeader from '../../layouts/PageHeader';
 import { useToast } from '../../contexts/ToastContext';
 import { useAccounts } from '../../hooks/useAccounts';
@@ -105,10 +105,12 @@ function Accounts() {
 
   const handleSaveEditedAccount = async (updatedData) => {
     setEditSubmitting(true);
-    const result = await updateAccount(updatedData, updatedData.role);
+    const targetRole = updatedData.role || (editingAccount?.role) || 'staff';
+    const result = await updateAccount(updatedData, targetRole);
     if (result.success) {
       setShowEditModal(false);
       setEditingAccount(null);
+      fetchResidents();
     }
     setEditSubmitting(false);
   };
@@ -541,6 +543,8 @@ function Accounts() {
           loading={loading}
           initialLoadDone={initialLoadDone}
           onView={handleView}
+          onChangeCredentials={handleEditAccount}
+          onDelete={(resident) => handleDelete(resident.id)}
           showContactColumns={false}
         />
       )}
@@ -610,7 +614,7 @@ function Accounts() {
           submitLabel="Create Account"
         />
 
-        <ChangeStaffModal
+        <ChangeCredentialsModal
           show={showEditModal}
           account={editingAccount}
           onClose={() => { setShowEditModal(false); setEditingAccount(null); }}

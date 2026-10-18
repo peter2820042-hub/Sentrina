@@ -148,6 +148,7 @@ export const checkBlockLotSchema = z.object({
 });
 
 export const updateAccountSchema = z.object({
+  username: z.string().min(3, 'Username must be at least 3 characters').optional(),
   email: z.string().email('Invalid email format').optional().nullable(),
   phone: z.string().regex(/^09\d{9}$/, 'Phone must be 11 digits starting with 09').optional().nullable(),
   position: z.string().min(2, 'Position must be at least 2 characters').optional(),

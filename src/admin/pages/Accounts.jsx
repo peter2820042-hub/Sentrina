@@ -5,7 +5,7 @@ import CreateHomeownerModal from '../../components/modals/CreateHomeownerModal';
 import HomeownerTable from '../../components/table/HomeownerTable';
 import ViewHomeownersDetailsModal from '../../components/modals/ViewHomeownersDetailsModal';
 import ViewSignedAccountModal from '../../components/modals/ViewSignedAccountModal';
-import ChangeStaffModal from '../../components/modals/ChangeStaffModal';
+import ChangeCredentialsModal from '../../components/modals/ChangeCredentialsModal';
 import StaffTable from '../../components/table/StaffTable';
 import SignedAccountsTable from '../../components/table/SignedAccountsTable';
 import CreateStaffModal from '../../components/modals/CreateStaffModal';
@@ -26,6 +26,8 @@ function Accounts() {
     loading,
     initialLoadDone,
     addHomeowner,
+    deleteHomeowner,
+    fetchHomeowners,
     error: homeownersError
   } = useHomeowners();
 
@@ -189,10 +191,13 @@ function Accounts() {
 
   const handleSaveEditedAccount = async (updatedData) => {
     setEditSubmitting(true);
-    const result = await updateAccount(updatedData, updatedData.role);
+    const targetRole = updatedData.role || (editingAccount?.role) || 'staff';
+    const result = await updateAccount(updatedData, targetRole);
     if (result.success) {
       setShowEditModal(false);
       setEditingAccount(null);
+      // Refresh homeowners list as well so table shows new credentials/names if needed
+      fetchHomeowners();
     }
     setEditSubmitting(false);
   };
@@ -200,6 +205,13 @@ function Accounts() {
   const handleDeleteAccount = async (account) => {
     if (window.confirm(`Are you sure you want to delete @${account.username}? This action cannot be undone.`)) {
       await deleteAccount(account.id, account.role);
+    }
+  };
+
+  const handleDeleteHomeowner = async (resident) => {
+    const name = resident.fullName || resident.username || 'this homeowner';
+    if (window.confirm(`Are you sure you want to delete ${name}? This action cannot be undone.`)) {
+      await deleteHomeowner(resident.id);
     }
   };
 
@@ -441,6 +453,8 @@ function Accounts() {
           initialLoadDone={initialLoadDone}
           error={homeownersError}
           onView={handleView}
+          onChangeCredentials={handleEditAccount}
+          onDelete={handleDeleteHomeowner}
           showContactColumns={false}
         />
       )}
@@ -515,7 +529,7 @@ function Accounts() {
       />
 
 
-      <ChangeStaffModal
+      <ChangeCredentialsModal
         show={showEditModal}
         account={editingAccount}
         onClose={() => { setShowEditModal(false); setEditingAccount(null); }}
