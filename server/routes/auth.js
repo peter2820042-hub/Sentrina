@@ -7,7 +7,7 @@ import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
 import { loginSchema, registerSchema, updateAccountSchema, validate } from '../utils/validate.js';
 import { logAudit } from '../utils/helpers.js';
-import { requireAdmin } from '../middlewares/auth.js';
+import { requireAdmin, requireAdminOrStaff } from '../middlewares/auth.js';
 
 const router = express.Router();
 
@@ -552,7 +552,7 @@ router.delete('/clear-signed-accounts', requireAdmin, async (req, res) => {
 });
 
 // ============ UPDATE STAFF ACCOUNT ===========
-router.put('/accounts/:role/:id', requireAdmin, validate(updateAccountSchema), async (req, res) => {
+router.put('/accounts/:role/:id', requireAdminOrStaff, validate(updateAccountSchema), async (req, res) => {
   const { role, id } = req.params;
   const { email, phone, position, status, password } = req.validatedBody;
 
@@ -609,7 +609,7 @@ router.put('/accounts/:role/:id', requireAdmin, validate(updateAccountSchema), a
 });
 
 // ============ DELETE STAFF ACCOUNT ===========
-router.delete('/accounts/:role/:id', requireAdmin, async (req, res) => {
+router.delete('/accounts/:role/:id', requireAdminOrStaff, async (req, res) => {
   const { role, id } = req.params;
 
   if (role !== 'staff') {

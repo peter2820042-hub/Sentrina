@@ -7,8 +7,12 @@ import HomeownerTable from '../../components/table/HomeownerTable';
 import ViewHomeownersDetailsModal from '../../components/modals/ViewHomeownersDetailsModal';
 import ViewSignedAccountModal from '../../components/modals/ViewSignedAccountModal';
 import SignedAccountsTable from '../../components/table/SignedAccountsTable';
+import StaffTable from '../../components/table/StaffTable';
+import CreateStaffModal from '../../components/modals/CreateStaffModal';
+import ChangeStaffModal from '../../components/modals/ChangeStaffModal';
 import PageHeader from '../../layouts/PageHeader';
 import { useToast } from '../../contexts/ToastContext';
+import { useAccounts } from '../../hooks/useAccounts';
 
 function Accounts() {
   const [residents, setResidents] = useState([]);
@@ -48,10 +52,79 @@ function Accounts() {
     setFilterLot('');
   };
 
-  const { showToast } = useToast();
+  const {
+    accounts,
+    accountsLoading,
+    registerAccount,
+    updateAccount,
+    deleteAccount,
+    generateNextUsername,
+    accountsError
+  } = useAccounts();
+
+  // Staff Modal State
+  const [showAccountModal, setShowAccountModal] = useState(false);
+  const [accountsFormData, setAccountsFormData] = useState({
+    username: '', password: '', email: '', phone: '', position: '', role: 'staff'
+  });
+  const [accountsSubmitting, setAccountsSubmitting] = useState(false);
+
+  // Edit Account Modal State
+  const [editingAccount, setEditingAccount] = useState(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editSubmitting, setEditSubmitting] = useState(false);
 
   const [initialLoadDone, setInitialLoadDone] = useState(false);
   const [submittingHomeowner, setSubmittingHomeowner] = useState(false);
+
+  const handleAccountPasswordGenerated = (password) => setAccountsFormData(prev => ({ ...prev, password }));
+
+  const handleAddStaffClick = async () => {
+    const nextUsername = await generateNextUsername('staff');
+    setAccountsFormData({ username: nextUsername, password: '', email: '', phone: '', position: '', role: 'staff' });
+    setShowAccountModal(true);
+  };
+
+  const handleAccountSubmit = async (e) => {
+    e.preventDefault();
+    setAccountsSubmitting(true);
+    if (accountsFormData.password.length < 6) {
+      showToast('error', 'Password must be at least 6 characters');
+      setAccountsSubmitting(false);
+      return;
+    }
+    const result = await registerAccount(accountsFormData);
+    if (result.success) setTimeout(() => setShowAccountModal(false), 1500);
+    setAccountsSubmitting(false);
+  };
+
+  const handleEditAccount = (account) => {
+    setEditingAccount(account);
+    setShowEditModal(true);
+  };
+
+  const handleSaveEditedAccount = async (updatedData) => {
+    setEditSubmitting(true);
+    const result = await updateAccount(updatedData, updatedData.role);
+    if (result.success) {
+      setShowEditModal(false);
+      setEditingAccount(null);
+    }
+    setEditSubmitting(false);
+  };
+
+  const handleDeleteAccount = async (account) => {
+    if (window.confirm(`Are you sure you want to delete @${account.username}? This action cannot be undone.`)) {
+      await deleteAccount(account.id, account.role);
+    }
+  };
+
+  const getRoleBadgeClass = (role) => {
+    switch (role) {
+      case 'staff': return 'status-staff';
+      default: return 'status-default';
+    }
+  };
 
   const fetchResidents = async () => {
     setLoading(true);
@@ -281,6 +354,22 @@ function Accounts() {
     return result;
   }, [residents, searchQuery, filterBlock, filterLot]);
 
+  const filteredAccounts = useMemo(() => {
+    let result = accounts;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      result = result.filter(a =>
+        (a.fullName || '').toLowerCase().includes(q) ||
+        (a.username || '').toLowerCase().includes(q) ||
+        (a.role || '').toLowerCase().includes(q) ||
+        (a.position || '').toLowerCase().includes(q) ||
+        (a.email || '').toLowerCase().includes(q) ||
+        (a.phone || '').toLowerCase().includes(q)
+      );
+    }
+    return result;
+  }, [accounts, searchQuery]);
+
   const filteredSignedAccounts = useMemo(() => {
     let result = signedAccounts;
     if (filterBlock) result = result.filter(a => a.block === filterBlock);
@@ -325,7 +414,14 @@ function Accounts() {
         title="Accounts & Resident Management"
         subtitle="Manage subdivision homeowners and registrations"
         actions={
-          <Button onClick={() => setShowModal(true)} icon="plus">Create Homeowner</Button>
+          <>
+            {accountTab === 'homeowners' && (
+              <Button onClick={() => setShowModal(true)} icon="plus">Create Homeowner</Button>
+            )}
+            {accountTab === 'staff' && (
+              <Button onClick={handleAddStaffClick} icon="plus">Create Staff Member</Button>
+            )}
+          </>
         }
       />
 
@@ -346,6 +442,22 @@ function Accounts() {
             </svg>
             <span className="account-tab-label">Homeowners</span>
             <span className="account-tab-count">{residents.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={accountTab === 'staff'}
+            className={`account-tab-btn ${accountTab === 'staff' ? 'active' : ''}`}
+            onClick={() => { setAccountTab('staff'); setSelectedSignedAccount(null); }}
+          >
+            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span className="account-tab-label">Staff Personnel</span>
+            <span className="account-tab-count">{accounts.length}</span>
           </button>
           <button
             type="button"
@@ -432,6 +544,19 @@ function Accounts() {
           showContactColumns={false}
         />
       )}
+      {accountTab === 'staff' && (
+        <StaffTable
+          accounts={filteredAccounts}
+          loading={accountsLoading}
+          error={accountsError}
+          onEdit={handleEditAccount}
+          onDelete={handleDeleteAccount}
+          getRoleBadgeClass={getRoleBadgeClass}
+          showEmailColumn={true}
+          showPositionColumn={true}
+        />
+      )}
+
       {accountTab === 'approvals' && (
         <SignedAccountsTable
           accounts={displayedSignedAccounts}
@@ -472,6 +597,27 @@ function Accounts() {
            account={selectedSignedAccountForView}
            onClose={() => setShowViewSignedAccount(false)}
          />
+
+        <CreateStaffModal
+          show={showAccountModal}
+          onClose={() => setShowAccountModal(false)}
+          onSubmit={handleAccountSubmit}
+          onInputChange={(e) => setAccountsFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))}
+          onPasswordGenerated={handleAccountPasswordGenerated}
+          formData={accountsFormData}
+          loading={accountsSubmitting}
+          title="Create New Staff Account"
+          submitLabel="Create Account"
+        />
+
+        <ChangeStaffModal
+          show={showEditModal}
+          account={editingAccount}
+          onClose={() => { setShowEditModal(false); setEditingAccount(null); }}
+          onSave={handleSaveEditedAccount}
+          loading={editSubmitting}
+          role={editingAccount?.role || 'staff'}
+        />
       </div>
     );
   }
