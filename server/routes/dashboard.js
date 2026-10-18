@@ -13,8 +13,8 @@ const getDashboardStats = async () => {
   const totalMembers = await pool.query('SELECT COUNT(*) as count FROM household_members WHERE deleted_at IS NULL');
   const totalResidentsCount = parseInt(totalHomeowners.rows[0].count, 10) + parseInt(totalMembers.rows[0].count, 10);
 
-  const totalViolations = await pool.query('SELECT COUNT(*) as count FROM violations WHERE deleted_at IS NULL');
-  const totalBills = await pool.query('SELECT COUNT(*) as count FROM bills WHERE deleted_at IS NULL');
+  const totalViolations = await pool.query('SELECT COUNT(*) as count, COALESCE(SUM(penalty), 0) as total FROM violations WHERE deleted_at IS NULL');
+  const totalBills = await pool.query('SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM bills WHERE deleted_at IS NULL');
   const activeBills = await pool.query("SELECT COUNT(*) as count FROM bills WHERE status != 'paid' AND deleted_at IS NULL");
   const activeViolations = await pool.query("SELECT COUNT(*) as count FROM violations WHERE status NOT IN ('paid', 'resolved') AND deleted_at IS NULL");
   const totalPaymentsCount = await pool.query('SELECT COUNT(*) as count FROM payments WHERE status = $1', ['paid']);
@@ -29,8 +29,10 @@ const getDashboardStats = async () => {
     totalHomeowners: parseInt(totalHomeowners.rows[0].count, 10),
     totalHouseholdMembers: parseInt(totalMembers.rows[0].count, 10),
     totalViolations: parseInt(totalViolations.rows[0].count),
+    totalViolationsAmount: parseFloat(totalViolations.rows[0].total) || 0,
     activeViolations: parseInt(activeViolations.rows[0].count),
     totalBills: parseInt(totalBills.rows[0].count),
+    totalBillsAmount: parseFloat(totalBills.rows[0].total) || 0,
     activeBills: parseInt(activeBills.rows[0].count),
     totalPayments: parseFloat(totalPaymentsAmount.rows[0].total),
     totalPaymentsCount: parseInt(totalPaymentsCount.rows[0].count),

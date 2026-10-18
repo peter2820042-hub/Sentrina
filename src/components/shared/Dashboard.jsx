@@ -54,8 +54,11 @@ const Dashboard = ({ user }) => {
           totalResidents: data.kpis?.totalResidents || 0,
           totalHomeowners: data.kpis?.totalHomeowners || 0,
           totalPayments: data.kpis?.totalPayments || 0,
+          totalPaymentsCount: data.kpis?.totalPaymentsCount || 0,
           totalBills: data.kpis?.totalBills ?? (data.kpis?.activeBills || 0),
+          totalBillsAmount: data.kpis?.totalBillsAmount || data.billAmounts?.total || 0,
           totalViolations: data.kpis?.totalViolations ?? (data.kpis?.activeViolations || 0),
+          totalViolationsAmount: data.kpis?.totalViolationsAmount || 0,
           pendingBill: data.kpis?.activeBills ?? (data.kpis?.pendingBills || 0),
           pendingViolation: data.kpis?.activeViolations ?? (data.kpis?.pendingViolations || 0),
         });
@@ -93,6 +96,18 @@ const Dashboard = ({ user }) => {
             </span>
           </div>
         </div>
+      </div>
+
+      <div style={{ marginBottom: '14px', paddingLeft: '4px' }}>
+        <span style={{ 
+          fontSize: '13px', 
+          fontWeight: '700', 
+          color: '#2563eb', 
+          textTransform: 'uppercase', 
+          letterSpacing: '0.8px' 
+        }}>
+          Financial &amp; Governance Overview
+        </span>
       </div>
 
       <div className="adm-kpi-section">

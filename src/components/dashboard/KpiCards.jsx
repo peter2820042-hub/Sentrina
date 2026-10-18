@@ -111,31 +111,43 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
     const baseCards = [];
 
     if (type === 'dashboard') {
+      const residentsCount = kpis.totalHomeowners ?? kpis.totalResidents ?? 0;
+      const collectionsAmount = kpis.totalPayments || 0;
+      const collectionsCount = kpis.totalPaymentsCount || 0;
+      const invoicedAmount = kpis.totalBillsAmount || 0;
+      const invoicedCount = kpis.totalBills || 0;
+      const violationsAmount = kpis.totalViolationsAmount || 0;
+      const violationsCount = kpis.totalViolations || 0;
+
       baseCards.push(
         {
-          label: 'Total Homeowners',
-          value: kpis.totalHomeowners ?? kpis.totalResidents ?? 0,
+          label: 'Subdivision Residents',
+          value: residentsCount,
+          desc: 'Registered homeowners across all blocks',
           iconClass: 'residents',
           href: '/accounts',
           svg: <SvgResidents />,
         },
         {
-          label: 'Total Collection',
-          value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalPayments || 0) : (kpis.totalPayments || 0),
+          label: 'Total Collections',
+          value: kpis.formatCurrency ? kpis.formatCurrency(collectionsAmount) : collectionsAmount,
+          desc: `${collectionsCount} validated payment remittances`,
           iconClass: 'total-payments',
           href: '/payments',
           svg: <SvgTotalPayments />,
         },
         {
-          label: 'Total Bills',
-          value: kpis.totalBills ?? kpis.pendingBill ?? 0,
-          iconClass: 'dues',
+          label: 'Total Invoiced Dues',
+          value: kpis.formatCurrency ? kpis.formatCurrency(invoicedAmount) : invoicedAmount,
+          desc: `${invoicedCount} cumulative statements issued`,
+          iconClass: 'pending-review',
           href: '/billing',
           svg: <SvgDues />,
         },
         {
-          label: 'Total Violations',
-          value: kpis.totalViolations ?? kpis.pendingViolation ?? 0,
+          label: 'Uncollected Penalties',
+          value: kpis.formatCurrency ? kpis.formatCurrency(violationsAmount) : violationsAmount,
+          desc: `${violationsCount} recorded policy infractions`,
           iconClass: 'violations',
           href: '/violations',
           svg: <SvgViolations />,
@@ -275,6 +287,7 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
             <div className="kpi-content">
               <span className="kpi-value">{card.value}</span>
               <span className="kpi-label">{card.label}</span>
+              {card.desc && <span className="kpi-desc" style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>{card.desc}</span>}
             </div>
           </CardTag>
         );
