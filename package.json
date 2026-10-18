@@ -425,6 +425,7 @@
     "dev": "vite",
     "server": "node server/server.js",
     "client": "vite",
+    "db:setup": "node server/setup_db.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
