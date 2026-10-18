@@ -3,6 +3,7 @@ import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
 import ChangeHouseModal from '../../components/modals/ChangeHouseModal';
 import { useToast } from '../../contexts/ToastContext';
+import '../../components/table/Table.css';
 import './House.css';
 
 
@@ -185,8 +186,8 @@ function HouseDetails({ user }) {
       </div>
 
       <section className="vt-table-section" style={{ marginTop: '24px' }}>
-        <div className="vt-section-header">
-          <h3 className="vt-section-title">Household Members</h3>
+        <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <h3 className="vt-section-title">Household Members ({houseInfo.householdMembers?.length || 0})</h3>
         </div>
         <div className="vt-table-container">
           <table className="vt-table">
@@ -195,71 +196,48 @@ function HouseDetails({ user }) {
                 <th className="vt-th">Name</th>
                 <th className="vt-th">Relationship</th>
                 <th className="vt-th">Age</th>
+                <th className="vt-th">Classification</th>
                 <th className="vt-th">Contact Number</th>
               </tr>
             </thead>
             <tbody>
               {houseInfo.householdMembers && houseInfo.householdMembers.length > 0 ? (
-                houseInfo.householdMembers.map((member, index) => (
-                  <tr key={member.id || index} className="vt-tr">
-                    <td className="vt-td" style={{ fontWeight: '600', color: '#1e293b' }}>{member.name}</td>
-                    <td className="vt-td">{member.relation}</td>
-                    <td className="vt-td">{member.age ? `${member.age} yrs` : '-'}</td>
-                    <td className="vt-td">{member.contact || '-'}</td>
-                  </tr>
-                ))
+                houseInfo.householdMembers.map((member, index) => {
+                  const ageNum = parseInt(member.age, 10);
+                  const isSenior = !isNaN(ageNum) && ageNum >= 60;
+                  const isAdult = !isNaN(ageNum) && ageNum >= 18 && ageNum <= 59;
+                  const isTeen = !isNaN(ageNum) && ageNum >= 13 && ageNum <= 17;
+                  const isChild = !isNaN(ageNum) && ageNum < 13;
+                  const isPwd = member.is_pwd === true || member.is_pwd === 'yes' || member.is_pwd === 'true' || member.is_pwd === 1;
+
+                  return (
+                    <tr key={member.id || index} className="vt-tr">
+                      <td className="vt-td" style={{ fontWeight: '600', color: '#1e293b' }}>{member.name}</td>
+                      <td className="vt-td">{member.relation || 'Resident'}</td>
+                      <td className="vt-td">{member.age ? `${member.age} yrs` : '-'}</td>
+                      <td className="vt-td">
+                        <div style={{ display: 'inline-flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                          {isSenior && <span className="vt-status-badge warning">Senior</span>}
+                          {isAdult && <span className="vt-status-badge active">Adult</span>}
+                          {isTeen && <span className="vt-status-badge partially_paid">Teen</span>}
+                          {isChild && <span className="vt-status-badge default">Child</span>}
+                          {!isSenior && !isAdult && !isTeen && !isChild && !isPwd && (
+                            <span className="vt-status-badge default">Regular</span>
+                          )}
+                          {isPwd && <span className="vt-status-badge pending" style={{ background: '#ede9fe', color: '#6d28d9', borderColor: '#ddd6fe' }}>PWD</span>}
+                        </div>
+                      </td>
+                      <td className="vt-td">{member.contact || '-'}</td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
-                  <td colSpan={4} className="vt-empty-row">
+                  <td colSpan={5} className="vt-empty-row">
                     <div className="vt-empty-state-in-table">
                       <div className="vt-empty-check-icon">✓</div>
                       <div className="vt-empty-text">
                         <p className="vt-empty-title">No household members added</p>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="vt-table-section" style={{ marginTop: '24px' }}>
-        <div className="vt-section-header">
-          <h3 className="vt-section-title">Registered Vehicles</h3>
-        </div>
-        <div className="vt-table-container">
-          <table className="vt-table">
-            <thead>
-              <tr>
-                <th className="vt-th">Plate Number</th>
-                <th className="vt-th">Type</th>
-                <th className="vt-th">Make / Model / Color</th>
-                <th className="vt-th">CS Number</th>
-              </tr>
-            </thead>
-            <tbody>
-              {houseInfo.vehicles && houseInfo.vehicles.length > 0 ? (
-                houseInfo.vehicles.map((vehicle, index) => (
-                  <tr key={vehicle.id || index} className="vt-tr">
-                    <td className="vt-td" style={{ fontWeight: '600', color: '#1e293b' }}>
-                      <span style={{ background: '#f1f5f9', padding: '4px 8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
-                        {vehicle.plate || vehicle.plate_number || 'No Plate'}
-                      </span>
-                    </td>
-                    <td className="vt-td" style={{ textTransform: 'capitalize' }}>{vehicle.type}</td>
-                    <td className="vt-td">{vehicle.make_model_color}</td>
-                    <td className="vt-td">{vehicle.cs_number || '-'}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={4} className="vt-empty-row">
-                    <div className="vt-empty-state-in-table">
-                      <div className="vt-empty-check-icon">✓</div>
-                      <div className="vt-empty-text">
-                        <p className="vt-empty-title">No vehicles registered</p>
                       </div>
                     </div>
                   </td>

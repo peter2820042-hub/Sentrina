@@ -32,8 +32,8 @@
 .vbm-modal {
   background: var(--card-bg);
   width: 100%;
-  max-width: 640px;
-  max-height: 92vh;
+  max-width: 820px;
+  max-height: 94vh;
   display: flex;
   flex-direction: column;
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.55);

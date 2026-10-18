@@ -22,8 +22,8 @@
 .vvm-modal {
   background: #ffffff;
   width: 100%;
-  max-width: 860px;
-  max-height: 92vh;
+  max-width: 1020px;
+  max-height: 94vh;
   display: flex;
   flex-direction: column;
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.55);

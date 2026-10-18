@@ -312,9 +312,9 @@ router.put('/:id', validate(violationUpdateSchema), async (req, res) => {
       const cashTenderedVal = cashTendered !== undefined && cashTendered !== null && cashTendered !== '' ? parseFloat(cashTendered) : penaltyVal;
       const changeAmountVal = changeAmount !== undefined && changeAmount !== null && changeAmount !== '' ? parseFloat(changeAmount) : 0;
       const paymentRes = await pool.query(
-        `INSERT INTO payments (homeowner_id, amount, payment_method, payment_date, status, approved_date, payment_type, block, cash_tendered, change_amount, violation_ids)
-         VALUES ($1, $2, 'Cash', CURRENT_DATE, 'paid', CURRENT_TIMESTAMP, 'walk_in', $3, $4, $5, $6) RETURNING id`,
-        [current.homeowner_id, penaltyVal, current.block, cashTenderedVal, changeAmountVal, JSON.stringify([current.id])]
+        `INSERT INTO payments (homeowner_id, amount, payment_method, payment_date, status, approved_date, payment_type, cash_tendered, change_amount)
+         VALUES ($1, $2, 'Cash', CURRENT_DATE, 'paid', CURRENT_TIMESTAMP, 'walk_in', $3, $4) RETURNING id`,
+        [current.homeowner_id, penaltyVal, cashTenderedVal, changeAmountVal]
       );
       await pool.query(
         'INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, $2, $3, $4)',

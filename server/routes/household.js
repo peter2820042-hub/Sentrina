@@ -14,7 +14,7 @@ router.get('/household-members/:homeowner_id', async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT hm.id, hm.homeowner_id, hm.name, hm.gender, hm.age, hm.relation, 
-              hm.contact, hm.is_pwd, hm.civil_status, hm.occupation, hm.block, hm.lot,
+              hm.contact, hm.is_pwd, hm.civil_status, hm.occupation,
               hm.created_at, hm.updated_at
        FROM household_members hm
        WHERE hm.homeowner_id = $1 AND hm.deleted_at IS NULL
@@ -34,10 +34,10 @@ router.post('/household-members', validate(householdMemberCreateSchema), async (
 
   try {
     const result = await pool.query(
-      `INSERT INTO household_members (homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation, block, lot)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-       RETURNING id, homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation, block, lot, created_at, updated_at`,
-      [homeowner_id, name.trim(), gender || null, age || null, relation || null, contact || null, is_pwd || false, civil_status || null, occupation || null, block || null, lot || null]
+      `INSERT INTO household_members (homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id, homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation, created_at, updated_at`,
+      [homeowner_id, name.trim(), gender || null, age || null, relation || null, contact || null, is_pwd || false, civil_status || null, occupation || null]
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {
@@ -53,10 +53,10 @@ router.put('/household-members/:id', validate(householdMemberUpdateSchema), asyn
   try {
     const result = await pool.query(
       `UPDATE household_members
-       SET name = $1, gender = $2, age = $3, relation = $4, contact = $5, is_pwd = $6, civil_status = $7, occupation = $8, block = $9, lot = $10, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $11 AND deleted_at IS NULL
-       RETURNING id, homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation, block, lot, created_at, updated_at`,
-      [name.trim(), gender || null, age || null, relation || null, contact || null, is_pwd || false, civil_status || null, occupation || null, block || null, lot || null, req.params.id]
+       SET name = $1, gender = $2, age = $3, relation = $4, contact = $5, is_pwd = $6, civil_status = $7, occupation = $8, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $9 AND deleted_at IS NULL
+       RETURNING id, homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation, created_at, updated_at`,
+      [name.trim(), gender || null, age || null, relation || null, contact || null, is_pwd || false, civil_status || null, occupation || null, req.params.id]
     );
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Household member not found' });

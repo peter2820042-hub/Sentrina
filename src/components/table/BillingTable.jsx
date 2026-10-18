@@ -163,19 +163,24 @@ function BillingTable({
                     </span>
                   </td>
                   <td>
-                    <Button
-                      onView={onView}
-                      onEdit={onEdit}
-                      onDelete={onDelete}
-                      onRestore={onRestore}
-                      item={bill}
-                      showView={!showRestore && !!onView}
-                      showEdit={!showRestore && !!onEdit}
-                      showDelete={showDelete && !!onDelete}
-                      deleteLabel={showRestore ? 'Delete' : 'Remove'}
-                      showRestore={showRestore && !!onRestore}
-                      variant="billing"
-                    />
+                    {(() => {
+                      const isPaid = (bill.status || '').toLowerCase() === 'paid';
+                      return (
+                        <Button
+                          onView={onView}
+                          onEdit={onEdit}
+                          onDelete={onDelete}
+                          onRestore={onRestore}
+                          item={bill}
+                          showView={!showRestore && !!onView}
+                          showEdit={!showRestore && !isPaid && !!onEdit}
+                          showDelete={!isPaid && showDelete && !!onDelete}
+                          deleteLabel={showRestore ? 'Delete' : 'Remove'}
+                          showRestore={showRestore && !!onRestore}
+                          variant="billing"
+                        />
+                      );
+                    })()}
                   </td>
                 </tr>
               ))

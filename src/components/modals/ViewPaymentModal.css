@@ -14,8 +14,8 @@
 .vpm-modal {
   background: #ffffff;
   width: 100%;
-  max-width: 480px;
-  max-height: 92vh;
+  max-width: 620px;
+  max-height: 94vh;
   border-radius: 16px;
   box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.25);
   border: 1px solid #e2e8f0;

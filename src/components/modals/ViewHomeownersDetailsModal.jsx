@@ -150,24 +150,7 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
               </div>
             </div>
 
-            <div
-              className={`kpi-card clickable-kpi ${activeTab === 'vehicles' ? 'kpi-active' : ''}`}
-              onClick={() => setActiveTab('vehicles')}
-              title="Click to view Registered Vehicles"
-            >
-              <div className="kpi-icon total-payments">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="1" y="3" width="22" height="13" rx="2" />
-                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-                  <circle cx="5.5" cy="18.5" r="2.5" />
-                  <circle cx="18.5" cy="18.5" r="2.5" />
-                </svg>
-              </div>
-              <div className="kpi-content">
-                <span className="kpi-value">{vehicles.length}</span>
-                <span className="kpi-label">Registered Vehicles</span>
-              </div>
-            </div>
+            
 
             <div
               className={`kpi-card clickable-kpi ${activeTab === 'bills' ? 'kpi-active' : ''}`}
@@ -295,7 +278,11 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                     <tbody>
                       {members.length > 0 ? (
                         members.map((member, index) => {
-                          const isSenior = Number(member.age) >= 60;
+                          const ageNum = parseInt(member.age, 10);
+                          const isSenior = !isNaN(ageNum) && ageNum >= 60;
+                          const isAdult = !isNaN(ageNum) && ageNum >= 18 && ageNum <= 59;
+                          const isTeen = !isNaN(ageNum) && ageNum >= 13 && ageNum <= 17;
+                          const isChild = !isNaN(ageNum) && ageNum < 13;
                           const isPwd = member.is_pwd === true || member.is_pwd === 'yes' || member.is_pwd === 'true' || member.is_pwd === 1;
 
                           return (
@@ -306,9 +293,16 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                               <td className="vt-td">{member.relation || 'Resident'}</td>
                               <td className="vt-td">{member.age ? `${member.age} yrs` : '-'}</td>
                               <td className="vt-td">
-                                {isSenior && <span className="vt-status-badge warning" style={{ marginRight: 4 }}>Senior</span>}
-                                {isPwd && <span className="vt-status-badge partially_paid">PWD</span>}
-                                {!isSenior && !isPwd && <span className="vt-status-badge default">Regular</span>}
+                                <div style={{ display: 'inline-flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                  {isSenior && <span className="vt-status-badge warning">Senior</span>}
+                                  {isAdult && <span className="vt-status-badge active">Adult</span>}
+                                  {isTeen && <span className="vt-status-badge partially_paid">Teen</span>}
+                                  {isChild && <span className="vt-status-badge default">Child</span>}
+                                  {!isSenior && !isAdult && !isTeen && !isChild && !isPwd && (
+                                    <span className="vt-status-badge default">Regular</span>
+                                  )}
+                                  {isPwd && <span className="vt-status-badge pending" style={{ background: '#ede9fe', color: '#6d28d9', borderColor: '#ddd6fe' }}>PWD</span>}
+                                </div>
                               </td>
                             </tr>
                           );
@@ -332,67 +326,10 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
             </div>
           )}
 
-          {/* TAB 2: REGISTERED VEHICLES TABLE */}
-          {activeTab === 'vehicles' && (
-            <div className="vhm-tab-pane">
-              <section id="vhm-vehicles-section" className="vt-table-section">
-                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3 className="vt-section-title">Registered Vehicles</h3>
-                  <button
-                    type="button"
-                    className="vhm-back-btn"
-                    onClick={() => setActiveTab('overview')}
-                  >
-                    Back to Overview
-                  </button>
-                </div>
-                <div className="vt-table-container">
-                  <table className="vt-table">
-                    <thead>
-                      <tr>
-                        <th className="vt-th">Plate Number</th>
-                        <th className="vt-th">Vehicle Type</th>
-                        <th className="vt-th">Make / Model / Color</th>
-                        <th className="vt-th">Conduction Sticker (CS)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {vehicles.length > 0 ? (
-                        vehicles.map((v, index) => (
-                          <tr key={v.id || index} className="vt-tr">
-                            <td className="vt-td" style={{ fontWeight: '600' }}>
-                              <span style={{ background: '#f1f5f9', padding: '3px 8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
-                                {v.plate || v.plate_number || 'No Plate'}
-                              </span>
-                            </td>
-                            <td className="vt-td" style={{ textTransform: 'capitalize' }}>{v.type || '-'}</td>
-                            <td className="vt-td">{v.make_model_color || '-'}</td>
-                            <td className="vt-td">{v.cs_number || '-'}</td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan={4} className="vt-empty-row">
-                            <div className="vt-empty-state-in-table">
-                              <div className="vt-empty-check-icon">✓</div>
-                              <div className="vt-empty-text">
-                                <p className="vt-empty-title">No vehicles registered</p>
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
-          )}
-
-          {/* TAB 3: BILLING STATEMENTS (Uses Sentrina vt-table) */}
+          {/* TAB 2: BILLING LEDGER & STATEMENTS */}
           {activeTab === 'bills' && (
             <div className="vhm-tab-pane">
-              <section id="vhm-bills-section" className="vt-table-section">
+              <section id="vhm-billing-section" className="vt-table-section">
                 <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <h3 className="vt-section-title">Billing Ledger &amp; Statements</h3>
                   <button
@@ -469,6 +406,7 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                                         paymentMethod: billItem.paymentMethod || 'Cash',
                                         paymentDate: billItem.paidDate || billItem.datePaid || billItem.updatedAt || billItem.dueDate,
                                         status: 'paid',
+                                        approvedDate: billItem.paidDate || billItem.datePaid || billItem.updatedAt || billItem.dueDate,
                                         residentName: fullBill.residentName,
                                         block: fullBill.block,
                                         lotNumber: fullBill.lotNumber,
@@ -495,7 +433,7 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                             <div className="vt-empty-state-in-table">
                               <div className="vt-empty-check-icon">✓</div>
                               <div className="vt-empty-text">
-                                <p className="vt-empty-title">No billing records found</p>
+                                <p className="vt-empty-title">All clear! No billing records found</p>
                               </div>
                             </div>
                           </td>

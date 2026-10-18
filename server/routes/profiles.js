@@ -44,7 +44,7 @@ router.get('/house/:id', async (req, res) => {
 
     // Get household members
     const membersResult = await pool.query(
-      `SELECT id, homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation, block, lot, created_at, updated_at
+      `SELECT id, homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation, created_at, updated_at
        FROM household_members
        WHERE homeowner_id = $1 AND deleted_at IS NULL
        ORDER BY id`,
@@ -154,11 +154,11 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
       for (const member of householdMembers) {
         if (member.name && member.name.trim()) {
           await pool.query(
-            `INSERT INTO household_members (homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation, block, lot)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+            `INSERT INTO household_members (homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
             [parsedId, member.name, member.gender || null, member.age || null, member.relation || null,
              member.contact || null, member.is_pwd || false, member.civil_status || null,
-             member.occupation || null, member.block || homeowner.block, member.lot || homeowner.lot_number]
+             member.occupation || null]
           );
         }
       }
@@ -205,7 +205,7 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
     const updatedHomeowner = updatedHomeownerResult.rows[0];
 
     const updatedMembersResult = await pool.query(
-      `SELECT id, homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation, block, lot, created_at, updated_at
+      `SELECT id, homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation, created_at, updated_at
        FROM household_members
        WHERE homeowner_id = $1 AND deleted_at IS NULL
        ORDER BY id`,

@@ -5,6 +5,7 @@ import CreateBillModal from '../../components/modals/CreateBillModal';
 import BillingTable from '../../components/table/BillingTable';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ViewBillsModal from '../../components/modals/ViewBillsModal';
+import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PayBillModal from '../../components/modals/PayBillModal';
 
 import PageHeader from '../../layouts/PageHeader';
@@ -57,6 +58,8 @@ function BillingPage({ user, role }) {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [showPayBillModal, setShowPayBillModal] = useState(false);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [selectedBill, setSelectedBill] = useState(null);
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [editingBill, setEditingBill] = useState(null);
@@ -202,6 +205,7 @@ function BillingPage({ user, role }) {
   const closeModal = () => {
     const today = new Date().toISOString().split('T')[0];
     setShowCreateModal(false); setShowEditModal(false); setShowViewModal(false);
+    setShowReceiptModal(false); setSelectedReceipt(null);
     setSelectedBill(null); setEditingBill(null); setDuplicateExists(false);
     setDuplicateBill(null); setPreviewCount(null); setPreviewExisting(null);
     setFormData({
@@ -279,7 +283,51 @@ function BillingPage({ user, role }) {
     setShowEditModal(true);
   };
 
-  const viewBillDetails = (bill) => {
+  const viewBillDetails = async (bill) => {
+    const isPaid = (bill.status || '').toLowerCase() === 'paid';
+    if (isPaid) {
+      try {
+        const res = await fetch(`/api/payments/bill/${bill.id}`);
+        const data = await res.json();
+        if (data) {
+          setSelectedReceipt({
+            ...data,
+            residentName: bill.residentName || data.residentName,
+            block: bill.block || data.block,
+            lotNumber: bill.lotNumber || data.lotNumber,
+            billType: bill.billType || data.billType,
+            billReference: bill.billReference || `B - ${String(bill.id).padStart(2, '0')}`,
+            paymentMethod: data.paymentMethod || bill.paymentMethod || 'Cash',
+            amount: data.amount || bill.amountPaid || bill.amount,
+            paymentDate: data.paymentDate || bill.datePaid || bill.updatedAt || bill.dueDate,
+            cashTendered: data.cashTendered || bill.cashTendered,
+            changeAmount: data.changeAmount || bill.changeAmount
+          });
+          setShowReceiptModal(true);
+          return;
+        }
+      } catch (err) {
+        console.error('Error fetching payment for bill:', err);
+      }
+
+      // Fallback receipt data from bill if endpoint returns null or fails
+      setSelectedReceipt({
+        id: bill.id,
+        amount: bill.amountPaid || bill.amount,
+        paymentMethod: bill.paymentMethod || 'Cash',
+        paymentDate: bill.datePaid || bill.dueDate,
+        status: 'paid',
+        approvedDate: bill.datePaid || bill.dueDate,
+        residentName: bill.residentName,
+        block: bill.block,
+        lotNumber: bill.lotNumber,
+        billType: bill.billType,
+        billReference: bill.billReference || `B - ${String(bill.id).padStart(2, '0')}`
+      });
+      setShowReceiptModal(true);
+      return;
+    }
+
     setSelectedBill(bill);
     setShowViewModal(true);
   };
@@ -605,6 +653,14 @@ function BillingPage({ user, role }) {
         bill={selectedBill}
         onClose={() => setShowPayBillModal(false)}
         onSubmit={handleConfirmCashPayment}
+      />
+
+      <ViewPaymentModal
+        show={showReceiptModal}
+        payment={selectedReceipt}
+        formatCurrency={formatCurrency}
+        formatDate={formatDate}
+        onClose={closeModal}
       />
     </div>
   );
