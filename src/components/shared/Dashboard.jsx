@@ -52,7 +52,10 @@ const Dashboard = ({ user }) => {
         const data = await response.json();
         setKpis({
           totalResidents: data.kpis?.totalResidents || 0,
+          totalHomeowners: data.kpis?.totalHomeowners || 0,
           totalPayments: data.kpis?.totalPayments || 0,
+          totalBills: data.kpis?.totalBills ?? (data.kpis?.activeBills || 0),
+          totalViolations: data.kpis?.totalViolations ?? (data.kpis?.activeViolations || 0),
           pendingBill: data.kpis?.activeBills ?? (data.kpis?.pendingBills || 0),
           pendingViolation: data.kpis?.activeViolations ?? (data.kpis?.pendingViolations || 0),
         });

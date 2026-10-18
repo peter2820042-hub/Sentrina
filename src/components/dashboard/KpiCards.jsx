@@ -114,7 +114,7 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
       baseCards.push(
         {
           label: 'Total Homeowners',
-          value: kpis.totalResidents || 0,
+          value: kpis.totalHomeowners ?? kpis.totalResidents ?? 0,
           iconClass: 'residents',
           href: '/accounts',
           svg: <SvgResidents />,
@@ -128,14 +128,14 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
         },
         {
           label: 'Total Bills',
-          value: kpis.pendingBill ?? kpis.totalBills ?? 0,
+          value: kpis.totalBills ?? kpis.pendingBill ?? 0,
           iconClass: 'dues',
           href: '/billing',
           svg: <SvgDues />,
         },
         {
           label: 'Total Violations',
-          value: kpis.pendingViolation ?? kpis.totalViolations ?? 0,
+          value: kpis.totalViolations ?? kpis.pendingViolation ?? 0,
           iconClass: 'violations',
           href: '/violations',
           svg: <SvgViolations />,
