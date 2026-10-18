@@ -9,7 +9,10 @@ const router = express.Router();
 
 // Shared helper for dashboard statistics
 const getDashboardStats = async () => {
-  const totalResidents = await pool.query('SELECT COUNT(*) as count FROM homeowners');
+  const totalHomeowners = await pool.query('SELECT COUNT(*) as count FROM homeowners');
+  const totalMembers = await pool.query('SELECT COUNT(*) as count FROM household_members WHERE deleted_at IS NULL');
+  const totalResidentsCount = parseInt(totalHomeowners.rows[0].count, 10) + parseInt(totalMembers.rows[0].count, 10);
+
   const totalViolations = await pool.query('SELECT COUNT(*) as count FROM violations WHERE deleted_at IS NULL');
   const totalBills = await pool.query('SELECT COUNT(*) as count FROM bills WHERE deleted_at IS NULL');
   const activeBills = await pool.query("SELECT COUNT(*) as count FROM bills WHERE status != 'paid' AND deleted_at IS NULL");
@@ -22,7 +25,9 @@ const getDashboardStats = async () => {
   const pendingViolations = await pool.query('SELECT COUNT(*) as count FROM violations WHERE status = $1 AND deleted_at IS NULL', ['pending']);
 
   return {
-    totalResidents: parseInt(totalResidents.rows[0].count),
+    totalResidents: totalResidentsCount,
+    totalHomeowners: parseInt(totalHomeowners.rows[0].count, 10),
+    totalHouseholdMembers: parseInt(totalMembers.rows[0].count, 10),
     totalViolations: parseInt(totalViolations.rows[0].count),
     activeViolations: parseInt(activeViolations.rows[0].count),
     totalBills: parseInt(totalBills.rows[0].count),
@@ -50,7 +55,7 @@ router.get('/stats', async (req, res) => {
 // Single endpoint for all dashboard chart/KPI data to reduce API calls
 router.get('/data', async (req, res) => {
   try {
-    const [stats, bills, payments, violations, residents, payerRankings] = await Promise.all([
+    const [stats, bills, payments, violations, residents, payerRankings, residentsByBlockRes, residentAgeGroupsRes] = await Promise.all([
       getDashboardStats(),
       pool.query('SELECT id, billing_period, date_issued, amount, status FROM bills WHERE deleted_at IS NULL'),
       pool.query('SELECT COALESCE(paymongo_net_amount, amount) as amount, payment_date, status, payment_method FROM payments WHERE status = $1', ['paid']),
@@ -67,6 +72,27 @@ router.get('/data', async (req, res) => {
         FROM homeowners h
         LEFT JOIN payments p ON h.id = p.homeowner_id
         GROUP BY h.id, h.full_name, h.block, h.lot_number
+      `),
+      pool.query(`
+        SELECT 
+          COALESCE(h.block, '1') as block_name,
+          COUNT(DISTINCT h.id) as homeowners_count,
+          COUNT(m.id) as household_members_count,
+          (COUNT(DISTINCT h.id) + COUNT(m.id)) as total_residents
+        FROM homeowners h
+        LEFT JOIN household_members m ON h.id = m.homeowner_id AND m.deleted_at IS NULL
+        GROUP BY h.block
+        ORDER BY h.block
+      `),
+      pool.query(`
+        SELECT 
+          COUNT(CASE WHEN age < 13 THEN 1 END) as children,
+          COUNT(CASE WHEN age >= 13 AND age <= 17 THEN 1 END) as teens,
+          COUNT(CASE WHEN age >= 18 AND age <= 59 THEN 1 END) as adults,
+          COUNT(CASE WHEN age >= 60 THEN 1 END) as seniors,
+          COUNT(CASE WHEN is_pwd = true THEN 1 END) as pwds
+        FROM household_members
+        WHERE deleted_at IS NULL
       `)
     ]);
 
@@ -132,10 +158,24 @@ router.get('/data', async (req, res) => {
         { name: 'Pending', value: billStatusCounts.pending, amount: billStatusAmounts.pending, color: '#f59e0b' }
       ];
 
-    const residentTotal = parseInt(residents.rows[0]?.total || 0);
-    const residentDemographics = [
-      { name: 'Total Residents', value: residentTotal, color: '#6366f1' }
-    ].filter(item => item.value > 0);
+    const residentsByBlock = (residentsByBlockRes?.rows || []).map(r => ({
+      block: `Block ${r.block_name}`,
+      homeowners: parseInt(r.homeowners_count, 10) || 0,
+      members: parseInt(r.household_members_count, 10) || 0,
+      total: parseInt(r.total_residents, 10) || 0
+    }));
+
+    const ageStats = residentAgeGroupsRes?.rows[0] || {};
+    const residentDemographics = {
+      totalResidents: stats.totalResidents,
+      totalHomeowners: stats.totalHomeowners,
+      totalHouseholdMembers: stats.totalHouseholdMembers,
+      children: parseInt(ageStats.children, 10) || 0,
+      teens: parseInt(ageStats.teens, 10) || 0,
+      adults: parseInt(ageStats.adults, 10) || 0,
+      seniors: parseInt(ageStats.seniors, 10) || 0,
+      pwds: parseInt(ageStats.pwds, 10) || 0
+    };
 
     const billAmounts = {
       paid: billStatusAmounts.paid,
@@ -226,6 +266,7 @@ router.get('/data', async (req, res) => {
       billStatusDistribution,
       billAmounts,
       residentDemographics,
+      residentsByBlock,
       violationTrends,
       violationsByType,
       violationsByBlock,
@@ -233,7 +274,7 @@ router.get('/data', async (req, res) => {
       residentStatus,
       topPayers,
       leastPayers,
-      totals: { residents: residentTotal }
+      totals: { residents: stats.totalResidents }
     });
   } catch (error) {
     console.error('Error fetching dashboard data:', error);

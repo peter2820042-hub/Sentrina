@@ -516,82 +516,383 @@ const ViolationTrendArea = ({ data }) => {
 
 
 
-const ViolationTypesDonut = ({ data }) => {
-  const displayData = useMemo(() => {
-    if (!data || data.length === 0) {
-      return [
-        { name: 'Parking', value: 0 },
-        { name: 'Noise', value: 0 },
-        { name: 'Trash', value: 0 },
-        { name: 'Pets', value: 0 },
-        { name: 'Speeding', value: 0 }
-      ];
-    }
-    return data.map((item) => ({
-      name: item.name || 'Other',
-      value: item.value || item.count || 0,
-    }));
-  }, [data]);
+const ViolationBreakdownPie = ({ violationsByType = [], violationsByBlock = [] }) => {
+  const [activeTab, setActiveTab] = useState('byType');
 
-  const total = displayData.reduce((sum, item) => sum + item.value, 0);
+  const TYPE_PALETTE = ['#e11d48', '#f43f5e', '#fb7185', '#fda4af', '#e2e8f0'];
+  const BLOCK_PALETTE = ['#0B2239', '#2563eb', '#0284c7', '#0d9488', '#10b981', '#f59e0b', '#8b5cf6'];
+
+  const typeData = useMemo(() => {
+    if (violationsByType && violationsByType.length > 0) {
+      return violationsByType.map((item, idx) => ({
+        name: item.name || 'Other',
+        value: item.value || 0,
+        color: TYPE_PALETTE[idx % TYPE_PALETTE.length]
+      }));
+    }
+    return [
+      { name: 'Parking', value: 0, color: '#e11d48' },
+      { name: 'Noise', value: 0, color: '#f43f5e' },
+      { name: 'Trash', value: 0, color: '#fb7185' }
+    ];
+  }, [violationsByType]);
+
+  const blockData = useMemo(() => {
+    if (violationsByBlock && violationsByBlock.length > 0) {
+      return violationsByBlock.map((item, idx) => ({
+        name: item.name || 'Unassigned',
+        value: item.value || 0,
+        color: BLOCK_PALETTE[idx % BLOCK_PALETTE.length]
+      }));
+    }
+    return [{ name: 'Block 1', value: 0, color: BLOCK_PALETTE[0] }];
+  }, [violationsByBlock]);
+
+  const totalViolations = useMemo(() => {
+    return (violationsByType || []).reduce((sum, item) => sum + (item.value || 0), 0);
+  }, [violationsByType]);
+
+  const hasTypeData = typeData.some(d => d.value > 0);
+  const displayTypeData = hasTypeData ? typeData : [{ name: 'No Violations', value: 1, color: '#f1f5f9' }];
+
+  const hasBlockData = blockData.some(d => d.value > 0);
+  const displayBlockData = hasBlockData ? blockData : [{ name: 'No Violations', value: 1, color: '#f1f5f9' }];
 
   return (
     <div className="adm-chart-card">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-        <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#000000' }}>Top Violation Types</h3>
-        <span style={{ fontSize: '12px', fontWeight: '600', color: '#e11d48', background: '#ffe4e6', padding: '3px 9px', borderRadius: '12px' }}>
-          {total} Total Reported
-        </span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+        <div>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>Community Violations Breakdown</h3>
+          <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>
+            Total Incidents: <strong style={{ color: '#e11d48' }}>{totalViolations}</strong>
+          </p>
+        </div>
+
+        <div className="adm-chart-tabs-pill">
+          <button
+            type="button"
+            className={`adm-chart-tab-btn ${activeTab === 'byType' ? 'active' : ''}`}
+            onClick={() => setActiveTab('byType')}
+          >
+            By Type
+          </button>
+          <button
+            type="button"
+            className={`adm-chart-tab-btn ${activeTab === 'byBlock' ? 'active' : ''}`}
+            onClick={() => setActiveTab('byBlock')}
+          >
+            By Block
+          </button>
+        </div>
       </div>
-      <div className="adm-bar-chart-container">
-        <ResponsiveContainer width="100%" height={210}>
-          <AreaChart data={displayData} margin={{ top: 12, right: 15, left: -15, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} horizontal={true} />
-            <XAxis
-              dataKey="name"
-              tick={{ fontSize: 11, fill: '#333333' }}
-              axisLine={{ stroke: '#e2e8f0' }}
-              tickLine={false}
-              padding={{ left: 20, right: 20 }}
-            />
-            <YAxis
-              tick={{ fontSize: 11, fill: '#333333' }}
-              axisLine={false}
-              tickLine={false}
-              allowDecimals={false}
-              domain={[0, 'auto']}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: '#ffffff',
-                color: '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '8px',
-                boxShadow: '0 8px 24px rgba(11,34,57,0.2)',
-                fontSize: '12px',
-              }}
-              itemStyle={{ color: '#e11d48', fontWeight: 600 }}
-              formatter={(val) => [`${val} incident(s)`, 'Recorded']}
-              labelStyle={{ color: '#475569', fontWeight: 600, marginBottom: 4 }}
-            />
-            <Area
-              type="monotone"
-              dataKey="value"
-              name="Violations"
-              stroke="#e11d48"
-              strokeWidth={3}
-              fillOpacity={0.3}
-              fill="#e11d48"
-              dot={{ r: 4, fill: '#e11d48', strokeWidth: 2, stroke: '#ffffff' }}
-              activeDot={{ r: 7, fill: '#e11d48', stroke: '#ffffff', strokeWidth: 2 }}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+
+      {activeTab === 'byType' && (
+        <div className="adm-donut-body">
+          <div className="adm-pie-chart-container" style={{ position: 'relative', height: 210 }}>
+            <ResponsiveContainer width="100%" height={210}>
+              <PieChart>
+                <Pie
+                  data={displayTypeData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={65}
+                  outerRadius={88}
+                  paddingAngle={hasTypeData ? 3 : 0}
+                  dataKey="value"
+                  stroke="none"
+                >
+                  {displayTypeData.map((entry, index) => (
+                    <Cell key={`vtype-pie-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                {hasTypeData && (
+                  <Tooltip
+                    formatter={(val, name) => [`${val} incident(s)`, name]}
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      color: '#333333',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '8px',
+                      boxShadow: '0 8px 24px rgba(11,34,57,0.15)',
+                      fontSize: '12px',
+                    }}
+                  />
+                )}
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="adm-donut-center">
+              <span className="adm-donut-total" style={{ color: '#e11d48' }}>{totalViolations}</span>
+              <span className="adm-donut-label">Violations</span>
+            </div>
+          </div>
+
+          <div className="adm-donut-legend-right">
+            {typeData.map((item, index) => {
+              const pct = totalViolations > 0 ? ((item.value / totalViolations) * 100).toFixed(0) : 0;
+              return (
+                <div key={index} className="adm-legend-item">
+                  <span className="adm-legend-dot" style={{ backgroundColor: item.color }} />
+                  <span className="adm-legend-text">
+                    {item.name}: <strong>{item.value}</strong> <small>({pct}%)</small>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'byBlock' && (
+        <div className="adm-donut-body">
+          <div className="adm-pie-chart-container" style={{ position: 'relative', height: 210 }}>
+            <ResponsiveContainer width="100%" height={210}>
+              <PieChart>
+                <Pie
+                  data={displayBlockData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={65}
+                  outerRadius={88}
+                  paddingAngle={hasBlockData ? 3 : 0}
+                  dataKey="value"
+                  stroke="none"
+                >
+                  {displayBlockData.map((entry, index) => (
+                    <Cell key={`vblock-pie-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                {hasBlockData && (
+                  <Tooltip
+                    formatter={(val, name) => [`${val} incident(s)`, name]}
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      color: '#333333',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '8px',
+                      boxShadow: '0 8px 24px rgba(11,34,57,0.15)',
+                      fontSize: '12px',
+                    }}
+                  />
+                )}
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="adm-donut-center">
+              <span className="adm-donut-total" style={{ color: '#e11d48' }}>{totalViolations}</span>
+              <span className="adm-donut-label">Violations</span>
+            </div>
+          </div>
+
+          <div className="adm-donut-legend-right">
+            {blockData.map((item, index) => {
+              const pct = totalViolations > 0 ? ((item.value / totalViolations) * 100).toFixed(0) : 0;
+              return (
+                <div key={index} className="adm-legend-item">
+                  <span className="adm-legend-dot" style={{ backgroundColor: item.color }} />
+                  <span className="adm-legend-text">
+                    {item.name}: <strong>{item.value}</strong> <small>({pct}%)</small>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
+
+const ResidentPopulationCharts = ({ demographics = {} }) => {
+  const [activeTab, setActiveTab] = useState('byType');
+
+  const totalResidents = demographics?.totalResidents || 0;
+  const totalHomeowners = demographics?.totalHomeowners || 0;
+  const totalMembers = demographics?.totalHouseholdMembers || 0;
+
+  // Tab 1: Total Community Composition (Homeowners vs Residents)
+  const TYPE_COLORS = {
+    'Homeowners': '#0B2239',
+    'Resident': '#3b82f6'
+  };
+
+  const typeData = useMemo(() => [
+    { name: 'Homeowners', value: totalHomeowners, color: TYPE_COLORS['Homeowners'] },
+    { name: 'Resident', value: totalMembers, color: TYPE_COLORS['Resident'] }
+  ], [totalHomeowners, totalMembers]);
+
+  const hasTypeData = totalResidents > 0;
+  const displayTypeData = hasTypeData ? typeData : [{ name: 'No Residents', value: 1, color: '#f1f5f9' }];
+
+  // Tab 2: Entire Community Age Demographics
+  const AGE_COLORS = {
+    'Children (<13)': '#94a3b8',
+    'Teens (13-17)': '#0284c7',
+    'Adults (18-59)': '#10b981',
+    'Seniors (60+)': '#f59e0b',
+  };
+
+  const ageData = useMemo(() => [
+    { name: 'Children (<13)', value: demographics?.children || 0, color: AGE_COLORS['Children (<13)'] },
+    { name: 'Teens (13-17)', value: demographics?.teens || 0, color: AGE_COLORS['Teens (13-17)'] },
+    { name: 'Adults (18-59)', value: (demographics?.adults || 0) + (totalHomeowners || 0), color: AGE_COLORS['Adults (18-59)'] },
+    { name: 'Seniors (60+)', value: demographics?.seniors || 0, color: AGE_COLORS['Seniors (60+)'] },
+  ], [demographics, totalHomeowners]);
+
+  const hasAgeData = ageData.some(d => d.value > 0);
+  const displayAgeData = hasAgeData ? ageData : [{ name: 'No Data', value: 1, color: '#f1f5f9' }];
+
+  return (
+    <div className="adm-chart-card">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+        <div>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>
+            Total Community Residents
+          </h3>
+          <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>
+            Total Population in Sentrina: <strong style={{ color: '#0B2239' }}>{totalResidents}</strong>
+          </p>
+        </div>
+
+        <div className="adm-chart-tabs-pill">
+          <button
+            type="button"
+            className={`adm-chart-tab-btn ${activeTab === 'byType' ? 'active' : ''}`}
+            onClick={() => setActiveTab('byType')}
+          >
+            Resident Types
+          </button>
+          <button
+            type="button"
+            className={`adm-chart-tab-btn ${activeTab === 'byAge' ? 'active' : ''}`}
+            onClick={() => setActiveTab('byAge')}
+          >
+            Age Groups
+          </button>
+        </div>
+      </div>
+
+      {activeTab === 'byType' && (
+        <div className="adm-donut-body">
+          <div className="adm-pie-chart-container" style={{ position: 'relative', height: 210 }}>
+            <ResponsiveContainer width="100%" height={210}>
+              <PieChart>
+                <Pie
+                  data={displayTypeData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={65}
+                  outerRadius={88}
+                  paddingAngle={hasTypeData ? 3 : 0}
+                  dataKey="value"
+                  stroke="none"
+                >
+                  {displayTypeData.map((entry, index) => (
+                    <Cell key={`type-pie-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                {hasTypeData && (
+                  <Tooltip
+                    formatter={(val, name) => [`${val} resident(s)`, name]}
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      color: '#333333',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '8px',
+                      boxShadow: '0 8px 24px rgba(11,34,57,0.15)',
+                      fontSize: '12px',
+                    }}
+                  />
+                )}
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="adm-donut-center">
+              <span className="adm-donut-total">{totalResidents}</span>
+              <span className="adm-donut-label">Total Residents</span>
+            </div>
+          </div>
+
+          <div className="adm-donut-legend-right">
+            {typeData.map((item, index) => {
+              const pct = totalResidents > 0 ? ((item.value / totalResidents) * 100).toFixed(0) : 0;
+              return (
+                <div key={index} className="adm-legend-item">
+                  <span className="adm-legend-dot" style={{ backgroundColor: item.color }} />
+                  <span className="adm-legend-text">
+                    {item.name}: <strong>{item.value}</strong> <small>({pct}%)</small>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'byAge' && (
+        <div className="adm-donut-body">
+          <div className="adm-pie-chart-container" style={{ position: 'relative', height: 210 }}>
+            <ResponsiveContainer width="100%" height={210}>
+              <PieChart>
+                <Pie
+                  data={displayAgeData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={65}
+                  outerRadius={88}
+                  paddingAngle={hasAgeData ? 3 : 0}
+                  dataKey="value"
+                  stroke="none"
+                >
+                  {displayAgeData.map((entry, index) => (
+                    <Cell key={`age-cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                {hasAgeData && (
+                  <Tooltip
+                    formatter={(val, name) => [`${val} resident(s)`, name]}
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      color: '#333333',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '8px',
+                      boxShadow: '0 8px 24px rgba(11,34,57,0.15)',
+                      fontSize: '12px',
+                    }}
+                  />
+                )}
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="adm-donut-center">
+              <span className="adm-donut-total">{totalResidents}</span>
+              <span className="adm-donut-label">Total Residents</span>
+            </div>
+          </div>
+
+          <div className="adm-donut-legend-right">
+            {ageData.map((item, index) => {
+              const pct = totalResidents > 0 ? ((item.value / totalResidents) * 100).toFixed(0) : 0;
+              return (
+                <div key={index} className="adm-legend-item">
+                  <span className="adm-legend-dot" style={{ backgroundColor: item.color }} />
+                  <span className="adm-legend-text">
+                    {item.name}: <strong>{item.value}</strong> <small>({pct}%)</small>
+                  </span>
+                </div>
+              );
+            })}
+            {demographics?.pwds > 0 && (
+              <div className="adm-legend-item" style={{ marginTop: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '6px' }}>
+                <span className="adm-legend-dot" style={{ backgroundColor: '#7c3aed' }} />
+                <span className="adm-legend-text">
+                  PWD Members: <strong style={{ color: '#7c3aed' }}>{demographics.pwds}</strong>
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const DashboardCharts = ({ data }) => {
   const billStatusData = useMemo(() => {
@@ -623,13 +924,25 @@ const DashboardCharts = ({ data }) => {
   }
 
   return (
-    <div className="adm-charts-section">
-      <DistributionDonutTabs 
-        billStatusData={billStatusData} 
-        billAmounts={data?.billAmounts} 
-        paymentMethodData={paymentMethodData} 
-      />
-      <MonthlyCollectionBar data={revenueData} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div className="adm-charts-section" style={{ marginTop: 0 }}>
+        <DistributionDonutTabs 
+          billStatusData={billStatusData} 
+          billAmounts={data?.billAmounts} 
+          paymentMethodData={paymentMethodData} 
+        />
+        <MonthlyCollectionBar data={revenueData} />
+      </div>
+
+      <div className="adm-charts-section" style={{ marginTop: 0 }}>
+        <ResidentPopulationCharts 
+          demographics={data?.residentDemographics} 
+        />
+        <ViolationBreakdownPie 
+          violationsByType={data?.violationsByType} 
+          violationsByBlock={data?.violationsByBlock} 
+        />
+      </div>
     </div>
   );
 };

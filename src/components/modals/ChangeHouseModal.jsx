@@ -285,6 +285,21 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                             }}
                           />
                         </div>
+                        <div className="ahm-form-group" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: '8px' }}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#475569', userSelect: 'none' }}>
+                            <input
+                              type="checkbox"
+                              style={{ width: '16px', height: '16px', accentColor: '#2563eb', cursor: 'pointer' }}
+                              checked={Boolean(member.is_pwd === true || member.is_pwd === 'yes' || member.is_pwd === 'true' || member.is_pwd === 1)}
+                              onChange={(e) => {
+                                const newMembers = [...formData.householdMembers];
+                                newMembers[index].is_pwd = e.target.checked;
+                                setFormData({ ...formData, householdMembers: newMembers });
+                              }}
+                            />
+                            PWD
+                          </label>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -302,10 +317,10 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
               {saving ? (
                 <span className="ahm-spinner-container">
                   <span className="ahm-spinner"></span>
-                  Saving Changes...
+                  Saving...
                 </span>
               ) : (
-                'Save Changes'
+                'Save'
               )}
             </button>
           </div>

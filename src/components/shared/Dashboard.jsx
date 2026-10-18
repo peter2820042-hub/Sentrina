@@ -30,7 +30,12 @@ const Dashboard = ({ user }) => {
     const fetchData = async () => {
       try {
         setDashboardError('');
-        const response = await fetch('/api/dashboard/data');
+        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+        const headers = {};
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+        const response = await fetch('/api/dashboard/data', { headers });
 
         if (!response.ok) {
           const text = await response.text();

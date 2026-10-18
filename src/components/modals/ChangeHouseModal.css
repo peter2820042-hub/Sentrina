@@ -323,8 +323,9 @@
 
 .ahm-member-grid {
   display: grid;
-  grid-template-columns: 2fr 1.5fr 1.5fr 1fr;
+  grid-template-columns: 2fr 1.3fr 1.3fr 0.9fr auto;
   gap: 12px;
+  align-items: center;
 }
 
 .ahm-vehicle-grid {
