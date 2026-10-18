@@ -19,12 +19,12 @@ BEGIN
 END $$;
 
 -- 2. Backfill bill_type text values that are NOT yet in the enum.
---    Unrecognized values are mapped to 'Other' so the ALTER TABLE never fails.
+--    Empty strings or unrecognized values are mapped to 'Other' so the ALTER TABLE never fails.
 UPDATE bills
 SET bill_type = 'Other'
-WHERE bill_type IS NOT NULL
-  AND bill_type <> ''
-  AND bill_type <> ALL (ARRAY[
+WHERE bill_type IS NULL
+   OR bill_type = ''
+   OR bill_type <> ALL (ARRAY[
     'Monthly Dues','Water Bill','Electricity Bill','Maintenance Fee',
     'Security Fee','Association Fee','Other'
   ]);
@@ -32,7 +32,12 @@ WHERE bill_type IS NOT NULL
 -- 3. Alter column to enum using a safe cast path
 ALTER TABLE bills
   ALTER COLUMN bill_type TYPE bill_type
-  USING bill_type::text::bill_type;
+  USING (
+    CASE 
+      WHEN bill_type IS NULL OR bill_type = '' THEN 'Other'::bill_type
+      ELSE bill_type::text::bill_type
+    END
+  );
 
 -- 4. Generation tracking key for idempotent batch generation
 ALTER TABLE bills

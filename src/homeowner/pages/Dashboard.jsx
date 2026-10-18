@@ -311,16 +311,54 @@ function Dashboard({ user }) {
         </div>
 
         {/* Pending Bills Preview */}
-        <div className="hd-widget-card">
+        <div className="hd-widget-card" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="widget-header">
-            <h3>Pending Payment Summary</h3>
-            <Link to="/bills" className="widget-link">Manage bills</Link>
+            <div>
+              <h3>Pending Payment Summary</h3>
+              <span style={{ fontSize: '12px', color: '#64748b' }}>Outstanding subdivision dues</span>
+            </div>
+            <Link 
+              to="/bills" 
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: '600',
+                textDecoration: 'none',
+                cursor: 'pointer',
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#334155',
+                transition: 'all 0.15s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = '#94a3b8';
+                e.currentTarget.style.backgroundColor = '#f8fafc';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = '#cbd5e1';
+                e.currentTarget.style.backgroundColor = '#ffffff';
+              }}
+            >
+              Manage bills
+            </Link>
           </div>
-          <div className="widget-body">
+          <div className="widget-body" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             {recentBills.length === 0 ? (
               <div className="clean-payment-state">
-                <span className="clean-badge-icon">✓</span>
-                <p>You have no pending dues! Account is completely up-to-date.</p>
+                <div className="clean-badge-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" width="22" height="22">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </div>
+                <h4 style={{ margin: '0 0 6px', fontSize: '15px', fontWeight: '700', color: '#0f172a' }}>
+                  All Caught Up!
+                </h4>
+                <p style={{ margin: 0, fontSize: '13px', color: '#64748b', lineHeight: 1.5, maxWidth: '280px' }}>
+                  You have no pending dues. Your account is completely up-to-date!
+                </p>
               </div>
             ) : (
               <div className="mini-bills-list">

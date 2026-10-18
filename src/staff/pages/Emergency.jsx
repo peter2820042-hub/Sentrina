@@ -2,7 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import EmergencyAlertTable from '../../components/table/EmergencyAlertTable';
 import '../../components/table/Table.css';
 import PageHeader from '../../layouts/PageHeader';
-import { ViolationsIcon, NotificationIcon } from '../../assets/Icons';
+import { NotificationIcon } from '../../assets/Icons';
+import ViewEmergencyModal from '../../components/modals/ViewEmergencyModal';
+import ReviewEmergencyModal from '../../components/modals/ReviewEmergencyModal';
+import ConfirmDialog from '../../components/shared/ConfirmDialog';
+import { useToast } from '../../contexts/ToastContext';
 
 const PRIORITY_OPTIONS = [
   { value: 'critical', label: 'Critical', badgeClass: 'vt-status-rejected' },
@@ -19,6 +23,7 @@ const STATUS_MAP = {
 };
 
 function Emergency({ user }) {
+  const { showToast } = useToast();
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -28,8 +33,30 @@ function Emergency({ user }) {
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [isArchiveMode, setIsArchiveMode] = useState(false);
 
-  const fetchAlerts = async () => {
+  // Modals state
+  const [selectedAlertForView, setSelectedAlertForView] = useState(null);
+  const [selectedAlertForReview, setSelectedAlertForReview] = useState(null);
+  const [confirmModalConfig, setConfirmModalConfig] = useState({
+    show: false,
+    title: '',
+    message: '',
+    confirmText: 'Confirm',
+    cancelText: 'Cancel',
+    confirmVariant: 'danger',
+    onConfirm: () => {},
+  });
+
+  const getAuthHeaders = () => {
+    const token = sessionStorage.getItem('jwt_token');
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    };
+  };
+
+  const fetchAlerts = useCallback(async (archiveMode = isArchiveMode) => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
@@ -37,8 +64,14 @@ function Emergency({ user }) {
       params.set('limit', '100');
       if (priorityFilter) params.set('priority', priorityFilter);
       if (searchTerm.trim()) params.set('q', searchTerm.trim());
+      if (archiveMode) {
+        params.set('isArchived', 'true');
+        params.set('is_archived', 'true');
+      }
 
-      const res = await fetch(`/api/emergencies?${params.toString()}`);
+      const res = await fetch(`/api/emergencies?${params.toString()}`, {
+        headers: getAuthHeaders(),
+      });
       if (res.ok) {
         const data = await res.json();
         const alertsArray = Array.isArray(data?.data) ? data.data : [];
@@ -51,19 +84,19 @@ function Emergency({ user }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [priorityFilter, searchTerm, isArchiveMode]);
 
   useEffect(() => {
-    fetchAlerts();
-    const interval = setInterval(fetchAlerts, 15000);
+    fetchAlerts(isArchiveMode);
+    const interval = setInterval(() => fetchAlerts(isArchiveMode), 15000);
     return () => clearInterval(interval);
-  }, [priorityFilter, searchTerm]);
+  }, [fetchAlerts, isArchiveMode]);
 
   const handleAcknowledge = async (id) => {
     try {
       const res = await fetch(`/api/emergencies/${id}/status`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ status: 'acknowledged' }),
       });
       if (res.ok) {
@@ -72,9 +105,13 @@ function Emergency({ user }) {
             a.id === id ? { ...a, status: 'acknowledged', acknowledgedAt: new Date().toISOString() } : a
           )
         );
+        showToast('success', 'Incident acknowledged successfully');
+      } else {
+        showToast('error', 'Failed to acknowledge alert');
       }
     } catch (err) {
       console.error('Error acknowledging alert:', err);
+      showToast('error', 'Failed to acknowledge alert');
     }
   };
 
@@ -82,7 +119,7 @@ function Emergency({ user }) {
     try {
       const res = await fetch(`/api/emergencies/${id}/status`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ status: 'resolved' }),
       });
       if (res.ok) {
@@ -91,10 +128,78 @@ function Emergency({ user }) {
             a.id === id ? { ...a, status: 'resolved', resolvedAt: new Date().toISOString() } : a
           )
         );
+        showToast('success', 'Incident resolved successfully');
+      } else {
+        showToast('error', 'Failed to resolve alert');
       }
     } catch (err) {
       console.error('Error resolving alert:', err);
+      showToast('error', 'Failed to resolve alert');
     }
+  };
+
+  const handleDeleteAlert = async (alert) => {
+    setConfirmModalConfig({
+      show: true,
+      title: 'Remove Incident',
+      message: 'Are you sure you want to remove this incident? It will be moved to the Archive.',
+      confirmText: 'Confirm',
+      cancelText: 'Cancel',
+      confirmVariant: 'danger',
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/emergencies/${alert.id}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders(),
+          });
+          if (res.ok) {
+            setAlerts((prev) => prev.filter((a) => a.id !== alert.id));
+            setTotalCount((prev) => Math.max(0, prev - 1));
+            showToast('success', 'Incident removed successfully');
+          } else {
+            const errData = await res.json().catch(() => ({}));
+            showToast('error', errData.error || 'Failed to remove incident');
+          }
+        } catch (err) {
+          console.error('Error removing incident:', err);
+          showToast('error', 'Failed to remove incident');
+        } finally {
+          setConfirmModalConfig((prev) => ({ ...prev, show: false }));
+        }
+      }
+    });
+  };
+
+  const handleRestoreAlert = async (alert) => {
+    setConfirmModalConfig({
+      show: true,
+      title: 'Restore Incident',
+      message: 'Are you sure you want to restore this incident to the active list?',
+      confirmText: 'Confirm',
+      cancelText: 'Cancel',
+      confirmVariant: 'success',
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/emergencies/${alert.id}/restore`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+          });
+          if (res.ok) {
+            setAlerts((prev) => prev.filter((a) => a.id !== alert.id));
+            setTotalCount((prev) => Math.max(0, prev - 1));
+            showToast('success', 'Incident restored successfully');
+          } else {
+            const errData = await res.json().catch(() => ({}));
+            showToast('error', errData.error || 'Failed to restore incident');
+          }
+        } catch (err) {
+          console.error('Error restoring incident:', err);
+          showToast('error', 'Failed to restore incident');
+        } finally {
+          setConfirmModalConfig((prev) => ({ ...prev, show: false }));
+        }
+      }
+    });
   };
 
   // Active emergencies: reports that are newly alerted/pending
@@ -139,94 +244,92 @@ function Emergency({ user }) {
   return (
     <div className="adm-reports-container">
       <PageHeader
-        icon={<ViolationsIcon />}
+        icon={<NotificationIcon />}
         title="Emergency Alerts"
         subtitle="Monitor community emergencies and coordinate response with security"
       />
 
-      {activeAlerts.length > 0 && (
-        <div className="ga-active-banner">
-          <NotificationIcon width={22} height={22} />
-          <span>
-            <strong>{activeAlerts.length} Active Emergency Alert{activeAlerts.length > 1 ? 's' : ''}</strong> — Response required.
-          </span>
-        </div>
+      <div className="vw-table-section" style={{ marginTop: '24px' }}>
+        <EmergencyAlertTable
+          loading={loading}
+          alerts={alerts}
+          formatDateTime={formatDateTime}
+          onReview={(alert) => setSelectedAlertForReview(alert)}
+          onView={(alert) => setSelectedAlertForView(alert)}
+          onDelete={handleDeleteAlert}
+          onRestore={handleRestoreAlert}
+          isArchiveMode={isArchiveMode}
+          statusMap={STATUS_MAP}
+          title={isArchiveMode ? "Archived Emergency Incidents" : "Emergency Incidents"}
+          recordCount={alerts.length}
+          actionHeader={
+            <button
+              type="button"
+              onClick={() => {
+                setIsArchiveMode(prev => !prev);
+                setCurrentPage(1);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#334155',
+                transition: 'all 0.15s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = '#94a3b8';
+                e.currentTarget.style.backgroundColor = '#f8fafc';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = '#cbd5e1';
+                e.currentTarget.style.backgroundColor = '#ffffff';
+              }}
+              title={isArchiveMode ? "Back to active emergency incidents" : "View resolved & archived incidents"}
+            >
+              <span>{isArchiveMode ? "Back" : "Archive"}</span>
+            </button>
+          }
+        />
+      </div>
+
+      {/* View Emergency Details Modal */}
+      {selectedAlertForView && (
+        <ViewEmergencyModal
+          show={!!selectedAlertForView}
+          alert={selectedAlertForView}
+          onClose={() => setSelectedAlertForView(null)}
+        />
       )}
 
-      <div className="vw-table-section" style={{ marginTop: '24px' }}>
-        {loading ? (
-          <EmergencyAlertTable
-            loading={true}
-            formatDateTime={formatDateTime}
-            title={statusFilter === 'handled' ? 'Resolved & Acknowledged Incidents' : 'Emergency Alerts'}
-          />
-        ) : (
-          <EmergencyAlertTable
-            type={statusFilter === 'handled' ? 'resolved' : 'active'}
-            alerts={statusFilter === 'handled' ? (alerts.filter(a => a.status === 'acknowledged' || a.status === 'resolved')) : (alerts.filter(a => a.status !== 'resolved'))}
-            formatDateTime={formatDateTime}
-            onAcknowledge={handleAcknowledge}
-            onResolve={handleResolve}
-            statusMap={STATUS_MAP}
-            title={statusFilter === 'handled' ? 'Resolved & Acknowledged Incidents' : 'Emergency Alerts'}
-            recordCount={statusFilter === 'handled' ? (alerts.filter(a => a.status === 'acknowledged' || a.status === 'resolved').length) : (alerts.filter(a => a.status !== 'resolved').length)}
-            actionHeader={
-              statusFilter === 'handled' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter('');
-                    setCurrentPage(1);
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '6px 14px',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#334155',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="19" y1="12" x2="5" y2="12"></line>
-                    <polyline points="12 19 5 12 12 5"></polyline>
-                  </svg>
-                  <span>Back</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter('handled');
-                    setCurrentPage(1);
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '6px 14px',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#334155',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <span>Resolved & Acknowledged</span>
-                </button>
-              )
-            }
-          />
-        )}
+      {/* Review Emergency Modal with Acknowledge and Resolve Inside */}
+      {selectedAlertForReview && (
+        <ReviewEmergencyModal
+          show={!!selectedAlertForReview}
+          alert={selectedAlertForReview}
+          onClose={() => setSelectedAlertForReview(null)}
+          onAcknowledge={handleAcknowledge}
+          onResolve={handleResolve}
+        />
+      )}
+
+      {/* Confirmation Dialog for Remove / Restore */}
+      <ConfirmDialog
+        show={confirmModalConfig.show}
+        title={confirmModalConfig.title}
+        message={confirmModalConfig.message}
+        confirmText={confirmModalConfig.confirmText}
+        cancelText={confirmModalConfig.cancelText}
+        confirmVariant={confirmModalConfig.confirmVariant}
+        onConfirm={confirmModalConfig.onConfirm}
+        onCancel={() => setConfirmModalConfig((prev) => ({ ...prev, show: false }))}
+      />
 
         {totalPages > 1 && (
           <div className="vt-pagination">
@@ -279,7 +382,6 @@ function Emergency({ user }) {
           </div>
         )}
       </div>
-    </div>
   );
 }
 

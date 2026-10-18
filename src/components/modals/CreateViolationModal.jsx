@@ -126,7 +126,7 @@ function CreateViolationModal({
               </div>
             </div>
 
-            {/* Violation Details */}
+            {/* Violation Details & Penalty Amount */}
             <div className="av-form-row">
               <div className="av-form-group">
                 <label htmlFor="violationType">Violation Type <span className="required">*</span></label>
@@ -145,25 +145,9 @@ function CreateViolationModal({
               </div>
 
               <div className="av-form-group">
-                <label>Due Period <span className="required">*</span></label>
-                <div className="av-due-display">
-                  <span className="av-due-badge">1 week</span>
-                  <span className="av-due-note">from date issued</span>
-                </div>
+                <label htmlFor="penalty">Penalty / Fine Amount</label>
+                {penaltyField}
               </div>
-            </div>
-
-            {/* Description Textarea */}
-            <div className="av-form-group">
-              <label htmlFor="description">Description</label>
-              <textarea
-                id="description"
-                name="description"
-                value={formData.description || ''}
-                onChange={onInputChange}
-                rows="3"
-                placeholder="Enter details or notes regarding the violation..."
-              />
             </div>
 
             {/* Picture / Evidence Proof Attachment */}
@@ -203,10 +187,17 @@ function CreateViolationModal({
               )}
             </div>
 
-            {/* Penalty Amount */}
+            {/* Description Textarea */}
             <div className="av-form-group">
-              <label htmlFor="penalty">Penalty / Fine Amount</label>
-              {penaltyField}
+              <label htmlFor="description">Description</label>
+              <textarea
+                id="description"
+                name="description"
+                value={formData.description || ''}
+                onChange={onInputChange}
+                rows="3"
+                placeholder="Enter details or notes regarding the violation..."
+              />
             </div>
 
           </div>

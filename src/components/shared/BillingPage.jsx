@@ -424,7 +424,7 @@ function BillingPage({ user, role }) {
         onView={viewBillDetails}
         onDelete={handleDeleteBill}
         onRestore={handleRestoreBill}
-        showDelete={activeTab !== 'archive'}
+        showDelete={true}
         showRestore={activeTab === 'archive'}
         title={activeTab === 'archive' ? 'Archived Bills' : 'Bills'}
         emptyTitle={activeTab === 'archive' ? 'No Archived Bills' : 'No Bills Found'}
@@ -488,10 +488,6 @@ function BillingPage({ user, role }) {
               }}
               title="Back to active bills"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="19" y1="12" x2="5" y2="12"></line>
-                <polyline points="12 19 5 12 12 5"></polyline>
-              </svg>
               <span>Back</span>
             </button>
           )
@@ -579,9 +575,14 @@ function BillingPage({ user, role }) {
       />
       <ConfirmDialog
         show={confirmDelete.show}
-        title="Remove Bill"
-        message="Are you sure you want to remove this bill? It will be moved to the Archive."
-        confirmText="Remove"
+        title={activeTab === 'archive' ? "Permanently Delete Bill" : "Remove Bill"}
+        message={
+          activeTab === 'archive'
+            ? "Are you sure you want to permanently delete this bill? This action cannot be undone."
+            : "Are you sure you want to remove this bill? It will be moved to the Archive."
+        }
+        confirmText={activeTab === 'archive' ? "Delete" : "Confirm"}
+        confirmVariant="danger"
         cancelText="Cancel"
         loading={confirmDelete.loading}
         onConfirm={confirmDeleteBill}
@@ -591,7 +592,7 @@ function BillingPage({ user, role }) {
         show={confirmRestore.show}
         title="Restore Bill"
         message="Are you sure you want to restore this bill to the active list?"
-        confirmText="Restore"
+        confirmText="Confirm"
         cancelText="Cancel"
         confirmVariant="success"
         loading={confirmRestore.loading}

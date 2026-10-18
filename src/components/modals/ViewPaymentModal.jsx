@@ -89,8 +89,32 @@ function ViewPaymentModal({ show, payment, formatCurrency, formatDate, onClose, 
           
           {/* Amount Paid Header */}
           <div className="vpm-amount-box">
-            <span className="vpm-amount-label">Amount Paid</span>
-            <span className="vpm-amount-value">{peso(payment.amount)}</span>
+            <span className="vpm-amount-label">
+              {payment.feeAmount > 0 || payment.paymongoFeeAmount > 0 ? 'Net Amount Received' : 'Amount Paid'}
+            </span>
+            <span className="vpm-amount-value">
+              {peso(payment.amount || payment.netAmount)}
+            </span>
+            {(payment.feeAmount > 0 || payment.paymongoFeeAmount > 0) && (() => {
+              const totalFee = parseFloat(payment.feeAmount || payment.paymongoFeeAmount || 0);
+              const baseFee = totalFee / 1.12;
+              const vat12 = totalFee - baseFee;
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', marginTop: '6px', fontSize: '0.85rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                    <span style={{ color: '#475569' }}>
+                      Gross Paid: <strong>{peso(payment.totalAmount || payment.grossAmount)}</strong>
+                    </span>
+                    <span style={{ color: '#dc2626' }}>
+                      Total Fee: <strong>- {peso(totalFee)}</strong>
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: '#64748b', fontStyle: 'italic' }}>
+                    (Gateway Fee: {peso(baseFee)} + 12% VAT: {peso(vat12)})
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Reference Info */}
@@ -115,6 +139,15 @@ function ViewPaymentModal({ show, payment, formatCurrency, formatDate, onClose, 
               <span className="vpm-field-label">Bill / Notice Reference</span>
               <span className="vpm-mono-badge vpm-bill-ref">
                 {payment.billReference || payment.itemReference}
+              </span>
+            </div>
+          )}
+
+          {(payment.paymongoPaymentId || payment.paymongoCheckoutSessionId) && (
+            <div className="vpm-field-row">
+              <span className="vpm-field-label">PayMongo Transaction ID</span>
+              <span className="vpm-mono-badge" style={{ backgroundColor: '#f1f5f9', color: '#0f172a', fontSize: '11px' }}>
+                {payment.paymongoPaymentId || payment.paymongoCheckoutSessionId}
               </span>
             </div>
           )}
@@ -175,12 +208,6 @@ function ViewPaymentModal({ show, payment, formatCurrency, formatDate, onClose, 
                 </span>
               </div>
 
-              {payment.dueDate && (
-                <div className="vpm-field-row">
-                  <span className="vpm-field-label">Due Date</span>
-                  <span className="vpm-field-value">{dateFn(payment.dueDate)}</span>
-                </div>
-              )}
             </>
           )}
 

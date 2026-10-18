@@ -127,27 +127,68 @@ router.get('/user/:lotNumber', async (req, res) => {
     if (accessError) return accessError;
 
     const result = await pool.query(
-      `SELECT b.*, h.lot_number, h.block, h.full_name
+      `SELECT b.*, h.lot_number, h.block, h.full_name,
+              p.id as payment_id, p.amount as payment_amount, p.payment_method as p_payment_method, p.payment_date,
+              p.status as payment_status, p.approved_date as payment_approved_date,
+              p.cash_tendered as p_cash_tendered, p.change_amount as p_change_amount,
+              p.paymongo_reference_number, p.paymongo_fee_amount as fee_amount, p.paymongo_payment_id
        FROM bills b
        JOIN homeowners h ON b.homeowner_id = h.id
-       WHERE h.lot_number = $1 AND b.status IN ('unpaid', 'overdue', 'paid') AND b.deleted_at IS NULL
+       LEFT JOIN LATERAL (
+         SELECT p.id, p.amount, p.payment_method, p.payment_date, p.status, p.approved_date,
+                p.cash_tendered, p.change_amount, p.paymongo_reference_number, p.paymongo_fee_amount, p.paymongo_payment_id
+         FROM payment_items pi
+         JOIN payments p ON pi.payment_id = p.id
+         WHERE pi.item_type = 'bill' AND pi.item_id = b.id
+         ORDER BY p.id DESC
+         LIMIT 1
+       ) p ON true
+       WHERE (
+         h.lot_number = $1 
+         OR h.lot_number = ltrim($1, '0') 
+         OR ltrim(h.lot_number, '0') = $1
+         OR b.homeowner_id::text = $1
+         OR CAST(h.id AS text) = $1
+       )
+         AND b.deleted_at IS NULL
        ORDER BY b.due_date DESC`,
        [lotNumber]
      );
     const mapped = result.rows.map(b => ({
       id: b.id,
       billNumber: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
+      billReference: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
       description: b.bill_type,
       lotNumber: b.lot_number,
+      block: b.block,
       residentName: b.full_name,
       billType: b.bill_type,
       billingPeriod: b.billing_period || 'N/A',
       amount: parseFloat(b.amount),
       dueDate: b.due_date,
+      dateIssued: b.date_issued,
       status: b.status,
-      paidDate: b.date_paid || null,
-      paymentMethod: b.payment_method || null,
-      amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null
+      paidDate: b.date_paid || b.payment_date || null,
+      paymentMethod: b.payment_method || b.p_payment_method || null,
+      amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : (b.payment_amount ? parseFloat(b.payment_amount) : null),
+      payment: b.payment_id ? {
+        id: b.payment_id,
+        amount: parseFloat(b.payment_amount || b.amount),
+        paymentMethod: b.p_payment_method || b.payment_method || 'Cash',
+        paymentDate: b.payment_date || b.date_paid,
+        status: b.payment_status || 'paid',
+        approvedDate: b.payment_approved_date,
+        cashTendered: b.p_cash_tendered,
+        changeAmount: b.p_change_amount,
+        paymongoReferenceNumber: b.paymongo_reference_number,
+        feeAmount: b.fee_amount,
+        paymongoPaymentId: b.paymongo_payment_id,
+        residentName: b.full_name,
+        block: b.block,
+        lotNumber: b.lot_number,
+        billType: b.bill_type,
+        billReference: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`
+      } : null
     }));
     res.json(mapped);
   } catch (error) {
@@ -589,6 +630,8 @@ router.put('/:id', requireAdminOrStaff, validate(billUpdateSchema), async (req, 
     } catch (notifError) {
       console.error('Failed to create admin/staff notification:', notifError.message);
     }
+
+    if (io) io.emit('dashboard_update');
     
     res.json(updatedBill);
   } catch (error) {
@@ -608,16 +651,30 @@ router.delete('/overdue', requireAdmin, async (req, res) => {
   }
 });
 
-// ============ SOFT DELETE BILL ============
+// ============ DELETE BILL (SOFT DELETE OR PERMANENT FROM ARCHIVE) ============
 router.delete('/:id', requireAdminOrStaff, async (req, res) => {
   try {
+    const checkArchived = await pool.query('SELECT id, deleted_at FROM bills WHERE id = $1', [req.params.id]);
+    if (checkArchived.rows.length === 0) {
+      return res.status(404).json({ error: 'Bill not found' });
+    }
+
+    if (checkArchived.rows[0].deleted_at !== null) {
+      // Clean up payment_items referencing this bill
+      await pool.query("DELETE FROM payment_items WHERE item_type = 'bill' AND item_id = $1", [req.params.id]);
+      await pool.query('DELETE FROM bills WHERE id = $1', [req.params.id]);
+      if (io) io.emit('dashboard_update');
+      return res.json({ success: true, message: 'Bill permanently deleted successfully.' });
+    }
+
     const result = await pool.query('UPDATE bills SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1 AND deleted_at IS NULL RETURNING *', [req.params.id]);
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Bill not found or already deleted' });
+      return res.status(404).json({ error: 'Bill not found or already removed' });
     }
-    res.json({ success: true, message: 'Bill soft deleted' });
+    if (io) io.emit('dashboard_update');
+    res.json({ success: true, message: 'Bill moved to archive successfully.' });
   } catch (error) {
-    console.error('Error soft deleting bill:', error);
+    console.error('Error deleting bill:', error);
     res.status(500).json({ error: error.message });
   }
 });

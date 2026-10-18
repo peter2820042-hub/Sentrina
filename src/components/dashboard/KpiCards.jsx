@@ -181,7 +181,7 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
           svg: <SvgAmountDue />,
         },
         {
-          label: 'Pending Bills',
+          label: 'Unpaid Bills',
           value: kpis.unpaidBills || 0,
           iconClass: 'unpaid',
           svg: <SvgPendingBills />,

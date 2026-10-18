@@ -9,9 +9,38 @@ function PaymentVerification({ user }) {
   const [message, setMessage] = useState('');
   const [paymentDetails, setPaymentDetails] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [countdown, setCountdown] = useState(30);
   const statusRef = useRef(status);
   const pollTimerRef = useRef(null);
   const timeoutTimerRef = useRef(null);
+  const countdownTimerRef = useRef(null);
+
+  const redirectToPayment = useCallback(() => {
+    if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+    if (timeoutTimerRef.current) clearTimeout(timeoutTimerRef.current);
+    if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+    sessionStorage.setItem('lastPath', '/payment');
+    navigate('/payment');
+  }, [navigate]);
+
+  useEffect(() => {
+    if (status === 'success') {
+      setCountdown(30);
+      countdownTimerRef.current = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            clearInterval(countdownTimerRef.current);
+            redirectToPayment();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+    };
+  }, [status, redirectToPayment]);
 
   useEffect(() => {
     statusRef.current = status;
@@ -48,10 +77,12 @@ function PaymentVerification({ user }) {
                   ...matchedItem,
                   billReference: matchedItem.itemReference || matchedItem.billReference,
                   billType: matchedItem.billType || paymentInfo.billType,
-                  amount: matchedItem.amount || paymentInfo.amount,
+                  amount: matchedItem.totalAmount || matchedItem.grossAmount || paymentInfo.grossAmount || paymentInfo.amount,
                   residentName: matchedItem.residentName || paymentInfo.residentName,
                   block: matchedItem.block || paymentInfo.block,
-                  lotNumber: matchedItem.lotNumber || paymentInfo.lotNumber
+                  lotNumber: matchedItem.lotNumber || paymentInfo.lotNumber,
+                  paymongoPaymentId: matchedItem.paymongoPaymentId || paymentInfo.paymongoPaymentId,
+                  paymongoCheckoutSessionId: matchedItem.paymongoCheckoutSessionId || paymentInfo.paymongoCheckoutSessionId
                 };
               }
             }
@@ -126,8 +157,16 @@ function PaymentVerification({ user }) {
   };
 
   return (
-    <div className="pv-page">
-      <div className="pv-card">
+    <div 
+      className="pv-page" 
+      onClick={() => {
+        if (status === 'success') {
+          redirectToPayment();
+        }
+      }}
+      style={{ cursor: status === 'success' ? 'pointer' : 'default' }}
+    >
+      <div className="pv-card" onClick={(e) => e.stopPropagation()} style={{ cursor: 'default' }}>
         {status === 'verifying' && (
           <>
             <div className="pv-icon-wrap">
@@ -170,6 +209,15 @@ function PaymentVerification({ user }) {
                   <span className="vpm-label" style={{ fontSize: '11px', color: '#64748b', fontWeight: '600' }}>Bill / Notice Reference</span>
                   <span className="vpm-value vpm-mono" style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: '700', color: '#0284c7', background: '#e0f2fe', padding: '3px 8px', borderRadius: '4px' }}>
                     {paymentDetails.billReference || paymentDetails.itemReference}
+                  </span>
+                </div>
+              )}
+
+              {(paymentDetails.paymongoPaymentId || paymentDetails.paymongoCheckoutSessionId) && (
+                <div className="vpm-row vpm-row-stack">
+                  <span className="vpm-label" style={{ fontSize: '11px', color: '#64748b', fontWeight: '600' }}>PayMongo Transaction ID</span>
+                  <span className="vpm-value vpm-mono" style={{ fontFamily: 'monospace', fontSize: '11px', fontWeight: '600', color: '#0f172a', background: '#f1f5f9', padding: '3px 8px', borderRadius: '4px', wordBreak: 'break-all' }}>
+                    {paymentDetails.paymongoPaymentId || paymentDetails.paymongoCheckoutSessionId}
                   </span>
                 </div>
               )}
@@ -240,23 +288,17 @@ function PaymentVerification({ user }) {
               )}
             </div>
 
-            <div className="pv-actions" style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
-              <button 
-                type="button" 
-                className="pv-btn-primary" 
-                onClick={() => navigate('/payment-history')}
-                style={{ flex: 1, padding: '12px', background: '#0B2239', color: '#ffffff', border: 'none', borderRadius: '8px', fontWeight: '600', fontSize: '0.9rem', cursor: 'pointer' }}
-              >
-                Payment History
-              </button>
-              <button 
-                type="button" 
-                className="pv-btn-outline" 
-                onClick={() => navigate('/payment')}
-                style={{ flex: 1, padding: '12px', background: '#ffffff', color: '#0B2239', border: '1.5px solid #cbd5e1', borderRadius: '8px', fontWeight: '600', fontSize: '0.9rem', cursor: 'pointer' }}
-              >
-                Back to Bills
-              </button>
+            <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#e2e8f0', color: '#0f172a', padding: '6px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: '700' }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="14" height="14">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                <span>Returning to Payment page in {countdown}s</span>
+              </div>
+              <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                (or click anywhere outside to return immediately)
+              </span>
             </div>
           </>
         )}
@@ -276,7 +318,15 @@ function PaymentVerification({ user }) {
               <button className="pv-btn-primary" onClick={handleRetry}>
                 Retry Verification
               </button>
-              <button className="pv-btn-outline" onClick={() => navigate('/payment-history')}>
+              <button 
+                className="pv-btn-outline" 
+                onClick={() => {
+                  if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+                  if (timeoutTimerRef.current) clearTimeout(timeoutTimerRef.current);
+                  sessionStorage.setItem('lastPath', '/payment-history');
+                  navigate('/payment-history');
+                }}
+              >
                 View Payment History
               </button>
             </div>

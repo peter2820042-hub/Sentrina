@@ -38,6 +38,7 @@ export function useViolationReports() {
       if (params.filterType) queryParams.set('type', params.filterType);
       if (params.filterDate) queryParams.set('date', params.filterDate);
       if (params.searchQuery?.trim()) queryParams.set('q', params.searchQuery.trim());
+      if (params.isArchived) queryParams.set('is_archived', 'true');
 
       const token = sessionStorage.getItem('jwt_token');
       const response = await fetch(`/api/violations/reports?${queryParams.toString()}`, {
@@ -45,6 +46,10 @@ export function useViolationReports() {
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         }
       });
+      if (response.status === 401) {
+        window.dispatchEvent(new CustomEvent('unauthorized_session'));
+        return;
+      }
       if (!response.ok) throw new Error('Failed to fetch violation reports');
       const data = await response.json();
       const reportsArray = Array.isArray(data?.data) ? data.data : [];
@@ -99,10 +104,34 @@ export function useViolationReports() {
       });
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
-        showToast('deleted', 'Violation report deleted successfully!');
+        showToast('deleted', data.message || 'Violation report removed successfully!');
         return { success: true };
       } else {
-        showToast('error', data.error || 'Failed to delete report');
+        showToast('error', data.error || 'Failed to remove report');
+        return { success: false };
+      }
+    } catch {
+      showToast('error', 'Failed to connect to server');
+      return { success: false };
+    }
+  };
+
+  const restoreReport = async (reportId) => {
+    try {
+      const token = sessionStorage.getItem('jwt_token');
+      const response = await fetch(`/api/violations/reports/${reportId}/restore`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        showToast('success', 'Violation report restored successfully!');
+        return { success: true };
+      } else {
+        showToast('error', data.error || 'Failed to restore report');
         return { success: false };
       }
     } catch {
@@ -121,6 +150,7 @@ export function useViolationReports() {
     fetchResidents,
     fetchReports,
     reviewReport,
-    deleteReport
+    deleteReport,
+    restoreReport
   };
 }

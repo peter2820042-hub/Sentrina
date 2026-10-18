@@ -18,6 +18,7 @@ function Button({ type,
   onRestore,
   onAcknowledge,
   onResolve,
+  onReview,
   item,
   viewLabel = 'View',
   editLabel = 'Edit',
@@ -27,6 +28,7 @@ function Button({ type,
   restoreLabel = 'Restore',
   acknowledgeLabel = 'Acknowledge',
   resolveLabel = 'Resolve',
+  reviewLabel = 'Review',
   showView = false,
   showEdit = false,
   showDelete = false,
@@ -35,12 +37,22 @@ function Button({ type,
   showRestore = false,
   showAcknowledge = false,
   showResolve = false,
+  showReview = false,
 }) {
-  const isActionMode = showView || showEdit || showDelete || showApprove || showReject || showRestore || showAcknowledge || showResolve;
+  const isActionMode = showView || showEdit || showDelete || showApprove || showReject || showRestore || showAcknowledge || showResolve || showReview;
 
   if (isActionMode) {
     return (
       <div className={`table-actions-container ${className}`}>
+        {showReview && onReview && (
+          <button
+            type="button"
+            className="table-action-btn table-action-review-btn"
+            onClick={() => onReview(item)}
+          >
+            {reviewLabel}
+          </button>
+        )}
         {showView && onView && (
           <button className="table-action-btn table-action-view-btn" onClick={() => onView(item)}>
             {viewLabel}
@@ -49,11 +61,6 @@ function Button({ type,
         {showEdit && onEdit && (
           <button className="table-action-btn table-action-edit-btn" onClick={() => onEdit(item)}>
             {editLabel}
-          </button>
-        )}
-        {showDelete && onDelete && (
-          <button className="table-action-btn table-action-delete-btn" onClick={() => onDelete(item)}>
-            {deleteLabel}
           </button>
         )}
         {showRestore && onRestore && (
@@ -66,6 +73,11 @@ function Button({ type,
             }}
           >
             {restoreLabel}
+          </button>
+        )}
+        {showDelete && onDelete && (
+          <button className="table-action-btn table-action-delete-btn" onClick={() => onDelete(item)}>
+            {deleteLabel}
           </button>
         )}
         {showApprove && onApprove && (

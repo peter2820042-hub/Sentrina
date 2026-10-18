@@ -38,9 +38,9 @@ function User({ user, onLogout }) {
             <Route path="/payment-history" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
             <Route path="/paymenthistory" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
             <Route path="/bills" element={renderPage("Bills", <Payment user={user} />)} />
-            <Route path="/bills/verify/:paymentId" element={renderPage("Payment Verification", <PaymentVerification user={user} />)} />
+            <Route path="/bills/verify/:paymentId" element={<PageTransition><PaymentVerification user={user} /></PageTransition>} />
             <Route path="/payment" element={renderPage("Bills", <Payment user={user} />)} />
-            <Route path="/payment/verify/:paymentId" element={renderPage("Payment Verification", <PaymentVerification user={user} />)} />
+            <Route path="/payment/verify/:paymentId" element={<PageTransition><PaymentVerification user={user} /></PageTransition>} />
             <Route path="/violations" element={renderPage("Violations", <Violations user={user} />)} />
             <Route path="/emergency" element={renderPage("Emergency", <Emergency user={user} />)} />
             <Route path="/profile" element={renderPage("Profile", <Profile user={user} />)} />

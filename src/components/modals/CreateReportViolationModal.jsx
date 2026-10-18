@@ -155,20 +155,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
               </div>
             </div>
 
-            {/* Description Textarea - Row 3 (Matches AddViolation layout) */}
-            <div className="crvm-form-group">
-              <label htmlFor="description">Description</label>
-              <textarea
-                id="description"
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                rows="3"
-                placeholder="Enter details or notes regarding the violation..."
-              />
-            </div>
-
-            {/* Picture Attachment - Row 4 */}
+            {/* Picture Attachment - Row 3 */}
             <div className="crvm-form-group">
               <label htmlFor="violationImage">Picture / Evidence (Optional)</label>
               {!imagePreview ? (
@@ -206,6 +193,19 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* Description Textarea - Row 4 */}
+            <div className="crvm-form-group">
+              <label htmlFor="description">Description</label>
+              <textarea
+                id="description"
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                rows="3"
+                placeholder="Enter details or notes regarding the violation..."
+              />
             </div>
 
           </div>

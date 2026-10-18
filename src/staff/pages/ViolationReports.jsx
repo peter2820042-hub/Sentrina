@@ -208,9 +208,9 @@ function ViolationReports({ hideHeader = false }) {
 
       <ConfirmDialog
         show={confirmDelete.show}
-        title="Delete Violation Report"
-        message={`Are you sure you want to delete report ${confirmDelete.report?.reference_number || 'VR - ' + String(confirmDelete.report?.id).padStart(2, '0')}? This action cannot be undone.`}
-        confirmText="Delete"
+        title="Remove Reported Violation"
+        message={`Are you sure you want to remove report ${confirmDelete.report?.reference_number || 'VR - ' + String(confirmDelete.report?.id).padStart(2, '0')}? This action cannot be undone.`}
+        confirmText="Confirm"
         cancelText="Cancel"
         loading={confirmDelete.loading}
         onConfirm={confirmDeleteReport}

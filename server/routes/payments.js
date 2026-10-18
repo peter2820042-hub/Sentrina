@@ -141,7 +141,7 @@ router.get('/', async (req, res) => {
     const dataSql = `
       SELECT p.id, p.homeowner_id, p.amount, p.payment_date,
              p.payment_method, p.status, p.approved_date, p.payment_type,
-             p.paymongo_checkout_session_id, p.paymongo_reference_number,
+             p.paymongo_checkout_session_id, p.paymongo_payment_id, p.paymongo_reference_number,
              p.paymongo_net_amount, p.paymongo_fee_amount,
              h.lot_number, h.block, h.full_name AS resident_name
       FROM payments p
@@ -193,11 +193,17 @@ router.get('/', async (req, res) => {
           itemReference: null,
           itemId: null,
           amount: (payment.status.toLowerCase() === 'paid' && payment.paymongo_net_amount) ? parseFloat(payment.paymongo_net_amount) : parseFloat(payment.amount),
+          grossAmount: parseFloat(payment.amount),
+          feeAmount: (payment.status.toLowerCase() === 'paid' && payment.paymongo_fee_amount) ? parseFloat(payment.paymongo_fee_amount) : 0,
+          netAmount: (payment.status.toLowerCase() === 'paid' && payment.paymongo_net_amount) ? parseFloat(payment.paymongo_net_amount) : parseFloat(payment.amount),
           description: null,
           dueDate: null,
           isOnlinePayment: payment.payment_type === 'online_payment' ? true : null,
           paymongoCheckoutSessionId: payment.paymongo_checkout_session_id || null,
+          paymongoPaymentId: payment.paymongo_payment_id || null,
           paymongoReferenceNumber: payment.paymongo_reference_number || null,
+          paymongoNetAmount: payment.paymongo_net_amount ? parseFloat(payment.paymongo_net_amount) : null,
+          paymongoFeeAmount: payment.paymongo_fee_amount ? parseFloat(payment.paymongo_fee_amount) : null,
         });
         continue;
       }
@@ -226,12 +232,18 @@ router.get('/', async (req, res) => {
           itemReference: itemRef,
           itemId: item.item_id,
           amount: itemNet,
+          grossAmount: itemGross,
+          feeAmount: feePerItem,
+          netAmount: itemNet,
           billType: item.bill_type || null,
           description: null,
           dueDate: null,
           isOnlinePayment: payment.payment_type === 'online_payment' ? true : null,
           paymongoCheckoutSessionId: payment.paymongo_checkout_session_id || null,
+          paymongoPaymentId: payment.paymongo_payment_id || null,
           paymongoReferenceNumber: payment.paymongo_reference_number || null,
+          paymongoNetAmount: payment.paymongo_net_amount ? parseFloat(payment.paymongo_net_amount) : null,
+          paymongoFeeAmount: payment.paymongo_fee_amount ? parseFloat(payment.paymongo_fee_amount) : null,
         });
       }
     }
@@ -266,16 +278,20 @@ router.get('/user/:lotNumber', async (req, res) => {
       description: 'Payment',
       lotNumber: p.lot_number,
       residentName: p.resident_name,
-      amount: (p.status.toLowerCase() === 'paid' && p.paymongo_net_amount) ? parseFloat(p.paymongo_net_amount) : parseFloat(p.amount),
+      amount: parseFloat(p.amount),
+      grossAmount: parseFloat(p.amount),
+      feeAmount: p.paymongo_fee_amount ? parseFloat(p.paymongo_fee_amount) : 0,
+      netAmount: (p.status.toLowerCase() === 'paid' && p.paymongo_net_amount) ? parseFloat(p.paymongo_net_amount) : parseFloat(p.amount),
       date: p.payment_date,
       paymentDate: p.payment_date,
       paymentMethod: p.payment_method,
       status: p.status,
       isOnlinePayment: p.payment_type === 'online_payment',
       paymongoCheckoutSessionId: p.paymongo_checkout_session_id,
+      paymongoPaymentId: p.paymongo_payment_id || null,
       paymongoReferenceNumber: p.paymongo_reference_number,
-      paymongoNetAmount: p.paymongo_net_amount,
-      paymongoFeeAmount: p.paymongo_fee_amount,
+      paymongoNetAmount: p.paymongo_net_amount ? parseFloat(p.paymongo_net_amount) : null,
+      paymongoFeeAmount: p.paymongo_fee_amount ? parseFloat(p.paymongo_fee_amount) : null,
     }));
     res.json(mapped);
   } catch (error) {
@@ -477,9 +493,36 @@ router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
                 if (isPaid) {
                   const client = await pool.connect();
                   const paymentDate = new Date().toISOString().split('T')[0];
+
+                  let feeAmount = null;
+                  let netAmount = null;
+                  let paymongoPaymentId = null;
+                  if (paymentsArray.length > 0) {
+                    const primaryPayment = paymentsArray[0];
+                    paymongoPaymentId = primaryPayment.id || null;
+                    if (primaryPayment.attributes) {
+                      if (typeof primaryPayment.attributes.fee === 'number') {
+                        feeAmount = primaryPayment.attributes.fee / 100;
+                      }
+                      if (typeof primaryPayment.attributes.net_amount === 'number') {
+                        netAmount = primaryPayment.attributes.net_amount / 100;
+                      }
+                    }
+                  }
+
                   try {
                     await client.query('BEGIN');
-                    await client.query(`UPDATE payments SET status = 'paid', approved_date = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`, [paymentDate, payment.id]);
+                    await client.query(
+                      `UPDATE payments 
+                       SET status = 'paid', 
+                           approved_date = $1, 
+                           paymongo_fee_amount = COALESCE($2, paymongo_fee_amount),
+                           paymongo_net_amount = COALESCE($3, paymongo_net_amount, amount),
+                           paymongo_payment_id = COALESCE($4, paymongo_payment_id),
+                           updated_at = CURRENT_TIMESTAMP 
+                       WHERE id = $5`,
+                      [paymentDate, feeAmount, netAmount, paymongoPaymentId, payment.id]
+                    );
                     
                     const itemRows = await client.query('SELECT item_type, item_id FROM payment_items WHERE payment_id = $1', [payment.id]);
                     const billIds = itemRows.rows.filter(r => r.item_type === 'bill').map(r => r.item_id);
@@ -780,12 +823,35 @@ router.post('/:id/verify-paymongo', async (req, res) => {
       const client = await pool.connect();
       const paymentDate = new Date().toISOString().split('T')[0];
       
+      let feeAmount = null;
+      let netAmount = null;
+      let paymongoPaymentId = null;
+      if (payments.length > 0) {
+        const primaryPayment = payments[0];
+        paymongoPaymentId = primaryPayment.id || null;
+        if (primaryPayment.attributes) {
+          if (typeof primaryPayment.attributes.fee === 'number') {
+            feeAmount = primaryPayment.attributes.fee / 100;
+          }
+          if (typeof primaryPayment.attributes.net_amount === 'number') {
+            netAmount = primaryPayment.attributes.net_amount / 100;
+          }
+        }
+      }
+
       try {
         await client.query('BEGIN');
         
         await client.query(
-          `UPDATE payments SET status = 'paid', approved_date = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
-          [paymentDate, id]
+          `UPDATE payments 
+           SET status = 'paid', 
+               approved_date = $1, 
+               paymongo_fee_amount = COALESCE($2, paymongo_fee_amount),
+               paymongo_net_amount = COALESCE($3, paymongo_net_amount, amount),
+               paymongo_payment_id = COALESCE($4, paymongo_payment_id),
+               updated_at = CURRENT_TIMESTAMP 
+           WHERE id = $5`,
+          [paymentDate, feeAmount, netAmount, paymongoPaymentId, id]
         );
         
         const itemRows = await client.query(
@@ -899,12 +965,35 @@ router.get('/paymongo-success/:paymentId', async (req, res) => {
       const client = await pool.connect();
       const paymentDate = new Date().toISOString().split('T')[0];
       
+      let feeAmount = null;
+      let netAmount = null;
+      let paymongoPaymentId = null;
+      if (payments.length > 0) {
+        const primaryPayment = payments[0];
+        paymongoPaymentId = primaryPayment.id || null;
+        if (primaryPayment.attributes) {
+          if (typeof primaryPayment.attributes.fee === 'number') {
+            feeAmount = primaryPayment.attributes.fee / 100;
+          }
+          if (typeof primaryPayment.attributes.net_amount === 'number') {
+            netAmount = primaryPayment.attributes.net_amount / 100;
+          }
+        }
+      }
+
       try {
         await client.query('BEGIN');
         
         await client.query(
-          `UPDATE payments SET status = 'paid', approved_date = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
-          [paymentDate, paymentId]
+          `UPDATE payments 
+           SET status = 'paid', 
+               approved_date = $1, 
+               paymongo_fee_amount = COALESCE($2, paymongo_fee_amount),
+               paymongo_net_amount = COALESCE($3, paymongo_net_amount, amount),
+               paymongo_payment_id = COALESCE($4, paymongo_payment_id),
+               updated_at = CURRENT_TIMESTAMP 
+           WHERE id = $5`,
+          [paymentDate, feeAmount, netAmount, paymongoPaymentId, paymentId]
         );
         
         const itemRows = await client.query(
@@ -1301,9 +1390,11 @@ router.get('/:id', async (req, res) => {
       paymentType: p.payment_type,
       isOnlinePayment: p.payment_type === 'online_payment',
       paymongoCheckoutSessionId: p.paymongo_checkout_session_id || null,
+      paymongoPaymentId: p.paymongo_payment_id || null,
       paymongoReferenceNumber: p.paymongo_reference_number || null,
       paymongoNetAmount: p.paymongo_net_amount ? parseFloat(p.paymongo_net_amount) : null,
       paymongoFeeAmount: p.paymongo_fee_amount ? parseFloat(p.paymongo_fee_amount) : null,
+      grossAmount: parseFloat(p.amount),
       homeownerId: p.homeowner_id,
       residentName: p.resident_name,
       lotNumber: p.lot_number,

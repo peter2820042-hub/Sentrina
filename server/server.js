@@ -260,13 +260,24 @@ const startServer = async () => {
       console.log(`Server running on port ${PORT}`);
     });
 
-    // ---- Overdue automation via node-cron: runs exactly at 12:00 AM every day ----
+    // ---- Overdue automation via node-cron: runs exactly at 12:00 AM every day & on server startup ----
     const { runOverdueMarking } = await import('./server-overdue.js');
+    try {
+      const initOverdue = await runOverdueMarking(db);
+      if (initOverdue.total > 0) {
+        console.log(`[Startup] Marked ${initOverdue.total} overdue record(s) (${initOverdue.billsUpdated} bills, ${initOverdue.violationsUpdated} violations)`);
+        io.emit('dashboard_update');
+      }
+    } catch (e) {
+      console.error('[Startup] Overdue check error:', e.message);
+    }
+
     cron.schedule('0 0 * * *', async () => {
       try {
         const r = await runOverdueMarking(db);
         if (r.total > 0) {
           console.log(`[Cron] Overdue automation marked ${r.total} record(s) as overdue (${r.billsUpdated} bills, ${r.violationsUpdated} violations)`);
+          io.emit('dashboard_update');
         }
       } catch (err) {
         console.error('[Cron] Overdue automation error:', err.message);
@@ -281,6 +292,7 @@ const startServer = async () => {
         const r = await runPendingToUnpaidMarking(db);
         if (r.violationsUpdated > 0 || r.billsUpdated > 0) {
           console.log(`[Cron] Pending to Unpaid automation marked ${r.violationsUpdated} violation(s) and ${r.billsUpdated} bill(s) as unpaid`);
+          io.emit('dashboard_update');
         }
       } catch (err) {
         console.error('[Cron] Pending to Unpaid automation error:', err.message);

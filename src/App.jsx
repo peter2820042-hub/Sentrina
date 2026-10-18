@@ -66,8 +66,14 @@ function App() {
         return;
       }
       const lastPath = sessionStorage.getItem('lastPath');
-      if (lastPath && lastPath !== location.pathname && lastPath !== '/login' && lastPath !== '/') {
-        if (location.pathname.startsWith('/payment/verify/')) {
+      if (
+        lastPath &&
+        lastPath !== location.pathname &&
+        lastPath !== '/login' &&
+        lastPath !== '/' &&
+        !lastPath.includes('/verify/')
+      ) {
+        if (location.pathname.includes('/verify/')) {
           return;
         }
         navigate(lastPath, { replace: true });
@@ -78,14 +84,17 @@ function App() {
   useEffect(() => {
     if (currentUser) {
       const returningFromPayMongo = sessionStorage.getItem('paymongoReturn');
-      if (!returningFromPayMongo && !location.pathname.startsWith('/payment/verify/')) {
+      if (
+        !returningFromPayMongo &&
+        !location.pathname.includes('/verify/')
+      ) {
         sessionStorage.setItem('lastPath', location.pathname);
       }
     }
   }, [location.pathname, currentUser]);
 
   useEffect(() => {
-    if (currentUser && location.pathname.startsWith('/payment/verify/')) {
+    if (currentUser && location.pathname.includes('/verify/')) {
       const timer = setTimeout(() => {
         sessionStorage.removeItem('paymongoReturn');
       }, 1000);

@@ -20,7 +20,7 @@ router.get('/summary', async (req, res) => {
     ] = await Promise.all([
       pool.query('SELECT COUNT(*) as count FROM homeowners'),
       pool.query('SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM bills '),
-      pool.query("SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM payments WHERE status = $1 ", ['paid']),
+      pool.query("SELECT COUNT(*) as count, COALESCE(SUM(COALESCE(paymongo_net_amount, amount)), 0) as total FROM payments WHERE status = $1 ", ['paid']),
       pool.query('SELECT COUNT(*) as count, COALESCE(SUM(penalty), 0) as total FROM violations '),
       pool.query("SELECT COUNT(*) as count FROM bills WHERE status = 'paid' "),
       pool.query("SELECT COUNT(*) as count FROM bills WHERE status IN ('pending', 'unpaid') "),
@@ -145,7 +145,8 @@ router.get('/payments', async (req, res) => {
     const [countResult, dataResult] = await Promise.all([
       pool.query(countSql, values),
       pool.query(`SELECT p.id, h.lot_number, h.block, h.full_name AS resident_name, p.amount, p.payment_date,
-                     p.payment_method, p.status, p.approved_date, p.payment_type
+                     p.payment_method, p.status, p.approved_date, p.payment_type,
+                     p.paymongo_payment_id, p.paymongo_net_amount, p.paymongo_fee_amount
               FROM payments p
               JOIN homeowners h ON p.homeowner_id = h.id
               ${whereClause}
@@ -158,7 +159,11 @@ router.get('/payments', async (req, res) => {
       lotNumber: p.lot_number,
       block: p.block,
       residentName: p.resident_name,
-      amount: parseFloat(p.amount),
+      amount: (p.status.toLowerCase() === 'paid' && p.paymongo_net_amount) ? parseFloat(p.paymongo_net_amount) : parseFloat(p.amount),
+      grossAmount: parseFloat(p.amount),
+      feeAmount: p.paymongo_fee_amount ? parseFloat(p.paymongo_fee_amount) : 0,
+      netAmount: (p.status.toLowerCase() === 'paid' && p.paymongo_net_amount) ? parseFloat(p.paymongo_net_amount) : parseFloat(p.amount),
+      paymongoPaymentId: p.paymongo_payment_id || null,
       paymentDate: p.payment_date,
       paymentMethod: p.payment_method,
       status: p.status,

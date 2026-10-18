@@ -89,7 +89,7 @@ export function useBilling() {
       });
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
-        showToast('deleted', 'Bill moved to archive successfully!');
+        showToast('deleted', data.message || 'Bill removed successfully!');
         return { success: true };
       } else {
         showToast('error', data.error || 'Failed to remove bill');

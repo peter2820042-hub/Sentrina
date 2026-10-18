@@ -2,7 +2,7 @@ import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
 
-function HomeownerViolationsTable({ violations, error, formatDate, formatCurrency, onView, onPay }) {
+function HomeownerViolationsTable({ violations, error, formatDate, formatCurrency, onView, onReceipt }) {
   if (error) {
     return (
       <section className="vt-table-section">
@@ -50,7 +50,7 @@ function HomeownerViolationsTable({ violations, error, formatDate, formatCurrenc
                 <th>Date Issued</th>
                 <th>Penalty / Fine</th>
                 <th>Status</th>
-                <th>Action</th>
+                <th style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -80,14 +80,26 @@ function HomeownerViolationsTable({ violations, error, formatDate, formatCurrenc
                         {(v.status || 'Pending').replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="vt-actions-cell" style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center' }}>
-                      <Button
-                        item={v}
-                        showView={!!onView}
-                        onView={() => onView(v)}
-                        viewLabel="View"
-                        variant="violation"
-                      />
+                    <td className="vt-actions-cell" style={{ textAlign: 'center', verticalAlign: 'middle' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' }}>
+                        {v.status?.toLowerCase() === 'paid' ? (
+                          <button
+                            type="button"
+                            className="table-action-btn table-action-view-btn"
+                            onClick={() => onReceipt ? onReceipt(v) : onView?.(v)}
+                          >
+                            View
+                          </button>
+                        ) : (
+                          <Button
+                            item={v}
+                            showView={!!onView}
+                            onView={() => onView(v)}
+                            viewLabel="View"
+                            variant="violation"
+                          />
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

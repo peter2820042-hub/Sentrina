@@ -125,10 +125,27 @@ function Accounts() {
         fetch(`/api/profile/house/${homeowner.id}`)
       ]);
 
+      let billsData = [];
       if (billsRes.ok) {
-        const billsData = await billsRes.json();
-        setSelectedBills(Array.isArray(billsData) ? billsData : []);
+        const data = await billsRes.json();
+        billsData = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
       }
+
+      // Fallback: If billsData is empty, fetch from main bills endpoint by block & lot
+      if (billsData.length === 0 && homeowner.lotNumber) {
+        try {
+          const fallbackRes = await fetch(`/api/bills?lotNumber=${encodeURIComponent(homeowner.lotNumber)}${homeowner.block ? `&block=${encodeURIComponent(homeowner.block)}` : ''}&limit=100`);
+          if (fallbackRes.ok) {
+            const fbData = await fallbackRes.json();
+            const list = Array.isArray(fbData) ? fbData : (Array.isArray(fbData?.data) ? fbData.data : []);
+            if (list.length > 0) billsData = list;
+          }
+        } catch (e) {
+          console.error('Fallback bills fetch error:', e);
+        }
+      }
+
+      setSelectedBills(billsData);
       if (violationsRes.ok) {
         const violationsData = await violationsRes.json();
         setSelectedViolations(Array.isArray(violationsData) ? violationsData : []);
@@ -458,6 +475,9 @@ function Accounts() {
         bills={selectedBills}
         violations={selectedViolations}
         onClose={() => setShowViewModal(false)}
+        onRefresh={() => {
+          if (selectedHomeowner) handleView(selectedHomeowner);
+        }}
       />
 
       <ViewSignedAccountModal

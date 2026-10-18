@@ -180,10 +180,11 @@ function ViolationTable({
                         onDelete={onDelete}
                         onRestore={onRestore}
                         item={violation}
-                        showView={!!onView}
+                        showView={!showRestore && !!onView}
                         viewLabel={isReport && (violation.status || '').toLowerCase() === 'pending' ? 'Review' : 'View'}
                         showEdit={false}
                         showDelete={showDelete && !!onDelete}
+                        deleteLabel={showRestore ? 'Delete' : 'Remove'}
                         showRestore={showRestore && !!onRestore}
                         variant="violation"
                       />

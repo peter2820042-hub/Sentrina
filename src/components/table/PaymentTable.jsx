@@ -166,7 +166,23 @@ function PaymentTable({
                   <td>
                     <span className="vt-type-badge" style={{ backgroundColor: getBillTypeColor(payment.billType || payment.bill_type || payment.description).bg, color: getBillTypeColor(payment.billType || payment.bill_type || payment.description).text }}>{payment.billType || payment.bill_type || payment.description || '-'}</span>
                   </td>
-                  <td className="vt-amount">{money(payment.amount)}</td>
+                  <td className="vt-amount">
+                    {payment.feeAmount > 0 || payment.paymongoFeeAmount > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
+                        <span style={{ fontWeight: '700', color: '#0f172a' }}>
+                          {money(payment.amount || payment.netAmount)}
+                        </span>
+                        <span style={{ fontSize: '11px', color: '#64748b' }}>
+                          Total: <span style={{ textDecoration: 'line-through' }}>{money(payment.totalAmount || payment.grossAmount)}</span>
+                        </span>
+                        <span style={{ fontSize: '10.5px', color: '#dc2626', fontWeight: '500' }}>
+                          - {money(payment.feeAmount || payment.paymongoFeeAmount)} fee <span style={{ fontSize: '9.5px', color: '#94a3b8' }}>(12% VAT incl.)</span>
+                        </span>
+                      </div>
+                    ) : (
+                      money(payment.amount)
+                    )}
+                  </td>
                   <td>
                     <span className={`vt-method-badge ${paymentMethodClass(payment.paymentMethod)}`}>
                       {paymentMethodLabel(payment.paymentMethod)}

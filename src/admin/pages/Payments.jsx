@@ -59,20 +59,34 @@ function AdminPayments() {
   const exportToCSV = () => {
     setExporting(true);
     setTimeout(() => {
-      const headers = ['ID', 'Lot Number', 'Resident', 'Reference', 'Amount', 'Payment Date', 'Method', 'Status', 'Approved Date'];
+      const headers = [
+        'Payment ID', 'Block / Lot', 'Resident', 'Bill Reference',
+        'Gross Amount', 'Payment Method', 'Fee (12% VAT inc.)', 'Net Amount',
+        'PayMongo Transaction ID', 'Payment Date', 'Status', 'Approved Date'
+      ];
       const csvContent = [
         headers.join(','),
-        ...payments.map(p => [
-          p.paymentId || p.id,
-          p.lotNumber || '',
-          p.residentName || '',
-          p.billReference || '',
-          p.amount || 0,
-          p.paymentDate || '',
-          p.paymentMethod || '',
-          p.status || '',
-          p.approvedDate || ''
-        ].join(','))
+        ...payments.map(p => {
+          const gross = p.grossAmount || p.totalAmount || p.amount || 0;
+          const fee = p.feeAmount || p.paymongoFeeAmount || 0;
+          const net = p.netAmount || (gross - fee);
+          const pmId = p.paymongoPaymentId || p.paymongoCheckoutSessionId || '';
+          const blkLot = p.block && p.lotNumber ? `Blk ${p.block} Lot ${p.lotNumber}` : (p.lotNumber || '');
+          return [
+            `"PAY-${p.paymentId || p.id}"`,
+            `"${blkLot}"`,
+            `"${p.residentName || ''}"`,
+            `"${p.billReference || ''}"`,
+            gross,
+            `"${p.paymentMethod || ''}"`,
+            fee,
+            net,
+            `"${pmId}"`,
+            `"${p.paymentDate || ''}"`,
+            `"${p.status || ''}"`,
+            `"${p.approvedDate || ''}"`
+          ].join(',');
+        })
       ].join('\n');
 
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

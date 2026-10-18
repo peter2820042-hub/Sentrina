@@ -26,8 +26,16 @@ const violationTypes = [
 ];
 
 function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArchive = null }) {
-  const isAdmin = role === 'admin';
-  const isStaff = role === 'staff';
+  const effectiveRole = role || (() => {
+    try {
+      const stored = sessionStorage.getItem('user');
+      return stored ? JSON.parse(stored)?.role : null;
+    } catch {
+      return null;
+    }
+  })();
+  const isAdmin = effectiveRole === 'admin';
+  const isStaff = effectiveRole === 'staff';
 
   const [internalArchiveMode, setInternalArchiveMode] = useState(false);
   const activeArchiveMode = isArchiveMode !== null ? isArchiveMode : internalArchiveMode;
@@ -55,7 +63,8 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
     error: reportsError,
     fetchReports,
     reviewReport,
-    deleteReport
+    deleteReport,
+    restoreReport
   } = useViolationReports();
 
   const [filteredResidents, setFilteredResidents] = useState([]);
@@ -82,7 +91,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
   const [violationToPay, setViolationToPay] = useState(null);
 
   const [confirmDelete, setConfirmDelete] = useState({ show: false, item: null, isReport: false, loading: false });
-  const [confirmRestore, setConfirmRestore] = useState({ show: false, violation: null, loading: false });
+  const [confirmRestore, setConfirmRestore] = useState({ show: false, item: null, isReport: false, loading: false });
 
   const [formData, setFormData] = useState({
     lotNumber: '', block: '', residentName: '', violationType: '', description: '',
@@ -119,12 +128,11 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
       filterBlock, filterLot, filterType, filterDate, searchQuery,
       isArchived: activeArchiveMode
     });
-    if (!activeArchiveMode) {
-      fetchReports({
-        currentPage: 1, itemsPerPage: 100,
-        filterBlock, filterLot, filterType, filterDate, searchQuery
-      });
-    }
+    fetchReports({
+      currentPage: 1, itemsPerPage: 100,
+      filterBlock, filterLot, filterType, filterDate, searchQuery,
+      isArchived: activeArchiveMode
+    });
   }, [fetchViolations, fetchReports, isAdmin, isStaff, filterBlock, filterLot, filterType, filterDate, searchQuery, refreshTrigger, activeArchiveMode]);
 
   const unifiedList = useMemo(() => {
@@ -133,10 +141,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
       recordType: 'violation',
       isReport: false
     }));
-
-    if (activeArchiveMode) {
-      return formattedViolations;
-    }
 
     const formattedReports = (reports || [])
       .filter(r => (r.status || '').toLowerCase() !== 'approved')
@@ -160,13 +164,13 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         rawReport: r
       }));
 
-    // Combine and sort by date descending
+    // Combine both violations and reports (both for active list and archive list)
     return [...formattedViolations, ...formattedReports].sort((a, b) => {
       const dateA = new Date(a.dateIssued || a.incidentDate || 0).getTime();
       const dateB = new Date(b.dateIssued || b.incidentDate || 0).getTime();
       return dateB - dateA;
     });
-  }, [violations, reports, activeArchiveMode]);
+  }, [violations, reports]);
 
   const totalUnifiedCount = unifiedList.length;
   const totalUnifiedPages = Math.ceil(totalUnifiedCount / itemsPerPage) || 1;
@@ -322,20 +326,28 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
     setConfirmDelete({ show: false, item: null, isReport: false, loading: false });
   };
 
-  const handleRestoreViolation = (violation) => {
-    if (!violation?.id) return;
-    setConfirmRestore({ show: true, violation, loading: false });
+  const handleRestoreViolation = (item) => {
+    if (!item?.id) return;
+    const isReport = item.isReport || item.recordType === 'report';
+    setConfirmRestore({ show: true, item, isReport, loading: false });
   };
 
   const confirmRestoreViolation = async () => {
-    if (!confirmRestore.violation) return;
+    if (!confirmRestore.item) return;
     setConfirmRestore(prev => ({ ...prev, loading: true }));
-    const result = await restoreViolation(confirmRestore.violation.id);
-    if (result.success) {
+    let success = false;
+    if (confirmRestore.isReport) {
+      const result = await restoreReport(confirmRestore.item.id);
+      success = result?.success;
+    } else {
+      const result = await restoreViolation(confirmRestore.item.id);
+      success = result?.success;
+    }
+    if (success) {
       setCurrentPage(1);
       setRefreshTrigger(prev => prev + 1);
     }
-    setConfirmRestore({ show: false, violation: null, loading: false });
+    setConfirmRestore({ show: false, item: null, isReport: false, loading: false });
   };
 
   const handleMarkAsPaid = async (violationId) => {
@@ -432,7 +444,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         onEdit={handleEditViolation}
         onDelete={handleDeleteItem}
         onRestore={handleRestoreViolation}
-        showDelete={!activeArchiveMode}
+        showDelete={true}
         showRestore={activeArchiveMode}
         title={activeArchiveMode ? "Archived Violations" : "Violations & Reports"}
         emptyTitle={activeArchiveMode ? "No Archived Violations" : "No Violations Found"}
@@ -465,12 +477,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
             }}
             title={activeArchiveMode ? "Back to active violations" : "View removed violations"}
           >
-            {activeArchiveMode && (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="19" y1="12" x2="5" y2="12"></line>
-                <polyline points="12 19 5 12 12 5"></polyline>
-              </svg>
-            )}
             <span>{activeArchiveMode ? "Back" : "Archive"}</span>
           </button>
         }
@@ -588,13 +594,20 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
 
       <ConfirmDialog
         show={confirmDelete.show}
-        title={confirmDelete.isReport ? "Delete Violation Report" : "Remove Violation"}
-        message={
-          confirmDelete.isReport
-            ? `Are you sure you want to delete report ${confirmDelete.item?.referenceNumber || 'VR-' + String(confirmDelete.item?.id).padStart(2, '0')}?`
-            : "Are you sure you want to remove this violation? It will be moved to the Archive."
+        title={
+          activeArchiveMode
+            ? (confirmDelete.isReport ? "Permanently Delete Report" : "Permanently Delete Violation")
+            : (confirmDelete.isReport ? "Remove Reported Violation" : "Remove Violation")
         }
-        confirmText={confirmDelete.isReport ? "Delete" : "Remove"}
+        message={
+          activeArchiveMode
+            ? "Are you sure you want to permanently delete this record? This action cannot be undone."
+            : (confirmDelete.isReport
+                ? `Are you sure you want to remove report ${confirmDelete.item?.referenceNumber || 'VR-' + String(confirmDelete.item?.id).padStart(2, '0')}?`
+                : "Are you sure you want to remove this violation? It will be moved to the Archive.")
+        }
+        confirmText={activeArchiveMode ? "Delete" : "Confirm"}
+        confirmVariant={activeArchiveMode ? "danger" : "danger"}
         cancelText="Cancel"
         loading={confirmDelete.loading}
         onConfirm={confirmDeleteItem}
@@ -602,14 +615,18 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
       />
       <ConfirmDialog
         show={confirmRestore.show}
-        title="Restore Violation"
-        message="Are you sure you want to restore this violation to the active list?"
-        confirmText="Restore"
+        title={confirmRestore.isReport ? "Restore Reported Violation" : "Restore Violation"}
+        message={
+          confirmRestore.isReport
+            ? "Are you sure you want to restore this reported violation to the active list?"
+            : "Are you sure you want to restore this violation to the active list?"
+        }
+        confirmText="Confirm"
         cancelText="Cancel"
         confirmVariant="success"
         loading={confirmRestore.loading}
         onConfirm={confirmRestoreViolation}
-        onCancel={() => setConfirmRestore({ show: false, violation: null, loading: false })}
+        onCancel={() => setConfirmRestore({ show: false, item: null, isReport: false, loading: false })}
       />
     </div>
   );

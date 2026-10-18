@@ -169,9 +169,10 @@ function BillingTable({
                       onDelete={onDelete}
                       onRestore={onRestore}
                       item={bill}
-                      showView={!!onView}
+                      showView={!showRestore && !!onView}
                       showEdit={!showRestore && !!onEdit}
                       showDelete={showDelete && !!onDelete}
+                      deleteLabel={showRestore ? 'Delete' : 'Remove'}
                       showRestore={showRestore && !!onRestore}
                       variant="billing"
                     />

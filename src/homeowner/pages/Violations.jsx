@@ -7,6 +7,7 @@ import PageHeader from '../../layouts/PageHeader';
 import { ViolationsIcon } from '../../assets/Icons';
 import CreateReportViolationModal from '../../components/modals/CreateReportViolationModal';
 import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
+import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PayViolationModal from '../../components/modals/PayViolationModal';
 import Button from '../../components/buttons/Button';
 import '../../components/table/Table.css';
@@ -18,6 +19,7 @@ function Violations({ user }) {
   const [loading, setLoading] = useState(true);
   const [showReportModal, setShowReportModal] = useState(false);
   const [selectedViolation, setSelectedViolation] = useState(null);
+  const [receiptViolation, setReceiptViolation] = useState(null);
 
   const lotNumber = user?.lotNumber;
 
@@ -114,7 +116,13 @@ function Violations({ user }) {
           <p>Loading your violation records...</p>
         </div>
       ) : (
-        <HomeownerViolationsTable violations={filteredViolations} formatDate={formatDate} formatCurrency={formatCurrency} onView={setSelectedViolation} />
+        <HomeownerViolationsTable
+          violations={filteredViolations}
+          formatDate={formatDate}
+          formatCurrency={formatCurrency}
+          onView={setSelectedViolation}
+          onReceipt={(v) => setReceiptViolation(v)}
+        />
       )}
 
       {/* Details Modal */}
@@ -125,6 +133,38 @@ function Violations({ user }) {
         formatDate={formatDate}
         onClose={() => setSelectedViolation(null)}
       />
+
+      {/* Direct Official Receipt Modal */}
+      {receiptViolation && (
+        <ViewPaymentModal
+          show={!!receiptViolation}
+          payment={{
+            id: receiptViolation.payment?.id || receiptViolation.id,
+            paymentId: receiptViolation.payment?.id || receiptViolation.id,
+            paymentReference: `P - ${String(receiptViolation.payment?.id || receiptViolation.id).padStart(2, '0')}`,
+            itemReference: receiptViolation.referenceNumber,
+            billReference: receiptViolation.referenceNumber,
+            amount: receiptViolation.payment?.amount || receiptViolation.penalty || receiptViolation.fine,
+            netAmount: receiptViolation.payment?.amount || receiptViolation.penalty || receiptViolation.fine,
+            totalAmount: receiptViolation.payment?.amount || receiptViolation.penalty || receiptViolation.fine,
+            grossAmount: receiptViolation.payment?.amount || receiptViolation.penalty || receiptViolation.fine,
+            paymentMethod: receiptViolation.payment?.paymentMethod || 'Cash',
+            paymentDate: receiptViolation.payment?.paymentDate || receiptViolation.dateIssued,
+            status: 'paid',
+            residentName: receiptViolation.residentName,
+            block: receiptViolation.block,
+            lotNumber: receiptViolation.lotNumber,
+            violationType: receiptViolation.violationType,
+            description: receiptViolation.description,
+            dueDate: receiptViolation.dueDate,
+            cashTendered: receiptViolation.payment?.cashTendered,
+            changeAmount: receiptViolation.payment?.changeAmount
+          }}
+          formatCurrency={formatCurrency}
+          formatDate={formatDate}
+          onClose={() => setReceiptViolation(null)}
+        />
+      )}
 
       {/* Report Modal */}
       <CreateReportViolationModal

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import './ViewViolationsModal.css';
+import ViewPaymentModal from './ViewPaymentModal';
 
 function ViewViolationsModal({
   show,
@@ -15,6 +16,7 @@ function ViewViolationsModal({
   onOpenPayViolation
 }) {
   const [copied, setCopied] = useState(false);
+  const [showReceipt, setShowReceipt] = useState(false);
 
   const handleEscape = useCallback((e) => {
     if (e.key === 'Escape') onClose();
@@ -58,8 +60,16 @@ function ViewViolationsModal({
   const rawStatus = (violation.status || 'pending').toLowerCase();
   const status = rawStatus === 'pending_warning' ? 'warning' : rawStatus;
   const isPaid = status === 'paid';
-  const hasPayment = payment && (payment.status === 'paid' || payment.status === 'rejected');
-  const paymentStatus = payment?.status ? payment.status.toLowerCase() : null;
+  const effectivePayment = payment || violation.payment || (isPaid ? {
+    amount: violation.penalty || violation.fine,
+    paymentMethod: 'Cash',
+    paymentDate: violation.updatedAt || violation.dateIssued,
+    status: 'paid',
+    cashTendered: violation.cashTendered,
+    changeAmount: violation.changeAmount
+  } : null);
+  const hasPayment = effectivePayment && (effectivePayment.status === 'paid' || effectivePayment.status === 'rejected');
+  const paymentStatus = effectivePayment?.status ? effectivePayment.status.toLowerCase() : null;
 
   const penaltyAmount = parseFloat(violation.penalty || violation.fine || 0);
   const penaltySizeClass = penaltyAmount >= 2000 ? 'vvm-fine-large' : penaltyAmount >= 500 ? 'vvm-fine-medium' : '';
@@ -150,28 +160,28 @@ function ViewViolationsModal({
               <div className="vvm-card-body">
                 <div className="vvm-data-row">
                   <span className="vvm-label">Payment Method</span>
-                  <span className="vvm-value">Cash</span>
+                  <span className="vvm-value">{effectivePayment.paymentMethod || 'Cash'}</span>
                 </div>
                 <div className="vvm-data-row">
                   <span className="vvm-label">Payment Date</span>
-                  <span className="vvm-value">{payment.paymentDate ? formatDateFn(payment.paymentDate) : 'N/A'}</span>
+                  <span className="vvm-value">{effectivePayment.paymentDate ? formatDateFn(effectivePayment.paymentDate) : 'N/A'}</span>
                 </div>
-                {payment.approvedDate && (
+                {effectivePayment.approvedDate && (
                   <div className="vvm-data-row">
                     <span className="vvm-label">Verified Date</span>
-                    <span className="vvm-value">{formatDateFn(payment.approvedDate)}</span>
+                    <span className="vvm-value">{formatDateFn(effectivePayment.approvedDate)}</span>
                   </div>
                 )}
-                {payment.cashTendered && (
+                {effectivePayment.cashTendered && (
                   <div className="vvm-data-row">
                     <span className="vvm-label">Cash Tendered</span>
-                    <span className="vvm-value">{peso(payment.cashTendered)}</span>
+                    <span className="vvm-value">{peso(effectivePayment.cashTendered)}</span>
                   </div>
                 )}
-                {payment.changeAmount !== undefined && payment.changeAmount !== null && (
+                {effectivePayment.changeAmount !== undefined && effectivePayment.changeAmount !== null && (
                   <div className="vvm-data-row">
                     <span className="vvm-label">Change (Sukli)</span>
-                    <span className="vvm-value">{peso(payment.changeAmount)}</span>
+                    <span className="vvm-value">{peso(effectivePayment.changeAmount)}</span>
                   </div>
                 )}
                 {paymentStatus === 'rejected' && (
@@ -378,6 +388,31 @@ function ViewViolationsModal({
             </button>
           ) : null}
 
+          {isPaid && (
+            <button
+              type="button"
+              className="vvm-btn"
+              onClick={() => setShowReceipt(true)}
+              style={{
+                backgroundColor: '#059669',
+                color: '#ffffff',
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+              View Official Receipt
+            </button>
+          )}
+
           {variant === 'homeowner' && !isPaid && penaltyAmount > 0 && (
             <div className="vvm-cash-only-notice" style={{
               display: 'flex',
@@ -406,6 +441,38 @@ function ViewViolationsModal({
         </div>
 
       </div>
+
+      {/* Official Receipt Modal */}
+      {showReceipt && (
+        <ViewPaymentModal
+          show={showReceipt}
+          payment={{
+            id: effectivePayment?.id || violation.id,
+            paymentId: effectivePayment?.id || violation.id,
+            paymentReference: `P - ${String(effectivePayment?.id || violation.id).padStart(2, '0')}`,
+            itemReference: violation.referenceNumber,
+            billReference: violation.referenceNumber,
+            amount: effectivePayment?.amount || penaltyAmount,
+            netAmount: effectivePayment?.amount || penaltyAmount,
+            totalAmount: effectivePayment?.amount || penaltyAmount,
+            grossAmount: effectivePayment?.amount || penaltyAmount,
+            paymentMethod: effectivePayment?.paymentMethod || 'Cash',
+            paymentDate: effectivePayment?.paymentDate || violation.dateIssued,
+            status: 'paid',
+            residentName: violation.residentName,
+            block: violation.block,
+            lotNumber: violation.lotNumber,
+            violationType: violation.violationType,
+            description: violation.description,
+            dueDate: violation.dueDate,
+            cashTendered: effectivePayment?.cashTendered,
+            changeAmount: effectivePayment?.changeAmount
+          }}
+          formatCurrency={peso}
+          formatDate={formatDateFn}
+          onClose={() => setShowReceipt(false)}
+        />
+      )}
     </div>
   );
 }

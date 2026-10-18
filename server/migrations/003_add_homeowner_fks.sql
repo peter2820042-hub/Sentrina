@@ -6,20 +6,38 @@ ALTER TABLE violations ADD COLUMN IF NOT EXISTS homeowner_id INTEGER;
 ALTER TABLE bills ADD COLUMN IF NOT EXISTS homeowner_id INTEGER;
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS homeowner_id INTEGER;
 
-UPDATE violations
-  SET homeowner_id = h.id
-  FROM homeowners h
-  WHERE violations.homeowner_id IS NULL AND h.lot_number = violations.lot_number;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'violations' AND column_name = 'lot_number'
+  ) THEN
+    UPDATE violations
+      SET homeowner_id = h.id
+      FROM homeowners h
+      WHERE violations.homeowner_id IS NULL AND h.lot_number = violations.lot_number;
+  END IF;
 
-UPDATE bills
-  SET homeowner_id = h.id
-  FROM homeowners h
-  WHERE bills.homeowner_id IS NULL AND h.lot_number = bills.lot_number;
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'bills' AND column_name = 'lot_number'
+  ) THEN
+    UPDATE bills
+      SET homeowner_id = h.id
+      FROM homeowners h
+      WHERE bills.homeowner_id IS NULL AND h.lot_number = bills.lot_number;
+  END IF;
 
-UPDATE payments
-  SET homeowner_id = h.id
-  FROM homeowners h
-  WHERE payments.homeowner_id IS NULL AND h.lot_number = payments.lot_number;
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'payments' AND column_name = 'lot_number'
+  ) THEN
+    UPDATE payments
+      SET homeowner_id = h.id
+      FROM homeowners h
+      WHERE payments.homeowner_id IS NULL AND h.lot_number = payments.lot_number;
+  END IF;
+END $$;
 
 DO $$
 BEGIN
@@ -49,13 +67,5 @@ BEGIN
       ADD CONSTRAINT fk_payments_homeowner
       FOREIGN KEY (homeowner_id) REFERENCES homeowners(id) ON DELETE CASCADE;
   END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints
-    WHERE constraint_name = 'fk_notifications_homeowner'
-  ) THEN
-    ALTER TABLE notifications
-      ADD CONSTRAINT fk_notifications_homeowner
-      FOREIGN KEY (user_id) REFERENCES homeowners(id) ON DELETE CASCADE;
-  END IF;
 END $$;
+

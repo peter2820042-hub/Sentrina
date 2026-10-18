@@ -56,7 +56,7 @@ export default function ToastItem({ toast, onClose }) {
     success: 'Success',
     error: 'Error',
     updated: 'Updated',
-    deleted: 'Deleted',
+    deleted: 'Removed',
     warning: 'Warning',
     info: 'Information'
   };

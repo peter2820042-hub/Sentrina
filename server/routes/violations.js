@@ -27,7 +27,17 @@ const mapViolation = (v) => ({
   status: v.status === 'pending_warning' ? 'warning' : v.status,
   fine: v.penalty,
   penalty: v.penalty,
-  image: v.image || null
+  image: v.image || null,
+  payment: v.payment_id ? {
+    id: v.payment_id,
+    amount: v.payment_amount,
+    paymentMethod: v.payment_method || 'Cash',
+    paymentDate: v.payment_date,
+    status: v.payment_status || 'paid',
+    approvedDate: v.payment_approved_date,
+    cashTendered: v.cash_tendered,
+    changeAmount: v.change_amount
+  } : null
 });
 
 // ============ GET VIOLATIONS FOR USER ============
@@ -41,9 +51,20 @@ router.get('/user/:lotNumber', requireAnyAuthenticated, async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT v.*, h.lot_number, h.block, h.full_name
+      `SELECT v.*, h.lot_number, h.block, h.full_name,
+              p.id as payment_id, p.amount as payment_amount, p.payment_method, p.payment_date,
+              p.status as payment_status, p.approved_date as payment_approved_date,
+              p.cash_tendered, p.change_amount
        FROM violations v
        JOIN homeowners h ON v.homeowner_id = h.id
+       LEFT JOIN LATERAL (
+         SELECT p.id, p.amount, p.payment_method, p.payment_date, p.status, p.approved_date, p.cash_tendered, p.change_amount
+         FROM payment_items pi
+         JOIN payments p ON pi.payment_id = p.id
+         WHERE pi.item_type = 'violation' AND pi.item_id = v.id
+         ORDER BY p.id DESC
+         LIMIT 1
+       ) p ON true
        WHERE h.lot_number = $1 AND v.deleted_at IS NULL
        ORDER BY v.id DESC`,
       [lotNumber]
@@ -165,9 +186,20 @@ router.get('/', requireAdminOrStaff, async (req, res) => {
 
     const dataSql = `
       SELECT v.id, v.homeowner_id, v.violation_type, v.description, v.date_issued, v.status, v.penalty, v.due_date, v.reference_number, v.image, v.created_at, v.updated_at,
-             h.lot_number, h.block, h.full_name
+             h.lot_number, h.block, h.full_name,
+             p.id as payment_id, p.amount as payment_amount, p.payment_method, p.payment_date,
+             p.status as payment_status, p.approved_date as payment_approved_date,
+             p.cash_tendered, p.change_amount
       FROM violations v
       JOIN homeowners h ON v.homeowner_id = h.id
+      LEFT JOIN LATERAL (
+        SELECT p.id, p.amount, p.payment_method, p.payment_date, p.status, p.approved_date, p.cash_tendered, p.change_amount
+        FROM payment_items pi
+        JOIN payments p ON pi.payment_id = p.id
+        WHERE pi.item_type = 'violation' AND pi.item_id = v.id
+        ORDER BY p.id DESC
+        LIMIT 1
+      ) p ON true
       ${whereClause}
       ORDER BY v.id DESC
       LIMIT $${idx++} OFFSET $${idx++}
@@ -290,7 +322,24 @@ router.put('/:id', validate(violationUpdateSchema), async (req, res) => {
       );
     }
 
-    const fullViolation = await pool.query('SELECT v.*, h.lot_number, h.block, h.full_name FROM violations v JOIN homeowners h ON v.homeowner_id = h.id WHERE v.id = $1', [updatedViolationRow.id]);
+    const fullViolation = await pool.query(
+      `SELECT v.*, h.lot_number, h.block, h.full_name,
+              p.id as payment_id, p.amount as payment_amount, p.payment_method, p.payment_date,
+              p.status as payment_status, p.approved_date as payment_approved_date,
+              p.cash_tendered, p.change_amount
+       FROM violations v
+       JOIN homeowners h ON v.homeowner_id = h.id
+       LEFT JOIN LATERAL (
+         SELECT p.id, p.amount, p.payment_method, p.payment_date, p.status, p.approved_date, p.cash_tendered, p.change_amount
+         FROM payment_items pi
+         JOIN payments p ON pi.payment_id = p.id
+         WHERE pi.item_type = 'violation' AND pi.item_id = v.id
+         ORDER BY p.id DESC
+         LIMIT 1
+       ) p ON true
+       WHERE v.id = $1`,
+      [updatedViolationRow.id]
+    );
     const updatedViolation = mapViolation(fullViolation.rows[0]);
 
     const currentLotNumber = updatedViolation.lotNumber || current.lot_number;
@@ -336,7 +385,7 @@ router.put('/:id', validate(violationUpdateSchema), async (req, res) => {
   }
 });
 
-// ============ SOFT DELETE VIOLATION REPORT ============
+// ============ DELETE VIOLATION REPORT (SOFT DELETE OR PERMANENT FROM ARCHIVE) ============
 router.delete('/reports/:id', async (req, res) => {
   const authUser = req.jwtUser;
   if (!authUser || (authUser.role !== 'admin' && authUser.role !== 'staff')) {
@@ -344,36 +393,85 @@ router.delete('/reports/:id', async (req, res) => {
   }
 
   try {
+    const checkArchived = await pool.query('SELECT id, deleted_at FROM violation_reports WHERE id = $1', [req.params.id]);
+    if (checkArchived.rows.length === 0) {
+      return res.status(404).json({ error: 'Violation report not found' });
+    }
+
+    if (checkArchived.rows[0].deleted_at !== null) {
+      await pool.query('DELETE FROM violation_reports WHERE id = $1', [req.params.id]);
+      if (io) io.emit('dashboard_update');
+      return res.json({ success: true, message: 'Violation report permanently deleted successfully.' });
+    }
+
     const result = await pool.query('UPDATE violation_reports SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1 AND deleted_at IS NULL RETURNING *', [req.params.id]);
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Violation report not found or already deleted' });
+      return res.status(404).json({ error: 'Violation report not found or already removed' });
     }
     if (io) io.emit('dashboard_update');
-    res.json({ success: true, message: 'Violation report soft deleted' });
+    res.json({ success: true, message: 'Violation report moved to archive successfully.' });
   } catch (error) {
-    console.error('Error soft deleting violation report:', error);
+    console.error('Error deleting violation report:', error);
     res.status(500).json({ error: error.message });
   }
 });
 
-// ============ SOFT DELETE VIOLATION ============
+// ============ RESTORE SOFT DELETED VIOLATION REPORT ============
+router.all('/reports/:id/restore', async (req, res) => {
+  if (req.method !== 'POST' && req.method !== 'PUT') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  const authUser = req.jwtUser;
+  if (!authUser || (authUser.role !== 'admin' && authUser.role !== 'staff')) {
+    return res.status(403).json({ error: 'Unauthorized: Only admin and staff can restore reports' });
+  }
+  try {
+    const result = await pool.query('UPDATE violation_reports SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL RETURNING *', [req.params.id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Violation report not found in archive' });
+    }
+    if (io) io.emit('dashboard_update');
+    res.json({ success: true, message: 'Violation report restored successfully' });
+  } catch (error) {
+    console.error('Error restoring violation report:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ DELETE VIOLATION (SOFT DELETE OR PERMANENT FROM ARCHIVE) ============
 router.delete('/:id', async (req, res) => {
   const authUser = req.jwtUser;
   if (!authUser || (authUser.role !== 'admin' && authUser.role !== 'staff')) {
     return res.status(403).json({ error: 'Unauthorized: Only admin and staff can delete violations' });
   }
   try {
+    // If already in archive (deleted_at IS NOT NULL), permanently delete
+    const checkArchived = await pool.query('SELECT id, deleted_at FROM violations WHERE id = $1', [req.params.id]);
+    if (checkArchived.rows.length === 0) {
+      return res.status(404).json({ error: 'Violation not found' });
+    }
+
+    if (checkArchived.rows[0].deleted_at !== null) {
+      // Clean up any payment_items referencing this violation if any
+      await pool.query("DELETE FROM payment_items WHERE item_type = 'violation' AND item_id = $1", [req.params.id]);
+      await pool.query('DELETE FROM violations WHERE id = $1', [req.params.id]);
+      if (io) io.emit('dashboard_update');
+      return res.json({ success: true, message: 'Violation permanently deleted successfully.' });
+    }
+
+    // Otherwise soft delete (move to archive)
     const result = await pool.query('UPDATE violations SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1 AND deleted_at IS NULL RETURNING *', [req.params.id]);
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Violation not found or already deleted' });
+      return res.status(404).json({ error: 'Violation not found or already removed' });
     }
     if (io) io.emit('dashboard_update');
-    res.json({ success: true, message: 'Violation soft deleted' });
+    res.json({ success: true, message: 'Violation moved to archive successfully.' });
   } catch (error) {
-    console.error('Error soft deleting violation:', error);
+    console.error('Error deleting violation:', error);
     res.status(500).json({ error: error.message });
   }
 });
+
 
 // ============ RESTORE SOFT DELETED VIOLATION ============
 router.all('/:id/restore', async (req, res) => {
@@ -520,8 +618,11 @@ router.get('/reports', requireAdminOrStaff, async (req, res) => {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
     const offset = (page - 1) * limit;
-
-    const conditions = ["LOWER(COALESCE(vr.status, '')) != 'approved'"];
+    const isArchived = req.query.is_archived === 'true';
+    const conditions = [
+      "LOWER(COALESCE(vr.status, '')) != 'approved'",
+      isArchived ? "vr.deleted_at IS NOT NULL" : "vr.deleted_at IS NULL"
+    ];
     const values = [];
     let idx = 1;
 
@@ -730,24 +831,6 @@ router.post('/reports/:id/reject', async (req, res) => {
     res.json({ success: true, message: 'Violation report rejected successfully', report });
   } catch (error) {
     console.error('Error rejecting violation report:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// ============ DELETE VIOLATION REPORT ============
-router.delete('/reports/:id', requireAdminOrStaff, async (req, res) => {
-  try {
-    const reportResult = await pool.query('SELECT * FROM violation_reports WHERE id = $1', [req.params.id]);
-    if (reportResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Violation report not found' });
-    }
-
-    await pool.query('DELETE FROM violation_reports WHERE id = $1', [req.params.id]);
-
-    if (io) io.emit('dashboard_update');
-    res.json({ success: true, message: 'Violation report removed successfully' });
-  } catch (error) {
-    console.error('Error deleting violation report:', error);
     res.status(500).json({ error: error.message });
   }
 });

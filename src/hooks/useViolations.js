@@ -40,7 +40,16 @@ export function useViolations() {
       if (params.searchQuery?.trim()) queryParams.set('q', params.searchQuery.trim());
       if (params.isArchived) queryParams.set('is_archived', 'true');
 
-      const response = await fetch(`/api/violations?${queryParams.toString()}`);
+      const token = sessionStorage.getItem('jwt_token');
+      const response = await fetch(`/api/violations?${queryParams.toString()}`, {
+        headers: {
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        }
+      });
+      if (response.status === 401) {
+        window.dispatchEvent(new CustomEvent('unauthorized_session'));
+        return;
+      }
       if (!response.ok) throw new Error('Failed to fetch violations');
       const data = await response.json();
       const violationsArray = Array.isArray(data?.data) ? data.data : [];
@@ -89,7 +98,7 @@ export function useViolations() {
       });
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
-        showToast('deleted', 'Violation moved to archive successfully!');
+        showToast('deleted', data.message || 'Violation removed successfully!');
         return { success: true };
       } else {
         showToast('error', data.error || 'Failed to remove violation');

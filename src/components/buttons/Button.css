@@ -245,6 +245,14 @@
   background: #3b82f6;
 }
 
+.table-action-review-btn {
+  background: #4f46e5;
+}
+
+.table-action-review-btn:hover {
+  background: #4338ca;
+}
+
 .table-action-edit-btn {
   background: #eab308;
 }

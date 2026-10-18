@@ -2,7 +2,22 @@ import React from 'react';
 import Button from '../buttons/Button';
 import './Table.css';
 
-function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, formatDateTime, onAcknowledge, onResolve, priorityOptions, statusMap, title = 'Emergency Alert', recordCount, actionHeader }) {
+function EmergencyAlertTable({
+  type = 'active',
+  alerts = [],
+  loading = false,
+  formatDateTime,
+  onReview,
+  onView,
+  onDelete,
+  onRestore,
+  isArchiveMode = false,
+  priorityOptions,
+  statusMap,
+  title = 'Emergency Alert',
+  recordCount,
+  actionHeader
+}) {
   if (loading) {
     return (
       <section className="vt-table-section">
@@ -85,57 +100,64 @@ function EmergencyAlertTable({ type = 'active', alerts = [], loading = false, fo
         <table className="vt-table" style={{ tableLayout: 'fixed', width: '100%' }}>
           <thead>
             <tr>
-              <th style={{ width: '20%', textAlign: 'center' }}>Date & Time</th>
-              <th style={{ width: '32%', textAlign: 'center' }}>Incident Details</th>
-              <th style={{ width: '18%', textAlign: 'center' }}>Location</th>
-              <th style={{ width: '15%', textAlign: 'center' }}>Reported By</th>
-              <th style={{ width: '15%', textAlign: 'center' }}>{type === 'active' ? 'Actions' : 'Status'}</th>
+              <th style={{ width: '15%', textAlign: 'center', padding: '8px 10px' }}>Date &amp; Time</th>
+              <th style={{ width: '30%', textAlign: 'center', padding: '8px 10px' }}>Incident Details</th>
+              <th style={{ width: '16%', textAlign: 'center', padding: '8px 10px' }}>Location</th>
+              <th style={{ width: '13%', textAlign: 'center', padding: '8px 10px' }}>Reported By</th>
+              <th style={{ width: '10%', textAlign: 'center', padding: '8px 10px' }}>Status</th>
+              <th style={{ width: '16%', textAlign: 'center', padding: '8px 10px' }}>Action</th>
             </tr>
           </thead>
           <tbody>
             {alerts.map((alert) => {
-              let statusInfo = null;
-              if (type === 'resolved') {
-                 statusInfo = statusMap[alert.status] || {
-                   label: alert.status || 'Resolved',
-                   badgeClass: 'vt-status-paid',
-                 };
-              }
-
               return (
-                <tr key={alert.id} className={type === 'active' ? 'ga-active-row' : ''}>
-                  <td className="ga-cell-date" style={{ textAlign: 'center' }}>{formatDateTime(alert.alertedAt || alert.createdAt)}</td>
-                  <td className="ga-cell-title" style={{ textAlign: 'center', wordBreak: 'break-word' }}>
-                    <strong style={{ display: 'block' }}>{alert.title}</strong>
-                    {alert.description && <p className="vt-table-desc" style={{ textAlign: 'center', margin: '4px 0 0' }}>{alert.description}</p>}
+                <tr key={alert.id} className={alert.status === 'active' || alert.status === 'pending' ? 'ga-active-row' : ''}>
+                  <td className="ga-cell-date" style={{ textAlign: 'center', padding: '8px 10px', whiteSpace: 'nowrap', fontSize: '12px' }}>
+                    {formatDateTime(alert.alertedAt || alert.createdAt)}
                   </td>
-                  <td className="ga-cell-loc" style={{ textAlign: 'center', wordBreak: 'break-word' }}>{alert.location || '-'}</td>
-                  <td className="ga-cell-reporter" style={{ textAlign: 'center' }}>{alert.alertedBy || 'Resident'}</td>
-                  <td style={{ textAlign: 'center' }}>
+                  <td className="ga-cell-title" style={{ textAlign: 'center', padding: '8px 10px', wordBreak: 'break-word' }}>
+                    <strong style={{ display: 'block', fontSize: '13px' }}>{alert.title}</strong>
+                    {alert.description && (
+                      <p className="vt-table-desc" style={{ textAlign: 'center', margin: '2px 0 0', fontSize: '11.5px', color: '#64748b', lineHeight: '1.35' }}>
+                        {alert.description}
+                      </p>
+                    )}
+                  </td>
+                  <td className="ga-cell-loc" style={{ textAlign: 'center', padding: '8px 10px', wordBreak: 'break-word', fontSize: '12.5px' }}>
+                    {alert.location || '-'}
+                  </td>
+                  <td className="ga-cell-reporter" style={{ textAlign: 'center', padding: '8px 10px', fontSize: '12.5px' }}>
+                    {alert.alertedBy || 'Resident'}
+                  </td>
+                  <td style={{ textAlign: 'center', padding: '8px 6px' }}>
                     {alert.status === 'resolved' ? (
-                      <span className="vt-status-badge vt-status-paid paid">
+                      <span className="vt-status-badge vt-status-paid paid" style={{ padding: '3px 8px', fontSize: '11px' }}>
                         Resolved
                       </span>
                     ) : alert.status === 'acknowledged' ? (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                        <span className="vt-status-badge vt-status-unpaid acknowledged">
-                          Acknowledged
-                        </span>
-                        <Button
-                          showResolve={true}
-                          onResolve={() => onResolve(alert.id)}
-                          item={alert}
-                        />
-                      </div>
+                      <span className="vt-status-badge vt-status-unpaid acknowledged" style={{ padding: '3px 8px', fontSize: '11px' }}>
+                        Acknowledged
+                      </span>
                     ) : (
-                      <Button
-                        showAcknowledge={true}
-                        showResolve={true}
-                        onAcknowledge={() => onAcknowledge(alert.id)}
-                        onResolve={() => onResolve(alert.id)}
-                        item={alert}
-                      />
+                      <span className="vt-status-badge vt-status-rejected active" style={{ padding: '3px 8px', fontSize: '11px' }}>
+                        Active
+                      </span>
                     )}
+                  </td>
+                  <td style={{ textAlign: 'center', padding: '8px 10px' }}>
+                    <Button
+                      showReview={!isArchiveMode && alert.status !== 'resolved'}
+                      onReview={() => onReview && onReview(alert)}
+                      showView={isArchiveMode || alert.status === 'resolved'}
+                      onView={() => onView && onView(alert)}
+                      showDelete={!isArchiveMode}
+                      deleteLabel="Remove"
+                      onDelete={() => onDelete && onDelete(alert)}
+                      showRestore={isArchiveMode}
+                      restoreLabel="Restore"
+                      onRestore={() => onRestore && onRestore(alert)}
+                      item={alert}
+                    />
                   </td>
                 </tr>
               );

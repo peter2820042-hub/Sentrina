@@ -22,6 +22,14 @@ router.get('/', async (req, res) => {
     const values = [];
     let idx = 1;
 
+    // Handle soft-delete archive
+    const isArchivedRequested = req.query.isArchived === 'true' || req.query.is_archived === 'true';
+    if (isArchivedRequested) {
+      conditions.push(`deleted_at IS NOT NULL`);
+    } else {
+      conditions.push(`deleted_at IS NULL`);
+    }
+
     if (req.query.status === 'handled') {
       conditions.push(`status IN ('acknowledged', 'resolved')`);
     } else if (req.query.status === 'active_only') {
@@ -293,12 +301,36 @@ router.put('/:id/status', validate(emergencyStatusSchema), async (req, res) => {
   }
 });
 
-// ============ DELETE EMERGENCY ALERT ============
-  router.delete('/:id', requireAdminOrStaff, async (req, res) => {
+// ============ RESTORE EMERGENCY ALERT ============
+router.put('/:id/restore', requireAdminOrStaff, async (req, res) => {
   try {
     const { id } = req.params;
-    await pool.query('DELETE FROM emergency_alerts WHERE id = $1', [id]);
-    res.json({ success: true, message: 'Alert deleted successfully' });
+    const result = await pool.query(
+      'UPDATE emergency_alerts SET deleted_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *',
+      [id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Alert not found' });
+    }
+    res.json({ success: true, message: 'Alert restored successfully', alert: result.rows[0] });
+  } catch (error) {
+    console.error('Error restoring emergency alert:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ DELETE (ARCHIVE) EMERGENCY ALERT ============
+router.delete('/:id', requireAdminOrStaff, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(
+      'UPDATE emergency_alerts SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *',
+      [id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Alert not found' });
+    }
+    res.json({ success: true, message: 'Alert archived successfully' });
   } catch (error) {
     console.error('Error deleting emergency alert:', error);
     res.status(500).json({ error: error.message });

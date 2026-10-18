@@ -1,5 +1,11 @@
 import React, { useEffect, useCallback, useState } from 'react';
+import '../table/Table.css';
 import './ViewHomeownersDetailsModal.css';
+import Button from '../buttons/Button';
+import ViewBillsModal from './ViewBillsModal';
+import ViewPaymentModal from './ViewPaymentModal';
+import PayBillModal from './PayBillModal';
+import { useBilling } from '../../hooks/useBilling';
 
 
 const getBillTypeColor = (type) => {
@@ -15,8 +21,15 @@ const getBillTypeColor = (type) => {
 };
 
 
-function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], violations = [], onClose }) {
+function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], violations = [], onClose, onRefresh }) {
   const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'household', 'vehicles', 'bills', 'violations'
+  const [selectedBill, setSelectedBill] = useState(null);
+  const [showViewBillModal, setShowViewBillModal] = useState(false);
+  const [showPayBillModal, setShowPayBillModal] = useState(false);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [selectedReceipt, setSelectedReceipt] = useState(null);
+
+  const { payCash, sendNotice } = useBilling();
 
   useEffect(() => {
     if (show) {
@@ -394,12 +407,13 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                   <table className="vt-table">
                     <thead>
                       <tr>
-                        <th className="vt-th">Bill Reference</th>
-                        <th className="vt-th">Bill Type</th>
-                        <th className="vt-th">Billing Period</th>
-                        <th className="vt-th">Due Date</th>
-                        <th className="vt-th">Amount</th>
-                        <th className="vt-th">Status</th>
+                        <th>Bill Reference</th>
+                        <th>Bill Type</th>
+                        <th>Billing Period</th>
+                        <th>Due Date</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th className="vt-actions-col">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -407,41 +421,77 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                         bills.map((b) => {
                           const bStatus = (b.status || 'pending').toLowerCase();
                           return (
-                            <tr key={b.id} className="vt-tr">
-                              <td className="vt-td" style={{ fontWeight: '600' }}>
-                                {b.billNumber || b.billReference || `BILL-${b.id}`}
+                            <tr key={b.id}>
+                              <td className="vt-ref-cell">
+                                <span className="vt-ref-number">{b.billNumber || b.billReference || `BILL-${b.id}`}</span>
                               </td>
-                              <td className="vt-td">
+                              <td>
                                 <span
+                                  className="vt-type-badge"
                                   style={{
-                                    display: 'inline-block',
-                                    padding: '2px 8px',
-                                    borderRadius: '4px',
                                     backgroundColor: getBillTypeColor(b.billType).bg,
-                                    color: getBillTypeColor(b.billType).text,
-                                    fontSize: '0.8rem',
-                                    fontWeight: '600'
+                                    color: getBillTypeColor(b.billType).text
                                   }}
                                 >
                                   {b.billType}
                                 </span>
                               </td>
-                              <td className="vt-td">{b.billingPeriod || '-'}</td>
-                              <td className="vt-td">{formatDate(b.dueDate)}</td>
-                              <td className="vt-td" style={{ fontWeight: '700' }}>
+                              <td>{b.billingPeriod || '-'}</td>
+                              <td>{formatDate(b.dueDate)}</td>
+                              <td className="vt-amount">
                                 {formatCurrency(b.amount)}
                               </td>
-                              <td className="vt-td">
-                                <span className={`vt-status-badge ${bStatus}`}>
+                              <td>
+                                <span className={`vt-status-badge ${bStatus} vt-status-${bStatus}`}>
                                   {b.status || 'Pending'}
                                 </span>
+                              </td>
+                              <td className="vt-actions-cell">
+                                <Button
+                                  item={b}
+                                  showView={true}
+                                  viewLabel="View"
+                                  onView={(billItem) => {
+                                    const fullBill = {
+                                      ...billItem,
+                                      lotNumber: billItem.lotNumber || resident?.lotNumber || resident?.lot,
+                                      block: billItem.block || resident?.block,
+                                      residentName: billItem.residentName || resident?.fullName || resident?.name,
+                                      billReference: billItem.billReference || billItem.billNumber || `B - ${String(billItem.id).padStart(2, '0')}`
+                                    };
+
+                                    const isBillPaid = (billItem.status || '').toLowerCase() === 'paid';
+                                    if (isBillPaid) {
+                                      // If paid, show receipt modal directly
+                                      const receiptData = billItem.payment || {
+                                        id: billItem.id,
+                                        amount: billItem.amountPaid || billItem.amount,
+                                        paymentMethod: billItem.paymentMethod || 'Cash',
+                                        paymentDate: billItem.paidDate || billItem.datePaid || billItem.updatedAt || billItem.dueDate,
+                                        status: 'paid',
+                                        residentName: fullBill.residentName,
+                                        block: fullBill.block,
+                                        lotNumber: fullBill.lotNumber,
+                                        billType: fullBill.billType,
+                                        billReference: fullBill.billReference
+                                      };
+                                      setSelectedReceipt(receiptData);
+                                      setShowReceiptModal(true);
+                                    } else {
+                                      // If unpaid, show view modal with pay and send notice actions
+                                      setSelectedBill(fullBill);
+                                      setShowViewBillModal(true);
+                                    }
+                                  }}
+                                  variant="billing"
+                                />
                               </td>
                             </tr>
                           );
                         })
                       ) : (
                         <tr>
-                          <td colSpan={6} className="vt-empty-row">
+                          <td colSpan={7} className="vt-empty-row">
                             <div className="vt-empty-state-in-table">
                               <div className="vt-empty-check-icon">✓</div>
                               <div className="vt-empty-text">
@@ -532,6 +582,53 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
         </div>
 
       </div>
+
+      <ViewBillsModal
+        show={showViewBillModal}
+        bill={selectedBill}
+        variant="admin"
+        formatDate={formatDate}
+        onClose={() => {
+          setShowViewBillModal(false);
+          setSelectedBill(null);
+        }}
+        onMarkAsPaid={(bill) => {
+          setSelectedBill(bill);
+          setShowViewBillModal(false);
+          setShowPayBillModal(true);
+        }}
+        onSendNotice={async (bill) => {
+          await sendNotice(bill);
+        }}
+      />
+
+      <PayBillModal
+        show={showPayBillModal}
+        bill={selectedBill}
+        onClose={() => {
+          setShowPayBillModal(false);
+          setSelectedBill(null);
+        }}
+        onSubmit={async (bill, cashTendered, change) => {
+          const result = await payCash(bill.id, cashTendered, change);
+          if (result.success) {
+            setShowPayBillModal(false);
+            if (onRefresh) onRefresh();
+            window.dispatchEvent(new CustomEvent('dashboard_update'));
+          }
+        }}
+      />
+
+      <ViewPaymentModal
+        show={showReceiptModal}
+        payment={selectedReceipt}
+        formatCurrency={formatCurrency}
+        formatDate={formatDate}
+        onClose={() => {
+          setShowReceiptModal(false);
+          setSelectedReceipt(null);
+        }}
+      />
     </div>
   );
 }

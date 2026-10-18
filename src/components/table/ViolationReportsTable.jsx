@@ -102,8 +102,7 @@ function ViolationReportsTable({
                         onView={onView ? () => onView(report) : undefined}
                         showView={!!onView}
                         viewLabel={isPending ? "Review" : "View"}
-                        onDelete={onDelete ? () => onDelete(report) : undefined}
-                        showDelete={!!onDelete}
+                        showDelete={false}
                         variant="violation"
                       />
                     </td>
