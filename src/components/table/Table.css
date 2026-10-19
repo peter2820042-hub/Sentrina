@@ -942,6 +942,13 @@ td.vt-resident-tbl-actions {
 
 /* Responsive */
 @media (max-width: 768px) {
+  .vt-table-container,
+  .vt-table-wrapper {
+    -webkit-overflow-scrolling: touch;
+    border-radius: 8px;
+    max-width: 100%;
+  }
+
   .vt-table th,
   .vt-table td {
     padding: 8px 8px;
@@ -951,6 +958,19 @@ td.vt-resident-tbl-actions {
   .vt-table th {
     font-size: 9px;
     letter-spacing: 0.3px;
+  }
+
+  .vt-pagination {
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    padding: 10px;
+  }
+
+  .vt-pagination-info,
+  .vt-pagination-controls {
+    width: 100%;
+    justify-content: center;
   }
 }
 

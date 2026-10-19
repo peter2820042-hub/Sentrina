@@ -191,3 +191,21 @@
   border-color: #cbd5e1;
   color: #334155;
 }
+
+@media (max-width: 768px) {
+  .sf-container {
+    padding: 8px 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sf-filter-row {
+    gap: 8px;
+  }
+
+  .sf-search-input,
+  .sf-select,
+  .sf-date-input,
+  .sf-clear-btn {
+    font-size: 13px; /* Prevents auto-zoom on iOS safari */
+  }
+}
