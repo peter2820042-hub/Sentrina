@@ -7,7 +7,7 @@ function ReportResidentTable({ pageData, loading = false }) {
       <div className="vt-section-header">
         <h3 className="vt-section-title">Homeowners Master List</h3>
       </div>
-      <div className="vt-table-container">
+      <div className="vt-table-container vt-desktop-only">
         <table className="vt-table">
           {!loading && pageData.length > 0 && (
             <thead>
@@ -68,6 +68,60 @@ function ReportResidentTable({ pageData, loading = false }) {
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile Stackable Cards View */}
+      <div className="vt-mobile-cards">
+        {loading ? (
+          <div className="vt-mobile-card">
+            <div className="vt-loading-state">
+              <div className="vt-spinner"></div>
+              <span>Loading residents...</span>
+            </div>
+          </div>
+        ) : pageData.length === 0 ? (
+          <div className="vt-mobile-card">
+            <div className="vt-empty-state-in-table">
+              <div className="vt-empty-check-icon">✓</div>
+              <div className="vt-empty-text">
+                <p className="vt-empty-title">No residents found</p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          pageData.map((r) => (
+            <div key={`mob-rr-${r.id}`} className="vt-mobile-card">
+              <div className="vt-card-header">
+                <span className="vt-ref-number">RES-{r.id}</span>
+                <span className="vt-status-badge vt-status-paid">Active</span>
+              </div>
+
+              <div className="vt-card-title-wrap">
+                <strong className="vt-card-title">{r.fullName || '-'}</strong>
+                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                  {r.block && r.lotNumber
+                    ? `Blk ${r.block}, Lot ${r.lotNumber}`
+                    : r.block
+                    ? `Blk ${r.block}`
+                    : r.lotNumber
+                    ? `Lot ${r.lotNumber}`
+                    : '-'}
+                </span>
+              </div>
+
+              <div className="vt-card-grid">
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Contact No.</span>
+                  <span className="vt-card-val">{r.phone || '-'}</span>
+                </div>
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Email</span>
+                  <span className="vt-card-val">{r.email || '-'}</span>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </section>
   );

@@ -191,11 +191,15 @@
 /* Responsive Layout */
 @media (max-width: 640px) {
   .apm-modal-actions {
-    flex-direction: column-reverse;
+    flex-direction: row;
+    padding: 12px 14px;
+    gap: 8px;
   }
 
   .apm-cancel-btn,
   .apm-submit-btn {
-    width: 100%;
+    flex: 1;
+    min-height: 38px;
   }
 }
+

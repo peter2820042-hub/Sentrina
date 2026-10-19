@@ -51,7 +51,7 @@ function SignedAccountsTable({
           <h3 className="vt-section-title">Registered Homeowner Accounts</h3>
         </div>
       )}
-      <div className="vt-table-container">
+      <div className="vt-table-container vt-desktop-only">
       <table className="vt-table">
         <colgroup>
           <col style={{ width: '26%' }} />
@@ -160,6 +160,88 @@ function SignedAccountsTable({
          </tbody>
        </table>
      </div>
+
+      {/* Mobile Stackable Cards View */}
+      <div className="vt-mobile-cards">
+        {loading ? (
+          <div className="vt-mobile-card">
+            <div className="vt-loading-state">
+              <div className="vt-spinner"></div>
+              <span>Loading signed accounts...</span>
+            </div>
+          </div>
+        ) : !initialLoadDone || accounts.length === 0 ? (
+          <div className="vt-mobile-card">
+            <div className="vt-empty-state-in-table">
+              <div className="vt-empty-check-icon">✓</div>
+              <div className="vt-empty-text">
+                <p className="vt-empty-title">{!initialLoadDone ? 'No Signed Accounts Yet' : 'No Signed Accounts Found'}</p>
+                <p className="vt-empty-message">{!initialLoadDone ? 'There are no signed accounts in the system yet.' : 'There are no signed accounts matching your filters.'}</p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          accounts.map((acc) => (
+            <div
+              key={`mob-sa-${acc.id}`}
+              onClick={() => handleRowClick(acc.id)}
+              className={`vt-mobile-card ${selectedId === acc.id ? 'sat-row-selected' : ''}`}
+            >
+              <div className="vt-card-header">
+                <strong className="vt-card-title">{acc.fullName || '-'}</strong>
+                <span className={`vt-status-badge vt-status-${acc.status || 'unknown'}`}>
+                  {acc.status || 'unknown'}
+                </span>
+              </div>
+
+              <div className="vt-card-grid">
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Block / Lot</span>
+                  <span className="vt-card-val">
+                    {acc.block && (acc.lotNumber || acc.lot_number)
+                      ? `Blk ${acc.block}, Lot ${acc.lotNumber || acc.lot_number}`
+                      : acc.block
+                      ? `Blk ${acc.block}`
+                      : (acc.lotNumber || acc.lot_number)
+                      ? `Lot ${acc.lotNumber || acc.lot_number}`
+                      : '-'}
+                  </span>
+                </div>
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Phone</span>
+                  <span className="vt-card-val">{acc.phone || '-'}</span>
+                </div>
+                <div className="vt-card-item" style={{ gridColumn: 'span 2' }}>
+                  <span className="vt-card-label">Email</span>
+                  <span className="vt-card-val">{acc.email || '-'}</span>
+                </div>
+              </div>
+
+              <div className="vt-card-actions" onClick={(e) => e.stopPropagation()}>
+                {showActions ? (
+                  <Button
+                    item={acc}
+                    showView={false}
+                    showApprove={acc.status === 'pending'}
+                    showReject={acc.status === 'pending'}
+                    onApprove={onApprove}
+                    onReject={onReject}
+                    onView={onView}
+                    variant="signed"
+                  />
+                ) : (
+                  <Button
+                    item={acc}
+                    showView={true}
+                    onView={onView}
+                    variant="signed"
+                  />
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
     </section>
   );
 }

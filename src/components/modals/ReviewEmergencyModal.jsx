@@ -172,7 +172,7 @@ function ReviewEmergencyModal({ show, alert, loading, onClose, onAcknowledge, on
         </div>
 
         {/* Modal Footer with Acknowledge and Resolve */}
-        <div className="vvm-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="vvm-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <button
             type="button"
             className="vvm-btn secondary"
@@ -181,7 +181,7 @@ function ReviewEmergencyModal({ show, alert, loading, onClose, onAcknowledge, on
             Cancel
           </button>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flex: '1 1 auto', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
             {!isAcknowledged && !isResolved && (
               <button
                 type="button"

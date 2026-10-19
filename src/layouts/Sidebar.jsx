@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
 import logo from '../assets/logo.png';
-import { DashboardIcon, BillingIcon, PaymentsIcon, ViolationsIcon, ReportsIcon, AuditLogsIcon, ProfileIcon, UsersIcon, ResidentIcon, HomeIcon, NotificationIcon, ClipboardListIcon } from '../assets/Icons';
+import { DashboardIcon, BillingIcon, PaymentsIcon, ViolationsIcon, ReportsIcon, AuditLogsIcon, ProfileIcon, UsersIcon, ResidentIcon, HomeIcon, NotificationIcon } from '../assets/Icons';
 
 const roleConfig = {
   admin: {
@@ -16,7 +16,6 @@ const roleConfig = {
       { label: "EMERGENCY", path: "/emergency", icon: <NotificationIcon /> },
       { label: "REPORTS", path: "/reports", icon: <ReportsIcon /> },
       { label: "AUDIT LOGS", path: "/audit-logs", icon: <AuditLogsIcon /> },
-      { label: "BLANK PAGE", path: "/blank-page", icon: <ClipboardListIcon /> },
       { label: "PROFILE", path: "/profile", icon: <ProfileIcon /> },
     ]
   },

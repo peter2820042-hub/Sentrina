@@ -320,7 +320,7 @@ function PaymentHistory({ user }) {
           </button>
         </div>
 
-        <div className="vt-table-container">
+        <div className="vt-table-container vt-desktop-only">
           <table className="vt-table">
             <thead>
               <tr>
@@ -409,6 +409,91 @@ function PaymentHistory({ user }) {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Stackable Cards View */}
+        <div className="vt-mobile-cards">
+          {loading ? (
+            <div className="vt-mobile-card">
+              <div className="vt-loading-state">
+                <div className="vt-spinner"></div>
+                <span>Loading payment history...</span>
+              </div>
+            </div>
+          ) : paginatedData.length === 0 ? (
+            <div className="vt-mobile-card">
+              <div className="vt-empty-state-in-table">
+                <div className="vt-empty-check-icon">✓</div>
+                <div className="vt-empty-text">
+                  <p className="vt-empty-title">No Payments Recorded</p>
+                  <p className="vt-empty-message">No transaction history matching your criteria.</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            paginatedData.map((payment) => {
+              const billRef = payment.billReference || (payment.itemId ? `B-${String(payment.itemId).padStart(4, '0')}` : null);
+              const payRef = payment.paymongoReferenceNumber || payment.paymentReference || `P-${String(payment.paymentId || payment.id).padStart(4, '0')}`;
+              return (
+                <div key={`mob-ph-${payment.id}`} className="vt-mobile-card">
+                  <div className="vt-card-header">
+                    <span className="vt-card-date">{formatDate(payment.paymentDate || payment.created_at)}</span>
+                    <span className={`vt-status-badge ${getStatusBadgeClass(payment.status)}`}>
+                      {(payment.status ? payment.status.charAt(0).toUpperCase() + payment.status.slice(1).toLowerCase() : 'Paid')}
+                    </span>
+                  </div>
+
+                  <div className="vt-card-title-wrap">
+                    <strong className="vt-card-title">{payRef}</strong>
+                    {billRef && (
+                      <span style={{ fontSize: '11.5px', color: '#0284c7', fontFamily: 'monospace', fontWeight: '600' }}>
+                        Ref: {billRef}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="vt-card-grid">
+                    <div className="vt-card-item">
+                      <span className="vt-card-label">Bill / Description</span>
+                      <span className="vt-card-val">
+                        <span
+                          className="vt-type-badge"
+                          style={{
+                            backgroundColor: getBillTypeColor(payment.billType || payment.description).bg,
+                            color: getBillTypeColor(payment.billType || payment.description).text
+                          }}
+                        >
+                          {payment.billType || payment.description || 'Payment'}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="vt-card-item">
+                      <span className="vt-card-label">Amount</span>
+                      <span className="vt-card-val vt-amount">{formatCurrency(payment.amount)}</span>
+                    </div>
+                    <div className="vt-card-item" style={{ gridColumn: 'span 2' }}>
+                      <span className="vt-card-label">Payment Method</span>
+                      <span className="vt-card-val">
+                        <span className={`vt-method-badge ${paymentMethodClass(payment.paymentMethod)}`}>
+                          {paymentMethodLabel(payment.paymentMethod)}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="vt-card-actions">
+                    <Button
+                      onView={handleView}
+                      item={payment}
+                      showView={true}
+                      viewLabel="View Receipt"
+                      variant="payment"
+                    />
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
 
         {/* Pagination */}

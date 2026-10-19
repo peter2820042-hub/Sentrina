@@ -350,9 +350,40 @@
 }
 
 /* Responsive adjustments */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .vhm-overlay {
+    padding: 10px;
+  }
+  .vhm-header {
+    padding: 14px 16px;
+  }
+  .vhm-title {
+    font-size: 16px;
+  }
+  .vhm-body {
+    padding: 14px 12px;
+    gap: 14px;
+    max-height: calc(92vh - 70px);
+  }
+  .vhm-body .kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+  .vhm-body .kpi-card:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
   .vhm-cards-grid {
     grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .vhm-info-card {
+    padding: 14px 16px;
+  }
+  .vhm-card-row {
+    gap: 8px;
+  }
+  .vhm-row-value {
+    word-break: break-word;
   }
   .account-tabs-unified {
     overflow-x: auto;

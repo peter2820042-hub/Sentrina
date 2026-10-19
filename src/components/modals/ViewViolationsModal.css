@@ -420,21 +420,56 @@
 }
 
 /* Responsive */
-@media (max-width: 480px) {
-  .vvm-header, .vvm-body, .vvm-footer {
-    padding: 12px;
+@media (max-width: 640px) {
+  .vvm-overlay {
+    padding: 10px;
   }
+
+  .vvm-header, .vvm-body, .vvm-footer {
+    padding: 12px 14px;
+  }
+
   .vvm-alert-box {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
     gap: 10px;
   }
-  .vvm-data-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+
+  .vvm-fine-amount {
+    font-size: 18px;
   }
+
+  .vvm-card-header {
+    padding: 12px 14px 4px 14px;
+  }
+
+  .vvm-card-body {
+    padding: 10px 14px 14px 14px;
+  }
+
+  .vvm-data-row {
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 13px;
+  }
+
   .vvm-value {
-    text-align: left;
+    text-align: right;
+    word-break: break-word;
+  }
+
+  .vvm-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .vvm-btn {
+    flex: 1 1 auto;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }

@@ -111,7 +111,7 @@ function PaymentTable({
           <h3 className="vt-section-title">{title}</h3>
         </div>
       )}
-      <div className="vt-table-container">
+      <div className="vt-table-container vt-desktop-only">
         <table className="vt-table">
           {!loading && paginatedData.length > 0 && (
           <thead>
@@ -209,6 +209,87 @@ function PaymentTable({
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile Stackable Cards View */}
+      <div className="vt-mobile-cards">
+        {loading ? (
+          <div className="vt-mobile-card">
+            <div className="vt-loading-state">
+              <div className="vt-spinner"></div>
+              <span>Loading payments...</span>
+            </div>
+          </div>
+        ) : paginatedData.length === 0 ? (
+          <div className="vt-mobile-card">
+            <div className="vt-empty-state-in-table">
+              <div className="vt-empty-check-icon">✓</div>
+              <div className="vt-empty-text">
+                <p className="vt-empty-title">No Payments Found</p>
+                <p className="vt-empty-message">There are no payments matching your filters.</p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          paginatedData.map((payment) => (
+            <div key={payment.id || payment.paymentId} className="vt-mobile-card">
+              <div className="vt-card-header">
+                <span className="vt-card-date">{dateFn(payment.paymentDate || payment.created_at)}</span>
+                <span className={`vt-status-badge ${getStatusBadgeClass(payment.status)}`}>
+                  {cap(payment.status || 'Paid')}
+                </span>
+              </div>
+
+              <div className="vt-card-title-wrap">
+                <strong className="vt-card-title">{payment.residentName || '-'}</strong>
+                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                  {payment.block && payment.lotNumber
+                    ? `Block ${payment.block}, Lot ${payment.lotNumber}`
+                    : payment.block
+                    ? `Block ${payment.block}`
+                    : payment.lotNumber
+                    ? `Lot ${payment.lotNumber}`
+                    : '-'}
+                </span>
+              </div>
+
+              <div className="vt-card-grid">
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Bill Type</span>
+                  <span className="vt-card-val">
+                    <span className="vt-type-badge" style={{ backgroundColor: getBillTypeColor(payment.billType || payment.bill_type || payment.description).bg, color: getBillTypeColor(payment.billType || payment.bill_type || payment.description).text }}>
+                      {payment.billType || payment.bill_type || payment.description || '-'}
+                    </span>
+                  </span>
+                </div>
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Amount</span>
+                  <span className="vt-card-val vt-amount">{money(payment.amount || payment.netAmount)}</span>
+                </div>
+                <div className="vt-card-item" style={{ gridColumn: 'span 2' }}>
+                  <span className="vt-card-label">Payment Method</span>
+                  <span className="vt-card-val">
+                    <span className={`vt-method-badge ${paymentMethodClass(payment.paymentMethod)}`}>
+                      {paymentMethodLabel(payment.paymentMethod)}
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="vt-card-actions">
+                <Button
+                  onView={onView}
+                  onEdit={onEdit}
+                  item={payment}
+                  showView={!!onView}
+                  showEdit={!!onEdit}
+                  showDelete={false}
+                  variant="payment"
+                />
+              </div>
+            </div>
+          ))
+        )}
       </div>
       {pages > 1 && (
         <div className="vt-pagination">

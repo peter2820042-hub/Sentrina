@@ -338,11 +338,15 @@
   }
 
   .crvm-modal-actions {
-    flex-direction: column-reverse;
+    flex-direction: row;
+    padding: 12px 14px;
+    gap: 8px;
   }
 
   .crvm-cancel-btn,
   .crvm-submit-btn {
-    width: 100%;
+    flex: 1;
+    min-height: 40px;
   }
 }
+

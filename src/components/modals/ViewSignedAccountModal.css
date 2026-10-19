@@ -307,11 +307,36 @@
 }
 
 /* Responsive */
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+  .vsam-overlay {
+    padding: 12px;
+  }
   .vsam-grid {
     grid-template-columns: 1fr;
+    gap: 10px;
   }
   .vsam-header, .vsam-body, .vsam-footer {
     padding: 16px;
   }
-}
+  .vsam-profile-box {
+    gap: 12px;
+  }
+  .vsam-avatar {
+    width: 42px;
+    height: 42px;
+    font-size: 16px;
+  }
+  .vsam-profile-info h3 {
+    font-size: 17px;
+  }
+  .vsam-status-strip {
+    padding: 12px 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .vsam-btn {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+}

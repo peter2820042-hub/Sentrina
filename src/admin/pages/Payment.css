@@ -725,6 +725,22 @@
     padding: 16px;
   }
 
+  .sr-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    grid-auto-flow: row !important;
+    gap: 10px;
+  }
+
+  .sr-stat-card {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .sr-stat-icon {
+    width: 36px;
+    height: 36px;
+  }
+
   .sr-table-container {
     overflow-x: auto;
   }

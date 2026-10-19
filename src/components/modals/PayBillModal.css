@@ -239,11 +239,16 @@
 
 @media (max-width: 640px) {
   .pbm-modal-actions {
-    flex-direction: column-reverse;
+    flex-direction: row;
+    padding: 12px 14px;
+    gap: 8px;
   }
 
   .pbm-cancel-btn,
   .pbm-submit-btn {
-    width: 100%;
+    flex: 1;
+    width: auto;
+    min-height: 40px;
   }
 }
+

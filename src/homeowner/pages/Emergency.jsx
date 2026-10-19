@@ -248,6 +248,7 @@ function Emergency({ user }) {
                 <div className="crvm-form-group" style={{ marginBottom: '18px' }}>
                   <label style={{ fontSize: '13.5px', fontWeight: '600' }}>Emergency Type <span className="required">*</span></label>
                   <div
+                    className="em-type-presets-grid"
                     style={{
                       display: 'grid',
                       gridTemplateColumns: 'repeat(4, 1fr)',

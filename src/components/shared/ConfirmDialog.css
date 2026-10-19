@@ -75,3 +75,31 @@
 .cd-btn-confirm:hover:not(:disabled) {
   background: #b91c1c;
 }
+
+@media (max-width: 640px) {
+  .cd-dialog {
+    padding: 18px 16px;
+    width: 92%;
+  }
+
+  .cd-title {
+    font-size: 1rem;
+  }
+
+  .cd-message {
+    font-size: 0.875rem;
+    margin-bottom: 16px;
+  }
+
+  .cd-actions {
+    gap: 8px;
+  }
+
+  .cd-btn {
+    flex: 1;
+    text-align: center;
+    justify-content: center;
+    min-height: 40px;
+  }
+}
+

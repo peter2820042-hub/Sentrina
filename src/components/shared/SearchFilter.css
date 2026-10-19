@@ -194,12 +194,46 @@
 
 @media (max-width: 768px) {
   .sf-container {
-    padding: 8px 10px;
-    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px;
+    overflow-x: visible;
   }
 
   .sf-filter-row {
+    flex-wrap: wrap;
+    min-width: 0;
     gap: 8px;
+  }
+
+  .sf-search-item {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sf-filters-group {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .sf-filter-item {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 130px;
+  }
+
+  .sf-select,
+  .sf-date-input {
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sf-clear-item {
+    width: 100%;
+  }
+
+  .sf-clear-btn {
+    width: 100%;
   }
 
   .sf-search-input,
@@ -207,5 +241,7 @@
   .sf-date-input,
   .sf-clear-btn {
     font-size: 13px; /* Prevents auto-zoom on iOS safari */
+    min-height: 36px;
   }
 }
+

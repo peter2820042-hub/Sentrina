@@ -274,3 +274,60 @@
     transform: rotate(360deg);
   }
 }
+
+@media (max-width: 640px) {
+  .rvrm-modal-overlay {
+    padding: 12px;
+  }
+
+  .rvrm-modal {
+    max-height: 92vh;
+  }
+
+  .rvrm-modal-header {
+    padding: 14px 16px;
+  }
+
+  .rvrm-modal-title {
+    font-size: 16px;
+  }
+
+  .rvrm-modal-body {
+    padding: 16px;
+  }
+
+  .rvrm-report-info {
+    padding: 12px;
+  }
+
+  .rvrm-info-row {
+    gap: 8px;
+  }
+
+  .rvrm-label {
+    min-width: 90px;
+    font-size: 12px;
+  }
+
+  .rvrm-value {
+    font-size: 13px;
+    word-break: break-word;
+  }
+
+  .rvrm-modal-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .rvrm-cancel-btn,
+  .rvrm-submit-btn {
+    flex: 1 1 calc(50% - 4px);
+    text-align: center;
+    justify-content: center;
+    min-height: 40px;
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+}
+

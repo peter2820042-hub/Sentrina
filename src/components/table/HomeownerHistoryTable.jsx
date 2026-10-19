@@ -60,7 +60,7 @@ function HomeownerHistoryTable({ data = [], loading = false, activeTab = 'bills'
       <div className="vt-section-header">
         <h3 className="vt-section-title">Homeowner History</h3>
       </div>
-      <div className="vt-table-container">
+      <div className="vt-table-container vt-desktop-only">
       <table className="vt-table">
         <thead>
           <tr>
@@ -97,6 +97,41 @@ function HomeownerHistoryTable({ data = [], loading = false, activeTab = 'bills'
         </tbody>
       </table>
     </div>
+
+      {/* Mobile Stackable Cards View */}
+      <div className="vt-mobile-cards">
+        {data.map((item) => {
+          const statusClass = item.status?.toLowerCase() === 'paid' ? 'vt-status-paid' : item.status?.toLowerCase() === 'unpaid' ? 'vt-status-unpaid' : 'vt-status-pending';
+          return (
+            <div key={`mob-hh-${item.id}`} className="vt-mobile-card">
+              <div className="vt-card-header">
+                <span className="vt-card-date">{formatDate(item.created_at || item.dateIssued)}</span>
+                <span className={`vt-status-badge ${statusClass}`}>
+                  {item.status ? item.status.charAt(0).toUpperCase() + item.status.slice(1).toLowerCase() : '-'}
+                </span>
+              </div>
+
+              <div className="vt-card-title-wrap">
+                <strong className="vt-card-title">{isBills ? (item.billType || item.description || '-') : (item.billReference || '-')}</strong>
+                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                  {item.residentName || '-'} • Block {item.block || '-'}, Lot {item.lotNumber || '-'}
+                </span>
+              </div>
+
+              <div className="vt-card-grid">
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Amount</span>
+                  <span className="vt-card-val vt-amount">{formatCurrency(item.amount)}</span>
+                </div>
+                <div className="vt-card-item">
+                  <span className="vt-card-label">{isBills ? 'Due Date' : 'Payment Date'}</span>
+                  <span className="vt-card-val">{formatDate(isBills ? item.dueDate : (item.paymentDate || item.date))}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }

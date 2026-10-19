@@ -365,25 +365,44 @@
 }
 
 /* Responsive */
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+  .vbm-overlay {
+    padding: 10px;
+  }
+
   .vbm-header, .vbm-body, .vbm-footer {
-    padding: 12px;
+    padding: 12px 14px;
   }
   
   .vbm-hero-box {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
     gap: 10px;
   }
   
   .vbm-data-row {
-    flex-direction: column;
+    gap: 8px;
     align-items: flex-start;
-    gap: 4px;
   }
   
   .vbm-value {
-    text-align: left;
+    text-align: right;
+    word-break: break-word;
+  }
+
+  .vbm-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .vbm-btn {
+    flex: 1 1 auto;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 .vbm-cash-payment-section {

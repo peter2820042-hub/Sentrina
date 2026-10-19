@@ -191,7 +191,25 @@ function BillingTable({
 
       {/* Mobile Stackable Cards View */}
       <div className="vt-mobile-cards">
-        {!loading && paginatedData.map((bill) => {
+        {loading ? (
+          <div className="vt-mobile-card">
+            <div className="vt-loading-state">
+              <div className="vt-spinner"></div>
+              <span>Loading bills...</span>
+            </div>
+          </div>
+        ) : paginatedData.length === 0 ? (
+          <div className="vt-mobile-card">
+            <div className="vt-empty-state-in-table">
+              <div className="vt-empty-check-icon">✓</div>
+              <div className="vt-empty-text">
+                <p className="vt-empty-title">{emptyTitle}</p>
+                <p className="vt-empty-message">{emptyMessage}</p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          paginatedData.map((bill) => {
           const isPaid = (bill.status || '').toLowerCase() === 'paid';
           return (
             <div key={bill.id} className="vt-mobile-card">
@@ -251,7 +269,8 @@ function BillingTable({
               </div>
             </div>
           );
-        })}
+        })
+        )}
       </div>
       {pages > 1 && (
         <div className="vt-pagination">

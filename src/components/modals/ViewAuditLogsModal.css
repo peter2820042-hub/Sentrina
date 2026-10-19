@@ -330,24 +330,30 @@
 }
 
 /* Responsive */
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+  .valm-overlay {
+    padding: 10px;
+  }
   .valm-header, .valm-body {
-    padding: 12px;
+    padding: 12px 14px;
   }
   .valm-action-banner {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
     gap: 10px;
   }
   .valm-sections-grid {
     grid-template-columns: 1fr;
   }
   .valm-data-row {
-    flex-direction: column;
+    gap: 8px;
     align-items: flex-start;
-    gap: 4px;
   }
   .valm-value {
-    text-align: left;
+    text-align: right;
+    word-break: break-word;
   }
 }
+

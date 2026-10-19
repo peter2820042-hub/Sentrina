@@ -24,7 +24,7 @@ function HomeownerViolationsTable({ violations, error, formatDate, formatCurrenc
       <div className="vt-section-header">
         <h3 className="vt-section-title">Homeowner Violations</h3>
       </div>
-      <div className="vt-table-container">
+      <div className="vt-table-container vt-desktop-only">
       <table className="vt-table">
         {!violations || violations.length === 0 ? (
           <tbody>
@@ -109,6 +109,74 @@ function HomeownerViolationsTable({ violations, error, formatDate, formatCurrenc
         )}
       </table>
     </div>
+
+      {/* Mobile Stackable Cards View */}
+      <div className="vt-mobile-cards">
+        {!violations || violations.length === 0 ? (
+          <div className="vt-mobile-card">
+            <div className="vt-empty-state-in-table">
+              <div className="vt-empty-check-icon">✓</div>
+              <div className="vt-empty-text">
+                <p className="vt-empty-title">No violation records</p>
+                <p className="vt-empty-message">Thank you for following community guidelines.</p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          violations.map((v) => (
+            <div key={`mob-hv-${v.id}`} className="vt-mobile-card">
+              <div className="vt-card-header">
+                <span className="vt-ref-number">{v.referenceNumber || `VIO-${v.id}`}</span>
+                <span className={`vt-status-badge vt-status-${(v.status || 'pending').replace(' ', '_').toLowerCase()}`}>
+                  {(v.status || 'Pending').replace('_', ' ')}
+                </span>
+              </div>
+
+              <div className="vt-card-title-wrap">
+                <strong className="vt-card-title">{v.violationType}</strong>
+                <p className="vt-card-desc">{v.description || 'No additional details provided'}</p>
+              </div>
+
+              <div className="vt-card-grid">
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Date Issued</span>
+                  <span className="vt-card-val">{formatDate(v.dateIssued)}</span>
+                </div>
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Penalty / Fine</span>
+                  <span className="vt-card-val">
+                    {Number(v.penalty) > 0 ? (
+                      <span className="penalty-amount">{formatCurrency(v.penalty)}</span>
+                    ) : (
+                      <span className="penalty-amount warning">Warning Only</span>
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              <div className="vt-card-actions">
+                {v.status?.toLowerCase() === 'paid' ? (
+                  <button
+                    type="button"
+                    className="table-action-btn table-action-view-btn"
+                    onClick={() => onReceipt ? onReceipt(v) : onView?.(v)}
+                  >
+                    View
+                  </button>
+                ) : (
+                  <Button
+                    item={v}
+                    showView={!!onView}
+                    onView={() => onView(v)}
+                    viewLabel="View"
+                    variant="violation"
+                  />
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
     </section>
   );
 }

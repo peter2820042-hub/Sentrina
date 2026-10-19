@@ -68,7 +68,7 @@ function ViolationTable({
           {headerRight && <div className="vt-section-right">{headerRight}</div>}
         </div>
       )}
-      <div className="vt-table-container">
+      <div className="vt-table-container vt-desktop-only">
         <table className="vt-table">
           {!loading && violations.length > 0 && (
             <thead>
@@ -195,7 +195,124 @@ function ViolationTable({
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile Stackable Cards View */}
+      <div className="vt-mobile-cards">
+        {loading ? (
+          <div className="vt-mobile-card">
+            <div className="vt-loading-state">
+              <div className="vt-spinner"></div>
+              <span>Loading violations...</span>
+            </div>
+          </div>
+        ) : violations.length === 0 ? (
+          <div className="vt-mobile-card">
+            <div className="vt-empty-state-in-table">
+              <div className="vt-empty-check-icon">✓</div>
+              <div className="vt-empty-text">
+                <p className="vt-empty-title">{emptyTitle}</p>
+                {emptyMessage && <p className="vt-empty-message">{emptyMessage}</p>}
+              </div>
+            </div>
+          </div>
+        ) : (
+          violations.map((violation) => {
+            const isReport = violation.recordType === 'report' || violation.isReport;
+            const rawStatus = (violation.status || 'pending').toLowerCase();
+            let displayStatus = rawStatus === 'pending_warning' ? 'warning' : rawStatus;
+            if (!isReport && displayStatus === 'unpaid' && violation.dueDate) {
+              const today = new Date().toISOString().split('T')[0];
+              const due = violation.dueDate.split('T')[0];
+              if (today > due) displayStatus = 'overdue';
+            }
+            let label = displayStatus.replace('_', ' ');
+            let badgeStatus = displayStatus;
+            if (isReport && rawStatus === 'pending') {
+              label = 'Pending';
+              badgeStatus = 'pending';
+            }
+            return (
+              <div key={`mob-${isReport ? 'rep' : 'vio'}-${violation.id}`} className="vt-mobile-card">
+                <div className="vt-card-header">
+                  {isReport ? (
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      padding: '3px 8px',
+                      borderRadius: '6px',
+                      backgroundColor: '#e0f2fe',
+                      color: '#0369a1',
+                      border: '1px solid #bae6fd',
+                      letterSpacing: '0.3px',
+                      textTransform: 'uppercase'
+                    }}>
+                      Reported
+                    </span>
+                  ) : (
+                    <span className="vt-ref-number">{violation.referenceNumber || `VIO-${violation.id}`}</span>
+                  )}
+                  <span className={`vt-status-badge ${statusClass(badgeStatus)}`}>
+                    {label}
+                  </span>
                 </div>
+
+                <div className="vt-card-title-wrap">
+                  <strong className="vt-card-title">{violation.residentName || '-'}</strong>
+                  <span style={{ fontSize: '12px', color: '#64748b' }}>
+                    {violation.block && violation.lotNumber
+                      ? `Block ${violation.block}, Lot ${violation.lotNumber}`
+                      : violation.block
+                      ? `Block ${violation.block}`
+                      : violation.lotNumber
+                      ? `Lot ${violation.lotNumber}`
+                      : '-'}
+                  </span>
+                </div>
+
+                <div className="vt-card-grid">
+                  <div className="vt-card-item">
+                    <span className="vt-card-label">Violation Type</span>
+                    <span className="vt-card-val">
+                      <span className="vt-type-badge" style={{ backgroundColor: getViolationTypeColor(violation.violationType).bg, color: getViolationTypeColor(violation.violationType).text }}>
+                        {violation.violationType || '-'}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="vt-card-item">
+                    <span className="vt-card-label">Date Issued</span>
+                    <span className="vt-card-val">{dateFn(violation.dateIssued || violation.incidentDate)}</span>
+                  </div>
+                  {violation.dueDate && (
+                    <div className="vt-card-item" style={{ gridColumn: 'span 2' }}>
+                      <span className="vt-card-label">Due Date</span>
+                      <span className="vt-card-val">{dateFn(violation.dueDate)}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="vt-card-actions">
+                  <Button
+                    onView={onView}
+                    onDelete={onDelete}
+                    onRestore={onRestore}
+                    item={violation}
+                    showView={!showRestore && !!onView}
+                    viewLabel={isReport && (violation.status || '').toLowerCase() === 'pending' ? 'Review' : 'View'}
+                    showEdit={false}
+                    showDelete={showDelete && !!onDelete}
+                    deleteLabel={showRestore ? 'Delete' : 'Remove'}
+                    showRestore={showRestore && !!onRestore}
+                    variant="violation"
+                  />
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
     </section>
   );
 }

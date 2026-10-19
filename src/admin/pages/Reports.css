@@ -555,7 +555,11 @@
     color: #334155;
   }
 
-  .rep-table th, 
+  .rep-table th,
+  .rep-table td {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -564,4 +568,13 @@
   .rep-kpi-icon { width: 32px !important; height: 32px !important; }
   .rep-kpi-value { font-size: 16px !important; }
   .rep-kpi-label { font-size: 10px !important; }
+  .rep-tabs-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .rep-tabs-container::-webkit-scrollbar {
+    display: none;
+  }
 }
+

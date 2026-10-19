@@ -228,12 +228,15 @@
   }
 
   .ap-modal-actions {
-    flex-direction: column-reverse;
+    flex-direction: row;
+    padding: 12px 16px;
+    gap: 8px;
   }
 
   .ap-cancel-btn,
   .ap-submit-btn {
-    width: 100%;
+    flex: 1;
+    min-height: 40px;
   }
 }
 

@@ -217,3 +217,47 @@
 .vpm-btn-reject:hover {
   background-color: #b91c1c;
 }
+
+@media (max-width: 640px) {
+  .vpm-overlay {
+    padding: 12px;
+  }
+
+  .vpm-modal {
+    padding: 18px 16px;
+    max-height: 92vh;
+  }
+
+  .vpm-title {
+    font-size: 17px;
+  }
+
+  .vpm-receipt-card {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .vpm-amount-value {
+    font-size: 19px;
+  }
+
+  .vpm-field-row {
+    gap: 8px;
+    font-size: 12.5px;
+    align-items: flex-start;
+  }
+
+  .vpm-field-value {
+    word-break: break-word;
+    max-width: 60%;
+  }
+
+  .vpm-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .vpm-btn {
+    min-height: 40px;
+  }
+}

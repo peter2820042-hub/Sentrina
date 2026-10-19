@@ -140,7 +140,7 @@ function AuditLogTable({
       <div className="vt-section-header">
         <h3 className="vt-section-title">{title}</h3>
       </div>
-      <div className="vt-table-container">
+      <div className="vt-table-container vt-desktop-only">
         <table className="vt-table">
             <colgroup>
               <col style={{ width: '18%' }} />
@@ -260,6 +260,98 @@ function AuditLogTable({
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Stackable Cards View */}
+        <div className="vt-mobile-cards">
+          {loading ? (
+            <div className="vt-mobile-card">
+              <div className="vt-loading-state">
+                <div className="vt-spinner"></div>
+                <span>Loading audit logs...</span>
+              </div>
+            </div>
+          ) : totalItems === 0 ? (
+            <div className="vt-mobile-card">
+              <div className="vt-empty-state-in-table">
+                <div className="vt-empty-check-icon">✓</div>
+                <div className="vt-empty-text">
+                  <p className="vt-empty-title">No Audit Logs Found</p>
+                  <p className="vt-empty-message">There are no audit logs matching your filters.</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            paginatedLogs.map((log) => {
+              const timestamp = formatTimestamp(log.timestamp);
+              const actStyle = getActionBadgeStyle(log.action);
+              const modStyle = getModuleBadgeStyle(log.module);
+              return (
+                <div key={`mob-al-${log.id}`} className="vt-mobile-card">
+                  <div className="vt-card-header">
+                    <span className="vt-card-date">{timestamp.date} {timestamp.time}</span>
+                    <span className={`vt-status-badge vt-status-${(log.status || 'default').toLowerCase()} ${(log.status || 'default').toLowerCase()}`}>
+                      {log.status || 'default'}
+                    </span>
+                  </div>
+
+                  <div className="vt-card-title-wrap">
+                    <strong className="vt-card-title">{log.user || 'System'}</strong>
+                    {log.userRole && (
+                      <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 500 }}>
+                        {log.userRole}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="vt-card-grid">
+                    <div className="vt-card-item">
+                      <span className="vt-card-label">Action</span>
+                      <span className="vt-card-val">
+                        <span
+                          className="vt-status-badge"
+                          style={{
+                            backgroundColor: actStyle.bg,
+                            color: actStyle.color,
+                            border: actStyle.border,
+                            textTransform: 'capitalize'
+                          }}
+                        >
+                          {log.action}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="vt-card-item">
+                      <span className="vt-card-label">Module</span>
+                      <span className="vt-card-val">
+                        <span
+                          className="vt-status-badge"
+                          style={{
+                            backgroundColor: modStyle.bg,
+                            color: modStyle.color,
+                            border: modStyle.border,
+                            textTransform: 'capitalize'
+                          }}
+                        >
+                          {log.module}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="vt-card-actions">
+                    <Button
+                      onView={onView}
+                      item={log}
+                      showView={!!onView}
+                      viewLabel="View"
+                      variant="audit"
+                    />
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
 
         {!loading && totalPages > 1 && (

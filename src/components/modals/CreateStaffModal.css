@@ -276,11 +276,15 @@
   }
 
   .as-modal-actions {
-    flex-direction: column-reverse;
+    flex-direction: row;
+    padding: 12px 14px;
+    gap: 8px;
   }
 
   .as-cancel-btn,
   .as-submit-btn {
-    width: 100%;
+    flex: 1;
+    min-height: 40px;
   }
 }
+

@@ -455,10 +455,12 @@
 
 @media (max-width: 768px) {
   .violations-container { padding: 10px 8px !important; }
-  .hv-stats-grid { display: flex; flex-direction: row; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 10px; margin: 14px 0; scrollbar-width: none; }
+  .hv-stats-grid { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; margin: 14px 0 !important; overflow-x: visible !important; }
   .hv-stats-grid::-webkit-scrollbar { display: none; }
-  .hv-stat-card { flex: 0 0 150px; min-width: 140px; padding: 10px 12px; }
+  .hv-stat-card { min-width: 0 !important; padding: 12px !important; }
   .hv-stat-value { font-size: 18px; }
   .hv-stat-label { font-size: 10px; }
-  .hv-report-btn { padding: 6px 12px; font-size: 11px; }
+  .hv-tabs-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .hv-tabs { width: 100%; overflow-x: auto; }
+  .hv-report-btn { width: 100%; justify-content: center; padding: 10px 14px; font-size: 12.5px; }
 }

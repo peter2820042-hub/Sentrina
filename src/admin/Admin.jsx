@@ -10,7 +10,6 @@ import Violations from './pages/Violations';
 import Reports from './pages/Reports';
 import AuditLogs from './pages/AuditLogs';
 import Profile from '../components/shared/Profile';
-import BlankPage from './pages/BlankPage';
 import ViolationReports from '../components/shared/Violation';
 import Emergency from '../staff/pages/Emergency';
 import PageTransition from '../layouts/PageTransition';
@@ -42,7 +41,6 @@ function Admin({ user, onLogout }) {
             <Route path="/violation-reports" element={renderPage("Violation Reports", <ViolationReports role="admin" />)} />
             <Route path="/reports" element={renderPage("Reports", <Reports role="admin" />)} />
             <Route path="/audit-logs" element={renderPage("Audit Logs", <AuditLogs />)} />
-            <Route path="/blank-page" element={renderPage("Blank Page", <BlankPage user={user} />)} />
             <Route path="/emergency" element={renderPage("Emergency", <Emergency user={user} />)} />
             <Route path="/profile" element={renderPage("Profile", <Profile user={user} />)} />
           </Routes>

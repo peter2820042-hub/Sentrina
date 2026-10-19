@@ -620,4 +620,23 @@
     width: 100%;
     justify-content: flex-start;
   }
+
+  .em-type-presets-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .crvm-form-body {
+    padding: 16px !important;
+  }
+
+  .crvm-modal-actions {
+    padding: 12px 16px !important;
+    flex-direction: row !important;
+  }
+
+  .crvm-modal-actions button {
+    flex: 1;
+    justify-content: center;
+  }
 }
+

@@ -247,11 +247,16 @@
 
 @media (max-width: 640px) {
   .pvm-modal-actions {
-    flex-direction: column-reverse;
+    flex-direction: row;
+    padding: 12px 14px;
+    gap: 8px;
   }
 
   .pvm-cancel-btn,
   .pvm-submit-btn {
-    width: 100%;
+    flex: 1;
+    width: auto;
+    min-height: 40px;
   }
 }
+

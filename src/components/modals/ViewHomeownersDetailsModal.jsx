@@ -251,7 +251,7 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
           {activeTab === 'household' && (
             <div className="vhm-tab-pane">
               <section id="vhm-household-section" className="vt-table-section">
-                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <h3 className="vt-section-title">Household Members</h3>
                   <button
                     type="button"
@@ -261,7 +261,7 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                     Back to Overview
                   </button>
                 </div>
-                <div className="vt-table-container">
+                <div className="vt-table-container vt-desktop-only">
                   <table className="vt-table">
                     <thead>
                       <tr>
@@ -318,6 +318,57 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                     </tbody>
                   </table>
                 </div>
+
+                {/* Mobile Cards for Household Members */}
+                <div className="vt-mobile-cards">
+                  {members.length === 0 ? (
+                    <div className="vt-mobile-card">
+                      <div className="vt-empty-state-in-table">
+                        <div className="vt-empty-check-icon">✓</div>
+                        <div className="vt-empty-text">
+                          <p className="vt-empty-title">No household members added</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    members.map((member, index) => {
+                      const ageNum = parseInt(member.age, 10);
+                      const isSenior = !isNaN(ageNum) && ageNum >= 60;
+                      const isAdult = !isNaN(ageNum) && ageNum >= 18 && ageNum <= 59;
+                      const isTeen = !isNaN(ageNum) && ageNum >= 13 && ageNum <= 17;
+                      const isChild = !isNaN(ageNum) && ageNum < 13;
+                      const isPwd = member.is_pwd === true || member.is_pwd === 'yes' || member.is_pwd === 'true' || member.is_pwd === 1;
+
+                      return (
+                        <div key={`mob-mem-${member.id || index}`} className="vt-mobile-card">
+                          <div className="vt-card-header">
+                            <strong className="vt-card-title">{member.name || 'Unnamed Member'}</strong>
+                            <div style={{ display: 'inline-flex', gap: '4px', flexWrap: 'wrap' }}>
+                              {isSenior && <span className="vt-status-badge warning">Senior</span>}
+                              {isAdult && <span className="vt-status-badge active">Adult</span>}
+                              {isTeen && <span className="vt-status-badge partially_paid">Teen</span>}
+                              {isChild && <span className="vt-status-badge default">Child</span>}
+                              {!isSenior && !isAdult && !isTeen && !isChild && !isPwd && (
+                                <span className="vt-status-badge default">Regular</span>
+                              )}
+                              {isPwd && <span className="vt-status-badge pending" style={{ background: '#ede9fe', color: '#6d28d9', borderColor: '#ddd6fe' }}>PWD</span>}
+                            </div>
+                          </div>
+                          <div className="vt-card-grid">
+                            <div className="vt-card-item">
+                              <span className="vt-card-label">Relationship</span>
+                              <span className="vt-card-val">{member.relation || 'Resident'}</span>
+                            </div>
+                            <div className="vt-card-item">
+                              <span className="vt-card-label">Age</span>
+                              <span className="vt-card-val">{member.age ? `${member.age} yrs` : '-'}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </section>
             </div>
           )}
@@ -326,7 +377,7 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
           {activeTab === 'bills' && (
             <div className="vhm-tab-pane">
               <section id="vhm-billing-section" className="vt-table-section">
-                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <h3 className="vt-section-title">Billing Ledger &amp; Statements</h3>
                   <button
                     type="button"
@@ -336,7 +387,7 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                     Back to Overview
                   </button>
                 </div>
-                <div className="vt-table-container">
+                <div className="vt-table-container vt-desktop-only">
                   <table className="vt-table">
                     <thead>
                       <tr>
@@ -438,6 +489,101 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                     </tbody>
                   </table>
                 </div>
+
+                {/* Mobile Cards for Billing Ledger */}
+                <div className="vt-mobile-cards">
+                  {bills.length === 0 ? (
+                    <div className="vt-mobile-card">
+                      <div className="vt-empty-state-in-table">
+                        <div className="vt-empty-check-icon">✓</div>
+                        <div className="vt-empty-text">
+                          <p className="vt-empty-title">All clear! No billing records found</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    bills.map((b) => {
+                      const bStatus = (b.status || 'pending').toLowerCase();
+                      return (
+                        <div key={`mob-vhm-b-${b.id}`} className="vt-mobile-card">
+                          <div className="vt-card-header">
+                            <span className="vt-ref-number">{b.billNumber || b.billReference || `BILL-${b.id}`}</span>
+                            <span className={`vt-status-badge ${bStatus} vt-status-${bStatus}`}>
+                              {b.status || 'Pending'}
+                            </span>
+                          </div>
+                          <div className="vt-card-grid">
+                            <div className="vt-card-item">
+                              <span className="vt-card-label">Bill Type</span>
+                              <span className="vt-card-val">
+                                <span
+                                  className="vt-type-badge"
+                                  style={{
+                                    backgroundColor: getBillTypeColor(b.billType).bg,
+                                    color: getBillTypeColor(b.billType).text
+                                  }}
+                                >
+                                  {b.billType || '-'}
+                                </span>
+                              </span>
+                            </div>
+                            <div className="vt-card-item">
+                              <span className="vt-card-label">Amount</span>
+                              <span className="vt-card-val vt-amount">{formatCurrency(b.amount)}</span>
+                            </div>
+                            <div className="vt-card-item">
+                              <span className="vt-card-label">Billing Period</span>
+                              <span className="vt-card-val">{b.billingPeriod || '-'}</span>
+                            </div>
+                            <div className="vt-card-item">
+                              <span className="vt-card-label">Due Date</span>
+                              <span className="vt-card-val">{formatDate(b.dueDate)}</span>
+                            </div>
+                          </div>
+                          <div className="vt-card-actions">
+                            <Button
+                              item={b}
+                              showView={true}
+                              viewLabel="View"
+                              onView={(billItem) => {
+                                const fullBill = {
+                                  ...billItem,
+                                  lotNumber: billItem.lotNumber || resident?.lotNumber || resident?.lot,
+                                  block: billItem.block || resident?.block,
+                                  residentName: billItem.residentName || resident?.fullName || resident?.name,
+                                  billReference: billItem.billReference || billItem.billNumber || `B - ${String(billItem.id).padStart(2, '0')}`
+                                };
+
+                                const isBillPaid = (billItem.status || '').toLowerCase() === 'paid';
+                                if (isBillPaid) {
+                                  const receiptData = billItem.payment || {
+                                    id: billItem.id,
+                                    amount: billItem.amountPaid || billItem.amount,
+                                    paymentMethod: billItem.paymentMethod || 'Cash',
+                                    paymentDate: billItem.paidDate || billItem.datePaid || billItem.updatedAt || billItem.dueDate,
+                                    status: 'paid',
+                                    approvedDate: billItem.paidDate || billItem.datePaid || billItem.updatedAt || billItem.dueDate,
+                                    residentName: fullBill.residentName,
+                                    block: fullBill.block,
+                                    lotNumber: fullBill.lotNumber,
+                                    billType: fullBill.billType,
+                                    billReference: fullBill.billReference
+                                  };
+                                  setSelectedReceipt(receiptData);
+                                  setShowReceiptModal(true);
+                                } else {
+                                  setSelectedBill(fullBill);
+                                  setShowViewBillModal(true);
+                                }
+                              }}
+                              variant="billing"
+                            />
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </section>
             </div>
           )}
@@ -446,7 +592,7 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
           {activeTab === 'violations' && (
             <div className="vhm-tab-pane">
               <section id="vhm-violations-section" className="vt-table-section">
-                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <h3 className="vt-section-title">Violation Notices &amp; History</h3>
                   <button
                     type="button"
@@ -456,7 +602,7 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                     Back to Overview
                   </button>
                 </div>
-                <div className="vt-table-container">
+                <div className="vt-table-container vt-desktop-only">
                   <table className="vt-table">
                     <thead>
                       <tr>
@@ -508,6 +654,52 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                       )}
                     </tbody>
                   </table>
+                </div>
+
+                {/* Mobile Cards for Violations */}
+                <div className="vt-mobile-cards">
+                  {violations.length === 0 ? (
+                    <div className="vt-mobile-card">
+                      <div className="vt-empty-state-in-table">
+                        <div className="vt-empty-check-icon">✓</div>
+                        <div className="vt-empty-text">
+                          <p className="vt-empty-title">Clean record! No violations found</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    violations.map((v) => {
+                      const vStatus = (v.status || 'pending').toLowerCase();
+                      return (
+                        <div key={`mob-vhm-v-${v.id}`} className="vt-mobile-card">
+                          <div className="vt-card-header">
+                            <span className="vt-ref-number">{v.referenceNumber || `VIO-${v.id}`}</span>
+                            <span className={`vt-status-badge ${vStatus === 'resolved' || vStatus === 'paid' ? 'paid' : 'pending'}`}>
+                              {v.status || 'Pending'}
+                            </span>
+                          </div>
+                          <div className="vt-card-title-wrap">
+                            <strong className="vt-card-title">{v.violationType || '-'}</strong>
+                            {v.description && (
+                              <span style={{ fontSize: '12px', color: '#64748b' }}>{v.description}</span>
+                            )}
+                          </div>
+                          <div className="vt-card-grid">
+                            <div className="vt-card-item">
+                              <span className="vt-card-label">Date Issued</span>
+                              <span className="vt-card-val">{formatDate(v.dateIssued)}</span>
+                            </div>
+                            <div className="vt-card-item">
+                              <span className="vt-card-label">Penalty</span>
+                              <span className="vt-card-val vt-amount">
+                                {Number(v.penalty) > 0 ? formatCurrency(v.penalty) : 'Warning'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </section>
             </div>

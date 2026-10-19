@@ -2,9 +2,21 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
+import '../../components/table/Table.css';
 import './Payment.css';
 import { useToast } from '../../contexts/ToastContext';
 
+const getBillTypeColor = (type) => {
+  const t = (type || '').toLowerCase();
+  if (t.includes('water')) return { bg: '#e0f2fe', text: '#0284c7' };
+  if (t.includes('electric')) return { bg: '#fef08a', text: '#ca8a04' };
+  if (t.includes('maintenance')) return { bg: '#f3e8ff', text: '#9333ea' };
+  if (t.includes('security')) return { bg: '#fee2e2', text: '#dc2626' };
+  if (t.includes('association')) return { bg: '#e0e7ff', text: '#4338ca' };
+  if (t.includes('dues')) return { bg: '#dcfce7', text: '#16a34a' };
+  if (t.includes('utility')) return { bg: '#ffedd5', text: '#ea580c' };
+  return { bg: '#f3f4f6', text: '#4b5563' };
+};
 
 const CreditCardIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -305,7 +317,7 @@ function Payment({ user }) {
               <span>Payment History</span>
             </button>
           </div>
-          <div className="vt-table-container">
+          <div className="vt-table-container vt-desktop-only">
             <table className="vt-table">
               <tbody>
                 <tr>
@@ -321,6 +333,17 @@ function Payment({ user }) {
                 </tr>
               </tbody>
             </table>
+          </div>
+          <div className="vt-mobile-cards">
+            <div className="vt-mobile-card">
+              <div className="vt-empty-state-in-table">
+                <div className="vt-empty-check-icon">✓</div>
+                <div className="vt-empty-text">
+                  <p className="vt-empty-title">You're all caught up!</p>
+                  <p className="vt-empty-message">No outstanding bills to pay at this time.</p>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       ) : (
@@ -357,7 +380,7 @@ function Payment({ user }) {
               <span>Payment History</span>
             </button>
           </div>
-          <div className="vt-table-container">
+          <div className="vt-table-container vt-desktop-only">
             <table className="vt-table">
               <thead>
                 <tr>
@@ -438,46 +461,131 @@ function Payment({ user }) {
                 }))}
               </tbody>
             </table>
-            
-            {totalPages > 1 && (
-              <div className="vt-pagination">
-                <div className="vt-pagination-info">
-                  Showing {startEntry} to {endEntry} of {totalItems} entries
-                </div>
-                <div className="vt-pagination-controls">
-                  <button
-                    className="vt-pagination-btn"
-                    onClick={() => setCurrentPage(currentPage - 1)}
-                    disabled={currentPage === 1}
-                  >
-                    Previous
-                  </button>
-                  <div className="vt-pagination-pages">
-                    {getPageNumbers(currentPage, totalPages).map((p, idx) =>
-                      p === '...' ? (
-                        <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
-                      ) : (
-                        <button
-                          key={p}
-                          className={`vt-pagination-page ${currentPage === p ? 'vt-pagination-page-active' : ''}`}
-                          onClick={() => setCurrentPage(p)}
-                        >
-                          {p}
-                        </button>
-                      )
-                    )}
+          </div>
+
+          {/* Mobile Stackable Cards View (Same design as Billing Page) */}
+          <div className="vt-mobile-cards">
+            {paginatedBills.length === 0 ? (
+              <div className="vt-mobile-card">
+                <div className="vt-empty-state-in-table">
+                  <div className="vt-empty-check-icon">🔍</div>
+                  <div className="vt-empty-text">
+                    <p className="vt-empty-title">No matching bills found</p>
+                    <p className="vt-empty-message">Try adjusting your search or filter criteria.</p>
                   </div>
-                  <button
-                    className="vt-pagination-btn"
-                    onClick={() => setCurrentPage(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                  >
-                    Next
-                  </button>
                 </div>
               </div>
+            ) : (
+              paginatedBills.map((item) => {
+                const isCurrentPaying = payingBillId === item.id;
+                const overdue = isOverdue(item.dueDate);
+                const statusLabel = overdue ? 'Overdue' : (item.status || 'Unpaid');
+                const statusBadgeClass = overdue ? 'vt-status-overdue' : `vt-status-${(item.status || 'unpaid').toLowerCase()}`;
+                return (
+                  <div key={`mob-pay-${item.id}`} className="vt-mobile-card">
+                    <div className="vt-card-header">
+                      <span className="vt-ref-number">{item.billNumber || `BILL-${item.id}`}</span>
+                      <span className={`vt-status-badge ${statusBadgeClass}`} style={{ textTransform: 'capitalize' }}>
+                        {statusLabel}
+                      </span>
+                    </div>
+
+                    <div className="vt-card-title-wrap">
+                      <strong className="vt-card-title">{item.billType || 'Community Bill'}</strong>
+                      <span style={{ fontSize: '12px', color: '#64748b' }}>
+                        {item.billingPeriod ? `Billing Period: ${item.billingPeriod}` : (lotNumber ? `Lot ${lotNumber}` : '-')}
+                      </span>
+                    </div>
+
+                    <div className="vt-card-grid">
+                      <div className="vt-card-item">
+                        <span className="vt-card-label">Bill Type</span>
+                        <span className="vt-card-val">
+                          <span
+                            className="vt-type-badge"
+                            style={{
+                              backgroundColor: getBillTypeColor(item.billType).bg,
+                              color: getBillTypeColor(item.billType).text
+                            }}
+                          >
+                            {item.billType || '-'}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="vt-card-item">
+                        <span className="vt-card-label">Amount</span>
+                        <span className="vt-card-val vt-amount">{formatCurrency(item.amount)}</span>
+                      </div>
+                      <div className="vt-card-item" style={{ gridColumn: 'span 2' }}>
+                        <span className="vt-card-label">Due Date</span>
+                        <span className="vt-card-val">{formatDate(item.dueDate)}</span>
+                      </div>
+                    </div>
+
+                    <div className="vt-card-actions">
+                      <button
+                        type="button"
+                        disabled={isCurrentPaying}
+                        onClick={() => handlePayBill(item)}
+                        style={{
+                          padding: '6px 16px',
+                          background: isCurrentPaying ? '#94a3b8' : '#1d4ed8',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: '8px',
+                          fontWeight: '600',
+                          fontSize: '12px',
+                          cursor: isCurrentPaying ? 'not-allowed' : 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        {isCurrentPaying ? 'Processing...' : 'Pay'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
             )}
           </div>
+
+          {totalPages > 1 && (
+            <div className="vt-pagination">
+              <div className="vt-pagination-info">
+                Showing {startEntry} to {endEntry} of {totalItems} entries
+              </div>
+              <div className="vt-pagination-controls">
+                <button
+                  className="vt-pagination-btn"
+                  onClick={() => setCurrentPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </button>
+                <div className="vt-pagination-pages">
+                  {getPageNumbers(currentPage, totalPages).map((p, idx) =>
+                    p === '...' ? (
+                      <span key={`ellipsis-${idx}`} className="vt-pagination-ellipsis">...</span>
+                    ) : (
+                      <button
+                        key={p}
+                        className={`vt-pagination-page ${currentPage === p ? 'vt-pagination-page-active' : ''}`}
+                        onClick={() => setCurrentPage(p)}
+                      >
+                        {p}
+                      </button>
+                    )
+                  )}
+                </div>
+                <button
+                  className="vt-pagination-btn"
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

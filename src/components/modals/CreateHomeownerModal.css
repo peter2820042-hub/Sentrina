@@ -249,17 +249,25 @@
 
 /* Responsive Layout */
 @media (max-width: 640px) {
+  .ah-form-body {
+    padding: 14px;
+  }
+
   .ah-form-row {
     grid-template-columns: 1fr;
     gap: 10px;
   }
 
   .ah-modal-actions {
-    flex-direction: column-reverse;
+    flex-direction: row;
+    padding: 12px 14px;
+    gap: 8px;
   }
 
   .ah-cancel-btn,
   .ah-submit-btn {
-    width: 100%;
+    flex: 1;
+    min-height: 40px;
   }
 }
+
