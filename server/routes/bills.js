@@ -74,8 +74,15 @@ router.get('/', async (req, res) => {
       values.push(req.query.status);
     }
     if (req.query.date) {
-      conditions.push(`b.date_issued = $${idx++}`);
-      values.push(req.query.date);
+      if (req.query.date.length === 7) {
+        // YYYY-MM format from month picker: check both date_issued month and billing_period
+        conditions.push(`(TO_CHAR(b.date_issued, 'YYYY-MM') = $${idx} OR b.billing_period = $${idx})`);
+        idx++;
+        values.push(req.query.date);
+      } else {
+        conditions.push(`b.date_issued = $${idx++}`);
+        values.push(req.query.date);
+      }
     }
     if (req.query.q && req.query.q.trim()) {
       const q = `%${req.query.q.trim().toLowerCase()}%`;

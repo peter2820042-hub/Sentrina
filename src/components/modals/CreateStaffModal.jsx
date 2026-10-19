@@ -40,7 +40,16 @@ function CreateStaffModal({
     <div className="as-modal-overlay" onClick={onClose}>
       <div className="as-modal" onClick={(e) => e.stopPropagation()}>
         <div className="as-modal-header">
-          <h3 className="as-modal-title">Create New Staff</h3>
+          <div className="as-header-title-wrap">
+            <h3 className="as-modal-title">Create New Staff</h3>
+            <span className="as-target-subtitle">Register a new authorized staff personnel</span>
+          </div>
+          <button type="button" className="as-close-btn" onClick={onClose} aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
 
         <form className="as-modal-form" onSubmit={onSubmit}>
@@ -57,6 +66,7 @@ function CreateStaffModal({
                   tabIndex={-1}
                   className="as-input-readonly"
                 />
+                <span className="as-field-hint">Auto-assigned sequential staff ID</span>
               </div>
               <div className="as-form-group">
                 <label htmlFor="generated_password">Password <span className="as-badge">Auto-generated</span></label>
@@ -68,6 +78,7 @@ function CreateStaffModal({
                   tabIndex={-1}
                   className="as-input-readonly"
                 />
+                <span className="as-field-hint">Initial default access password</span>
               </div>
             </div>
 
@@ -83,6 +94,7 @@ function CreateStaffModal({
                   placeholder="juan@example.com"
                   required
                 />
+                <span className="as-field-hint">Official staff contact and notification email</span>
               </div>
               <div className="as-form-group">
                 <label htmlFor="phone">Phone <span className="required">*</span></label>
@@ -95,6 +107,7 @@ function CreateStaffModal({
                   placeholder="0912 345 6789"
                   required
                 />
+                <span className="as-field-hint">Mobile contact number for operations</span>
               </div>
             </div>
           </div>
@@ -107,10 +120,10 @@ function CreateStaffModal({
               {loading ? (
                 <span className="as-spinner-container">
                   <span className="as-spinner"></span>
-                  Adding...
+                  Creating...
                 </span>
               ) : (
-                'Create'
+                'Create Staff Member'
               )}
             </button>
           </div>

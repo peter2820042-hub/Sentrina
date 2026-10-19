@@ -17,7 +17,6 @@ const mapHomeowner = (r) => ({
   fullName: r.full_name,
   lotNumber: r.lot_number,
   block: r.block,
-  phase: r.phase,
   propertyOwnershipType: r.property_ownership_type,
   email: r.email,
   phone: r.phone,
@@ -216,7 +215,7 @@ router.get('/', async (req, res) => {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const result = await pool.query(
-      `SELECT id, username, first_name, last_name, full_name, lot_number, block, phase, property_ownership_type, email, phone, role, status, date_registered
+      `SELECT id, username, first_name, last_name, full_name, lot_number, block, property_ownership_type, email, phone, role, status, date_registered
        FROM homeowners
        ${whereClause}
        ORDER BY id`,
@@ -229,7 +228,6 @@ router.get('/', async (req, res) => {
       fullName: r.full_name,
       lotNumber: r.lot_number,
       block: r.block,
-      phase: r.phase,
       propertyOwnershipType: r.property_ownership_type,
       email: r.email,
       phone: r.phone,
@@ -274,7 +272,7 @@ router.get('/search', async (req, res) => {
     if (conditions.length === 0) {
       // No filters - return all homeowners (limited)
       result = await pool.query(
-        `SELECT id, first_name, last_name, full_name, lot_number, block, phase, property_ownership_type, email, phone, role, status, date_registered
+        `SELECT id, first_name, last_name, full_name, lot_number, block, property_ownership_type, email, phone, role, status, date_registered
          FROM homeowners
          ORDER BY full_name
          LIMIT 50`
@@ -283,7 +281,7 @@ router.get('/search', async (req, res) => {
       // Apply filters combined with AND
       const whereClause = conditions.join(' AND ');
       result = await pool.query(
-        `SELECT id, first_name, last_name, full_name, lot_number, block, phase, property_ownership_type, email, phone, role, status, date_registered
+        `SELECT id, first_name, last_name, full_name, lot_number, block, property_ownership_type, email, phone, role, status, date_registered
          FROM homeowners
          WHERE ${whereClause}
          ORDER BY full_name
@@ -297,7 +295,6 @@ router.get('/search', async (req, res) => {
       fullName: r.full_name,
       lotNumber: r.lot_number,
       block: r.block,
-      phase: r.phase,
       propertyOwnershipType: r.property_ownership_type,
       email: r.email,
       phone: r.phone,
@@ -368,23 +365,22 @@ router.put('/:id', async (req, res) => {
 // ============ UPDATE HOMEOWNER BY USERNAME ============
 router.put('/by-username/:username', async (req, res) => {
   const { username } = req.params;
-  const { lot_number, block, phase, full_name, email, phone, role, status } = req.body;
+  const { lot_number, block, full_name, email, phone, role, status } = req.body;
   
   try {
     const result = await pool.query(
       `UPDATE homeowners
        SET lot_number = COALESCE($1, lot_number),
            block = COALESCE($2, block),
-           phase = COALESCE($3, phase),
-           full_name = COALESCE($4, full_name),
-           email = COALESCE($5, email),
-           phone = COALESCE($6, phone),
-           role = COALESCE($7, role),
-           status = COALESCE($8, status),
+           full_name = COALESCE($3, full_name),
+           email = COALESCE($4, email),
+           phone = COALESCE($5, phone),
+           role = COALESCE($6, role),
+           status = COALESCE($7, status),
            updated_at = CURRENT_TIMESTAMP
-       WHERE username = $9
+       WHERE username = $8
        RETURNING *`,
-      [lot_number, block, phase, full_name, email, phone, role, status, username]
+      [lot_number, block, full_name, email, phone, role, status, username]
     );
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Homeowner not found' });

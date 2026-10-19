@@ -355,13 +355,13 @@ const Profile = ({ user }) => {
         onFieldChange={handleChange}
         saving={saving}
         fields={[
-          { name: 'username', label: 'Username', type: 'text', placeholder: 'Enter username', required: true },
-          { name: 'firstName', label: 'First Name', type: 'text', placeholder: 'Enter first name', required: true },
-          { name: 'lastName', label: 'Last Name', type: 'text', placeholder: 'Enter last name', required: true },
-          { name: 'email', label: 'Email', type: 'email', placeholder: 'Enter email', required: true },
-          { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: 'Enter phone number' },
-          { name: 'lotNumber', label: 'Lot Number', type: 'text', placeholder: 'Enter lot number' },
-          { name: 'block', label: 'Block', type: 'text', placeholder: 'Enter block' }
+          { name: 'username', label: 'Username', type: 'text', placeholder: 'Enter username', required: true, description: 'Unique sign-in username' },
+          { name: 'firstName', label: 'First Name', type: 'text', placeholder: 'Enter first name', required: true, description: 'Given legal first name' },
+          { name: 'lastName', label: 'Last Name', type: 'text', placeholder: 'Enter last name', required: true, description: 'Family or surname' },
+          { name: 'email', label: 'Email', type: 'email', placeholder: 'Enter email', required: true, description: 'Primary email for notices and HOA bills' },
+          { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: 'Enter phone number', description: 'Active mobile number for SMS/emergency' },
+          { name: 'block', label: 'Block', type: 'text', placeholder: 'Enter block', description: 'Subdivision block assignment' },
+          { name: 'lotNumber', label: 'Lot', type: 'text', placeholder: 'Enter lot number', description: 'Assigned lot number' }
         ]}
       />
 

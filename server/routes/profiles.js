@@ -29,7 +29,7 @@ router.get('/house/:id', async (req, res) => {
 
     // Get homeowner profile with house-specific fields
     const homeownerResult = await pool.query(
-      `SELECT id, username, full_name, lot_number, block, phase, email, phone, alt_phone,
+      `SELECT id, username, full_name, lot_number, block, email, phone, alt_phone,
               property_ownership_type, street, emergency_contact, emergency_relationship,
               emergency_phone, emergency_address, profile_image
        FROM homeowners WHERE id = $1`,
@@ -67,7 +67,6 @@ router.get('/house/:id', async (req, res) => {
       block: homeowner.block,
       lot: homeowner.lot_number,
       street: homeowner.street,
-      phase: homeowner.phase,
       // Emergency contact
       emergency_contact: homeowner.emergency_contact,
       emergency_relationship: homeowner.emergency_relationship,
@@ -195,7 +194,7 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
 
     // Fetch updated house info directly instead of making HTTP request
     const updatedHomeownerResult = await pool.query(
-      `SELECT id, username, full_name, lot_number, block, phase, email, phone, alt_phone,
+      `SELECT id, username, full_name, lot_number, block, email, phone, alt_phone,
               property_ownership_type, street, emergency_contact, emergency_relationship,
               emergency_phone, emergency_address, profile_image
        FROM homeowners WHERE id = $1`,
@@ -225,7 +224,6 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
       block: updatedHomeowner.block,
       lot: updatedHomeowner.lot_number,
       street: updatedHomeowner.street,
-      phase: updatedHomeowner.phase,
       emergency_contact: updatedHomeowner.emergency_contact,
       emergency_relationship: updatedHomeowner.emergency_relationship,
       emergency_phone: updatedHomeowner.emergency_phone,
@@ -256,7 +254,7 @@ router.get('/:id/:role', async (req, res) => {
     } else if (role === 'staff') {
       result = await pool.query('SELECT id, username, first_name, last_name, email, phone, position, profile_image, status, last_login, created_at FROM staffs WHERE id = $1', [id]);
     } else {
-      result = await pool.query('SELECT id, username, first_name, last_name, lot_number, block, phase, email, phone, alt_phone, profile_image, status, last_login, created_at FROM homeowners WHERE id = $1', [id]);
+      result = await pool.query('SELECT id, username, first_name, last_name, lot_number, block, email, phone, alt_phone, profile_image, status, last_login, created_at FROM homeowners WHERE id = $1', [id]);
     }
 
     if (result.rows.length === 0) {
@@ -293,7 +291,6 @@ router.get('/:id/:role', async (req, res) => {
         altPhone: user.alt_phone || null,
         lotNumber: user.lot_number,
         block: user.block,
-        phase: user.phase,
         profileImage: user.profile_image || null,
         status: user.status,
         lastLogin: user.last_login,
@@ -435,7 +432,7 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
     const full_name_computed = (first_name && last_name) ? (first_name + ' ' + last_name) : (first_name || last_name || null);
       const result = await pool.query(
         `UPDATE homeowners SET username = $1, first_name = $2, last_name = $3, full_name = $4, email = $5, phone = $6, alt_phone = $7, profile_image = $8, lot_number = $9, block = $10, updated_at = CURRENT_TIMESTAMP
-         WHERE id = $11 RETURNING id, username, first_name, last_name, full_name, lot_number, block, phase, email, phone, alt_phone, profile_image`,
+         WHERE id = $11 RETURNING id, username, first_name, last_name, full_name, lot_number, block, email, phone, alt_phone, profile_image`,
         [username, first_name, last_name, full_name_computed, email, phone, alt_phone || null, profile_image, lot_number || null, block || null, parsedId]
       );
 
@@ -463,7 +460,6 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
         fullName: userdata.full_name,
         lotNumber: userdata.lot_number,
         block: userdata.block,
-        phase: userdata.phase,
         email: userdata.email,
         phone: userdata.phone,
         altPhone: userdata.alt_phone || null,
@@ -479,7 +475,7 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
 // ============ UPDATE HOMEOWNER LOT INFORMATION ============
 router.put('/homeowner-lot/:id', validate(lotUpdateSchema), async (req, res) => {
   const { id } = req.params;
-  const { lot_number, block, phase } = req.validatedBody;
+  const { lot_number, block } = req.validatedBody;
   
   // Authorization check: verify user can only update their own lot info
   const authUser = req.jwtUser;
@@ -495,17 +491,17 @@ router.put('/homeowner-lot/:id', validate(lotUpdateSchema), async (req, res) => 
     }
     
     // Validate required fields
-    if (!lot_number || !block || !phase) {
-      return res.status(400).json({ error: 'Lot number, block, and phase are required' });
+    if (!lot_number || !block) {
+      return res.status(400).json({ error: 'Lot number and block are required' });
     }
     
     // Update lot information
     const result = await pool.query(
       `UPDATE homeowners
-       SET lot_number = $1, block = $2, phase = $3, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $4
-       RETURNING id, username, full_name, lot_number, block, phase, email, phone`,
-      [lot_number, block, phase, parsedId]
+       SET lot_number = $1, block = $2, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $3
+       RETURNING id, username, full_name, lot_number, block, email, phone`,
+      [lot_number, block, parsedId]
     );
     
     if (result.rows.length === 0) {
@@ -516,7 +512,7 @@ router.put('/homeowner-lot/:id', validate(lotUpdateSchema), async (req, res) => 
     const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
     await logAudit({
       userName: authUser?.username || 'unknown', userRole: authUser?.role || 'homeowner', action: 'Update Lot Information',
-      module: 'House', description: `Updated lot info to Lot ${lot_number}, Block ${block}, Phase ${phase}`, ipAddress: clientIp,
+      module: 'House', description: `Updated lot info to Lot ${lot_number}, Block ${block}`, ipAddress: clientIp,
     });
 
     
@@ -529,7 +525,6 @@ router.put('/homeowner-lot/:id', validate(lotUpdateSchema), async (req, res) => 
         fullName: userdata.full_name,
         lotNumber: userdata.lot_number,
         block: userdata.block,
-        phase: userdata.phase,
         email: userdata.email,
         phone: userdata.phone
       }

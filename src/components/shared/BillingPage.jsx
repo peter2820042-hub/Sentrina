@@ -463,6 +463,75 @@ function BillingPage({ user, role }) {
         }
       />
 
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search bills by resident name, lot, reference..."
+        filters={[
+          {
+            label: 'Bill Type',
+            type: 'select',
+            value: filterType,
+            onChange: setFilterType,
+            options: [
+              { label: 'All Bill Types', value: '' },
+              { label: 'Monthly Dues', value: 'Monthly Dues' },
+              { label: 'Association Fee', value: 'Association Fee' },
+              { label: 'Security Fee', value: 'Security Fee' },
+              { label: 'Maintenance Fee', value: 'Maintenance Fee' },
+              { label: 'Water', value: 'Water' },
+              { label: 'Electricity', value: 'Electricity' },
+            ]
+          },
+          {
+            label: 'Block',
+            type: 'select',
+            value: filterBlock,
+            onChange: (val) => {
+              setFilterBlock(val);
+              setFilterLot('');
+            },
+            options: [
+              { label: 'All Blocks', value: '' },
+              ...uniqueBlocks.map(b => ({ label: `Block ${b}`, value: b }))
+            ]
+          },
+          {
+            label: 'Lot',
+            type: 'select',
+            value: filterLot,
+            onChange: setFilterLot,
+            options: [
+              { label: 'All Lots', value: '' },
+              ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+            ]
+          },
+          {
+            label: 'Status',
+            type: 'select',
+            value: filterStatus,
+            onChange: setFilterStatus,
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Paid', value: 'paid' },
+              { label: 'Pending', value: 'pending' },
+              { label: 'Unpaid', value: 'unpaid' },
+              { label: 'Overdue', value: 'overdue' },
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: setFilterDate
+          }
+        ]}
+        onClear={() => {
+          setSearchQuery('');
+          clearFilters();
+        }}
+      />
+
       <BillingTable
         bills={bills}
         loading={loading}

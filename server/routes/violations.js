@@ -162,8 +162,13 @@ router.get('/', requireAdminOrStaff, async (req, res) => {
       values.push(req.query.status);
     }
     if (req.query.date) {
-      conditions.push(`v.date_issued = $${idx++}`);
-      values.push(req.query.date);
+      if (req.query.date.length === 7) {
+        conditions.push(`TO_CHAR(v.date_issued, 'YYYY-MM') = $${idx++}`);
+        values.push(req.query.date);
+      } else {
+        conditions.push(`v.date_issued = $${idx++}`);
+        values.push(req.query.date);
+      }
     }
     if (req.query.q && req.query.q.trim()) {
       const q = `%${req.query.q.trim().toLowerCase()}%`;
@@ -643,8 +648,13 @@ router.get('/reports', requireAdminOrStaff, async (req, res) => {
       values.push(req.query.status);
     }
     if (req.query.date) {
-      conditions.push(`vr.incident_date = $${idx++}`);
-      values.push(req.query.date);
+      if (req.query.date.length === 7) {
+        conditions.push(`TO_CHAR(vr.incident_date, 'YYYY-MM') = $${idx++}`);
+        values.push(req.query.date);
+      } else {
+        conditions.push(`vr.incident_date = $${idx++}`);
+        values.push(req.query.date);
+      }
     }
     if (req.query.q && req.query.q.trim()) {
       const q = `%${req.query.q.trim().toLowerCase()}%`;

@@ -64,7 +64,7 @@ export function useSignedAccounts(onHomeownerAdded) {
       });
       const data = await response.json();
       if (response.ok) {
-        showToast('success', data.message || 'Account rejected successfully!');
+        showToast('deleted', data.message || 'Account registration rejected.', { title: 'Rejected' });
         fetchSignedAccounts();
         return { success: true };
       } else {

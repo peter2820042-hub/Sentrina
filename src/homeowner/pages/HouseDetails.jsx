@@ -23,7 +23,6 @@ function HouseDetails({ user }) {
     emergency_address: '',
     householdMembers: [],
     vehicles: [],
-    phase: '',
     property_ownership_type: ''
   });
   const [loading, setLoading] = useState(true);
@@ -49,7 +48,6 @@ function HouseDetails({ user }) {
             emergency_address: data.houseInfo.emergency_address || '',
             householdMembers: data.houseInfo.householdMembers || [],
             vehicles: data.houseInfo.vehicles || [],
-            phase: data.houseInfo.phase || '',
             property_ownership_type: data.houseInfo.property_ownership_type || ''
           });
         }
@@ -97,7 +95,6 @@ function HouseDetails({ user }) {
             emergency_address: result.houseInfo.emergency_address || '',
             householdMembers: result.houseInfo.householdMembers || [],
             vehicles: result.houseInfo.vehicles || [],
-            phase: result.houseInfo.phase || '',
             property_ownership_type: result.houseInfo.property_ownership_type || ''
           });
         }
@@ -150,10 +147,6 @@ function HouseDetails({ user }) {
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '8px' }}>
               <span style={{ color: '#64748b', fontSize: '13px' }}>Lot</span>
               <span style={{ fontWeight: '500', color: '#334155', fontSize: '14px' }}>{user?.lotNumber || user?.lot_number || '-'}</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '8px' }}>
-              <span style={{ color: '#64748b', fontSize: '13px' }}>Phase</span>
-              <span style={{ fontWeight: '500', color: '#334155', fontSize: '14px' }}>{houseInfo.phase || user?.phase || '-'}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: '#64748b', fontSize: '13px' }}>Ownership Type</span>

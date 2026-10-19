@@ -231,6 +231,14 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
 
   const handleAddSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.image) {
+      alert('Please attach photo evidence / proof');
+      return;
+    }
+    if (!formData.description || !formData.description.trim()) {
+      alert('Description is required');
+      return;
+    }
     setSubmitting(true);
     const existingCount = violations.filter(v =>
       String(v.block) === String(formData.block) &&
@@ -434,6 +442,50 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         />
       )}
 
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search violations by resident name, lot, reference..."
+        filters={[
+          {
+            label: 'Violation Type',
+            type: 'select',
+            value: filterType,
+            onChange: setFilterType,
+            options: [
+              { label: 'All Violation Types', value: '' },
+              ...violationTypes.map(t => ({ label: t, value: t }))
+            ]
+          },
+          {
+            label: 'Block',
+            type: 'select',
+            value: filterBlock,
+            onChange: setFilterBlock,
+            options: [
+              { label: 'All Blocks', value: '' },
+              ...uniqueBlocks.map(b => ({ label: `Block ${b}`, value: b }))
+            ]
+          },
+          {
+            label: 'Lot',
+            type: 'select',
+            value: filterLot,
+            onChange: setFilterLot,
+            options: [
+              { label: 'All Lots', value: '' },
+              ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: setFilterDate
+          }
+        ]}
+        onClear={clearFilters}
+      />
 
       <ViolationTable
         violations={paginatedViolations}

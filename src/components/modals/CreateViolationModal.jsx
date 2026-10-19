@@ -81,9 +81,20 @@ function CreateViolationModal({
 
         {/* Header Section */}
         <div className="av-modal-header">
-          <h3 className="av-modal-title">
-            {editingViolation ? 'Edit Violation' : 'Create New Violation'}
-          </h3>
+          <div className="av-header-title-wrap">
+            <h3 className="av-modal-title">
+              {editingViolation ? 'Edit Violation' : 'Create New Violation'}
+            </h3>
+            <span className="av-target-subtitle">
+              {editingViolation ? 'Update community infraction record' : 'Issue policy notice or record a new violation'}
+            </span>
+          </div>
+          <button type="button" className="av-close-btn" onClick={onClose} aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
 
         {/* Form Body */}
@@ -105,10 +116,11 @@ function CreateViolationModal({
                     <option key={block} value={block}>{block}</option>
                   ))}
                 </select>
+                <span className="av-field-hint">Select resident's subdivision block</span>
               </div>
 
               <div className="av-form-group">
-                <label htmlFor="lotNumber">Lot Number <span className="required">*</span></label>
+                <label htmlFor="lotNumber">Lot <span className="required">*</span></label>
                 <select
                   id="lotNumber"
                   name="lotNumber"
@@ -123,6 +135,7 @@ function CreateViolationModal({
                     </option>
                   ))}
                 </select>
+                <span className="av-field-hint">Target lot number for infraction</span>
               </div>
             </div>
 
@@ -142,17 +155,19 @@ function CreateViolationModal({
                     <option key={type} value={type}>{type}</option>
                   ))}
                 </select>
+                <span className="av-field-hint">Community guideline or rule breached</span>
               </div>
 
               <div className="av-form-group">
                 <label htmlFor="penalty">Penalty / Fine Amount</label>
                 {penaltyField}
+                <span className="av-field-hint">Applicable fine or disciplinary fee in PHP</span>
               </div>
             </div>
 
             {/* Picture / Evidence Proof Attachment */}
             <div className="av-form-group">
-              <label htmlFor="violationImage">Picture / Evidence (Optional)</label>
+              <label htmlFor="violationImage">Picture / Evidence <span className="required">*</span></label>
               {!formData.image ? (
                 <label className="av-file-upload-box" htmlFor="violationImage">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
@@ -185,11 +200,12 @@ function CreateViolationModal({
                   </div>
                 </div>
               )}
+              <span className="av-field-hint">Photo proof or visual documentation of the violation</span>
             </div>
 
             {/* Description Textarea */}
             <div className="av-form-group">
-              <label htmlFor="description">Description</label>
+              <label htmlFor="description">Description <span className="required">*</span></label>
               <textarea
                 id="description"
                 name="description"
@@ -197,7 +213,9 @@ function CreateViolationModal({
                 onChange={onInputChange}
                 rows="3"
                 placeholder="Enter details or notes regarding the violation..."
+                required
               />
+              <span className="av-field-hint">Specific incident details, timestamps, or offender information</span>
             </div>
 
           </div>

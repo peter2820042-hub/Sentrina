@@ -43,7 +43,7 @@ router.post('/login', validate(loginSchema), async (req, res) => {
         passwordHash = user.password_hash;
       } else {
         result = await pool.query(
-          'SELECT id, username, password_hash, email, phone, profile_image, full_name, lot_number, block, phase FROM homeowners WHERE username = $1 AND status = $2',
+          'SELECT id, username, password_hash, email, phone, profile_image, full_name, lot_number, block FROM homeowners WHERE username = $1 AND status = $2',
           [normalizedUsername, 'active']
         );
 
@@ -103,7 +103,6 @@ router.post('/login', validate(loginSchema), async (req, res) => {
           phone: user.phone || '',
           lotNumber: user.lot_number || '',
           block: user.block || '',
-          phase: user.phase || '',
           position: user.position || '',
           profileImage: user.profile_image || null
         }
@@ -312,7 +311,7 @@ router.get('/accounts', async (req, res) => {
     }
     if (!roleFilter || roleFilter === 'homeowner') {
       homeownersPromise = pool.query(
-        'SELECT id, username, full_name, lot_number, block, phase, email, phone, profile_image, status, created_at FROM homeowners ORDER BY created_at DESC'
+        'SELECT id, username, full_name, lot_number, block, email, phone, profile_image, status, created_at FROM homeowners ORDER BY created_at DESC'
       );
     }
 

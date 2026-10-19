@@ -320,11 +320,11 @@ const Profile = ({ user }) => {
         onFieldChange={handleChange}
         saving={saving}
         fields={[
-          { name: 'firstName', label: 'First Name', type: 'text', placeholder: 'Enter first name', required: true },
-          { name: 'lastName', label: 'Last Name', type: 'text', placeholder: 'Enter last name', required: true },
-          { name: 'username', label: 'Username', type: 'text', placeholder: 'Enter username', required: true },
-          { name: 'email', label: 'Email', type: 'email', placeholder: 'Enter email', required: true },
-          { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: 'Enter phone number' }
+          { name: 'firstName', label: 'First Name', type: 'text', placeholder: 'Enter first name', required: true, description: 'Given legal first name' },
+          { name: 'lastName', label: 'Last Name', type: 'text', placeholder: 'Enter last name', required: true, description: 'Family or surname' },
+          { name: 'username', label: 'Username', type: 'text', placeholder: 'Enter username', required: true, description: 'Unique sign-in username' },
+          { name: 'email', label: 'Email', type: 'email', placeholder: 'Enter email', required: true, description: 'Primary email for alerts and notices' },
+          { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: 'Enter phone number', description: 'Active mobile contact number' }
         ]}
       />
 

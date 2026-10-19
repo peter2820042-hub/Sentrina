@@ -72,7 +72,7 @@ function ChangeViolationsModal({
                 </div>
 
                 <div className="av-form-group">
-                  <label htmlFor="lotNumber">Lot Number <span className="required">*</span></label>
+                  <label htmlFor="lotNumber">Lot <span className="required">*</span></label>
                   <select
                     id="lotNumber"
                     name="lotNumber"

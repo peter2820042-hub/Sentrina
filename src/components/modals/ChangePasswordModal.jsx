@@ -17,7 +17,7 @@ const EyeClosedIcon = () => (
   </svg>
 );
 
-const PasswordField = ({ id, label, value, onChange, visible, setVisible }) => (
+const PasswordField = ({ id, label, value, onChange, visible, setVisible, description }) => (
   <div className="ap-form-group">
     <label htmlFor={id}>
       {label}
@@ -41,6 +41,7 @@ const PasswordField = ({ id, label, value, onChange, visible, setVisible }) => (
         {visible ? <EyeClosedIcon /> : <EyeOpenIcon />}
       </button>
     </div>
+    {description && <span className="ap-field-hint">{description}</span>}
   </div>
 );
 
@@ -105,7 +106,21 @@ function ChangePasswordModal({
         aria-labelledby="ap-password-modal-title"
       >
         <div className="ap-modal-header">
-          <h3 className="ap-modal-title" id="ap-password-modal-title">Change Password</h3>
+          <div className="ap-header-title-wrap">
+            <h3 className="ap-modal-title" id="ap-password-modal-title">Change Password</h3>
+            <span className="ap-header-subtitle">Enter your current password and create a new secure password</span>
+          </div>
+          <button
+            type="button"
+            className="ap-close-btn"
+            onClick={onClose}
+            aria-label="Close modal"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2.5" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
 
         <form className="ap-modal-form" onSubmit={handleSubmit}>
@@ -117,6 +132,7 @@ function ChangePasswordModal({
               onChange={(e) => setCurrentPassword(e.target.value)}
               visible={showCurrent}
               setVisible={setShowCurrent}
+              description="Enter your existing account password to authenticate"
             />
 
             <PasswordField
@@ -126,9 +142,8 @@ function ChangePasswordModal({
               onChange={(e) => setNewPassword(e.target.value)}
               visible={showNew}
               setVisible={setShowNew}
+              description="Must be at least 6 characters long"
             />
-
-
 
             <PasswordField
               id="confirmPassword"
@@ -137,6 +152,7 @@ function ChangePasswordModal({
               onChange={(e) => setConfirmPassword(e.target.value)}
               visible={showConfirm}
               setVisible={setShowConfirm}
+              description="Re-type your new password to ensure it matches"
             />
 
             {hasMismatch && (

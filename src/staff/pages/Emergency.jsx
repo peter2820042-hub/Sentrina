@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import EmergencyAlertTable from '../../components/table/EmergencyAlertTable';
 import '../../components/table/Table.css';
 import PageHeader from '../../layouts/PageHeader';
+import SearchFilter from '../../components/shared/SearchFilter';
 import { NotificationIcon } from '../../assets/Icons';
 import ViewEmergencyModal from '../../components/modals/ViewEmergencyModal';
 import ReviewEmergencyModal from '../../components/modals/ReviewEmergencyModal';
@@ -28,11 +29,10 @@ function Emergency({ user }) {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterDate, setFilterDate] = useState('');
   const [isArchiveMode, setIsArchiveMode] = useState(false);
 
   // Modals state
@@ -61,9 +61,7 @@ function Emergency({ user }) {
       setLoading(true);
       const params = new URLSearchParams();
       params.set('page', '1');
-      params.set('limit', '100');
-      if (priorityFilter) params.set('priority', priorityFilter);
-      if (searchTerm.trim()) params.set('q', searchTerm.trim());
+      params.set('limit', '500');
       if (archiveMode) {
         params.set('isArchived', 'true');
         params.set('is_archived', 'true');
@@ -76,15 +74,13 @@ function Emergency({ user }) {
         const data = await res.json();
         const alertsArray = Array.isArray(data?.data) ? data.data : [];
         setAlerts(alertsArray);
-        setTotalPages(data?.pagination?.totalPages || 1);
-        setTotalCount(data?.pagination?.total || 0);
       }
     } catch (err) {
       console.error('Error fetching alerts:', err);
     } finally {
       setLoading(false);
     }
-  }, [priorityFilter, searchTerm, isArchiveMode]);
+  }, [isArchiveMode]);
 
   useEffect(() => {
     fetchAlerts(isArchiveMode);
@@ -155,7 +151,7 @@ function Emergency({ user }) {
           if (res.ok) {
             setAlerts((prev) => prev.filter((a) => a.id !== alert.id));
             setTotalCount((prev) => Math.max(0, prev - 1));
-            showToast('success', 'Incident removed successfully');
+            showToast('deleted', 'Incident removed successfully', { title: 'Removed' });
           } else {
             const errData = await res.json().catch(() => ({}));
             showToast('error', errData.error || 'Failed to remove incident');
@@ -202,10 +198,44 @@ function Emergency({ user }) {
     });
   };
 
-  // Active emergencies: reports that are newly alerted/pending
-  const activeAlerts = alerts.filter((a) => a.status === 'active' || a.status === 'pending');
-  // Resolved & Acknowledged incidents: reports that are acknowledged by security or fully resolved
-  const handledAlerts = alerts.filter((a) => a.status === 'acknowledged' || a.status === 'resolved');
+  // Filtered Alerts
+  const filteredAlerts = useMemo(() => {
+    return alerts.filter((a) => {
+      const q = searchTerm.toLowerCase().trim();
+      const matchSearch =
+        !q ||
+        (a.title && a.title.toLowerCase().includes(q)) ||
+        (a.description && a.description.toLowerCase().includes(q)) ||
+        (a.location && a.location.toLowerCase().includes(q)) ||
+        (a.alertedBy && a.alertedBy.toLowerCase().includes(q)) ||
+        (a.contactNumber && a.contactNumber.toLowerCase().includes(q));
+
+      const matchPriority =
+        !priorityFilter || (a.priority && a.priority.toLowerCase() === priorityFilter.toLowerCase());
+
+      const rawStatus = (a.status || 'pending').toLowerCase();
+      const matchStatus =
+        !statusFilter || rawStatus === statusFilter.toLowerCase();
+
+      const matchDate = !filterDate || (() => {
+        const dateToCheck = a.alertedAt || a.createdAt || a.date;
+        if (!dateToCheck) return false;
+        const d = new Date(dateToCheck);
+        if (isNaN(d.getTime())) return false;
+        const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return yearMonth === filterDate;
+      })();
+
+      return matchSearch && matchPriority && matchStatus && matchDate;
+    });
+  }, [alerts, searchTerm, priorityFilter, statusFilter, filterDate]);
+
+  // Pagination Logic
+  const totalCount = filteredAlerts.length;
+  const totalPages = Math.ceil(totalCount / itemsPerPage) || 1;
+  const startEntry = totalCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+  const endEntry = Math.min(currentPage * itemsPerPage, totalCount);
+  const paginatedAlerts = filteredAlerts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const formatDateTime = (dateStr) => {
     if (!dateStr) return '-';
@@ -238,9 +268,6 @@ function Emergency({ user }) {
     return pages;
   };
 
-  const startEntry = totalCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
-  const endEntry = Math.min(currentPage * itemsPerPage, totalCount);
-
   return (
     <div className="adm-reports-container">
       <PageHeader
@@ -249,10 +276,70 @@ function Emergency({ user }) {
         subtitle="Monitor community emergencies and coordinate response with security"
       />
 
-      <div className="vw-table-section" style={{ marginTop: '24px' }}>
+      {/* Search and Filters */}
+      <SearchFilter
+        searchQuery={searchTerm}
+        onSearchChange={(val) => {
+          setSearchTerm(val);
+          setCurrentPage(1);
+        }}
+        searchPlaceholder="Search incident, location, resident, contact..."
+        filters={[
+          {
+            type: 'select',
+            label: 'Priority',
+            value: priorityFilter,
+            onChange: (val) => {
+              setPriorityFilter(val);
+              setCurrentPage(1);
+            },
+            options: [
+              { label: 'All Priorities', value: '' },
+              { label: 'Critical', value: 'critical' },
+              { label: 'High', value: 'high' },
+              { label: 'Medium', value: 'medium' },
+              { label: 'Low', value: 'low' },
+            ]
+          },
+          {
+            type: 'select',
+            label: 'Status',
+            value: statusFilter,
+            onChange: (val) => {
+              setStatusFilter(val);
+              setCurrentPage(1);
+            },
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Active', value: 'active' },
+              { label: 'Pending', value: 'pending' },
+              { label: 'Acknowledged', value: 'acknowledged' },
+              { label: 'Resolved', value: 'resolved' },
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: (val) => {
+              setFilterDate(val);
+              setCurrentPage(1);
+            }
+          }
+        ]}
+        onClear={() => {
+          setSearchTerm('');
+          setPriorityFilter('');
+          setStatusFilter('');
+          setFilterDate('');
+          setCurrentPage(1);
+        }}
+      />
+
+      <div className="vw-table-section" style={{ marginTop: '16px' }}>
         <EmergencyAlertTable
           loading={loading}
-          alerts={alerts}
+          alerts={paginatedAlerts}
           formatDateTime={formatDateTime}
           onReview={(alert) => setSelectedAlertForReview(alert)}
           onView={(alert) => setSelectedAlertForView(alert)}
@@ -261,7 +348,7 @@ function Emergency({ user }) {
           isArchiveMode={isArchiveMode}
           statusMap={STATUS_MAP}
           title={isArchiveMode ? "Archived Emergency Incidents" : "Emergency Incidents"}
-          recordCount={alerts.length}
+          recordCount={totalCount}
           actionHeader={
             <button
               type="button"

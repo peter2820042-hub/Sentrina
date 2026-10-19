@@ -15,6 +15,9 @@ export function usePayments() {
       queryParams.set('limit', params.itemsPerPage);
       if (params.filterMethod) queryParams.set('method', params.filterMethod);
       if (params.filterStatus) queryParams.set('status', params.filterStatus);
+      if (params.filterBlock) queryParams.set('block', params.filterBlock);
+      if (params.filterLot) queryParams.set('lotNumber', params.filterLot);
+      if (params.filterDate) queryParams.set('date', params.filterDate);
       if (params.searchQuery?.trim()) queryParams.set('q', params.searchQuery.trim());
 
       const response = await fetch(`/api/payments?${queryParams.toString()}`);

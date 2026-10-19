@@ -136,11 +136,26 @@ export function useBilling() {
       });
       const data = await response.json();
       if (response.ok) {
-        showToast('success', data.message || `Generated ${data.generated} monthly dues successfully!`);
-        return { success: true };
+        if (data.generated === 0) {
+          showToast(
+            'warning',
+            `All ${data.skipped || 'active'} homeowners already have monthly dues for this billing period.`
+          );
+        } else if (data.skipped > 0) {
+          showToast(
+            'success',
+            `Generated ${data.generated} monthly dues successfully! (${data.skipped} already existing was skipped)`
+          );
+        } else {
+          showToast(
+            'success',
+            data.message || `Generated ${data.generated} monthly dues successfully!`
+          );
+        }
+        return { success: true, ...data };
       } else {
         showToast('error', data.error || 'Failed to generate dues');
-        return { success: false };
+        return { success: false, ...data };
       }
     } catch {
       showToast('error', 'Failed to connect to server');

@@ -4,6 +4,7 @@ import ViolationReportsTable from '../../components/table/ViolationReportsTable'
 import ReviewViolationReportModal from '../../components/modals/ReviewViolationReportModal';
 import ViewReportedViolationModal from '../../components/modals/ViewReportedViolationModal';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
+import SearchFilter from '../../components/shared/SearchFilter';
 import { useViolationReports } from '../../hooks/useViolationReports';
 import { useViolations } from '../../hooks/useViolations';
 
@@ -141,7 +142,68 @@ function ViolationReports({ hideHeader = false }) {
         />
       )}
 
-
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search violation reports by resident, lot, type..."
+        filters={[
+          {
+            label: 'Violation Type',
+            type: 'select',
+            value: filterType,
+            onChange: setFilterType,
+            options: [
+              { label: 'All Violation Types', value: '' },
+              'Illegal Parking',
+              'Waste Disposal',
+              'Pet Violation',
+              'Noise after hours',
+              'Property Damage',
+              'Unauthorized Construction',
+              'Other'
+            ].map(t => typeof t === 'string' ? { label: t, value: t === 'All Violation Types' ? '' : t } : t)
+          },
+          {
+            label: 'Block',
+            type: 'select',
+            value: filterBlock,
+            onChange: setFilterBlock,
+            options: [
+              { label: 'All Blocks', value: '' },
+              ...uniqueBlocks.map(b => ({ label: `Block ${b}`, value: b }))
+            ]
+          },
+          {
+            label: 'Lot',
+            type: 'select',
+            value: filterLot,
+            onChange: setFilterLot,
+            options: [
+              { label: 'All Lots', value: '' },
+              ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+            ]
+          },
+          {
+            label: 'Status',
+            type: 'select',
+            value: filterStatus,
+            onChange: setFilterStatus,
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Pending', value: 'pending' },
+              { label: 'Under Review', value: 'under_review' },
+              { label: 'Dismissed', value: 'dismissed' }
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: setFilterDate
+          }
+        ]}
+        onClear={clearFilters}
+      />
 
       <ViolationReportsTable
         reports={reports}

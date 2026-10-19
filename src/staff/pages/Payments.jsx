@@ -5,6 +5,7 @@ import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
 import KpiCards from '../../components/dashboard/KpiCards';
+import SearchFilter from '../../components/shared/SearchFilter';
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('en-PH', {
@@ -35,6 +36,10 @@ function StaffPayment() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMethod, setFilterMethod] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [filterBlock, setFilterBlock] = useState('');
+  const [filterLot, setFilterLot] = useState('');
+  const [filterDate, setFilterDate] = useState('');
 
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
@@ -46,6 +51,10 @@ function StaffPayment() {
       params.set('page', currentPage);
       params.set('limit', itemsPerPage);
       if (filterMethod) params.set('method', filterMethod);
+      if (filterStatus) params.set('status', filterStatus);
+      if (filterBlock) params.set('block', filterBlock);
+      if (filterLot) params.set('lotNumber', filterLot);
+      if (filterDate) params.set('date', filterDate);
       if (searchQuery.trim()) params.set('q', searchQuery.trim());
 
       const response = await fetch(`/api/payments?${params.toString()}`);
@@ -62,7 +71,7 @@ function StaffPayment() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, itemsPerPage, filterMethod, searchQuery]);
+  }, [currentPage, itemsPerPage, filterMethod, filterStatus, filterBlock, filterLot, filterDate, searchQuery]);
 
   useEffect(() => {
     fetchPayments();
@@ -70,11 +79,15 @@ function StaffPayment() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, filterMethod]);
+  }, [searchQuery, filterMethod, filterStatus, filterBlock, filterLot, filterDate]);
 
   const clearFilters = () => {
     setSearchQuery('');
     setFilterMethod('');
+    setFilterStatus('');
+    setFilterBlock('');
+    setFilterLot('');
+    setFilterDate('');
     setCurrentPage(1);
   };
 
@@ -172,6 +185,70 @@ function StaffPayment() {
       <div className="adm-kpi-section">
         <KpiCards kpis={{ ...stats, formatCurrency }} type="payments" />
       </div>
+
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search payments by resident, lot, PayMongo reference..."
+        filters={[
+          {
+            label: 'Payment Method',
+            type: 'select',
+            value: filterMethod,
+            onChange: setFilterMethod,
+            options: [
+              { label: 'All Methods', value: '' },
+              { label: 'Cash', value: 'cash' },
+              { label: 'GCash', value: 'gcash' },
+              { label: 'PayMongo', value: 'paymongo' },
+              { label: 'Bank Transfer', value: 'bank_transfer' },
+            ]
+          },
+          {
+            label: 'Status',
+            type: 'select',
+            value: filterStatus,
+            onChange: setFilterStatus,
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Paid', value: 'paid' },
+              { label: 'Pending', value: 'pending' },
+              { label: 'Approved', value: 'approved' },
+              { label: 'Rejected', value: 'rejected' },
+            ]
+          },
+          {
+            label: 'Block',
+            type: 'select',
+            value: filterBlock,
+            onChange: setFilterBlock,
+            options: [
+              { label: 'All Blocks', value: '' },
+              { label: 'Block 1', value: '1' },
+              { label: 'Block 2', value: '2' },
+              { label: 'Block 3', value: '3' },
+              { label: 'Block 4', value: '4' },
+            ]
+          },
+          {
+            label: 'Lot',
+            type: 'select',
+            value: filterLot,
+            onChange: setFilterLot,
+            options: [
+              { label: 'All Lots', value: '' },
+              ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: setFilterDate
+          }
+        ]}
+        onClear={clearFilters}
+      />
 
       <PaymentTable
         payments={payments}

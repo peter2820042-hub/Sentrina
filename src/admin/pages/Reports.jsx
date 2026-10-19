@@ -34,6 +34,7 @@ function Reports({ role = 'admin' }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRangeFilter, setDateRangeFilter] = useState('all');
   const [reportBlockFilter, setReportBlockFilter] = useState('');
+  const [reportLotFilter, setReportLotFilter] = useState('');
   const [reportStatusFilter, setReportStatusFilter] = useState('');
   const [reportBillTypeFilter, setReportBillTypeFilter] = useState('');
 
@@ -162,6 +163,7 @@ function Reports({ role = 'admin' }) {
     setCurrentDataPage(prev => ({ ...prev, [tab]: 1 }));
     setSearchTerm('');
     setReportBlockFilter('');
+    setReportLotFilter('');
     setReportStatusFilter('');
     setReportBillTypeFilter('');
   };
@@ -198,7 +200,10 @@ function Reports({ role = 'admin' }) {
       }
     }
     if (reportBlockFilter) {
-      filtered = filtered.filter(item => item.block === reportBlockFilter);
+      filtered = filtered.filter(item => String(item.block) === String(reportBlockFilter));
+    }
+    if (reportLotFilter) {
+      filtered = filtered.filter(item => String(item.lotNumber) === String(reportLotFilter));
     }
     if (reportStatusFilter) {
       filtered = filtered.filter(item => item.status === reportStatusFilter);
@@ -435,11 +440,10 @@ function Reports({ role = 'admin' }) {
                   <h3>Billing Statements Master Ledger</h3>
                   <p>Comprehensive record of all assessment fees, monthly dues, and utilities</p>
                 </div>
-                {role !== 'staff' && (
-                  <SearchFilter
-                    searchQuery={searchTerm}
-                    onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); }}
-                    searchPlaceholder="Search bills..."
+                <SearchFilter
+                  searchQuery={searchTerm}
+                  onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); }}
+                  searchPlaceholder="Search bills..."
                     filters={[
                       {
                         type: 'select',
@@ -449,6 +453,16 @@ function Reports({ role = 'admin' }) {
                         options: [
                           { label: 'All Blocks', value: '' },
                           ...[...new Set(bills.map(b => b.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
+                        ]
+                      },
+                      {
+                        type: 'select',
+                        label: 'Lot',
+                        value: reportLotFilter,
+                        onChange: (val) => { setReportLotFilter(val); setCurrentDataPage(prev => ({ ...prev, bills: 1 })); },
+                        options: [
+                          { label: 'All Lots', value: '' },
+                          ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
                         ]
                       },
                       {
@@ -464,8 +478,14 @@ function Reports({ role = 'admin' }) {
                         ]
                       }
                     ]}
+                    onClear={() => {
+                      setSearchTerm('');
+                      setReportBlockFilter('');
+                      setReportLotFilter('');
+                      setReportStatusFilter('');
+                      setCurrentDataPage(prev => ({ ...prev, bills: 1 }));
+                    }}
                   />
-                )}
               </div>
 
               {(() => {
@@ -511,11 +531,10 @@ function Reports({ role = 'admin' }) {
                   <h3>Approved Collections &amp; Remittances Audit</h3>
                   <p>Verified funds received through GCash, QR Ph, Card, or Admin Cash Desk</p>
                 </div>
-                {role !== 'staff' && (
-                  <SearchFilter
-                    searchQuery={searchTerm}
-                    onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); }}
-                    searchPlaceholder="Search payments..."
+                <SearchFilter
+                  searchQuery={searchTerm}
+                  onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); }}
+                  searchPlaceholder="Search payments..."
                     filters={[
                       {
                         type: 'select',
@@ -525,6 +544,16 @@ function Reports({ role = 'admin' }) {
                         options: [
                           { label: 'All Blocks', value: '' },
                           ...[...new Set(payments.map(p => p.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
+                        ]
+                      },
+                      {
+                        type: 'select',
+                        label: 'Lot',
+                        value: reportLotFilter,
+                        onChange: (val) => { setReportLotFilter(val); setCurrentDataPage(prev => ({ ...prev, payments: 1 })); },
+                        options: [
+                          { label: 'All Lots', value: '' },
+                          ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
                         ]
                       },
                       {
@@ -540,8 +569,14 @@ function Reports({ role = 'admin' }) {
                         ]
                       }
                     ]}
+                    onClear={() => {
+                      setSearchTerm('');
+                      setReportBlockFilter('');
+                      setReportLotFilter('');
+                      setReportStatusFilter('');
+                      setCurrentDataPage(prev => ({ ...prev, payments: 1 }));
+                    }}
                   />
-                )}
               </div>
 
               {(() => {
@@ -587,11 +622,10 @@ function Reports({ role = 'admin' }) {
                   <h3>Community Infractions &amp; Penalty Log</h3>
                   <p>Documented subdivision rule violations, notices, and financial sanctions</p>
                 </div>
-                {role !== 'staff' && (
-                  <SearchFilter
-                    searchQuery={searchTerm}
-                    onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, violations: 1 })); }}
-                    searchPlaceholder="Search violations..."
+                <SearchFilter
+                  searchQuery={searchTerm}
+                  onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, violations: 1 })); }}
+                  searchPlaceholder="Search violations..."
                     filters={[
                       {
                         type: 'select',
@@ -601,6 +635,16 @@ function Reports({ role = 'admin' }) {
                         options: [
                           { label: 'All Blocks', value: '' },
                           ...[...new Set(violations.map(v => v.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
+                        ]
+                      },
+                      {
+                        type: 'select',
+                        label: 'Lot',
+                        value: reportLotFilter,
+                        onChange: (val) => { setReportLotFilter(val); setCurrentDataPage(prev => ({ ...prev, violations: 1 })); },
+                        options: [
+                          { label: 'All Lots', value: '' },
+                          ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
                         ]
                       },
                       {
@@ -617,8 +661,14 @@ function Reports({ role = 'admin' }) {
                         ]
                       }
                     ]}
+                    onClear={() => {
+                      setSearchTerm('');
+                      setReportBlockFilter('');
+                      setReportLotFilter('');
+                      setReportStatusFilter('');
+                      setCurrentDataPage(prev => ({ ...prev, violations: 1 }));
+                    }}
                   />
-                )}
               </div>
 
               {(() => {
@@ -664,11 +714,10 @@ function Reports({ role = 'admin' }) {
                   <h3>Master Resident &amp; Property Directory</h3>
                   <p>Certified census of homeowners, assigned lots, and contact points</p>
                 </div>
-                {role !== 'staff' && (
-                  <SearchFilter
-                    searchQuery={searchTerm}
-                    onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, residents: 1 })); }}
-                    searchPlaceholder="Search residents..."
+                <SearchFilter
+                  searchQuery={searchTerm}
+                  onSearchChange={(val) => { setSearchTerm(val); setCurrentDataPage(prev => ({ ...prev, residents: 1 })); }}
+                  searchPlaceholder="Search residents..."
                     filters={[
                       {
                         type: 'select',
@@ -679,10 +728,25 @@ function Reports({ role = 'admin' }) {
                           { label: 'All Blocks', value: '' },
                           ...[...new Set(residents.map(r => r.block).filter(Boolean))].sort().map(block => ({ label: block, value: block }))
                         ]
+                      },
+                      {
+                        type: 'select',
+                        label: 'Lot',
+                        value: reportLotFilter,
+                        onChange: (val) => { setReportLotFilter(val); setCurrentDataPage(prev => ({ ...prev, residents: 1 })); },
+                        options: [
+                          { label: 'All Lots', value: '' },
+                          ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+                        ]
                       }
                     ]}
+                    onClear={() => {
+                      setSearchTerm('');
+                      setReportBlockFilter('');
+                      setReportLotFilter('');
+                      setCurrentDataPage(prev => ({ ...prev, residents: 1 }));
+                    }}
                   />
-                )}
               </div>
 
               {(() => {

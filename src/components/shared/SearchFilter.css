@@ -4,40 +4,46 @@
    ============================================================ */
 
 .sf-container {
-  display: none !important;
   background: #ffffff;
-  padding: 12px;
+  padding: 8px 12px;
   border-radius: 12px;
   border: 1px solid #e2e8f0;
   margin-bottom: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .sf-filter-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 10px;
+  flex-wrap: nowrap;
+  width: 100%;
+  min-width: max-content;
 }
 
 .sf-filter-item {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .sf-filter-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: #64748b;
-  padding-left: 2px;
+  white-space: nowrap;
+  user-select: none;
 }
 
 .sf-search-item {
-  flex: 1;
-  min-width: 220px;
+  flex: 1 1 auto;
+  min-width: 140px;
 }
 
 .sf-search-wrapper {
@@ -49,24 +55,26 @@
 
 .sf-search-icon {
   position: absolute;
-  left: 12px;
+  left: 9px;
   color: #94a3b8;
   pointer-events: none;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .sf-search-input {
   width: 100%;
-  padding: 6px 32px 6px 32px;
+  padding: 6px 26px 6px 28px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   font-size: 12px;
   color: #0f172a;
   outline: none;
-  transition: all 0.15s ease-in-out;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   font-family: inherit;
+  box-sizing: border-box;
 }
 
 .sf-search-input:focus {
@@ -80,16 +88,16 @@
 
 .sf-search-clear {
   position: absolute;
-  right: 10px;
+  right: 6px;
   background: none;
   border: none;
   color: #94a3b8;
   cursor: pointer;
-  padding: 4px;
+  padding: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: 4px;
   transition: all 0.2s ease;
 }
 
@@ -101,13 +109,14 @@
 .sf-filters-group {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .sf-select,
 .sf-date-input {
-  padding: 6px 30px 6px 10px;
+  padding: 6px 24px 6px 8px;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   background-color: #ffffff;
@@ -115,19 +124,19 @@
   font-size: 12px;
   font-weight: 400;
   outline: none;
-  transition: all 0.15s ease-in-out;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   cursor: pointer;
-  min-width: 110px;
   box-sizing: border-box;
   font-family: inherit;
+  white-space: nowrap;
 }
 
 .sf-select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 16px;
+  background-position: right 6px center;
+  background-size: 12px;
 }
 
 .sf-select:focus,
@@ -144,13 +153,14 @@
 }
 
 .sf-date-input {
-  padding-right: 14px;
+  padding-right: 6px;
   color-scheme: light;
 }
 
 .sf-clear-item {
   display: flex;
-  height: 30px;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .sf-clear-btn {
@@ -158,16 +168,16 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 0 10px;
-  height: 100%;
+  padding: 6px 10px;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
   background: #ffffff;
   color: #64748b;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .sf-clear-btn:hover {
@@ -176,30 +186,8 @@
   color: #334155;
 }
 
-@media (max-width: 1024px) {
-  .sf-filter-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .sf-filters-group {
-    width: 100%;
-    justify-content: space-between;
-  }
-}
-
-@media (max-width: 640px) {
-  .sf-filters-group {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .sf-filter-item {
-    width: 100%;
-  }
-
-  .sf-select, .sf-date-input {
-    width: 100%;
-    min-width: 100%;
-  }
+.sf-clear-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
 }

@@ -121,6 +121,23 @@ router.get('/', async (req, res) => {
       conditions.push(`LOWER(p.payment_method) = LOWER($${idx++})`);
       values.push(req.query.method);
     }
+    if (req.query.block) {
+      conditions.push(`h.block = $${idx++}`);
+      values.push(req.query.block);
+    }
+    if (req.query.lotNumber) {
+      conditions.push(`h.lot_number = $${idx++}`);
+      values.push(req.query.lotNumber);
+    }
+    if (req.query.date) {
+      if (req.query.date.length === 7) {
+        conditions.push(`TO_CHAR(p.payment_date, 'YYYY-MM') = $${idx++}`);
+        values.push(req.query.date);
+      } else {
+        conditions.push(`p.payment_date = $${idx++}`);
+        values.push(req.query.date);
+      }
+    }
     if (req.query.q && req.query.q.trim()) {
       const q = `%${req.query.q.trim().toLowerCase()}%`;
       conditions.push(`(

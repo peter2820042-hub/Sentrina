@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import HomeownerEmergencyTable from '../../components/table/HomeownerEmergencyTable';
 import '../../components/modals/CreateViolationModal.css';
 import Button from '../../components/buttons/Button';
+import SearchFilter from '../../components/shared/SearchFilter';
 import './Emergency.css';
 import PageHeader from '../../layouts/PageHeader';
 import { EmergencyIcon, AlertBellIcon } from '../../assets/Icons';
@@ -33,6 +34,11 @@ function Emergency({ user }) {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  // Search & Filter State
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [filterDate, setFilterDate] = useState('');
 
   const fetchReports = async () => {
     try {
@@ -127,9 +133,30 @@ function Emergency({ user }) {
     }
   };
 
-  const totalReports = reports.length;
-  const pendingCount = reports.filter((r) => r.status === 'pending' || r.status === 'active').length;
-  const resolvedCount = reports.filter((r) => r.status === 'resolved').length;
+  const filteredReports = useMemo(() => {
+    return reports.filter((r) => {
+      const q = searchTerm.toLowerCase().trim();
+      const matchSearch =
+        !q ||
+        (r.title && r.title.toLowerCase().includes(q)) ||
+        (r.description && r.description.toLowerCase().includes(q)) ||
+        (r.location && r.location.toLowerCase().includes(q));
+
+      const rawStatus = (r.status || 'pending').toLowerCase();
+      const matchStatus = !statusFilter || rawStatus === statusFilter.toLowerCase();
+
+      const matchDate = !filterDate || (() => {
+        const dateToCheck = r.submittedAt || r.createdAt || r.date;
+        if (!dateToCheck) return false;
+        const d = new Date(dateToCheck);
+        if (isNaN(d.getTime())) return false;
+        const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return yearMonth === filterDate;
+      })();
+
+      return matchSearch && matchStatus && matchDate;
+    });
+  }, [reports, searchTerm, statusFilter, filterDate]);
 
   return (
     <div className="em-container">
@@ -139,42 +166,75 @@ function Emergency({ user }) {
         title="Emergency Reports"
         subtitle="Report urgent incidents and track dispatch status from security personnel"
         actions={
-          <Button variant="primary" onClick={() => setShowForm(true)}>Report Emergency</Button>
+          <Button variant="primary" icon="plus" onClick={() => setShowForm(true)}>Report Emergency</Button>
         }
+      />
+
+      {/* Search and Filters */}
+      <SearchFilter
+        searchQuery={searchTerm}
+        onSearchChange={(val) => setSearchTerm(val)}
+        searchPlaceholder="Search incident, description, location..."
+        filters={[
+          {
+            type: 'select',
+            label: 'Status',
+            value: statusFilter,
+            onChange: (val) => setStatusFilter(val),
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Active', value: 'active' },
+              { label: 'Pending', value: 'pending' },
+              { label: 'Acknowledged', value: 'acknowledged' },
+              { label: 'Resolved', value: 'resolved' },
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: (val) => setFilterDate(val)
+          }
+        ]}
+        onClear={() => {
+          setSearchTerm('');
+          setStatusFilter('');
+          setFilterDate('');
+        }}
       />
 
       {/* Reports Table Section */}
       <div className="em-table-section">
-        
-
-        <HomeownerEmergencyTable title="My Submitted Incidents" reports={reports} loading={loading} formatDateTime={formatDateTime} statusMap={STATUS_MAP} priorityOptions={PRIORITY_OPTIONS} />
+        <HomeownerEmergencyTable
+          title="My Submitted Incidents"
+          reports={filteredReports}
+          loading={loading}
+          formatDateTime={formatDateTime}
+          statusMap={STATUS_MAP}
+          priorityOptions={PRIORITY_OPTIONS}
+        />
       </div>
 
-      {/* Submit Emergency Modal (Matching Sentrina Standard Modals) */}
+      {/* Submit Emergency Modal */}
       {showForm && (
         <div className="crvm-modal-overlay" onClick={() => setShowForm(false)}>
-          <div className="crvm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '720px', width: '92%' }}>
+          <div className="crvm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '640px', width: '100%' }}>
             {/* Modal Header */}
-            <div className="crvm-modal-header" style={{ padding: '16px 24px' }}>
-              <h3 className="crvm-modal-title" style={{ fontSize: '1.25rem' }}>Submit Emergency Report</h3>
+            <div className="crvm-modal-header">
+              <div className="crvm-header-title-wrap">
+                <h3 className="crvm-modal-title">Report Emergency Incident</h3>
+                <span className="crvm-target-subtitle">Dispatch immediate notification to security and emergency responders</span>
+              </div>
               <button
                 type="button"
                 className="crvm-close-btn"
                 onClick={() => setShowForm(false)}
-                aria-label="Close modal"
-                style={{
-                  position: 'absolute',
-                  right: '18px',
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#94a3b8',
-                  fontSize: '22px',
-                  cursor: 'pointer',
-                  padding: '4px',
-                  lineHeight: 1
-                }}
+                aria-label="Close"
               >
-                ✕
+                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
               </button>
             </div>
 
@@ -270,22 +330,12 @@ function Emergency({ user }) {
               </div>
 
               {/* Action Footer */}
-              <div className="crvm-modal-actions" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', padding: '16px 18px', borderTop: '1px solid #f1f5f9', background: '#f8fafc' }}>
+              <div className="crvm-modal-actions">
                 <button
                   type="button"
                   className="crvm-cancel-btn"
                   onClick={() => setShowForm(false)}
                   disabled={submitting}
-                  style={{
-                    padding: '9px 24px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#475569',
-                    fontSize: '13px',
-                    fontWeight: '600',
-                    cursor: 'pointer'
-                  }}
                 >
                   Cancel
                 </button>
@@ -294,18 +344,18 @@ function Emergency({ user }) {
                   className="crvm-submit-btn"
                   disabled={submitting}
                   style={{
-                    padding: '9px 24px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: '#dc2626',
-                    color: '#ffffff',
-                    fontSize: '13px',
-                    fontWeight: '700',
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(220, 38, 38, 0.25)'
+                    backgroundColor: '#dc2626',
+                    borderColor: '#b91c1c'
                   }}
                 >
-                  {submitting ? 'Sending...' : 'Send'}
+                  {submitting ? (
+                    <span className="crvm-spinner-container">
+                      <span className="crvm-spinner"></span>
+                      Sending...
+                    </span>
+                  ) : (
+                    'Report Emergency'
+                  )}
                 </button>
               </div>
             </form>

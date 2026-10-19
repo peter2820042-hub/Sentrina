@@ -101,7 +101,6 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
   const residentName = resident.fullName || resident.residentName || `${resident.firstName || ''} ${resident.lastName || ''}`.trim() || 'Homeowner';
   const blockNum = resident.block || hi.block || '-';
   const lotNum = resident.lotNumber || resident.lot || hi.lot || hi.lot_number || '-';
-  const phaseNum = hi.phase || resident.phase || '1';
   const ownershipType = resident.propertyOwnershipType || hi.property_ownership_type || resident.ownershipType || 'Owner';
   const statusStr = resident.status || 'Active';
 
@@ -115,7 +114,7 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
             <span className="vhm-title-badge">Homeowner Account Details</span>
             <h3 className="vhm-title">{residentName}</h3>
             <span className="vhm-subtitle">
-              Blk {blockNum}, Lot {lotNum},Phase {phaseNum}
+              Blk {blockNum}, Lot {lotNum}
             </span>
           </div>
           <button className="vhm-close" onClick={onClose} aria-label="Close modal" type="button">
@@ -158,9 +157,10 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
               title="Click to view Billing Statements"
             >
               <div className="kpi-icon dues">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="12" y1="1" x2="12" y2="23" />
-                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M7 21V4h6a5 5 0 0 1 0 10H7" />
+                  <line x1="5" y1="8" x2="16" y2="8" />
+                  <line x1="5" y1="12" x2="16" y2="12" />
                 </svg>
               </div>
               <div className="kpi-content">
@@ -202,10 +202,6 @@ function ViewHomeownersDetailsModal({ show, resident, houseInfo, bills = [], vio
                   <div className="vhm-card-row">
                     <span className="vhm-row-label">Lot</span>
                     <span className="vhm-row-value">{lotNum}</span>
-                  </div>
-                  <div className="vhm-card-row">
-                    <span className="vhm-row-label">Phase</span>
-                    <span className="vhm-row-value">{phaseNum}</span>
                   </div>
                   <div className="vhm-card-row">
                     <span className="vhm-row-label">Ownership Type</span>

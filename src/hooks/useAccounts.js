@@ -92,7 +92,7 @@ export function useAccounts() {
       });
       const data = await response.json();
       if (response.ok) {
-        showToast('success', `Account deleted successfully.`);
+        showToast('deleted', `Account deleted successfully.`, { title: 'Deleted' });
         fetchAccounts();
         return { success: true };
       } else {

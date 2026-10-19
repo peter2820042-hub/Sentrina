@@ -41,8 +41,21 @@ function CreateBillModal({
       <div className="cbm-modal" onClick={(e) => e.stopPropagation()}>
         {/* Header Section */}
         <div className="cbm-modal-header">
-          <h3 className="cbm-modal-title">{editingBill ? 'Edit Bill' : (mode === 'batch' ? 'Generate Monthly Dues' : 'Create New Bill')}</h3>
+          <div className="cbm-header-title-wrap">
+            <h3 className="cbm-modal-title">
+              {editingBill ? 'Edit Bill' : (mode === 'batch' ? 'Generate Monthly Dues' : 'Create New Bill')}
+            </h3>
+            <span className="cbm-target-subtitle">
+              {editingBill ? 'Update existing homeowner invoice details' : (mode === 'batch' ? 'Batch create assessment invoices across all active homeowners' : 'Issue a new bill or assessment statement')}
+            </span>
           </div>
+          <button type="button" className="cbm-close-btn" onClick={onClose} aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
 
          {/* Form Body */}
          <form className="cbm-modal-form" onSubmit={onSubmit}>
@@ -58,6 +71,7 @@ function CreateBillModal({
                           <option key={type} value={type}>{type}</option>
                         ))}
                       </select>
+                      <span className="cbm-field-hint">Classification of assessment to issue</span>
                     </div>
 
                     <div className="cbm-form-group">
@@ -69,6 +83,7 @@ function CreateBillModal({
                           ₱{parseFloat(formData.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </div>
+                      <span className="cbm-field-hint">Fixed monthly HOA dues assessment rate</span>
                     </div>
                   </div>
 
@@ -83,6 +98,7 @@ function CreateBillModal({
                         readOnly
                         className="cbm-input ez-readonly"
                       />
+                      <span className="cbm-field-hint">Target calendar month for invoice</span>
                     </div>
 
                     <div className="cbm-form-group">
@@ -95,6 +111,7 @@ function CreateBillModal({
                         onChange={onInputChange}
                         required
                       />
+                      <span className="cbm-field-hint">Payment deadline before penalty applies</span>
                     </div>
                   </div>
                 </>
@@ -109,6 +126,7 @@ function CreateBillModal({
                     <option key={block} value={block}>{block}</option>
                   ))}
                 </select>
+                <span className="cbm-field-hint">Select resident's subdivision block</span>
               </div>
 
               <div className="cbm-form-group">
@@ -121,6 +139,7 @@ function CreateBillModal({
                       </option>
                     ))}
                   </select>
+                  <span className="cbm-field-hint">Select specific homeowner lot</span>
               </div>
             </div>
 
@@ -138,6 +157,7 @@ function CreateBillModal({
                   placeholder=""
                   className="cbm-input ez-readonly"
                 />
+                <span className="cbm-field-hint">Auto-detected resident for the lot</span>
               </div>
 
               <div className="cbm-form-group">
@@ -150,6 +170,7 @@ function CreateBillModal({
                   readOnly
                   className="cbm-input ez-readonly"
                 />
+                <span className="cbm-field-hint">Billing cycle period</span>
               </div>
             </div>
 
@@ -163,6 +184,7 @@ function CreateBillModal({
                     <option key={type} value={type}>{type}</option>
                   ))}
                 </select>
+                <span className="cbm-field-hint">Category of HOA charge</span>
               </div>
 
               <div className="cbm-form-group">
@@ -174,6 +196,7 @@ function CreateBillModal({
                     ₱{parseFloat(formData.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
+                <span className="cbm-field-hint">Standard assessment fee in PHP</span>
               </div>
             </div>
 
@@ -189,6 +212,7 @@ function CreateBillModal({
                    onChange={onInputChange}
                    required
                  />
+                 <span className="cbm-field-hint">Date statement is posted</span>
                </div>
 
                <div className="cbm-form-group">
@@ -201,6 +225,7 @@ function CreateBillModal({
                    onChange={onInputChange} 
                    required 
                  />
+                 <span className="cbm-field-hint">Payment deadline for resident</span>
                </div>
              </div>
 

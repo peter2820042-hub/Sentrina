@@ -66,6 +66,7 @@ function PaymentHistory({ user }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMethod, setFilterMethod] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [filterDate, setFilterDate] = useState('');
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -166,9 +167,17 @@ function PaymentHistory({ user }) {
       const matchStatus =
         !filterStatus || (p.status && p.status.toLowerCase() === filterStatus.toLowerCase());
 
-      return matchSearch && matchMethod && matchStatus;
+      const matchDate = !filterDate || (() => {
+        if (!p.paymentDate && !p.created_at) return false;
+        const d = new Date(p.paymentDate || p.created_at);
+        if (isNaN(d.getTime())) return false;
+        const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return yearMonth === filterDate;
+      })();
+
+      return matchSearch && matchMethod && matchStatus && matchDate;
     });
-  }, [payments, searchQuery, filterMethod, filterStatus]);
+  }, [payments, searchQuery, filterMethod, filterStatus, filterDate]);
 
   // Pagination Calculations
   const total = filteredPayments.length;
@@ -180,7 +189,7 @@ function PaymentHistory({ user }) {
   const getPageNumbers = (curr, tot) => {
     if (tot <= 7) return Array.from({ length: tot }, (_, i) => i + 1);
     if (curr <= 4) return [1, 2, 3, 4, 5, '...', tot];
-    if (curr >= tot - 3) return [1, '...', tot - 4, tot - 3, tot - 2, tot - 1, tot];
+    if (curr >= tot - 3) return [1, '...', tot - 4, tot - 3, total - 2, tot - 1, tot];
     return [1, '...', curr - 1, curr, curr + 1, '...', tot];
   };
 
@@ -252,12 +261,22 @@ function PaymentHistory({ user }) {
               { label: 'Pending', value: 'pending' },
               { label: 'Rejected', value: 'rejected' },
             ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: (val) => {
+              setFilterDate(val);
+              setCurrentPage(1);
+            }
           }
         ]}
         onClear={() => {
           setSearchQuery('');
           setFilterMethod('');
           setFilterStatus('');
+          setFilterDate('');
           setCurrentPage(1);
         }}
       />

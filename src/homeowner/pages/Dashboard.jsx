@@ -15,8 +15,11 @@ import {
 import './Dashboard.css';
 import '../../components/dashboard/DashboardCharts.css';
 import KpiCards from '../../components/dashboard/KpiCards';
+import ChangeHouseModal from '../../components/modals/ChangeHouseModal';
+import { useToast } from '../../contexts/ToastContext';
 
 function Dashboard({ user }) {
+  const { showToast } = useToast();
   const [kpis, setKpis] = useState({
     unpaidBills: 0,
     totalUnpaid: 0,
@@ -28,6 +31,11 @@ function Dashboard({ user }) {
   const [recentBills, setRecentBills] = useState([]);
   const [allUserBills, setAllUserBills] = useState([]);
   const [paymentHistory, setPaymentHistory] = useState([]);
+
+  // House information state for required initial modal popup
+  const [houseInfo, setHouseInfo] = useState(null);
+  const [showHouseModal, setShowHouseModal] = useState(false);
+  const [houseSaving, setHouseSaving] = useState(false);
 
   const lotNumber = user?.lotNumber;
   const userId = user?.id;
@@ -83,6 +91,79 @@ function Dashboard({ user }) {
 
     fetchData();
   }, [lotNumber]);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    const checkHouseInfo = async () => {
+      try {
+        const res = await fetch(`/api/profile/house/${userId}?t=${Date.now()}`, {
+          headers: { 'Cache-Control': 'no-cache' }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const info = data.houseInfo || {};
+          setHouseInfo(info);
+
+          // Check if newly created or incomplete house details
+          const isMissingInfo =
+            !info.property_ownership_type ||
+            !info.emergency_contact ||
+            !info.emergency_phone ||
+            !info.emergency_relationship;
+
+          if (isMissingInfo) {
+            setShowHouseModal(true);
+          }
+        }
+      } catch (err) {
+        console.error('Error checking house info:', err);
+      }
+    };
+
+    checkHouseInfo();
+  }, [userId]);
+
+  const handleSaveHouseInfo = async (formData) => {
+    setHouseSaving(true);
+    try {
+      const payload = {
+        ...formData,
+        propertyOwnershipType: formData.property_ownership_type,
+        emergencyContact: formData.emergency_contact,
+        emergencyRelationship: formData.emergency_relationship,
+        emergencyPhone: formData.emergency_phone,
+        emergency_address: formData.emergency_address,
+        vehicles: (formData.vehicles || []).map(v => ({
+          ...v,
+          makeModelColor: v.make_model_color
+        }))
+      };
+
+      const response = await fetch(`/api/profile/house/${userId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result.houseInfo) {
+          setHouseInfo(result.houseInfo);
+        }
+        setShowHouseModal(false);
+        showToast('success', 'House information saved successfully!');
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        showToast('error', errorData.error || 'Failed to save house information');
+      }
+    } catch (error) {
+      console.error('Error saving house info:', error);
+      showToast('error', 'Error saving house information. Please try again.');
+    } finally {
+      setHouseSaving(false);
+    }
+  };
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-PH', {
@@ -176,7 +257,7 @@ function Dashboard({ user }) {
         <div className="use-header-text">
           <h1 className="use-dashboard-title">Welcome back, {user?.fullName?.split(' ')[0] || user?.username || 'Resident'}!</h1>
           <p className="use-dashboard-subtitle">
-            Calamba Sentrina Homeowner Portal Blk {user?.block || '-'}, Lot {user?.lotNumber || '-'}, Phase {user?.phase || '1'}
+            Calamba Sentrina Homeowner Portal Blk {user?.block || '-'}, Lot {user?.lotNumber || '-'}
           </p>
         </div>
         <div className="hd-datetime-section">
@@ -269,18 +350,6 @@ function Dashboard({ user }) {
                   itemStyle={{ color: '#333333' }}
                   labelStyle={{ color: '#475569', fontWeight: 600, marginBottom: 4 }}
                 />
-                {/* Emerald Green Wave: Paid */}
-                <Area 
-                  type="monotone" 
-                  dataKey="paidAmount" 
-                  name="Paid"
-                  stroke="#10b981" 
-                  strokeWidth={2.8} 
-                  fillOpacity={1}
-                  fill="url(#wavePaid)"
-                  dot={{ r: 3.5, fill: '#10b981', strokeWidth: 1.5, stroke: '#ffffff' }}
-                  activeDot={{ r: 6, fill: '#059669', stroke: '#ffffff', strokeWidth: 2 }}
-                />
                 {/* Amber / Yellow Wave: Unpaid */}
                 <Area 
                   type="monotone" 
@@ -304,6 +373,18 @@ function Dashboard({ user }) {
                   fill="url(#waveOverdue)"
                   dot={{ r: 3.5, fill: '#ef4444', strokeWidth: 1.5, stroke: '#ffffff' }}
                   activeDot={{ r: 6, fill: '#dc2626', stroke: '#ffffff', strokeWidth: 2 }}
+                />
+                {/* Emerald Green Wave: Paid (Rendered last so the 0-baseline is green when empty) */}
+                <Area 
+                  type="monotone" 
+                  dataKey="paidAmount" 
+                  name="Paid"
+                  stroke="#10b981" 
+                  strokeWidth={2.8} 
+                  fillOpacity={1}
+                  fill="url(#wavePaid)"
+                  dot={{ r: 3.5, fill: '#10b981', strokeWidth: 1.5, stroke: '#ffffff' }}
+                  activeDot={{ r: 6, fill: '#059669', stroke: '#ffffff', strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -379,6 +460,15 @@ function Dashboard({ user }) {
           </div>
         </div>
       </div>
+
+      <ChangeHouseModal
+        show={showHouseModal}
+        houseInfo={houseInfo}
+        onSave={handleSaveHouseInfo}
+        saving={houseSaving}
+        user={user}
+        isRequired={true}
+      />
     </div>
   );
 }

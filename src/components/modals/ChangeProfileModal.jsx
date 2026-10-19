@@ -92,7 +92,21 @@ function ChangeProfileModal({
         aria-labelledby="ap-modal-title"
       >
         <div className="ap-modal-header">
-          <h3 className="ap-modal-title" id="ap-modal-title">{modalTitle}</h3>
+          <div className="ap-header-title-wrap">
+            <h3 className="ap-modal-title" id="ap-modal-title">{modalTitle}</h3>
+            <span className="ap-header-subtitle">Update your personal and contact details</span>
+          </div>
+          <button
+            type="button"
+            className="ap-close-btn"
+            onClick={onClose}
+            aria-label="Close modal"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2.5" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
 
         <form className="ap-modal-form" onSubmit={onSubmit}>
@@ -104,6 +118,9 @@ function ChangeProfileModal({
                   {field.required && <span className="required">*</span>}
                 </label>
                 {renderField(field)}
+                {field.description && (
+                  <span className="ap-field-hint">{field.description}</span>
+                )}
                 {errors[field.name] && (
                   <span className="ap-field-error">{errors[field.name]}</span>
                 )}

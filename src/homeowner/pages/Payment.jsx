@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../layouts/PageHeader';
+import SearchFilter from '../../components/shared/SearchFilter';
 import './Payment.css';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -17,6 +18,12 @@ function Payment({ user }) {
   const { showToast } = useToast();
   const [bills, setBills] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Search & Filter State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [filterDate, setFilterDate] = useState('');
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -83,12 +90,60 @@ function Payment({ user }) {
   const totalDue = bills.reduce((sum, b) => sum + b.amount, 0);
   const [payingBillId, setPayingBillId] = useState(null);
 
+  // Extract unique bill types for select filter
+  const billTypeOptions = useMemo(() => {
+    const types = Array.from(new Set(bills.map(b => b.billType).filter(Boolean)));
+    return [
+      { label: 'All Bill Types', value: '' },
+      ...types.map(t => ({ label: t, value: t }))
+    ];
+  }, [bills]);
+
+  // Filtered Bills
+  const filteredBills = useMemo(() => {
+    return bills.filter((b) => {
+      const q = searchQuery.toLowerCase().trim();
+      const matchSearch =
+        !q ||
+        (b.billNumber && b.billNumber.toLowerCase().includes(q)) ||
+        (b.billType && b.billType.toLowerCase().includes(q)) ||
+        (b.billingPeriod && b.billingPeriod.toLowerCase().includes(q)) ||
+        (b.description && b.description.toLowerCase().includes(q));
+
+      const matchType = !filterType || b.billType?.toLowerCase() === filterType.toLowerCase();
+
+      const overdue = isOverdue(b.dueDate);
+      const matchStatus =
+        !filterStatus ||
+        (filterStatus === 'overdue' && overdue) ||
+        (filterStatus === 'unpaid' && !overdue);
+
+      const matchDate = !filterDate || (() => {
+        const dateToCheck = b.dueDate || b.billingPeriod || b.created_at;
+        if (!dateToCheck) return false;
+        const d = new Date(dateToCheck);
+        if (isNaN(d.getTime())) {
+          const parsed = new Date(`${dateToCheck} 1`);
+          if (!isNaN(parsed.getTime())) {
+            const ym = `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}`;
+            return ym === filterDate;
+          }
+          return false;
+        }
+        const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return yearMonth === filterDate;
+      })();
+
+      return matchSearch && matchType && matchStatus && matchDate;
+    });
+  }, [bills, searchQuery, filterType, filterStatus, filterDate]);
+
   // Pagination Logic
-  const totalItems = bills.length;
+  const totalItems = filteredBills.length;
   const totalPages = Math.ceil(totalItems / rowsPerPage) || 1;
   const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
   const endEntry = Math.min(currentPage * rowsPerPage, totalItems);
-  const paginatedBills = bills.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
+  const paginatedBills = filteredBills.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
 
   const getPageNumbers = (current, total) => {
     if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
@@ -160,12 +215,64 @@ function Payment({ user }) {
         }
       />
 
+      {/* Search and Filters */}
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={(val) => {
+          setSearchQuery(val);
+          setCurrentPage(1);
+        }}
+        searchPlaceholder="Search bill number, type, period..."
+        filters={[
+          {
+            type: 'select',
+            label: 'Bill Type',
+            value: filterType,
+            onChange: (val) => {
+              setFilterType(val);
+              setCurrentPage(1);
+            },
+            options: billTypeOptions
+          },
+          {
+            type: 'select',
+            label: 'Status',
+            value: filterStatus,
+            onChange: (val) => {
+              setFilterStatus(val);
+              setCurrentPage(1);
+            },
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Unpaid (Upcoming)', value: 'unpaid' },
+              { label: 'Overdue', value: 'overdue' }
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: (val) => {
+              setFilterDate(val);
+              setCurrentPage(1);
+            }
+          }
+        ]}
+        onClear={() => {
+          setSearchQuery('');
+          setFilterType('');
+          setFilterStatus('');
+          setFilterDate('');
+          setCurrentPage(1);
+        }}
+      />
+
       {loading ? (
         <div style={{ textAlign: 'center', padding: '100px 0', color: '#64748b' }}>
           Loading your balances...
         </div>
       ) : !hasUnpaidItems ? (
-        <section className="vt-table-section" style={{ marginTop: '24px' }}>
+        <section className="vt-table-section" style={{ marginTop: '16px' }}>
           <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <h3 className="vt-section-title">Outstanding Bills</h3>
             <button
@@ -217,9 +324,9 @@ function Payment({ user }) {
           </div>
         </section>
       ) : (
-        <div className="vt-table-section" style={{ marginTop: '24px' }}>
+        <div className="vt-table-section" style={{ marginTop: '16px' }}>
           <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-            <h3 className="vt-section-title">Outstanding Bills</h3>
+            <h3 className="vt-section-title">Outstanding Bills ({totalItems})</h3>
             <button
               type="button"
               onClick={() => navigate('/payment-history')}
@@ -263,7 +370,20 @@ function Payment({ user }) {
                 </tr>
               </thead>
               <tbody>
-                {paginatedBills.map((item) => {
+                {paginatedBills.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="vt-empty-row">
+                      <div className="vt-empty-state-in-table">
+                        <div className="vt-empty-check-icon">🔍</div>
+                        <div className="vt-empty-text">
+                          <p className="vt-empty-title">No matching bills found</p>
+                          <p className="vt-empty-message">Try adjusting your search or filter criteria.</p>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedBills.map((item) => {
                   const isCurrentPaying = payingBillId === item.id;
                   return (
                     <tr key={item.id} className="vt-tr">
@@ -315,7 +435,7 @@ function Payment({ user }) {
                       </td>
                     </tr>
                   );
-                })}
+                }))}
               </tbody>
             </table>
             

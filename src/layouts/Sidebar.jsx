@@ -16,6 +16,7 @@ const roleConfig = {
       { label: "EMERGENCY", path: "/emergency", icon: <NotificationIcon /> },
       { label: "REPORTS", path: "/reports", icon: <ReportsIcon /> },
       { label: "AUDIT LOGS", path: "/audit-logs", icon: <AuditLogsIcon /> },
+      { label: "BLANK PAGE", path: "/blank-page", icon: <ClipboardListIcon /> },
       { label: "PROFILE", path: "/profile", icon: <ProfileIcon /> },
     ]
   },

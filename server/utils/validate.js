@@ -96,11 +96,11 @@ export const violationCreateSchema = z.object({
   block: nonEmptyString,
   residentName: nonEmptyString,
   violationType: nonEmptyString,
-  description: z.string().optional(),
+  description: z.string().min(1, 'Description is required'),
   dateIssued: z.string().optional(),
   status: z.string().optional(),
   penalty: penaltyAmount,
-  image: z.string().nullable().optional(),
+  image: z.string().min(1, 'Proof / picture evidence is required'),
 });
 
 export const violationUpdateSchema = z.object({
@@ -118,11 +118,11 @@ export const violationUpdateSchema = z.object({
 
 export const violationReportSchema = z.object({
   violationType: nonEmptyString,
-  description: z.string().optional(),
+  description: z.string().min(1, 'Description is required'),
   incidentDate: z.string().optional(),
   block: nonEmptyString,
   lotNumber: nonEmptyString,
-  image: z.string().nullable().optional(),
+  image: z.string().min(1, 'Proof / picture evidence is required'),
 });
 
 export const loginSchema = z.object({
@@ -260,7 +260,6 @@ export const houseUpdateSchema = z.object({
 export const lotUpdateSchema = z.object({
   lot_number: nonEmptyString,
   block: nonEmptyString,
-  phase: nonEmptyString,
 });
 
 export const householdMemberCreateSchema = z.object({

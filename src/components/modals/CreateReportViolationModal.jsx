@@ -67,6 +67,14 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.image) {
+      showToast('error', 'Please attach photo evidence / proof');
+      return;
+    }
+    if (!formData.description || !formData.description.trim()) {
+      showToast('error', 'Description is required');
+      return;
+    }
     setSubmitting(true);
     try {
       await onSubmit(formData);
@@ -87,9 +95,18 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
   return (
     <div className="crvm-modal-overlay" onClick={onClose}>
       <div className="crvm-modal" onClick={(e) => e.stopPropagation()}>
-        {/* Header Section - exact style as AddViolation */}
+        {/* Header Section */}
         <div className="crvm-modal-header">
-          <h3 className="crvm-modal-title">Report a Violation</h3>
+          <div className="crvm-header-title-wrap">
+            <h3 className="crvm-modal-title">Report a Violation</h3>
+            <span className="crvm-target-subtitle">Submit community incident or policy infraction for review</span>
+          </div>
+          <button type="button" className="crvm-close-btn" onClick={onClose} aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
 
         {/* Form Body */}
@@ -108,10 +125,11 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   placeholder="e.g. 1"
                   required
                 />
+                <span className="crvm-field-hint">Block number of the incident</span>
               </div>
 
               <div className="crvm-form-group">
-                <label htmlFor="lotNumber">Lot Number <span className="required">*</span></label>
+                <label htmlFor="lotNumber">Lot <span className="required">*</span></label>
                 <input
                   id="lotNumber"
                   name="lotNumber"
@@ -121,6 +139,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   placeholder="e.g. 5"
                   required
                 />
+                <span className="crvm-field-hint">Lot number where violation occurred</span>
               </div>
             </div>
 
@@ -140,6 +159,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                     <option key={t} value={t}>{t}</option>
                   ))}
                 </select>
+                <span className="crvm-field-hint">Nature or category of policy infraction</span>
               </div>
 
               <div className="crvm-form-group">
@@ -152,12 +172,13 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   onChange={handleChange}
                   required
                 />
+                <span className="crvm-field-hint">Calendar date incident took place</span>
               </div>
             </div>
 
             {/* Picture Attachment - Row 3 */}
             <div className="crvm-form-group">
-              <label htmlFor="violationImage">Picture / Evidence (Optional)</label>
+              <label htmlFor="violationImage">Picture / Evidence <span className="required">*</span></label>
               {!imagePreview ? (
                 <label className="crvm-file-upload-box" htmlFor="violationImage">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
@@ -193,11 +214,12 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   </div>
                 </div>
               )}
+              <span className="crvm-field-hint">Clear photo supporting your violation report</span>
             </div>
 
             {/* Description Textarea - Row 4 */}
             <div className="crvm-form-group">
-              <label htmlFor="description">Description</label>
+              <label htmlFor="description">Description <span className="required">*</span></label>
               <textarea
                 id="description"
                 name="description"
@@ -205,12 +227,14 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                 onChange={handleChange}
                 rows="3"
                 placeholder="Enter details or notes regarding the violation..."
+                required
               />
+              <span className="crvm-field-hint">Detailed narrative explaining the violation</span>
             </div>
 
           </div>
 
-          {/* Action Footer - exact match with AddViolation */}
+          {/* Action Footer */}
           <div className="crvm-modal-actions">
             <button type="button" className="crvm-cancel-btn" onClick={onClose} disabled={submitting}>
               Cancel
@@ -222,7 +246,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   Submitting...
                 </span>
               ) : (
-                'Report'
+                'Submit Report'
               )}
             </button>
           </div>

@@ -20,8 +20,8 @@ async function seed() {
     
     const hoPass = await bcrypt.hash('homeowner123', 10);
     await pool.query(
-      'INSERT INTO homeowners (username, email, password, first_name, last_name, lot_number, block, phase, user_type) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT DO NOTHING',
-      ['homeowner', 'homeowner@example.com', hoPass, 'Juan', 'Dela Cruz', '1', '1', '1', 'homeowner']
+      'INSERT INTO homeowners (username, email, password, first_name, last_name, lot_number, block, user_type) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING',
+      ['homeowner', 'homeowner@example.com', hoPass, 'Juan', 'Dela Cruz', '1', '1', 'homeowner']
     );
     
     console.log("Seeded default admin and homeowner");

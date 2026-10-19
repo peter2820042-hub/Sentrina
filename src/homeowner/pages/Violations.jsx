@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import HomeownerViolationsTable from '../../components/table/HomeownerViolationsTable';
 import { useNavigate } from 'react-router-dom';
 import './Violations.css';
 import { useToast } from '../../contexts/ToastContext';
 import PageHeader from '../../layouts/PageHeader';
+import SearchFilter from '../../components/shared/SearchFilter';
 import { ViolationsIcon } from '../../assets/Icons';
 import CreateReportViolationModal from '../../components/modals/CreateReportViolationModal';
 import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
@@ -20,6 +21,12 @@ function Violations({ user }) {
   const [showReportModal, setShowReportModal] = useState(false);
   const [selectedViolation, setSelectedViolation] = useState(null);
   const [receiptViolation, setReceiptViolation] = useState(null);
+
+  // Search & Filter State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [filterDate, setFilterDate] = useState('');
 
   const lotNumber = user?.lotNumber;
 
@@ -92,7 +99,45 @@ function Violations({ user }) {
 
   // Removed unused stats variables
 
-  const filteredViolations = violations;
+  // Extract unique violation types for select filter
+  const violationTypeOptions = useMemo(() => {
+    const types = Array.from(new Set(violations.map(v => v.violationType).filter(Boolean)));
+    return [
+      { label: 'All Violation Types', value: '' },
+      ...types.map(t => ({ label: t, value: t }))
+    ];
+  }, [violations]);
+
+  // Filtered Violations
+  const filteredViolations = useMemo(() => {
+    return violations.filter((v) => {
+      const q = searchQuery.toLowerCase().trim();
+      const matchSearch =
+        !q ||
+        (v.referenceNumber && v.referenceNumber.toLowerCase().includes(q)) ||
+        (v.violationType && v.violationType.toLowerCase().includes(q)) ||
+        (v.description && v.description.toLowerCase().includes(q));
+
+      const matchType = !filterType || v.violationType?.toLowerCase() === filterType.toLowerCase();
+
+      const st = (v.status || 'pending').toLowerCase();
+      const matchStatus =
+        !filterStatus ||
+        (filterStatus === 'pending' && (st === 'pending' || st === 'unpaid')) ||
+        (filterStatus === 'paid' && (st === 'paid' || st === 'resolved'));
+
+      const matchDate = !filterDate || (() => {
+        const dateToCheck = v.dateIssued || v.created_at || v.date;
+        if (!dateToCheck) return false;
+        const d = new Date(dateToCheck);
+        if (isNaN(d.getTime())) return false;
+        const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return yearMonth === filterDate;
+      })();
+
+      return matchSearch && matchType && matchStatus && matchDate;
+    });
+  }, [violations, searchQuery, filterType, filterStatus, filterDate]);
 
   return (
     <div className="violations-container">
@@ -103,6 +148,45 @@ function Violations({ user }) {
         actions={
           <Button variant="primary" icon="plus" onClick={() => setShowReportModal(true)}>Report a Violation</Button>
         }
+      />
+
+      {/* Search and Filters */}
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={(val) => setSearchQuery(val)}
+        searchPlaceholder="Search ticket, violation type, description..."
+        filters={[
+          {
+            type: 'select',
+            label: 'Violation Type',
+            value: filterType,
+            onChange: (val) => setFilterType(val),
+            options: violationTypeOptions
+          },
+          {
+            type: 'select',
+            label: 'Status',
+            value: filterStatus,
+            onChange: (val) => setFilterStatus(val),
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Pending / Unpaid', value: 'pending' },
+              { label: 'Paid / Resolved', value: 'paid' }
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: (val) => setFilterDate(val)
+          }
+        ]}
+        onClear={() => {
+          setSearchQuery('');
+          setFilterType('');
+          setFilterStatus('');
+          setFilterDate('');
+        }}
       />
 
       {/* Content Section */}

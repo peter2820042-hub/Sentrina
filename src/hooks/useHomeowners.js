@@ -72,7 +72,7 @@ export function useHomeowners() {
       });
       const data = await response.json();
       if (response.ok) {
-        showToast('success', 'Homeowner deleted successfully!');
+        showToast('deleted', 'Homeowner deleted successfully!', { title: 'Deleted' });
         fetchHomeowners();
         return { success: true };
       } else {

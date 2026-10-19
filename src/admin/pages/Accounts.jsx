@@ -12,6 +12,7 @@ import CreateStaffModal from '../../components/modals/CreateStaffModal';
 import Button from '../../components/buttons/Button';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
+import ConfirmDialog from '../../components/shared/ConfirmDialog';
 
 import { useHomeowners } from '../../hooks/useHomeowners';
 import { useAccounts } from '../../hooks/useAccounts';
@@ -202,16 +203,46 @@ function Accounts() {
     setEditSubmitting(false);
   };
 
-  const handleDeleteAccount = async (account) => {
-    if (window.confirm(`Are you sure you want to delete @${account.username}? This action cannot be undone.`)) {
-      await deleteAccount(account.id, account.role);
-    }
+  // Delete Confirmation State
+  const [confirmDelete, setConfirmDelete] = useState({
+    show: false,
+    item: null,
+    type: 'homeowner', // 'homeowner' | 'staff' | 'signedAccount'
+    loading: false
+  });
+
+  const handleDeleteAccount = (account) => {
+    setConfirmDelete({
+      show: true,
+      item: account,
+      type: 'staff',
+      loading: false
+    });
   };
 
-  const handleDeleteHomeowner = async (resident) => {
-    const name = resident.fullName || resident.username || 'this homeowner';
-    if (window.confirm(`Are you sure you want to delete ${name}? This action cannot be undone.`)) {
-      await deleteHomeowner(resident.id);
+  const handleDeleteHomeowner = (resident) => {
+    setConfirmDelete({
+      show: true,
+      item: resident,
+      type: 'homeowner',
+      loading: false
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!confirmDelete.item) return;
+    setConfirmDelete(prev => ({ ...prev, loading: true }));
+    try {
+      if (confirmDelete.type === 'homeowner') {
+        await deleteHomeowner(confirmDelete.item.id);
+      } else if (confirmDelete.type === 'staff') {
+        await deleteAccount(confirmDelete.item.id, confirmDelete.item.role);
+      } else if (confirmDelete.type === 'signedAccount') {
+        await rejectAccount(confirmDelete.item);
+      }
+      setConfirmDelete({ show: false, item: null, type: 'homeowner', loading: false });
+    } catch {
+      setConfirmDelete(prev => ({ ...prev, loading: false }));
     }
   };
 
@@ -224,10 +255,13 @@ function Accounts() {
     await approveAccount(account);
   };
 
-  const handleReject = async (account) => {
-    if (window.confirm('Are you sure you want to reject this account?')) {
-      await rejectAccount(account);
-    }
+  const handleReject = (account) => {
+    setConfirmDelete({
+      show: true,
+      item: account,
+      type: 'signedAccount',
+      loading: false
+    });
   };
 
   const handleViewSignedAccount = (account) => {
@@ -339,7 +373,7 @@ function Accounts() {
             role="tab"
             aria-selected={accountTab === 'homeowners'}
             className={`account-tab-btn ${accountTab === 'homeowners' ? 'active' : ''}`}
-            onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); }}
+            onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); clearFilters(); }}
           >
             <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -355,7 +389,7 @@ function Accounts() {
             role="tab"
             aria-selected={accountTab === 'staff'}
             className={`account-tab-btn ${accountTab === 'staff' ? 'active' : ''}`}
-            onClick={() => { setAccountTab('staff'); setSelectedSignedAccount(null); }}
+            onClick={() => { setAccountTab('staff'); setSelectedSignedAccount(null); clearFilters(); }}
           >
             <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -371,7 +405,7 @@ function Accounts() {
             role="tab"
             aria-selected={accountTab === 'approvals'}
             className={`account-tab-btn ${accountTab === 'approvals' ? 'active' : ''}`}
-            onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); }}
+            onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); clearFilters(); }}
           >
             <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 11l3 3L22 4" />
@@ -442,9 +476,48 @@ function Accounts() {
         </div>
       )}
 
-
-
-
+      {/* Unified Search Filter */}
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder={
+          accountTab === 'homeowners'
+            ? 'Search homeowners by name, block, lot, phone...'
+            : accountTab === 'staff'
+            ? 'Search staff by name, username, position...'
+            : 'Search registrations by name, lot, phone...'
+        }
+        filters={
+          accountTab === 'staff'
+            ? []
+            : [
+                {
+                  label: 'Block',
+                  type: 'select',
+                  value: filterBlock,
+                  onChange: setFilterBlock,
+                  options: [
+                    { label: 'All Blocks', value: '' },
+                    { label: 'Block 1', value: '1' },
+                    { label: 'Block 2', value: '2' },
+                    { label: 'Block 3', value: '3' },
+                    { label: 'Block 4', value: '4' },
+                  ]
+                },
+                {
+                  label: 'Lot',
+                  type: 'select',
+                  value: filterLot,
+                  onChange: setFilterLot,
+                  options: [
+                    { label: 'All Lots', value: '' },
+                    ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+                  ]
+                }
+              ]
+        }
+        onClear={clearFilters}
+      />
 
       {accountTab === 'homeowners' && (
         <HomeownerTable
@@ -536,6 +609,31 @@ function Accounts() {
         onSave={handleSaveEditedAccount}
         loading={editSubmitting}
         role={editingAccount?.role || 'staff'}
+      />
+
+      {/* Modern Sentrina Confirmation Dialog */}
+      <ConfirmDialog
+        show={confirmDelete.show}
+        title={
+          confirmDelete.type === 'homeowner'
+            ? 'Delete Homeowner Account'
+            : confirmDelete.type === 'staff'
+            ? 'Delete Staff Account'
+            : 'Reject Registration Application'
+        }
+        message={
+          confirmDelete.type === 'homeowner'
+            ? `Are you sure you want to delete ${confirmDelete.item?.fullName || confirmDelete.item?.username || 'this homeowner'}? This will remove their profile and records.`
+            : confirmDelete.type === 'staff'
+            ? `Are you sure you want to delete staff account @${confirmDelete.item?.username || ''}? This action cannot be undone.`
+            : `Are you sure you want to reject the registration application for ${confirmDelete.item?.fullName || 'this resident'}?`
+        }
+        confirmText={confirmDelete.type === 'signedAccount' ? 'Reject Application' : 'Delete Account'}
+        cancelText="Cancel"
+        confirmVariant="danger"
+        loading={confirmDelete.loading}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmDelete({ show: false, item: null, type: 'homeowner', loading: false })}
       />
     </div>
   );
