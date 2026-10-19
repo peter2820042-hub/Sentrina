@@ -308,19 +308,63 @@
 
 @media (max-width: 768px) {
   .adm-dashboard-container {
-    padding: 16px;
+    padding: 10px 8px;
+  }
+
+  .adm-dashboard-header {
+    margin-bottom: 14px;
+    gap: 8px;
   }
 
   .adm-dashboard-title {
-    font-size: 24px;
+    font-size: 18px;
+  }
+
+  .adm-dashboard-subtitle {
+    font-size: 11px;
+  }
+
+  .adm-datetime-section {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+
+  .adm-current-date {
+    font-size: 10.5px;
+  }
+
+  .adm-current-time {
+    font-size: 11px;
   }
 
   .adm-chart-card {
-    padding: 20px;
-    border-radius: 14px;
+    padding: 12px;
+    border-radius: 12px;
   }
 
-  .adm-quick-actions-grid {
-    grid-template-columns: 1fr;
+  .adm-chart-header h3 {
+    font-size: 13px;
+  }
+
+  .adm-chart-link {
+    font-size: 11px;
+  }
+
+  .adm-quick-actions h3 {
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+
+  .adm-quick-action-card {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .adm-quick-action-title {
+    font-size: 13px;
+  }
+
+  .adm-quick-action-desc {
+    font-size: 11px;
   }
 }

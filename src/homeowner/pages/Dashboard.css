@@ -306,3 +306,91 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 768px) {
+  .use-dashboard-container {
+    padding: 10px 8px;
+  }
+
+  .use-dashboard-header {
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+
+  .use-dashboard-title {
+    font-size: 18px;
+  }
+
+  .use-dashboard-subtitle {
+    font-size: 11px;
+  }
+
+  .hd-datetime-section {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+
+  .hd-current-date {
+    font-size: 10.5px;
+  }
+
+  .hd-current-time {
+    font-size: 11px;
+  }
+
+  .hd-quick-actions-grid {
+    gap: 10px;
+    margin: 14px 0;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .hd-action-card {
+    padding: 10px 12px;
+    gap: 10px;
+    border-radius: 12px;
+  }
+
+  .hd-card-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    font-size: 16px;
+  }
+
+  .hd-card-info h4 {
+    font-size: 12px;
+  }
+
+  .hd-card-info p {
+    font-size: 10px;
+  }
+
+  .hd-widget-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .widget-header h3 {
+    font-size: 13px;
+  }
+
+  .widget-link {
+    font-size: 11px;
+  }
+
+  .alert-title {
+    font-size: 12px;
+  }
+
+  .alert-msg {
+    font-size: 11px;
+  }
+
+  .mini-bill-sub {
+    font-size: 10px;
+  }
+
+  .mini-bill-amt {
+    font-size: 12px;
+  }
+}

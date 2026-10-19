@@ -70,3 +70,8 @@ opacity: 0.7;
 }
 
 
+
+@media (max-width: 768px) {
+  .adm-reports-container { padding: 10px 8px !important; }
+  .adm-toast { top: 10px; right: 10px; left: 10px; padding: 10px 14px; font-size: 12px; }
+}

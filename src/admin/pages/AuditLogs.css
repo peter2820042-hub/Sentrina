@@ -824,12 +824,54 @@
 
 @media (max-width: 768px) {
   .adm-reports-container {
-    padding: 16px;
+    padding: 10px 8px;
   }
 
-  
+  .sr-stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 14px !important;
+    overflow-x: visible !important;
+  }
 
-  
+  .sr-stat-card {
+    flex: none !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 10px 12px;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+
+  .sr-stat-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .sr-stat-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .sr-stat-value {
+    font-size: 16px;
+  }
+
+  .sr-stat-label {
+    font-size: 10px;
+  }
+
+  .sr-filters-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .sr-search-filter-bar {
+    padding: 12px;
+    margin-bottom: 14px;
+  }
 
   .sr-filters-grid {
     grid-template-columns: 1fr;

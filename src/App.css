@@ -143,12 +143,116 @@ input {
 
 /* Mobile Layout Optimizations */
 @media (max-width: 768px) {
+  html, body {
+    font-size: 13px !important;
+  }
+
   .main-content,
   .admin-content,
   .staff-content {
     padding: 0 8px 20px;
     width: 100%;
     max-width: 100vw;
+  }
+
+  /* Compact button sizes on mobile */
+  button:not(.sidebar-toggle):not(.header-btn):not(.notification-btn):not(.profile-btn) {
+    font-size: 11px !important;
+  }
+
+  h1, .h1 {
+    font-size: 17px !important;
+  }
+
+  h2, .h2 {
+    font-size: 15px !important;
+  }
+
+  h3, .h3 {
+    font-size: 13.5px !important;
+  }
+
+  h4, .h4 {
+    font-size: 12px !important;
+  }
+
+  p, span, label, td, th {
+    font-size: 11px;
+  }
+
+  .page-container h1,
+  .page-title {
+    font-size: 16px !important;
+    margin-bottom: 12px !important;
+  }
+
+  /* Universal Mobile Modal Optimizations */
+  [class*="-modal-overlay"],
+  .modal-overlay {
+    padding: 10px !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  [class*="-modal-overlay"] > div:not([class*="-backdrop"]),
+  [class*="-modal"],
+  .modal-content,
+  .modal-container {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    max-height: 88vh !important;
+    border-radius: 12px !important;
+    margin: 0 auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [class*="-modal-header"],
+  .modal-header {
+    padding: 10px 14px !important;
+  }
+
+  [class*="-modal-title"],
+  .modal-title {
+    font-size: 14px !important;
+  }
+
+  [class*="-modal-body"],
+  [class*="-body"],
+  .modal-body {
+    padding: 12px 14px !important;
+    font-size: 12px !important;
+  }
+
+  [class*="-modal-footer"],
+  [class*="-modal-actions"],
+  .modal-footer {
+    padding: 10px 14px !important;
+    gap: 8px !important;
+  }
+
+  [class*="-modal-footer"] button,
+  [class*="-modal-actions"] button,
+  .modal-footer button {
+    padding: 6px 12px !important;
+    font-size: 11.5px !important;
+    height: auto !important;
+  }
+
+  [class*="-form-group"] label,
+  .form-group label {
+    font-size: 11px !important;
+    margin-bottom: 3px !important;
+  }
+
+  [class*="-form-group"] input,
+  [class*="-form-group"] select,
+  [class*="-form-group"] textarea,
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    font-size: 12px !important;
+    padding: 6px 8px !important;
   }
 }
 

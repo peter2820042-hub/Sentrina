@@ -96,7 +96,8 @@ function EmergencyAlertTable({
         </div>
         {actionHeader && <div>{actionHeader}</div>}
       </div>
-      <div className="vt-table-container">
+      {/* Desktop Table View */}
+      <div className="vt-table-container vt-desktop-only">
         <table className="vt-table" style={{ tableLayout: 'fixed', width: '100%' }}>
           <thead>
             <tr>
@@ -164,6 +165,65 @@ function EmergencyAlertTable({
             })}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile-First Stackable Card List */}
+      <div className="vt-mobile-cards">
+        {alerts.map((alert) => (
+          <div
+            key={alert.id}
+            className={`vt-mobile-card ${alert.status === 'active' || alert.status === 'pending' ? 'vt-card-active' : ''}`}
+          >
+            <div className="vt-card-header">
+              <div className="vt-card-date">
+                {formatDateTime(alert.alertedAt || alert.createdAt)}
+              </div>
+              <div className="vt-card-status">
+                {alert.status === 'resolved' ? (
+                  <span className="vt-status-badge vt-status-paid paid">Resolved</span>
+                ) : alert.status === 'acknowledged' ? (
+                  <span className="vt-status-badge vt-status-unpaid acknowledged">Acknowledged</span>
+                ) : (
+                  <span className="vt-status-badge vt-status-rejected active">Active</span>
+                )}
+              </div>
+            </div>
+
+            <div className="vt-card-title-wrap">
+              <strong className="vt-card-title">{alert.title}</strong>
+              {alert.description && (
+                <p className="vt-card-desc">{alert.description}</p>
+              )}
+            </div>
+
+            <div className="vt-card-grid">
+              <div className="vt-card-item">
+                <span className="vt-card-label">Location</span>
+                <span className="vt-card-val">{alert.location || '-'}</span>
+              </div>
+              <div className="vt-card-item">
+                <span className="vt-card-label">Reported By</span>
+                <span className="vt-card-val">{alert.alertedBy || 'Resident'}</span>
+              </div>
+            </div>
+
+            <div className="vt-card-actions">
+              <Button
+                showReview={!isArchiveMode && alert.status !== 'resolved'}
+                onReview={() => onReview && onReview(alert)}
+                showView={isArchiveMode || alert.status === 'resolved'}
+                onView={() => onView && onView(alert)}
+                showDelete={!isArchiveMode}
+                deleteLabel="Remove"
+                onDelete={() => onDelete && onDelete(alert)}
+                showRestore={isArchiveMode}
+                restoreLabel="Restore"
+                onRestore={() => onRestore && onRestore(alert)}
+                item={alert}
+              />
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );

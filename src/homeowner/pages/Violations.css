@@ -452,3 +452,13 @@
     max-width: 140px;
   }
 }
+
+@media (max-width: 768px) {
+  .violations-container { padding: 10px 8px !important; }
+  .hv-stats-grid { display: flex; flex-direction: row; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 10px; margin: 14px 0; scrollbar-width: none; }
+  .hv-stats-grid::-webkit-scrollbar { display: none; }
+  .hv-stat-card { flex: 0 0 150px; min-width: 140px; padding: 10px 12px; }
+  .hv-stat-value { font-size: 18px; }
+  .hv-stat-label { font-size: 10px; }
+  .hv-report-btn { padding: 6px 12px; font-size: 11px; }
+}

@@ -557,3 +557,11 @@
 
   .rep-table th, 
 }
+
+@media (max-width: 768px) {
+  .rep-kpi-grid { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; grid-auto-flow: row !important; gap: 10px !important; margin-bottom: 16px !important; }
+  .rep-kpi-card { padding: 10px 12px !important; gap: 8px !important; }
+  .rep-kpi-icon { width: 32px !important; height: 32px !important; }
+  .rep-kpi-value { font-size: 16px !important; }
+  .rep-kpi-label { font-size: 10px !important; }
+}

@@ -78,17 +78,75 @@
 
 @media (max-width: 768px) {
   .ph-container {
-    padding: 10px 14px;
+    padding: 8px 6px;
+    flex-direction: row;
     flex-wrap: nowrap;
-    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
   }
 
   .ph-left {
-    gap: 10px;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .ph-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+
+  .ph-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .ph-title {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .ph-subtitle {
+    font-size: 10px;
   }
 
   .ph-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
     flex-shrink: 0;
+  }
+
+  .ph-actions button,
+  .ph-actions .btn,
+  .ph-actions .btn-primary,
+  .ph-actions .btn-secondary,
+  .ph-actions .action-btn,
+  .ph-actions .sr-btn,
+  .ph-actions .em-primary-btn,
+  .ph-actions .rep-btn {
+    padding: 6px 10px !important;
+    font-size: 11px !important;
+    border-radius: 6px !important;
+    gap: 4px !important;
+    height: auto !important;
+    white-space: nowrap !important;
+  }
+
+  .ph-actions button svg,
+  .ph-actions .btn svg,
+  .ph-actions .btn-primary svg,
+  .ph-actions .btn-secondary svg,
+  .ph-actions .action-btn svg,
+  .ph-actions .sr-btn svg,
+  .ph-actions .em-primary-btn svg,
+  .ph-actions .rep-btn svg {
+    width: 13px !important;
+    height: 13px !important;
   }
 }
 

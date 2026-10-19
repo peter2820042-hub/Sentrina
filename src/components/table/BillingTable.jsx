@@ -98,7 +98,7 @@ function BillingTable({
           {headerRight && <div className="vt-section-right">{headerRight}</div>}
         </div>
       )}
-      <div className="vt-table-container">
+      <div className="vt-table-container vt-desktop-only">
         <table className="vt-table">
           {!loading && paginatedData.length > 0 && (
           <thead>
@@ -187,7 +187,72 @@ function BillingTable({
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile Stackable Cards View */}
+      <div className="vt-mobile-cards">
+        {!loading && paginatedData.map((bill) => {
+          const isPaid = (bill.status || '').toLowerCase() === 'paid';
+          return (
+            <div key={bill.id} className="vt-mobile-card">
+              <div className="vt-card-header">
+                <span className="vt-ref-number">{bill.billReference || `BILL-${bill.id}`}</span>
+                <span className={`vt-status-badge ${statusClass(bill.status)}`}>
+                  {cap(bill.status || 'pending')}
+                </span>
+              </div>
+
+              <div className="vt-card-title-wrap">
+                <strong className="vt-card-title">{bill.residentName || '-'}</strong>
+                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                  {bill.block && bill.lotNumber
+                    ? `Block ${bill.block}, Lot ${bill.lotNumber}`
+                    : bill.block
+                    ? `Block ${bill.block}`
+                    : bill.lotNumber
+                    ? `Lot ${bill.lotNumber}`
+                    : '-'}
+                </span>
+              </div>
+
+              <div className="vt-card-grid">
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Bill Type</span>
+                  <span className="vt-card-val">
+                    <span className="vt-type-badge" style={{ backgroundColor: getBillTypeColor(bill.billType).bg, color: getBillTypeColor(bill.billType).text }}>
+                      {bill.billType || '-'}
+                    </span>
+                  </span>
+                </div>
+                <div className="vt-card-item">
+                  <span className="vt-card-label">Amount</span>
+                  <span className="vt-card-val vt-amount">{money(bill.amount)}</span>
+                </div>
+                <div className="vt-card-item" style={{ gridColumn: 'span 2' }}>
+                  <span className="vt-card-label">Due Date</span>
+                  <span className="vt-card-val">{dateFn(bill.dueDate)}</span>
+                </div>
+              </div>
+
+              <div className="vt-card-actions">
+                <Button
+                  onView={onView}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                  onRestore={onRestore}
+                  item={bill}
+                  showView={!showRestore && !!onView}
+                  showEdit={!showRestore && !isPaid && !!onEdit}
+                  showDelete={!isPaid && showDelete && !!onDelete}
+                  deleteLabel={showRestore ? 'Delete' : 'Remove'}
+                  showRestore={showRestore && !!onRestore}
+                  variant="billing"
+                />
+              </div>
             </div>
+          );
+        })}
+      </div>
       {pages > 1 && (
         <div className="vt-pagination">
           <div className="vt-pagination-info">

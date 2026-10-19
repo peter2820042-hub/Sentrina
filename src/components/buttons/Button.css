@@ -308,3 +308,44 @@
 .table-action-resolve-btn:hover {
   background: #059669;
 }
+
+/* Mobile responsive button sizes */
+@media (max-width: 768px) {
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-warning,
+  .btn-success,
+  .btn-ghost,
+  .action-btn,
+  .exp-btn {
+    padding: 8px 12px;
+    font-size: 12px;
+    border-radius: 6px;
+    gap: 6px;
+  }
+
+  .btn-primary svg,
+  .btn-secondary svg,
+  .btn-danger svg,
+  .btn-warning svg,
+  .btn-success svg,
+  .btn-ghost svg,
+  .action-btn svg,
+  .exp-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 0.65rem;
+    gap: 3px;
+  }
+
+  .table-action-btn {
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    border-radius: 5px;
+  }
+}
