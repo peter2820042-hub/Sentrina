@@ -94,6 +94,26 @@ function Accounts() {
     setFilterLot('');
   };
 
+  // Dynamic unique blocks and lots
+  const availableBlocks = useMemo(() => {
+    const blocks = new Set();
+    homeowners.forEach(h => { if (h.block) blocks.add(String(h.block)); });
+    signedAccounts.forEach(a => { if (a.block) blocks.add(String(a.block)); });
+    return Array.from(blocks).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [homeowners, signedAccounts]);
+
+  const availableLots = useMemo(() => {
+    const lots = new Set();
+    const sourceList = filterBlock
+      ? [...homeowners.filter(h => String(h.block) === filterBlock), ...signedAccounts.filter(a => String(a.block) === filterBlock)]
+      : [...homeowners, ...signedAccounts];
+    sourceList.forEach(item => {
+      const lot = item.lotNumber || item.lot_number;
+      if (lot) lots.add(String(lot));
+    });
+    return Array.from(lots).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [homeowners, signedAccounts, filterBlock]);
+
   // Homeowner Handlers
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -279,8 +299,8 @@ function Accounts() {
   // Memos for filtering
   const filteredHomeowners = useMemo(() => {
     let result = homeowners;
-    if (filterBlock) result = result.filter(h => h.block === filterBlock);
-    if (filterLot) result = result.filter(h => h.lotNumber === filterLot);
+    if (filterBlock) result = result.filter(h => String(h.block) === filterBlock);
+    if (filterLot) result = result.filter(h => String(h.lotNumber) === filterLot);
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       result = result.filter(h =>
@@ -312,8 +332,8 @@ function Accounts() {
 
   const filteredSignedAccounts = useMemo(() => {
     let result = signedAccounts;
-    if (filterBlock) result = result.filter(a => a.block === filterBlock);
-    if (filterLot) result = result.filter(a => a.lotNumber === filterLot);
+    if (filterBlock) result = result.filter(a => String(a.block) === filterBlock);
+    if (filterLot) result = result.filter(a => String(a.lotNumber) === filterLot);
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       result = result.filter(a =>
@@ -476,7 +496,7 @@ function Accounts() {
         </div>
       )}
 
-      {/* Unified Search Filter */}
+      {/* Unified Search Filter with Dynamic Blocks & Lots */}
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -495,13 +515,13 @@ function Accounts() {
                   label: 'Block',
                   type: 'select',
                   value: filterBlock,
-                  onChange: setFilterBlock,
+                  onChange: (val) => {
+                    setFilterBlock(val);
+                    setFilterLot('');
+                  },
                   options: [
                     { label: 'All Blocks', value: '' },
-                    { label: 'Block 1', value: '1' },
-                    { label: 'Block 2', value: '2' },
-                    { label: 'Block 3', value: '3' },
-                    { label: 'Block 4', value: '4' },
+                    ...availableBlocks.map(b => ({ label: `Block ${b}`, value: b }))
                   ]
                 },
                 {
@@ -511,7 +531,7 @@ function Accounts() {
                   onChange: setFilterLot,
                   options: [
                     { label: 'All Lots', value: '' },
-                    ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+                    ...availableLots.map(l => ({ label: `Lot ${l}`, value: l }))
                   ]
                 }
               ]
@@ -544,7 +564,6 @@ function Accounts() {
           showPositionColumn={true}
         />
       )}
-
 
       {accountTab === 'approvals' && (
         <SignedAccountsTable
@@ -600,7 +619,6 @@ function Accounts() {
         title="Create New Staff Account"
         submitLabel="Create Account"
       />
-
 
       <ChangeCredentialsModal
         show={showEditModal}

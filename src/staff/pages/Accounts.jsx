@@ -7,14 +7,11 @@ import HomeownerTable from '../../components/table/HomeownerTable';
 import ViewHomeownersDetailsModal from '../../components/modals/ViewHomeownersDetailsModal';
 import ViewSignedAccountModal from '../../components/modals/ViewSignedAccountModal';
 import SignedAccountsTable from '../../components/table/SignedAccountsTable';
-import StaffTable from '../../components/table/StaffTable';
-import CreateStaffModal from '../../components/modals/CreateStaffModal';
 import ChangeCredentialsModal from '../../components/modals/ChangeCredentialsModal';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import { useToast } from '../../contexts/ToastContext';
-import { useAccounts } from '../../hooks/useAccounts';
 
 function Accounts() {
   const [residents, setResidents] = useState([]);
@@ -54,51 +51,13 @@ function Accounts() {
     setFilterLot('');
   };
 
-  const {
-    accounts,
-    accountsLoading,
-    registerAccount,
-    updateAccount,
-    deleteAccount,
-    generateNextUsername,
-    accountsError
-  } = useAccounts();
-
-  // Staff Modal State
-  const [showAccountModal, setShowAccountModal] = useState(false);
-  const [accountsFormData, setAccountsFormData] = useState({
-    username: '', password: '', email: '', phone: '', position: '', role: 'staff'
-  });
-  const [accountsSubmitting, setAccountsSubmitting] = useState(false);
-
-  // Edit Account Modal State
+  // Edit Homeowner Modal State
   const [editingAccount, setEditingAccount] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editSubmitting, setEditSubmitting] = useState(false);
 
   const [initialLoadDone, setInitialLoadDone] = useState(false);
   const [submittingHomeowner, setSubmittingHomeowner] = useState(false);
-
-  const handleAccountPasswordGenerated = (password) => setAccountsFormData(prev => ({ ...prev, password }));
-
-  const handleAddStaffClick = async () => {
-    const nextUsername = await generateNextUsername('staff');
-    setAccountsFormData({ username: nextUsername, password: '', email: '', phone: '', position: '', role: 'staff' });
-    setShowAccountModal(true);
-  };
-
-  const handleAccountSubmit = async (e) => {
-    e.preventDefault();
-    setAccountsSubmitting(true);
-    if (accountsFormData.password.length < 6) {
-      showToast('error', 'Password must be at least 6 characters');
-      setAccountsSubmitting(false);
-      return;
-    }
-    const result = await registerAccount(accountsFormData);
-    if (result.success) setTimeout(() => setShowAccountModal(false), 1500);
-    setAccountsSubmitting(false);
-  };
 
   const handleEditAccount = (account) => {
     setEditingAccount(account);
@@ -107,32 +66,35 @@ function Accounts() {
 
   const handleSaveEditedAccount = async (updatedData) => {
     setEditSubmitting(true);
-    const targetRole = updatedData.role || (editingAccount?.role) || 'staff';
-    const result = await updateAccount(updatedData, targetRole);
-    if (result.success) {
-      setShowEditModal(false);
-      setEditingAccount(null);
-      fetchResidents();
+    try {
+      const response = await fetch(`/api/profile/${updatedData.role || 'homeowner'}/${updatedData.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedData)
+      });
+      if (response.ok) {
+        showToast('success', 'Homeowner updated successfully!');
+        setShowEditModal(false);
+        setEditingAccount(null);
+        fetchResidents();
+      } else {
+        const err = await response.json().catch(() => ({}));
+        showToast('error', err.error || 'Failed to update homeowner');
+      }
+    } catch {
+      showToast('error', 'Error updating homeowner credentials');
+    } finally {
+      setEditSubmitting(false);
     }
-    setEditSubmitting(false);
   };
 
   // Delete Confirmation State
   const [confirmDelete, setConfirmDelete] = useState({
     show: false,
     item: null,
-    type: 'homeowner', // 'homeowner' | 'staff' | 'signedAccount'
+    type: 'homeowner', // 'homeowner' | 'signedAccount'
     loading: false
   });
-
-  const handleDeleteAccount = (account) => {
-    setConfirmDelete({
-      show: true,
-      item: account,
-      type: 'staff',
-      loading: false
-    });
-  };
 
   const handleDeleteHomeowner = (resident) => {
     setConfirmDelete({
@@ -159,8 +121,6 @@ function Accounts() {
         } else {
           showToast('error', data.error || 'Failed to delete resident');
         }
-      } else if (confirmDelete.type === 'staff') {
-        await deleteAccount(confirmDelete.item.id, confirmDelete.item.role);
       } else if (confirmDelete.type === 'signedAccount') {
         const response = await fetch(`/api/signed-accounts/${confirmDelete.item.id}/reject`, {
           method: 'POST',
@@ -179,13 +139,6 @@ function Accounts() {
       console.error('Delete error:', err);
       showToast('error', 'An error occurred. Please try again.');
       setConfirmDelete(prev => ({ ...prev, loading: false }));
-    }
-  };
-
-  const getRoleBadgeClass = (role) => {
-    switch (role) {
-      case 'staff': return 'status-staff';
-      default: return 'status-default';
     }
   };
 
@@ -261,10 +214,6 @@ function Accounts() {
     }
   };
 
-  const handleDelete = (resident) => {
-    handleDeleteHomeowner(resident);
-  };
-
   const handleView = async (resident) => {
     setSelectedResident(resident);
     setSelectedHouseInfo(null);
@@ -284,7 +233,6 @@ function Accounts() {
         billsData = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
       }
 
-      // Fallback: If billsData is empty, fetch from main bills endpoint by block & lot
       if (billsData.length === 0 && resident.lotNumber) {
         try {
           const fallbackRes = await fetch(`/api/bills?lotNumber=${encodeURIComponent(resident.lotNumber)}${resident.block ? `&block=${encodeURIComponent(resident.block)}` : ''}&limit=100`);
@@ -346,6 +294,7 @@ function Accounts() {
       if (response.ok) {
         showToast('success', data.message || 'Account approved successfully!');
         fetchSignedAccounts();
+        fetchResidents();
       } else {
         showToast('error', data.error || 'Failed to approve account');
       }
@@ -369,10 +318,30 @@ function Accounts() {
     setShowViewSignedAccount(true);
   };
 
+  // Dynamic unique blocks and lots
+  const availableBlocks = useMemo(() => {
+    const blocks = new Set();
+    residents.forEach(r => { if (r.block) blocks.add(String(r.block)); });
+    signedAccounts.forEach(a => { if (a.block) blocks.add(String(a.block)); });
+    return Array.from(blocks).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [residents, signedAccounts]);
+
+  const availableLots = useMemo(() => {
+    const lots = new Set();
+    const sourceList = filterBlock
+      ? [...residents.filter(r => String(r.block) === filterBlock), ...signedAccounts.filter(a => String(a.block) === filterBlock)]
+      : [...residents, ...signedAccounts];
+    sourceList.forEach(item => {
+      const lot = item.lotNumber || item.lot_number;
+      if (lot) lots.add(String(lot));
+    });
+    return Array.from(lots).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [residents, signedAccounts, filterBlock]);
+
   const filteredResidents = useMemo(() => {
     let result = residents;
-    if (filterBlock) result = result.filter(r => r.block === filterBlock);
-    if (filterLot) result = result.filter(r => r.lotNumber === filterLot);
+    if (filterBlock) result = result.filter(r => String(r.block) === filterBlock);
+    if (filterLot) result = result.filter(r => String(r.lotNumber) === filterLot);
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       result = result.filter(r =>
@@ -386,26 +355,10 @@ function Accounts() {
     return result;
   }, [residents, searchQuery, filterBlock, filterLot]);
 
-  const filteredAccounts = useMemo(() => {
-    let result = accounts;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter(a =>
-        (a.fullName || '').toLowerCase().includes(q) ||
-        (a.username || '').toLowerCase().includes(q) ||
-        (a.role || '').toLowerCase().includes(q) ||
-        (a.position || '').toLowerCase().includes(q) ||
-        (a.email || '').toLowerCase().includes(q) ||
-        (a.phone || '').toLowerCase().includes(q)
-      );
-    }
-    return result;
-  }, [accounts, searchQuery]);
-
   const filteredSignedAccounts = useMemo(() => {
     let result = signedAccounts;
-    if (filterBlock) result = result.filter(a => a.block === filterBlock);
-    if (filterLot) result = result.filter(a => a.lotNumber === filterLot);
+    if (filterBlock) result = result.filter(a => String(a.block) === filterBlock);
+    if (filterLot) result = result.filter(a => String(a.lotNumber) === filterLot);
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       result = result.filter(a =>
@@ -446,14 +399,9 @@ function Accounts() {
         title="Accounts & Resident Management"
         subtitle="Manage subdivision homeowners and registrations"
         actions={
-          <>
-            {accountTab === 'homeowners' && (
-              <Button onClick={() => setShowModal(true)} icon="plus">Create Homeowner</Button>
-            )}
-            {accountTab === 'staff' && (
-              <Button onClick={handleAddStaffClick} icon="plus">Create Staff Member</Button>
-            )}
-          </>
+          accountTab === 'homeowners' ? (
+            <Button onClick={() => setShowModal(true)} icon="plus">Create Homeowner</Button>
+          ) : null
         }
       />
 
@@ -474,22 +422,6 @@ function Accounts() {
             </svg>
             <span className="account-tab-label">Homeowners</span>
             <span className="account-tab-count">{residents.length}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={accountTab === 'staff'}
-            className={`account-tab-btn ${accountTab === 'staff' ? 'active' : ''}`}
-            onClick={() => { setAccountTab('staff'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <span className="account-tab-label">Staff Personnel</span>
-            <span className="account-tab-count">{accounts.length}</span>
           </button>
           <button
             type="button"
@@ -567,46 +499,40 @@ function Accounts() {
         </div>
       )}
 
-      {/* Unified Search Filter */}
+      {/* Unified Search Filter with Dynamic Blocks & Lots */}
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={
           accountTab === 'homeowners'
             ? 'Search homeowners by name, block, lot, phone...'
-            : accountTab === 'staff'
-            ? 'Search staff by name, username, position...'
             : 'Search registrations by name, lot, phone...'
         }
-        filters={
-          accountTab === 'staff'
-            ? []
-            : [
-                {
-                  label: 'Block',
-                  type: 'select',
-                  value: filterBlock,
-                  onChange: setFilterBlock,
-                  options: [
-                    { label: 'All Blocks', value: '' },
-                    { label: 'Block 1', value: '1' },
-                    { label: 'Block 2', value: '2' },
-                    { label: 'Block 3', value: '3' },
-                    { label: 'Block 4', value: '4' },
-                  ]
-                },
-                {
-                  label: 'Lot',
-                  type: 'select',
-                  value: filterLot,
-                  onChange: setFilterLot,
-                  options: [
-                    { label: 'All Lots', value: '' },
-                    ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
-                  ]
-                }
-              ]
-        }
+        filters={[
+          {
+            label: 'Block',
+            type: 'select',
+            value: filterBlock,
+            onChange: (val) => {
+              setFilterBlock(val);
+              setFilterLot('');
+            },
+            options: [
+              { label: 'All Blocks', value: '' },
+              ...availableBlocks.map(b => ({ label: `Block ${b}`, value: b }))
+            ]
+          },
+          {
+            label: 'Lot',
+            type: 'select',
+            value: filterLot,
+            onChange: setFilterLot,
+            options: [
+              { label: 'All Lots', value: '' },
+              ...availableLots.map(l => ({ label: `Lot ${l}`, value: l }))
+            ]
+          }
+        ]}
         onClear={clearFilters}
       />
 
@@ -619,18 +545,6 @@ function Accounts() {
           onChangeCredentials={handleEditAccount}
           onDelete={(resident) => handleDeleteHomeowner(resident)}
           showContactColumns={false}
-        />
-      )}
-      {accountTab === 'staff' && (
-        <StaffTable
-          accounts={filteredAccounts}
-          loading={accountsLoading}
-          error={accountsError}
-          onEdit={handleEditAccount}
-          onDelete={handleDeleteAccount}
-          getRoleBadgeClass={getRoleBadgeClass}
-          showEmailColumn={true}
-          showPositionColumn={true}
         />
       )}
 
@@ -647,80 +561,66 @@ function Accounts() {
         />
       )}
 
-        <CreateHomeownerModal
-          show={showModal}
-          formData={formData}
-          onInputChange={handleInputChange}
-          onSubmit={handleSubmit}
-          onClose={() => setShowModal(false)}
-          loading={submittingHomeowner}
-          onUsernameGenerated={handleUsernameGenerated}
-          onPasswordGenerated={handlePasswordGenerated}
-        />
+      <CreateHomeownerModal
+        show={showModal}
+        formData={formData}
+        onInputChange={handleInputChange}
+        onSubmit={handleSubmit}
+        onClose={() => setShowModal(false)}
+        loading={submittingHomeowner}
+        onUsernameGenerated={handleUsernameGenerated}
+        onPasswordGenerated={handlePasswordGenerated}
+      />
 
-            <ViewHomeownersDetailsModal
-            show={showViewModal}
-            resident={selectedResident}
-            houseInfo={selectedHouseInfo}
-            bills={selectedBills}
-            violations={selectedViolations}
-            onClose={() => setShowViewModal(false)}
-            onRefresh={() => {
-              if (selectedResident) handleView(selectedResident);
-            }}
-          />
-         <ViewSignedAccountModal
-           show={showViewSignedAccount}
-           account={selectedSignedAccountForView}
-           onClose={() => setShowViewSignedAccount(false)}
-         />
+      <ViewHomeownersDetailsModal
+        show={showViewModal}
+        resident={selectedResident}
+        houseInfo={selectedHouseInfo}
+        bills={selectedBills}
+        violations={selectedViolations}
+        onClose={() => setShowViewModal(false)}
+        onRefresh={() => {
+          if (selectedResident) handleView(selectedResident);
+        }}
+      />
 
-        <CreateStaffModal
-          show={showAccountModal}
-          onClose={() => setShowAccountModal(false)}
-          onSubmit={handleAccountSubmit}
-          onInputChange={(e) => setAccountsFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))}
-          onPasswordGenerated={handleAccountPasswordGenerated}
-          formData={accountsFormData}
-          loading={accountsSubmitting}
-          title="Create New Staff Account"
-          submitLabel="Create Account"
-        />
+      <ViewSignedAccountModal
+        show={showViewSignedAccount}
+        account={selectedSignedAccountForView}
+        onClose={() => setShowViewSignedAccount(false)}
+      />
 
-        <ChangeCredentialsModal
-          show={showEditModal}
-          account={editingAccount}
-          onClose={() => { setShowEditModal(false); setEditingAccount(null); }}
-          onSave={handleSaveEditedAccount}
-          loading={editSubmitting}
-          role={editingAccount?.role || 'staff'}
-        />
+      <ChangeCredentialsModal
+        show={showEditModal}
+        account={editingAccount}
+        onClose={() => { setShowEditModal(false); setEditingAccount(null); }}
+        onSave={handleSaveEditedAccount}
+        loading={editSubmitting}
+        role="homeowner"
+      />
 
-        {/* Modern Sentrina Confirmation Dialog */}
-        <ConfirmDialog
-          show={confirmDelete.show}
-          title={
-            confirmDelete.type === 'homeowner'
-              ? 'Delete Homeowner Account'
-              : confirmDelete.type === 'staff'
-              ? 'Delete Staff Account'
-              : 'Reject Registration Application'
-          }
-          message={
-            confirmDelete.type === 'homeowner'
-              ? `Are you sure you want to delete ${confirmDelete.item?.fullName || confirmDelete.item?.username || 'this homeowner'}? This will remove their profile and records.`
-              : confirmDelete.type === 'staff'
-              ? `Are you sure you want to delete staff account @${confirmDelete.item?.username || ''}? This action cannot be undone.`
-              : `Are you sure you want to reject the registration application for ${confirmDelete.item?.fullName || 'this resident'}?`
-          }
-          confirmText={confirmDelete.type === 'signedAccount' ? 'Reject Application' : 'Delete Account'}
-          cancelText="Cancel"
-          confirmVariant="danger"
-          loading={confirmDelete.loading}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setConfirmDelete({ show: false, item: null, type: 'homeowner', loading: false })}
-        />
-      </div>
-    );
-  }
+      {/* Modern Sentrina Confirmation Dialog */}
+      <ConfirmDialog
+        show={confirmDelete.show}
+        title={
+          confirmDelete.type === 'homeowner'
+            ? 'Delete Homeowner Account'
+            : 'Reject Registration Application'
+        }
+        message={
+          confirmDelete.type === 'homeowner'
+            ? `Are you sure you want to delete ${confirmDelete.item?.fullName || confirmDelete.item?.username || 'this homeowner'}? This will remove their profile and records.`
+            : `Are you sure you want to reject the registration application for ${confirmDelete.item?.fullName || 'this resident'}?`
+        }
+        confirmText={confirmDelete.type === 'signedAccount' ? 'Reject Application' : 'Delete Account'}
+        cancelText="Cancel"
+        confirmVariant="danger"
+        loading={confirmDelete.loading}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmDelete({ show: false, item: null, type: 'homeowner', loading: false })}
+      />
+    </div>
+  );
+}
+
 export default Accounts;

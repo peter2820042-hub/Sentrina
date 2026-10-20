@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import Landing from './landing/Landing'
+import { PrivacyPolicy, TermsOfService, ContactSupport } from './landing/LegalPages'
 import Login from './auth/pages/Login'
 import Signup from './auth/pages/Signup'
 import ForgotPassword from './auth/pages/ForgotPassword'
@@ -179,6 +180,9 @@ function App() {
             {!currentUser ? (
               <Routes>
                 <Route path="/" element={<Landing />} />
+                <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/terms" element={<TermsOfService />} />
+                <Route path="/contact" element={<ContactSupport />} />
                 <Route path="/login" element={<Login onLogin={handleLogin} />} />
                 <Route path="/signup" element={<Signup onLogin={handleLogin} />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -187,14 +191,23 @@ function App() {
               </Routes>
             ) : currentUser.role === 'admin' ? (
               <Routes>
+                <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/terms" element={<TermsOfService />} />
+                <Route path="/contact" element={<ContactSupport />} />
                 <Route path="/*" element={<Admin user={currentUser} onLogout={handleLogout} />} />
               </Routes>
             ) : currentUser.role === 'staff' ? (
               <Routes>
+                <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/terms" element={<TermsOfService />} />
+                <Route path="/contact" element={<ContactSupport />} />
                 <Route path="/*" element={<Staff user={currentUser} onLogout={handleLogout} />} />
               </Routes>
             ) : (
               <Routes>
+                <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/terms" element={<TermsOfService />} />
+                <Route path="/contact" element={<ContactSupport />} />
                 <Route path="/*" element={<User user={currentUser} onLogout={handleLogout} />} />
               </Routes>
             )}
