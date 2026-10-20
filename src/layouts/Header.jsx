@@ -269,7 +269,7 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
               type="button"
             >
               <span className="icon-wrapper">
-                <MenuIcon width={35} height={35} />
+                <MenuIcon width={22} height={22} />
               </span>
             </button>
           )}
@@ -283,7 +283,7 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
               type="button"
             >
               <span className="icon-wrapper">
-                <NotificationIcon width={35} height={35} />
+                <NotificationIcon width={22} height={22} />
               </span>
               {unreadCount > 0 && (
                 <span className="notification-badge">
@@ -380,7 +380,7 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
                     return storedImage ? (
                       <img src={storedImage} alt="Profile" className="header-profile-img" />
                     ) : (
-                      <ProfileIcon width={35} height={35} />
+                      <ProfileIcon width={22} height={22} />
                     );
                   })()}
                 </span>

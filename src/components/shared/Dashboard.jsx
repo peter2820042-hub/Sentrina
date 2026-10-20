@@ -11,7 +11,13 @@ const Dashboard = ({ user }) => {
     pendingBill: 0,
     pendingViolation: 0,
   });
-  const [chartData, setChartData] = useState(null);
+  const [chartData, setChartData] = useState({
+    billAmounts: { total: 0, paid: 0 },
+    billStatusDistribution: [],
+    revenueTrend: [],
+    residentDemographics: {},
+    violationsByType: []
+  });
   const [dashboardError, setDashboardError] = useState('');
 
   useEffect(() => {

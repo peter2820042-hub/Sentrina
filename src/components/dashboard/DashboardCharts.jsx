@@ -911,15 +911,6 @@ const DashboardCharts = ({ data }) => {
     return data.paymentsByMethod;
   }, [data?.paymentsByMethod]);
 
-  if (!data) {
-    return (
-      <div className="adm-charts-section">
-        <div className="adm-chart-card"><div className="adm-no-data">Loading charts...</div></div>
-        <div className="adm-chart-card"><div className="adm-no-data">Loading charts...</div></div>
-      </div>
-    );
-  }
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div className="adm-charts-section" style={{ marginTop: 0 }}>
