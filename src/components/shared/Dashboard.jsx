@@ -77,13 +77,13 @@ const Dashboard = ({ user }) => {
   }, []);
 
   const role = user?.role || 'admin';
-  const fallbackName = role.charAt(0).toUpperCase() + role.slice(1);
+  const displayName = user?.fullName?.split(' ')[0] || user?.username || (role.charAt(0).toUpperCase() + role.slice(1));
 
   return (
     <div className="adm-dashboard-container">
       <div className="adm-dashboard-header">
         <div className="adm-header-text">
-          <h1 className="adm-dashboard-title">Welcome back, {user?.username || fallbackName}!</h1>
+          <h1 className="adm-dashboard-title">Welcome back, {displayName}!</h1>
           <p className="adm-dashboard-subtitle">Community Fiscal Operations, Resident Governance, &amp; Security Overview</p>
         </div>
         <div className="adm-datetime-section">

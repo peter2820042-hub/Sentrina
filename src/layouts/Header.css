@@ -1,16 +1,23 @@
+/* ==========================================================================
+   SENTRINA MASTER HEADER - HOA Corporate Design System
+   Non-destructive enhancement with modern aesthetics & contrast
+   ========================================================================== */
+
 .header {
   position: sticky;
   top: 0;
   z-index: 100;
   width: 100%;
-  background-color: #0B2239;
+  background: linear-gradient(180deg, #0B2239 0%, #081a2c 100%);
   padding: 0 2rem;
-  height: 100px;
+  height: 82px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-radius: 0 0 16px 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .header-content {
@@ -23,47 +30,118 @@
 .header-left {
   display: flex;
   align-items: center;
+  gap: 12px;
 }
 
 .page-name {
-  color: white !important;
+  color: #ffffff !important;
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
 .sidebar-toggle-btn {
-  margin-right: 0.75rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sidebar-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
 }
 
 .header-icon-actions {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
-.notification-dropdown {
+.notification-wrapper {
   position: relative;
 }
 
+.header-icon-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.header-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.notification-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  min-width: 19px;
+  height: 19px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  line-height: 1;
+  border: 2px solid #0B2239;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
+  z-index: 2;
+  animation: pulseBadge 2s infinite;
+}
+
+@keyframes pulseBadge {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+/* ==================== MODERN NOTIFICATION POPUP ==================== */
 .notification-dropdown-menu {
   position: absolute;
-  top: calc(100% + 12px);
+  top: calc(100% + 14px);
   right: 0;
-  width: 440px;
+  width: 410px;
   max-width: calc(100vw - 32px);
-  max-height: 580px;
+  max-height: 540px;
   background: #ffffff;
   border-radius: 18px;
-  box-shadow: 0 20px 48px rgba(11, 34, 57, 0.2), 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 20px 45px -8px rgba(11, 34, 57, 0.25), 0 8px 18px -4px rgba(11, 34, 57, 0.12);
   opacity: 0;
   visibility: hidden;
   transform: translateY(-8px);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.22s;
   z-index: 1000;
   overflow: hidden;
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  border: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
 }
@@ -79,62 +157,67 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  background: #f8fafc;
   border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
 }
 
-.notification-dropdown-header h3 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
+.notification-dropdown-header h3,
+.notification-dropdown-header h4 {
+  font-size: 15.5px;
+  font-weight: 800;
   color: #0B2239;
-  letter-spacing: -0.01em;
+  margin: 0;
+  letter-spacing: -0.015em;
 }
 
 .mark-all-read-btn {
-  background: transparent;
+  background: none;
   border: none;
+  font-size: 12px;
+  font-weight: 600;
   color: #0284c7;
-  font-size: 13px;
-  font-weight: 700;
   cursor: pointer;
   padding: 4px 8px;
   border-radius: 6px;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
 }
 
 .mark-all-read-btn:hover {
-  background: #e0f2fe;
+  background: #eff6ff;
   color: #0369a1;
+  text-decoration: underline;
 }
 
 .notification-dropdown-body {
   overflow-y: auto;
-  flex: 1;
-  max-height: 440px;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
+  max-height: 400px;
+  padding: 6px 0;
 }
 
 .notification-dropdown-body::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
-  width: 0;
-  height: 0;
+  width: 5px;
+}
+
+.notification-dropdown-body::-webkit-scrollbar-track {
+  background: #f8fafc;
+}
+
+.notification-dropdown-body::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
 }
 
 .notification-item {
+  padding: 14px 18px;
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  padding: 16px 20px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease;
   border-bottom: 1px solid #f1f5f9;
+  text-decoration: none;
+  color: inherit;
   position: relative;
-}
-
-.notification-item:last-child {
-  border-bottom: none;
 }
 
 .notification-item:hover {
@@ -145,63 +228,60 @@
   background: #f0f7ff;
 }
 
-.notification-item.unread:hover {
-  background: #e5f0fc;
-}
-
-/* Vivid icon circle badges - Enlarged */
-.notif-icon-circle {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.notif-icon-circle svg {
-  width: 22px;
-  height: 22px;
-}
-
-/* Bill / Dues - Matingkad na Blue */
-.notif-icon-circle.bill {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.4);
-}
-
-/* Violation - Matingkad na Red */
-.notif-icon-circle.violation {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.4);
-}
-
-/* Payment - Matingkad na Green */
-.notif-icon-circle.payment {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4);
-}
-
-/* Notice / Announcements - Matingkad na Violet/Indigo */
-.notif-icon-circle.notice {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 10px rgba(99, 102, 241, 0.4);
+.notification-item.unread::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3.5px;
+  background: #0284c7;
+  border-top-right-radius: 3px;
+  border-bottom-right-radius: 3px;
 }
 
 .notification-icon {
-  width: 44px;
-  height: 44px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.notif-icon-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: transparent;
+}
+
+.notif-icon-circle svg {
+  width: 19px;
+  height: 19px;
+}
+
+.notif-icon-circle.bill {
+  background: #eff6ff;
+  color: #0284c7;
+  border: 1px solid #bfdbfe;
+}
+
+.notif-icon-circle.violation {
+  background: #fef2f2;
+  color: #ef4444;
+  border: 1px solid #fecaca;
+}
+
+.notif-icon-circle.payment {
+  background: #ecfdf5;
+  color: #10b981;
+  border: 1px solid #a7f3d0;
+}
+
+.notif-icon-circle.notice {
+  background: #fffbeb;
+  color: #f59e0b;
+  border: 1px solid #fde68a;
 }
 
 .notification-content {
@@ -210,35 +290,36 @@
 }
 
 .notification-title {
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 4px;
-  line-height: 1.35;
+  color: #0B2239;
+  margin-bottom: 3px;
+  line-height: 1.3;
 }
 
 .notification-message {
-  font-size: 13px;
+  font-size: 12.5px;
   color: #475569;
-  line-height: 1.48;
-  margin-bottom: 6px;
+  line-height: 1.45;
+  margin-bottom: 5px;
   word-break: break-word;
 }
 
 .notification-time {
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   color: #94a3b8;
 }
 
 .notification-empty {
-  padding: 40px 16px;
+  padding: 36px 20px;
   text-align: center;
-  color: #64748b;
+  color: #94a3b8;
   font-size: 13px;
   font-weight: 500;
 }
 
+/* Pagination inside notification dropdown */
 .notification-dropdown-pagination {
   display: flex;
   align-items: center;
@@ -252,22 +333,22 @@
 .notification-page-btn {
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  color: #334155;
   width: 28px;
   height: 28px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  color: #334155;
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
 }
 
 .notification-page-btn:hover:not(:disabled) {
-  background: #0284c7;
+  background: #0B2239;
   color: #ffffff;
-  border-color: #0284c7;
+  border-color: #0B2239;
 }
 
 .notification-page-btn:disabled {
@@ -279,141 +360,109 @@
   font-size: 11.5px;
   font-weight: 600;
   color: #64748b;
-  margin: 0 4px;
+  padding: 0 4px;
 }
 
-.header-icon-btn {
-  position: relative;
+/* ==================== USER PROFILE PILL ==================== */
+.user-profile-btn {
   display: flex;
   align-items: center;
-  justify-content: center;
-  background-color: transparent !important;
-  background: transparent !important;
-  border: none !important;
-  color: white;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
   cursor: pointer;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  transition: background-color 0.2s ease, transform 0.2s ease;
-  -webkit-appearance: none;
-  appearance: none;
-  outline: none;
-  padding: 0;
-  margin: 0;
-  box-shadow: none;
+  transition: all 0.2s ease;
 }
 
-.header-icon-btn:hover {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  transform: translateY(-1px);
+.user-profile-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(56, 189, 248, 0.4);
 }
 
-.header-icon-btn:active {
-  background-color: rgba(255, 255, 255, 0.2) !important;
-  transform: translateY(0) scale(0.96);
+.user-avatar-small,
+.profile-img-header {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(56, 189, 248, 0.6);
+  background: #0f172a;
 }
 
-.icon-wrapper {
-  position: relative;
-  z-index: 1;
+.user-info-text {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
+  flex-direction: column;
+  text-align: left;
 }
 
-.profile-dropdown {
-  position: relative;
+.user-name-header {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
 }
 
+.user-role-badge {
+  font-size: 10.5px;
+  color: #38bdf8;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+/* ==================== PROFILE DROPDOWN MENU ==================== */
 .profile-dropdown-menu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 14px);
   right: 0;
-  min-width: 180px;
+  width: 220px;
   background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-8px);
-  transition: all 0.2s ease;
+  border-radius: 14px;
+  box-shadow: 0 16px 36px rgba(11, 34, 57, 0.2);
+  border: 1px solid #e2e8f0;
+  padding: 8px;
   z-index: 1000;
-  overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.05);
-}
-
-.profile-dropdown-menu.open {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .profile-dropdown-menu button {
-  display: block;
   width: 100%;
-  padding: 0.75rem 1rem;
-  background: transparent;
+  padding: 10px 14px;
+  text-align: left;
+  background: none;
   border: none;
-  color: #0B2239;
-  font-size: 0.9rem;
-  font-weight: 500;
-  text-align: center;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
   cursor: pointer;
-  transition: all 0.2s ease;
-  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: all 0.15s ease;
 }
 
 .profile-dropdown-menu button:hover {
-  background: rgba(11, 34, 57, 0.08);
+  background: #f1f5f9;
+  color: #0B2239;
+  transform: translateX(2px);
 }
 
-.profile-dropdown-menu button:last-child {
-  color: #dc3545;
-  border-top: 1px solid #f0f0f0;
-}
-
-.header-profile-img {
-  width: 35px;
-  height: 35px;
-  border-radius: 50%;
-  object-fit: cover;
-  display: block;
-}
-
-.notification-badge {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  background: #dc2626;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  min-width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 4px;
-  line-height: 1;
-  border: 2px solid #0B2239;
-  z-index: 2;
-}
-
+.profile-dropdown-menu button.logout-btn:hover,
 .profile-dropdown-menu button:last-child:hover {
-  background: #dc3545;
-  color: #fff;
-  padding-left: 1rem;
+  background: #fef2f2;
+  color: #ef4444;
 }
 
+/* ==================== RESPONSIVE ==================== */
 @media (max-width: 768px) {
   .header {
     padding: 0 1rem;
     height: 68px;
-    border-radius: 0 0 12px 12px;
   }
 
   .page-name {
@@ -424,20 +473,22 @@
     gap: 0.75rem;
   }
 
-  .header-icon-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
+  .user-info-text {
+    display: none;
+  }
+
+  .user-profile-btn {
+    padding: 4px;
   }
 
   .notification-dropdown-menu {
     width: calc(100vw - 24px);
-    right: -50px;
+    right: -40px;
     max-height: 480px;
   }
 
   .profile-dropdown-menu {
-    right: -10px;
+    right: 0;
     width: 200px;
   }
 }

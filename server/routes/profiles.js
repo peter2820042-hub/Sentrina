@@ -9,7 +9,7 @@ import { logAudit } from '../utils/helpers.js';
 
 const router = express.Router();
 
-// ============ GET HOUSE PROFILE (combined house info, household members, vehicles) ============
+// ============ GET HOUSE PROFILE (combined house info, household members) ============
 router.get('/house/:id', async (req, res) => {
   const { id } = req.params;
 
@@ -51,15 +51,6 @@ router.get('/house/:id', async (req, res) => {
       [parsedId]
     );
 
-    // Get vehicles
-    const vehiclesResult = await pool.query(
-      `SELECT id, homeowner_id, model, type, color, plate_number, make_model_color, cs_number, created_at, updated_at
-       FROM vehicles
-       WHERE homeowner_id = $1 AND deleted_at IS NULL
-       ORDER BY id`,
-      [parsedId]
-    );
-
     // Build combined response
     const houseInfo = {
       // Property info
@@ -79,7 +70,7 @@ router.get('/house/:id', async (req, res) => {
       alt_phone: homeowner.alt_phone,
       // Related data
       householdMembers: membersResult.rows,
-      vehicles: vehiclesResult.rows
+      vehicles: []
     };
 
     res.json({ houseInfo });
@@ -101,8 +92,7 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
     emergencyRelationship,
     emergencyPhone,
     emergency_address,
-    householdMembers,
-    vehicles
+    householdMembers
   } = req.validatedBody;
 
   // Authorization check: verify user can only update their own house info
@@ -163,28 +153,6 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
       }
     }
 
-    // Update vehicles (upsert - delete old, insert new)
-    if (vehicles !== undefined) {
-      // Soft delete existing vehicles
-      await pool.query(
-        `UPDATE vehicles SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-         WHERE homeowner_id = $1 AND deleted_at IS NULL`,
-        [parsedId]
-      );
-
-      // Insert new vehicles
-      for (const vehicle of vehicles) {
-        if ((vehicle.type && vehicle.type.trim()) || vehicle.plate || vehicle.cs_number || vehicle.makeModelColor) {
-          await pool.query(
-            `INSERT INTO vehicles (homeowner_id, model, type, color, plate_number, make_model_color, cs_number)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [parsedId, vehicle.makeModelColor || '', vehicle.type || 'N/A', vehicle.color || '', vehicle.plate || '',
-             vehicle.makeModelColor || '', vehicle.cs_number || '']
-          );
-        }
-      }
-    }
-
     // Log the house profile update action
     const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
     await logAudit({
@@ -211,14 +179,6 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
       [parsedId]
     );
 
-    const updatedVehiclesResult = await pool.query(
-      `SELECT id, homeowner_id, model, type, color, plate_number, make_model_color, cs_number, created_at, updated_at
-       FROM vehicles
-       WHERE homeowner_id = $1 AND deleted_at IS NULL
-       ORDER BY id`,
-      [parsedId]
-    );
-
     const updatedHouseInfo = {
       property_ownership_type: updatedHomeowner.property_ownership_type,
       block: updatedHomeowner.block,
@@ -233,7 +193,7 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
       phone: updatedHomeowner.phone,
       alt_phone: updatedHomeowner.alt_phone,
       householdMembers: updatedMembersResult.rows,
-      vehicles: updatedVehiclesResult.rows
+      vehicles: []
     };
 
     res.json({ success: true, houseInfo: updatedHouseInfo });
@@ -448,7 +408,6 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
       profileImage: profile_image || null,
     });
 
-
     const userdata = result.rows[0];
     res.json({
       success: true,
@@ -515,7 +474,6 @@ router.put('/homeowner-lot/:id', validate(lotUpdateSchema), async (req, res) => 
       module: 'House', description: `Updated lot info to Lot ${lot_number}, Block ${block}`, ipAddress: clientIp,
     });
 
-    
     const userdata = result.rows[0];
     res.json({
       success: true,
@@ -537,24 +495,21 @@ router.put('/homeowner-lot/:id', validate(lotUpdateSchema), async (req, res) => 
 
 // ============ UPDATE ADMIN PROFILE ============
 router.put('/admin/:id', validate(profileUpdateSchema), async (req, res) => {
-    const { id } = req.params;
-    const { username, first_name, last_name, email, phone, profile_image } = req.validatedBody;
+  const { id } = req.params;
+  const { username, first_name, last_name, email, phone, profile_image } = req.validatedBody;
   
-  // Authorization check: verify admin can only update their own profile
   const authUser = req.jwtUser;
   if (!authUser || String(authUser.id) !== String(parseInt(id))) {
     return res.status(403).json({ error: 'Unauthorized: You can only update your own profile' });
   }
 
   try {
-    // Check if profile_image is valid - limit 5MB for base64 (~3.75MB actual image)
     if (profile_image && profile_image.length > 5000000) {
       return res.status(400).json({ error: 'Image size too large. Please use a smaller image (max 3.75MB).' });
     }
     
     const parsedId = parseInt(id);
 
-    // Check for duplicate email across all user tables (excluding current user)
     if (email) {
       const checkEmail = await pool.query(
         `SELECT email FROM admins WHERE email = $1 AND id != $2
@@ -568,20 +523,16 @@ router.put('/admin/:id', validate(profileUpdateSchema), async (req, res) => {
       }
     }
     
-    // Update using the ID from URL params, not from user object
     const result = await pool.query(
       `UPDATE admins SET username = $1, first_name = $2, last_name = $3, email = $4, phone = $5, profile_image = $6, updated_at = CURRENT_TIMESTAMP
-         WHERE id = $7 RETURNING id, username, first_name, last_name, email, phone, profile_image`,
-        [username, first_name, last_name, email, phone, profile_image, parsedId]
+       WHERE id = $7 RETURNING id, username, first_name, last_name, email, phone, profile_image`,
+      [username, first_name, last_name, email, phone, profile_image, parsedId]
     );
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Admin not found' });
     }
-    
 
-    
-    // Log the profile update action
     const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
     await logAudit({
       userName: authUser?.username || 'unknown', userRole: authUser?.role || 'admin', action: 'Update Profile',
@@ -589,7 +540,6 @@ router.put('/admin/:id', validate(profileUpdateSchema), async (req, res) => {
       profileImage: profile_image || null,
     });
 
-    
     const userdata = result.rows[0];
     res.json({
       success: true,
@@ -610,24 +560,21 @@ router.put('/admin/:id', validate(profileUpdateSchema), async (req, res) => {
 
 // ============ UPDATE STAFF PROFILE ============
 router.put('/staff/:id', validate(profileUpdateSchema), async (req, res) => {
-    const { id } = req.params;
-    const { username, first_name, last_name, email, phone, profile_image } = req.validatedBody;
+  const { id } = req.params;
+  const { username, first_name, last_name, email, phone, profile_image } = req.validatedBody;
   
-  // Authorization check: verify staff can only update their own profile
   const authUser = req.jwtUser;
   if (!authUser || String(authUser.id) !== String(parseInt(id))) {
     return res.status(403).json({ error: 'Unauthorized: You can only update your own profile' });
   }
   
   try {
-    // Check if profile_image is valid - limit 5MB for base64 (~3.75MB actual image)
     if (profile_image && profile_image.length > 5000000) {
       return res.status(400).json({ error: 'Image size too large. Please use a smaller image (max 3.75MB).' });
     }
     
     const parsedId = parseInt(id);
 
-    // Check for duplicate email across all user tables (excluding current user)
     if (email) {
       const checkEmail = await pool.query(
         `SELECT email FROM admins WHERE email = $1 AND id != $2
@@ -643,17 +590,14 @@ router.put('/staff/:id', validate(profileUpdateSchema), async (req, res) => {
     
     const result = await pool.query(
       `UPDATE staffs SET username = $1, first_name = $2, last_name = $3, email = $4, phone = $5, profile_image = $6, updated_at = CURRENT_TIMESTAMP
-         WHERE id = $7 RETURNING id, username, first_name, last_name, email, phone, position, profile_image`,
-        [username, first_name, last_name, email, phone, profile_image, parsedId]
+       WHERE id = $7 RETURNING id, username, first_name, last_name, email, phone, position, profile_image`,
+      [username, first_name, last_name, email, phone, profile_image, parsedId]
     );
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Staff not found' });
     }
-    
 
-    
-    // Log the profile update action
     const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
     await logAudit({
       userName: authUser?.username || 'unknown', userRole: authUser?.role || 'staff', action: 'Update Profile',
@@ -661,7 +605,6 @@ router.put('/staff/:id', validate(profileUpdateSchema), async (req, res) => {
       profileImage: profile_image || null,
     });
 
-    
     const userdata = result.rows[0];
     res.json({
       success: true,
@@ -679,11 +622,5 @@ router.put('/staff/:id', validate(profileUpdateSchema), async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
 export default router;
-
-
-
-
-
-
-

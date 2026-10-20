@@ -1,0 +1,176 @@
+================================================================================
+                    SENTRINA SYSTEM COMPREHENSIVE ARCHITECTURE
+             Features Breakdown, User Walkthroughs, and Technical Specs
+================================================================================
+
+TABLE OF CONTENTS:
+1. Executive System Overview & Tech Stack
+2. Core Features Breakdown
+3. Database Architecture (Updated 15 Relational Tables)
+4. Step-by-Step User Walkthroughs
+   A. Homeowner / Resident Portal
+   B. Security & Operations Staff Portal
+   C. Administrator & HOA Board Portal
+5. Recent Design & UX Enhancements
+
+================================================================================
+1. EXECUTIVE SYSTEM OVERVIEW & TECH STACK
+================================================================================
+Sentrina is a specialized Homeowners Association (HOA) and Subdivision Management 
+Platform designed for residential communities (specifically Calamba Sentrina).
+It bridges three primary actors:
+  1. Administrators (HOA Board, Finance Head, System Admin)
+  2. Security and Operations Staff (Gate guards, inspectors, finance tellers)
+  3. Homeowners / Residents (Property owners, family members, tenants)
+
+Tech Stack:
+  - Frontend: React 18, React Router v6, Recharts (Analytics), Framer Motion, Context API
+  - Backend: Node.js, Express.js (ES Modules), WebSocket (Socket.IO for real-time broadcasts)
+  - Scheduler: Node-Cron (Automated monthly association dues invoicing)
+  - Payments: PayMongo API integration (E-wallets/GCash, Cards) + Over-the-counter Cash receipts
+  - Security: JSON Web Tokens (JWT), Bcrypt password hashing, Zod schemas
+  - Database: PostgreSQL (relational database engine) with connection pool concurrency safety
+
+================================================================================
+2. CORE FEATURES BREAKDOWN
+================================================================================
+
+1. ACCOUNT LIFECYCLE & ACCESS CONTROL:
+   - Role-Based Access Control (RBAC): Strict segregation between Admin, Staff, and Homeowner portals.
+   - Self-Registration (Signed Accounts): New residents sign up via /signup. Data is queued
+     in `signed_accounts` until verified and approved by Admin or Staff.
+   - Auto-Provisioning: Approval transfers credentials to the active `homeowners` directory.
+
+2. FISCAL OPERATIONS & BILLING ENGINE:
+   - Automated Recurring Billing: Monthly cron service generates regular association dues
+     with idempotency keys to eliminate duplicate billings.
+   - Manual Invoicing: Ad-hoc utility bills, maintenance assessments, and violation penalty fees.
+   - Online Payment Processing: Automated PayMongo checkout session creation with return
+     verification for instant receipt issuance.
+   - Counter Cash Processing: Cash-tendered calculation with automated change computing and reference tagging.
+
+3. COMMUNITY GOVERNANCE & VIOLATIONS:
+   - Incident Reporting: Staff or residents can file violation reports with picture evidence.
+   - Formal Adjudication: Approved reports automatically generate collectible penalty bills
+     linked directly to the violator's lot number.
+
+4. REAL-TIME EMERGENCY BROADCAST:
+   - Instant SOS Triggers: One-touch emergency alert for Medical, Fire, or Security incidents.
+   - Immediate Guard Notification: Socket.IO broadcast delivers alerts to the guardhouse
+     with exact Block, Lot, resident contact, and household classification tags.
+
+5. HOUSEHOLD RESIDENT PROFILING:
+   - Property Details: Assigned Block, Lot, and Ownership Type (Homeowner, Tenant, Family, Caretaker).
+   - Member Directory: Registered household members with age and health status
+     (Senior Citizen, PWD, Adult, Teen, Child) for priority emergency evacuation.
+
+================================================================================
+3. DATABASE ARCHITECTURE (UPDATED 15 RELATIONAL TABLES)
+================================================================================
+1. `admins`                - Master system administrators and board executives.
+2. `staffs`                - Operational personnel, gate guards, and tellers.
+3. `homeowners`            - Verified residents directory with property mapping.
+4. `signed_accounts`       - Self-registered applicants awaiting management review.
+5. `bills`                 - Monthly dues, utility charges, and penalty invoices.
+6. `payments`              - Financial transaction logs (PayMongo & Cash).
+7. `payment_items`         - Junction records attributing payments to specific bills/penalties.
+8. `violations`            - Verified tickets and fines issued to residents.
+9. `violation_reports`     - Pending incident reports with image proof.
+10. `emergency_alerts`     - Real-time SOS alerts with lifecycle tracking.
+11. `household_members`    - Individuals residing within each household unit.
+12. `notifications`        - Per-user push alerts and system messages.
+13. `audit_logs`           - Immutable security logs tracking user and IP activity.
+14. `password_reset_tokens`- Time-limited tokens for password recovery.
+15. `schema_migrations`    - Version control tracking applied database scripts.
+*(Note: `vehicles` table has been permanently removed).*
+
+================================================================================
+4. STEP-BY-STEP USER WALKTHROUGHS
+================================================================================
+
+--------------------------------------------------------------------------------
+A. HOMEOWNER / RESIDENT WALKTHROUGH
+--------------------------------------------------------------------------------
+[Landing Page] -> [Login / Register] -> [Mandatory House Info] -> [Dashboard]
+      |
+      +---> [Pay Bills / GCash] ----> [PayMongo Gateway] ---> [Receipt / History]
+      +---> [Emergency SOS] --------> [Real-time Socket Alert to Guards]
+      +---> [House Information] ----> [Manage Family Members & Contacts]
+      +---> [Violations & Reports] -> [View Tickets / Settle Penalties]
+
+1. Onboarding & Verification:
+   - The resident logs in with verified credentials.
+   - If emergency information is incomplete, the Mandatory Modal appears, requiring
+     emergency contact name, phone, relationship, and backup address.
+2. Dashboard Overview:
+   - Greeted by "Welcome back, [First Name]!" with current date/time.
+   - Displays real-time unpaid dues balance, active alerts, and payment activity charts.
+3. Settling Bills Online:
+   - Resident navigates to "Pay Bills", reviews outstanding bills, and clicks "Pay".
+   - Seamlessly redirects to PayMongo for GCash or card payment.
+   - Upon completion, returns with a success confirmation and moves the bill to "Payment History".
+4. House Information Management:
+   - Navigates to "House Info" page.
+   - Clean, minimalist view of Block, Lot, and Ownership status.
+   - Manages household members with special tags (Senior, PWD) for community safety.
+5. Emergency Alarms:
+   - In case of crisis, triggers an emergency alert from the portal.
+   - Guard desk receives instant notification with exact location details.
+
+--------------------------------------------------------------------------------
+B. SECURITY & OPERATIONS STAFF WALKTHROUGH
+--------------------------------------------------------------------------------
+[Staff Login] -> [Operations Dashboard]
+      |
+      +---> [Emergency Dispatch] ---> [Acknowledge -> Resolve SOS Incidents]
+      +---> [Office Payments] ------> [Accept Cash -> Compute Change -> Print Receipt]
+      +---> [Violation Logging] ----> [Log Evidence -> Escalate to Management]
+      +---> [Resident Directory] ---> [Verify Block / Lot / Emergency Contacts]
+
+1. Operations Center:
+   - Staff logs in at the gatehouse or administrative desk.
+   - Monitors live incident feeds and daily visitor/resident activities.
+2. Handling Emergencies:
+   - Incoming SOS alerts trigger audio/visual warnings with Block & Lot.
+   - Staff clicks "Acknowledge" when guards are dispatched, and "Resolve" once secure.
+3. Over-the-Counter Cash Collections:
+   - Staff looks up resident by Block/Lot, inputs cash received.
+   - System calculates exact change and issues a reference payment record.
+4. Incident Reporting:
+   - During patrol, staff uploads violation records with photo evidence.
+
+--------------------------------------------------------------------------------
+C. ADMINISTRATOR & HOA BOARD WALKTHROUGH
+--------------------------------------------------------------------------------
+[Admin Login] -> [Executive Dashboard & Analytics]
+      |
+      +---> [Account Approvals] ---> [Verify and Activate Resident Signups]
+      +---> [Automated Billing] ---> [Run Monthly Dues Generation Batch]
+      +---> [Financial Reports] ---> [Review Revenue Trends / Export Audit Data]
+      +---> [Audit Logging] -------> [Track System Changes & IP Addresses]
+      +---> [System Governance] ---> [Manage User Privileges & Configurations]
+
+1. Executive Decision Support:
+   - Accesses macro-financial health: total collections, unpaid delinquencies,
+     and revenue collection charts.
+2. Resident Account Provisioning:
+   - Reviews pending signups in the Accounts module.
+   - Verifies ownership papers before approving, instantly granting portal access.
+3. Mass Invoicing:
+   - Triggers monthly dues batches with customizable due dates and assessment types.
+4. Transparency & Compliance:
+   - Inspects immutable Audit Logs to ensure accountability across all staff actions.
+
+================================================================================
+5. RECENT DESIGN & UX ENHANCEMENTS
+================================================================================
+- Corporate Dark Navy Identity: Unified `#0B2239` color scheme across headers,
+  KPI cards, and navigation elements.
+- Harmonized Dashboard Greetings: Standardized `"Welcome back, [Name]!"` typography
+  across Admin, Staff, and Homeowner views.
+- Clean Empty States: Replaced raw emojis with standardized green checkmark badges
+  (`✓`) across all table components.
+- Minimalist House Details: Removed vehicles section and streamlined property cards
+  for a distraction-free, professional layout.
+================================================================================
+

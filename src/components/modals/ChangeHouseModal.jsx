@@ -4,7 +4,6 @@ import './ChangeHouseModal.css';
 function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = false, user = null, isRequired = false }) {
   const [formData, setFormData] = useState({
     householdMembers: [],
-    vehicles: [],
     emergency_contact: '',
     emergency_relationship: '',
     emergency_phone: '',
@@ -16,7 +15,6 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
     if (houseInfo) {
       setFormData({
         householdMembers: houseInfo.householdMembers || [],
-        vehicles: houseInfo.vehicles || [],
         emergency_contact: houseInfo.emergency_contact || '',
         emergency_relationship: houseInfo.emergency_relationship || '',
         emergency_phone: houseInfo.emergency_phone || '',
@@ -30,13 +28,6 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
     setFormData(prev => ({
       ...prev,
       householdMembers: prev.householdMembers.filter((_, i) => i !== indexToRemove)
-    }));
-  };
-
-  const removeVehicle = (indexToRemove) => {
-    setFormData(prev => ({
-      ...prev,
-      vehicles: prev.vehicles.filter((_, i) => i !== indexToRemove)
     }));
   };
 
@@ -58,7 +49,7 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
             <p className="ahm-modal-subtitle">
               {isRequired 
                 ? 'Please complete your property and emergency contact information before proceeding.'
-                : 'Update property details, emergency contact, household members, and vehicles'}
+                : 'Update property details, emergency contact, and household members'}
             </p>
           </div>
           {!isRequired && (
@@ -78,36 +69,46 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                 <span className="ahm-section-badge">1</span>
                 <div>
                   <h4>Property Information</h4>
-                  <p>Basic property identification and ownership status</p>
+                  <p>Basic property details and legal ownership structure</p>
                 </div>
               </div>
               <div className="ahm-form-row">
                 <div className="ahm-form-group">
-                  <label>Block</label>
-                  <input type="text" value={user?.block ? `Block ${user.block}` : (user?.block || '')} readOnly className="ahm-readonly-input" />
-                  <span className="ahm-field-hint">Current registered block location</span>
+                  <label>Block Number</label>
+                  <input
+                    type="text"
+                    value={user?.block || ''}
+                    disabled
+                    className="ahm-input-disabled"
+                  />
+                  <span className="ahm-field-hint">Assigned property block</span>
                 </div>
                 <div className="ahm-form-group">
-                  <label>Lot</label>
-                  <input type="text" value={user?.lotNumber || user?.lot_number ? `Lot ${user?.lotNumber || user?.lot_number}` : ''} readOnly className="ahm-readonly-input" />
-                  <span className="ahm-field-hint">Current registered lot number</span>
+                  <label>Lot Number</label>
+                  <input
+                    type="text"
+                    value={user?.lotNumber || user?.lot_number || ''}
+                    disabled
+                    className="ahm-input-disabled"
+                  />
+                  <span className="ahm-field-hint">Assigned property lot</span>
                 </div>
               </div>
               <div className="ahm-form-row">
-                <div className="ahm-form-group">
-                  <label htmlFor="property_ownership_type">Ownership Type <span className="ahm-req">*</span></label>
+                <div className="ahm-form-group" style={{ gridColumn: 'span 2' }}>
+                  <label htmlFor="property_ownership_type">Property Ownership Type</label>
                   <select
                     id="property_ownership_type"
                     value={formData.property_ownership_type}
                     onChange={(e) => setFormData(prev => ({ ...prev, property_ownership_type: e.target.value }))}
-                    required
                   >
                     <option value="">Select Ownership Type</option>
-                    <option value="Owned">Owned</option>
-                    <option value="Rented">Rented</option>
-                    <option value="Renting">Renting</option>
+                    <option value="Homeowner">Homeowner (Title Holder / Primary)</option>
+                    <option value="Tenant">Tenant / Renting</option>
+                    <option value="Family Member">Authorized Family Resident</option>
+                    <option value="Caretaker">Designated Caretaker</option>
                   </select>
-                  <span className="ahm-field-hint">Specify whether you own or lease this residence</span>
+                  <span className="ahm-field-hint">Legal residential status for this property</span>
                 </div>
               </div>
             </div>
@@ -117,25 +118,22 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
               <div className="ahm-section-header">
                 <span className="ahm-section-badge">2</span>
                 <div>
-                  <h4>Emergency Contact</h4>
-                  <p>Designated contact person in case of emergencies</p>
+                  <h4>Emergency Contact Information</h4>
+                  <p>Primary contact person to notify in case of community emergencies or security alerts</p>
                 </div>
               </div>
               <div className="ahm-form-row">
                 <div className="ahm-form-group">
-                  <label htmlFor="emergency_contact">Contact Name <span className="ahm-req">*</span></label>
+                  <label htmlFor="emergency_contact">Contact Full Name <span className="ahm-req">*</span></label>
                   <input
                     id="emergency_contact"
                     type="text"
-                    placeholder="Full name of emergency contact"
+                    placeholder="e.g. Maria Santos"
                     value={formData.emergency_contact}
-                    onChange={(e) => {
-                      const val = e.target.value.replace(/[0-9]/g, '');
-                      setFormData(prev => ({ ...prev, emergency_contact: val }));
-                    }}
+                    onChange={(e) => setFormData(prev => ({ ...prev, emergency_contact: e.target.value }))}
                     required
                   />
-                  <span className="ahm-field-hint">Full legal name of your emergency representative</span>
+                  <span className="ahm-field-hint">Full legal name of the emergency contact</span>
                 </div>
                 <div className="ahm-form-group">
                   <label htmlFor="emergency_relationship">Relationship <span className="ahm-req">*</span></label>
@@ -146,7 +144,9 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                     required
                   >
                     <option value="">Select Relationship</option>
-                    <option value="Homeowner">Homeowner</option>
+                    <option value="Parent">Parent</option>
+                    <option value="Sibling">Sibling</option>
+                    <option value="Child">Child</option>
                     <option value="Spouse">Spouse</option>
                     <option value="Relative">Relative</option>
                     <option value="Other">Other</option>
@@ -182,7 +182,7 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
               </div>
             </div>
 
-            {/* Household Members - Hidden during initial required completion */}
+            {/* Household Members */}
             {!isRequired && (
               <div className="ahm-form-section">
                 <div className="ahm-section-header-row">
@@ -320,8 +320,7 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                 )}
               </div>
             )}
-
-            </div>
+          </div>
 
           <div className="ahm-modal-actions">
             {!isRequired && (
