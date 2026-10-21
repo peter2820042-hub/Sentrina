@@ -175,6 +175,7 @@ function BillingTable({
                           showView={!showRestore && !!onView}
                           showEdit={!showRestore && !isPaid && !!onEdit}
                           showDelete={!isPaid && showDelete && !!onDelete}
+                          viewLabel={isPaid ? "View Receipt" : "View"}
                           deleteLabel={showRestore ? 'Delete' : 'Remove'}
                           showRestore={showRestore && !!onRestore}
                           variant="billing"
@@ -262,6 +263,7 @@ function BillingTable({
                   showView={!showRestore && !!onView}
                   showEdit={!showRestore && !isPaid && !!onEdit}
                   showDelete={!isPaid && showDelete && !!onDelete}
+                  viewLabel={isPaid ? "View Receipt" : "View"}
                   deleteLabel={showRestore ? 'Delete' : 'Remove'}
                   showRestore={showRestore && !!onRestore}
                   variant="billing"

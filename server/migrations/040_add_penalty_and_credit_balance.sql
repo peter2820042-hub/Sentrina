@@ -14,3 +14,4 @@ UPDATE bills SET penalty_amount = 0.00 WHERE penalty_amount IS NULL;
 UPDATE homeowners SET credit_balance = 0.00 WHERE credit_balance IS NULL;
 
 COMMIT;
+

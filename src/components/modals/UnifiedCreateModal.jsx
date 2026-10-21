@@ -50,9 +50,7 @@ function CreateBillModal({
             <h3 className="cbm-modal-title">
               {editingBill ? 'Edit Bill' : (mode === 'batch' ? 'Generate Monthly Dues' : 'Create New Bill')}
             </h3>
-            <span className="cbm-target-subtitle">
-              {editingBill ? 'Update existing homeowner invoice details' : (mode === 'batch' ? 'Batch create assessment invoices across all active homeowners' : 'Issue a new bill or assessment statement')}
-            </span>
+
           </div>
           <button type="button" className="cbm-close-btn" onClick={onClose} aria-label="Close">
             <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
@@ -107,16 +105,37 @@ function CreateBillModal({
                     </div>
 
                     <div className="cbm-form-group">
-                      <label htmlFor="dueDate">Due Date <span className="required">*</span></label>
-                      <input
-                        id="dueDate"
-                        type="date"
-                        name="dueDate"
-                        value={formData.dueDate || ''}
-                        onChange={onInputChange}
-                        required
-                      />
-                      <span className="cbm-field-hint">Payment deadline before penalty applies</span>
+                      <label htmlFor="dueDate">Due Date & Cut-off Time <span className="required">*</span></label>
+                      <div className="cbm-input-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <input
+                          id="dueDate"
+                          type="date"
+                          name="dueDate"
+                          value={formData.dueDate || ''}
+                          onChange={onInputChange}
+                          required
+                          className="cbm-input"
+                        />
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          background: '#f8fafc',
+                          padding: '6px 10px',
+                          borderRadius: '6px',
+                          border: '1px solid #e2e8f0',
+                          fontSize: '12px',
+                          color: '#475569',
+                          fontWeight: '500'
+                        }}>
+                          <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" strokeWidth="2" fill="none" style={{ color: '#0284c7' }}>
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                          </svg>
+                          <span>Cut-off: <strong>{formData.dueDate ? new Date(formData.dueDate + 'T23:59:59').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : 'End of Month'} at 11:59 PM</strong></span>
+                        </div>
+                      </div>
+                      <span className="cbm-field-hint">End of the month deadline (11:59 PM) before late penalty applies</span>
                     </div>
                   </div>
                 </>
@@ -651,7 +670,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
         <div className="crvm-modal-header">
           <div className="crvm-header-title-wrap">
             <h3 className="crvm-modal-title">Report a Violation</h3>
-            <span className="crvm-target-subtitle">Submit community incident or policy infraction for review</span>
+
           </div>
           <button type="button" className="crvm-close-btn" onClick={onClose} aria-label="Close">
             <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
@@ -882,7 +901,7 @@ function CreateHomeownerModal({
         <div className="ah-modal-header">
           <div className="ah-header-title-wrap">
             <h3 className="ah-modal-title">Create New Homeowner</h3>
-            <span className="ah-target-subtitle">Register a new subdivision resident account</span>
+
           </div>
           <button type="button" className="ah-close-btn" onClick={onClose} aria-label="Close">
             <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
@@ -1084,7 +1103,7 @@ function CreateStaffModal({
         <div className="as-modal-header">
           <div className="as-header-title-wrap">
             <h3 className="as-modal-title">Create New Staff</h3>
-            <span className="as-target-subtitle">Register a new authorized staff personnel</span>
+
           </div>
           <button type="button" className="as-close-btn" onClick={onClose} aria-label="Close">
             <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">

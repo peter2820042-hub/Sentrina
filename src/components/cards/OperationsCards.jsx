@@ -110,18 +110,23 @@ export function BillsCardGrid({
                 </div>
 
                 <div className="bv-card-footer">
-                  <Button
-                    onView={onView}
-                    onDelete={onDelete}
-                    onRestore={onRestore}
-                    item={bill}
-                    showView={!!onView}
-                    showDelete={!showRestore && !!onDelete}
-                    showRestore={showRestore && !!onRestore}
-                    viewLabel="Details"
-                    deleteLabel="Archive"
-                    restoreLabel="Restore"
-                  />
+                  {(() => {
+                    const isPaid = (bill.status || '').toLowerCase() === 'paid';
+                    return (
+                      <Button
+                        onView={onView}
+                        onDelete={onDelete}
+                        onRestore={onRestore}
+                        item={bill}
+                        showView={!!onView}
+                        showDelete={!showRestore && !isPaid && !!onDelete}
+                        showRestore={showRestore && !!onRestore}
+                        viewLabel={isPaid ? "View Receipt" : "Details"}
+                        deleteLabel="Archive"
+                        restoreLabel="Restore"
+                      />
+                    );
+                  })()}
                 </div>
               </div>
             );

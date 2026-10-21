@@ -215,7 +215,7 @@ router.get('/', async (req, res) => {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const result = await pool.query(
-      `SELECT id, username, first_name, last_name, full_name, lot_number, block, property_ownership_type, email, phone, role, status, date_registered
+      `SELECT id, username, first_name, last_name, full_name, lot_number, block, property_ownership_type, email, phone, role, status, date_registered, credit_balance
        FROM homeowners
        ${whereClause}
        ORDER BY id`,
@@ -233,7 +233,8 @@ router.get('/', async (req, res) => {
       phone: r.phone,
       role: r.role,
       status: r.status,
-      dateRegistered: r.date_registered
+      dateRegistered: r.date_registered,
+      creditBalance: parseFloat(r.credit_balance || 0)
     }));
     res.json(mapped);
   } catch (error) {

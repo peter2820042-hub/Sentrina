@@ -1,29 +1,27 @@
 import React, { useState } from 'react';
 import './PayBillModal.css';
+import { getBillTypeColor } from '../cards/OperationsCards';
+import { useToast } from '../../contexts/ToastContext';
 
-const getBillTypeColor = (type) => {
-  const t = (type || '').toLowerCase();
-  if (t.includes('maintenance')) return { bg: '#f3e8ff', text: '#9333ea' };
-  if (t.includes('security')) return { bg: '#fee2e2', text: '#dc2626' };
-  if (t.includes('association') || t.includes('dues')) return { bg: '#dcfce7', text: '#16a34a' };
-  return { bg: '#f3f4f6', text: '#4b5563' };
-};
-
-function PayBillModal({ show, bill, onClose, onSubmit }) {
+function PayBillModal({ show, bill, onClose, onSubmit, onSettledWithAdvance }) {
+  const { showToast } = useToast();
   const [confirmedCheck, setConfirmedCheck] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [isAdvanceSubmitting, setIsAdvanceSubmitting] = useState(false);
 
   if (!show || !bill) return null;
 
   const baseAmount = parseFloat(bill.amount || 0);
   const penaltyAmount = parseFloat(bill.penaltyAmount || bill.penalty_amount || 0);
   const grandTotal = baseAmount + penaltyAmount;
+  const creditBalance = parseFloat(bill.creditBalance || bill.credit_balance || 0);
+  const hasEnoughCredit = creditBalance >= grandTotal;
 
   const peso = (amount) => {
     return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amount || 0);
   };
 
-  const handleConfirm = async (e) => {
+  const handleConfirmCash = async (e) => {
     e.preventDefault();
     if (!confirmedCheck) return;
     setSubmitting(true);
@@ -34,88 +32,168 @@ function PayBillModal({ show, bill, onClose, onSubmit }) {
     }
   };
 
+  const handlePayViaAdvanceCredit = async () => {
+    if (!hasEnoughCredit) {
+      showToast(`Insufficient credit balance. Required: ₱${grandTotal.toFixed(2)}, Available: ₱${creditBalance.toFixed(2)}`, 'warning');
+      return;
+    }
+
+    try {
+      setIsAdvanceSubmitting(true);
+      const res = await fetch(`/api/bills/${bill.id}/pay-advance`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to settle bill via advance credit.');
+      }
+      showToast('Bill settled successfully via Advance Credit!', 'success');
+      if (onSettledWithAdvance) {
+        onSettledWithAdvance();
+      }
+      onClose();
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || 'Error settling bill.', 'error');
+    } finally {
+      setIsAdvanceSubmitting(false);
+    }
+  };
+
   return (
     <div className="pbm-modal-overlay" onClick={onClose}>
       <div className="pbm-modal" onClick={(e) => e.stopPropagation()}>
         {/* Header Section */}
         <div className="pbm-modal-header">
-          <div>
-            <h3 className="pbm-modal-title">Over-the-Counter Cash Payment</h3>
-            <span style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>
-              Policy Rule: Exact Cash Collection Only (No Change Dispensed)
-            </span>
-          </div>
+          <h3 className="pbm-modal-title">Settle Bill</h3>
+          <button type="button" className="pbm-close-btn" onClick={onClose} aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2.5" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
 
+        {/* Advance Credit Settlement Banner (if homeowner has credit) */}
+        {creditBalance > 0 && (
+          <div style={{
+            background: hasEnoughCredit ? '#ecfdf5' : '#fffbeb',
+            borderBottom: '1px solid ' + (hasEnoughCredit ? '#a7f3d0' : '#fef3c7'),
+            padding: '12px 24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between'
+          }}>
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: hasEnoughCredit ? '#065f46' : '#92400e', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Advance Credit Available
+              </div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: hasEnoughCredit ? '#047857' : '#b45309', marginTop: 1 }}>
+                {peso(creditBalance)}
+              </div>
+            </div>
+            {hasEnoughCredit && (
+              <button
+                type="button"
+                onClick={handlePayViaAdvanceCredit}
+                disabled={isAdvanceSubmitting}
+                style={{
+                  background: '#059669',
+                  border: 'none',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                  fontSize: 12,
+                  padding: '7px 14px',
+                  borderRadius: 6,
+                  cursor: isAdvanceSubmitting ? 'not-allowed' : 'pointer',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                  transition: 'background 0.15s ease'
+                }}
+              >
+                {isAdvanceSubmitting ? 'Settling...' : 'Pay with Advance Credit'}
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Form Body */}
-        <form className="pbm-modal-form" onSubmit={handleConfirm}>
+        <form className="pbm-modal-form" onSubmit={handleConfirmCash}>
           <div className="pbm-form-body">
             
+            {/* Resident Information Header Box */}
+            <div className="pbm-resident-card">
+              <div className="pbm-resident-info">
+                <span className="pbm-resident-name">{bill.residentName || 'N/A'}</span>
+                <span className="pbm-resident-lot">Block {bill.block} • Lot {bill.lotNumber}</span>
+              </div>
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                padding: '4px 10px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: '700',
+                backgroundColor: getBillTypeColor(bill.billType).bg,
+                color: getBillTypeColor(bill.billType).text
+              }}>
+                {bill.billType || 'Monthly Dues'}
+              </span>
+            </div>
+
+            {/* Bill Summary Breakdown */}
             <div className="pbm-bill-summary">
               <div className="pbm-summary-row">
-                <span>Resident:</span>
-                <strong>{bill.residentName || 'N/A'} (Blk {bill.block} Lot {bill.lotNumber})</strong>
-              </div>
-              <div className="pbm-summary-row">
-                <span>Assessment Type:</span>
-                <strong style={{ display: 'inline-block', padding: '2px 6px', borderRadius: '4px', backgroundColor: getBillTypeColor(bill.billType).bg, color: getBillTypeColor(bill.billType).text }}>
-                  {bill.billType || 'Monthly Dues'}
-                </strong>
-              </div>
-              <div className="pbm-summary-row">
-                <span>Base Assessment Amount:</span>
-                <span style={{ fontWeight: 600 }}>{peso(baseAmount)}</span>
+                <span>Base Assessment:</span>
+                <span>{peso(baseAmount)}</span>
               </div>
               {penaltyAmount > 0 && (
                 <div className="pbm-summary-row" style={{ color: '#dc2626' }}>
-                  <span>Late Overdue Penalty Surcharge:</span>
-                  <strong style={{ fontWeight: 700 }}>+ {peso(penaltyAmount)}</strong>
+                  <span>Late Overdue Penalty:</span>
+                  <span style={{ color: '#dc2626' }}>+{peso(penaltyAmount)}</span>
                 </div>
               )}
-              <div className="pbm-summary-row pbm-total-row" style={{ marginTop: '6px', paddingTop: '8px', borderTop: '2px solid #e2e8f0' }}>
-                <span style={{ fontSize: '14px', fontWeight: 700 }}>Grand Total Payable:</span>
-                <strong className="pbm-amount-due" style={{ fontSize: '18px', color: '#0B2239' }}>{peso(grandTotal)}</strong>
+              <div className="pbm-summary-row pbm-total-row">
+                <span className="pbm-total-label">Grand Total Due:</span>
+                <span className="pbm-total-value">{peso(grandTotal)}</span>
               </div>
             </div>
 
-            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '14px', marginTop: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-                <input
-                  type="checkbox"
-                  id="verifyExactCash"
-                  checked={confirmedCheck}
-                  onChange={(e) => setConfirmedCheck(e.target.checked)}
-                  style={{ width: '18px', height: '18px', marginTop: '2px', cursor: 'pointer' }}
-                  required
-                />
-                <label htmlFor="verifyExactCash" style={{ fontSize: '13px', color: '#1e293b', fontWeight: 600, cursor: 'pointer', lineHeight: '1.4' }}>
-                  I verify that the resident has handed over the EXACT cash amount of {peso(grandTotal)}.
-                  <span style={{ display: 'block', fontSize: '11.5px', color: '#64748b', fontWeight: 400, marginTop: '2px' }}>
-                    Confirming this will immediately mark the bill as PAID and record the transaction in the financial ledger.
-                  </span>
-                </label>
-              </div>
+            {/* Exact Cash Verification Checkbox */}
+            <div className="pbm-verify-box" onClick={() => setConfirmedCheck(!confirmedCheck)}>
+              <input
+                type="checkbox"
+                id="confirmExactCash"
+                checked={confirmedCheck}
+                onChange={(e) => setConfirmedCheck(e.target.checked)}
+                onClick={(e) => e.stopPropagation()}
+              />
+              <label htmlFor="confirmExactCash" onClick={(e) => e.stopPropagation()}>
+                I confirm that I have collected and counted the exact cash of <strong>{peso(grandTotal)}</strong> from the resident.
+              </label>
             </div>
 
           </div>
 
-          {/* Action Footer */}
-          <div className="pbm-modal-actions" style={{ marginTop: '16px', display: 'flex', gap: '10px' }}>
-            <button type="button" className="pbm-cancel-btn" onClick={onClose} disabled={submitting}>
+          {/* Action Buttons */}
+          <div className="pbm-modal-actions">
+            <button
+              type="button"
+              className="pbm-cancel-btn"
+              onClick={onClose}
+              disabled={submitting}
+            >
               Cancel
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className="pbm-submit-btn"
               disabled={!confirmedCheck || submitting}
-              style={{
-                flex: 1,
-                background: confirmedCheck ? '#059669' : '#94a3b8',
-                cursor: confirmedCheck ? 'pointer' : 'not-allowed',
-                fontWeight: 700
-              }}
             >
-              {submitting ? 'Recording Payment...' : 'Confirm Exact Cash Payment'}
+              {submitting ? 'Recording...' : 'Confirm Cash Payment'}
             </button>
           </div>
         </form>

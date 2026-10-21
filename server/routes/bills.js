@@ -110,6 +110,118 @@ router.post('/advance-credit', requireAdminOrStaff, async (req, res) => {
   }
 });
 
+// ============ SETTLE BILL VIA ADVANCE CREDIT ============
+router.post('/:id/pay-advance', requireAdminOrStaff, async (req, res) => {
+  const billId = req.params.id;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const billRes = await client.query(
+      `SELECT b.*, h.id as homeowner_id, h.full_name, h.credit_balance
+       FROM bills b
+       JOIN homeowners h ON b.homeowner_id = h.id
+       WHERE b.id = $1 AND b.deleted_at IS NULL FOR UPDATE`,
+      [billId]
+    );
+
+    if (billRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Bill not found.' });
+    }
+
+    const bill = billRes.rows[0];
+    if (bill.status === 'paid') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'This bill is already paid.' });
+    }
+
+    const baseAmount = parseFloat(bill.amount || 0);
+    const penaltyAmount = parseFloat(bill.penalty_amount || 0);
+    const grandTotal = baseAmount + penaltyAmount;
+    const currentCredit = parseFloat(bill.credit_balance || 0);
+
+    if (currentCredit < grandTotal) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        error: `Insufficient Advance Credit balance. Required: ₱${grandTotal.toFixed(2)}, Available: ₱${currentCredit.toFixed(2)}.`
+      });
+    }
+
+    const newCredit = currentCredit - grandTotal;
+
+    // Deduct from homeowner's credit balance
+    await client.query('UPDATE homeowners SET credit_balance = $1 WHERE id = $2', [newCredit, bill.homeowner_id]);
+
+    // Mark bill as paid via Advance Credit
+    await client.query(
+      `UPDATE bills
+       SET status = 'paid',
+           payment_method = 'Advance Credit',
+           amount_paid = $1,
+           date_paid = NOW(),
+           updated_at = NOW()
+       WHERE id = $2`,
+      [grandTotal, billId]
+    );
+
+    // Record in payments table
+    const payRes = await client.query(
+      `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date)
+       VALUES ($1, $2, NOW(), 'Advance Credit', 'paid', 'advance_credit_settlement', NOW())
+       RETURNING id`,
+      [bill.homeowner_id, grandTotal]
+    );
+    const paymentId = payRes.rows[0].id;
+
+    // Record in payment items
+    await client.query(
+      `INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied)
+       VALUES ($1, 'bill', $2, $3)`,
+      [paymentId, billId, grandTotal]
+    );
+
+    // Audit log
+    await client.query(
+      `INSERT INTO audit_logs (user_id, user_role, user_name, action, module, status, description, created_at)
+       VALUES ($1, $2, $3, 'Advance Credit Bill Settlement', 'Billing', 'success', $4, NOW())`,
+      [
+        req.authUser?.id || null,
+        req.authUser?.role || 'staff',
+        req.authUser?.username || 'Staff',
+        `Settled bill ${bill.bill_reference || billId} (₱${grandTotal.toFixed(2)}) using Advance Credit for ${bill.full_name}. Remaining balance: ₱${newCredit.toFixed(2)}.`
+      ]
+    );
+
+    // Notify homeowner
+    await client.query(
+      `INSERT INTO notifications (user_id, title, message, type, related_id, related_type, status, created_at, user_type)
+       VALUES ($1, 'Bill Settled via Advance Credit', $2, 'BILL_PAID', $3, 'bill', 'unread', NOW(), 'homeowner')`,
+      [
+        bill.homeowner_id,
+        `Your bill ${bill.bill_reference || billId} amounting to ₱${grandTotal.toFixed(2)} has been successfully settled using your Advance Credit balance. Remaining credit: ₱${newCredit.toFixed(2)}.`,
+        billId
+      ]
+    );
+
+    await client.query('COMMIT');
+    if (io) io.emit('dashboard_update');
+
+    res.json({
+      success: true,
+      message: `Bill successfully settled using Advance Credit.`,
+      grandTotal,
+      remainingCredit: newCredit
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Error settling bill via advance credit:', err);
+    res.status(500).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 router.get('/', async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -198,7 +310,7 @@ router.get('/user/:lotNumber', async (req, res) => {
     if (accessError) return accessError;
 
     const result = await pool.query(
-      `SELECT b.*, h.lot_number, h.block, h.full_name,
+      `SELECT b.*, h.lot_number, h.block, h.full_name, h.credit_balance,
               p.id as payment_id, p.amount as payment_amount, p.payment_method as p_payment_method, p.payment_date,
               p.status as payment_status, p.approved_date as payment_approved_date,
               p.cash_tendered as p_cash_tendered, p.change_amount as p_change_amount,
@@ -236,6 +348,9 @@ router.get('/user/:lotNumber', async (req, res) => {
       billType: b.bill_type,
       billingPeriod: b.billing_period || 'N/A',
       amount: parseFloat(b.amount),
+      penaltyAmount: parseFloat(b.penalty_amount || 0),
+      grandTotal: parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0),
+      creditBalance: parseFloat(b.credit_balance || 0),
       dueDate: b.due_date,
       dateIssued: b.date_issued,
       status: b.status,

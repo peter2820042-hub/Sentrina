@@ -8,6 +8,7 @@ import SearchFilter from '../../components/shared/SearchFilter';
 import { ViewBillsModal } from '../../components/modals/UnifiedViewModal';
 import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
 import PayBillModal from '../../components/modals/PayBillModal';
+import AdvancePaymentModal from '../../components/modals/AdvancePaymentModal';
 import { BillsCardGrid } from '../cards/OperationsCards';
 import { BillingIcon } from '../../assets/Icons';
 import '../cards/AccountsCards.css';
@@ -18,14 +19,18 @@ import ConfirmDialog from './ConfirmDialog';
 
 import { useBilling } from '../../hooks/useBilling';
 
+const getEndOfMonthDate = (baseDate = new Date()) => {
+  const d = typeof baseDate === 'string' ? new Date(baseDate) : baseDate;
+  const year = d.getFullYear();
+  const month = d.getMonth();
+  // Setting day to 0 of the following month gets the last day of the current month
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+};
+
 const getNextMonthDate = (dateIssued) => {
   if (!dateIssued) return '';
-  const [year, month, day] = dateIssued.split('-').map(Number);
-  const nextMonth = new Date(year, month, 1);
-  const lastDay = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate();
-  const dueDay = Math.min(day, lastDay);
-  const dueDate = new Date(nextMonth.getFullYear(), nextMonth.getMonth(), dueDay);
-  return `${dueDate.getFullYear()}-${String(dueDate.getMonth() + 1).padStart(2, '0')}-${String(dueDate.getDate()).padStart(2, '0')}`;
+  return getEndOfMonthDate(dateIssued);
 };
 
 function BillingPage({ user, role }) {
@@ -64,6 +69,7 @@ function BillingPage({ user, role }) {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [showPayBillModal, setShowPayBillModal] = useState(false);
+  const [showAdvanceModal, setShowAdvanceModal] = useState(false);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [selectedBill, setSelectedBill] = useState(null);
@@ -194,8 +200,9 @@ function BillingPage({ user, role }) {
     setBillMode('batch');
     const now = new Date();
     const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate());
-    const dueDate = nextMonth.toISOString().split('T')[0];
+    // Due date is strictly end of the billing month
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const dueDate = getEndOfMonthDate(nextMonth);
     setGenPeriod(ym); setGenAmount(FIXED_MONTHLY_DUES.toString()); setGenBillType('Monthly Dues');
     setGenDueDate(dueDate); setGenBlock('ALL'); setPreviewCount(null);
     setPreviewExisting(null); setGenReferenceDay(now.getDate());
@@ -457,9 +464,23 @@ function BillingPage({ user, role }) {
           <>
             <NotifyUnpaidButton onCompleted={fetchBills} />
             {(isAdmin || role === 'staff') && (
-              <Button onClick={openGenerateModal} icon="plus" style={{ marginLeft: 8 }}>
-                Generate Monthly Dues
-              </Button>
+              <>
+                <Button
+                  onClick={() => setShowAdvanceModal(true)}
+                  icon="wallet"
+                  style={{
+                    marginLeft: 8,
+                    background: '#059669',
+                    borderColor: '#059669',
+                    color: '#ffffff'
+                  }}
+                >
+                  Accept Advance Payment
+                </Button>
+                <Button onClick={openGenerateModal} icon="plus" style={{ marginLeft: 8 }}>
+                  Generate Monthly Dues
+                </Button>
+              </>
             )}
           </>
         }
@@ -817,11 +838,25 @@ function BillingPage({ user, role }) {
         onCancel={() => setConfirmRestore({ show: false, bill: null, loading: false })}
       />
 
+      <AdvancePaymentModal
+        show={showAdvanceModal}
+        onClose={() => setShowAdvanceModal(false)}
+        residents={residents}
+        onSuccess={() => {
+          fetchResidents();
+          fetchBills();
+        }}
+      />
+
       <PayBillModal
         show={showPayBillModal}
         bill={selectedBill}
         onClose={() => setShowPayBillModal(false)}
         onSubmit={handleConfirmCashPayment}
+        onSettledWithAdvance={() => {
+          fetchResidents();
+          fetchBills();
+        }}
       />
 
       <ViewPaymentModal
