@@ -32,6 +32,7 @@ function StaffPayment() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(12);
   const [viewMode, setViewMode] = useState('grid');
+  const [exporting, setExporting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMethod, setFilterMethod] = useState('');

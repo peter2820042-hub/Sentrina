@@ -36,7 +36,7 @@ function Staff({ user, onLogout }) {
             <Route path="/accounts" element={renderPage("Accounts", <Accounts />)} />
             <Route path="/violations" element={renderPage("Violations", <Violations />)} />
             <Route path="/violation-reports" element={renderPage("Violation Reports", <ViolationReports role="staff" />)} />
-            <Route path="/reports" element={renderPage("Reports", <Reports role="staff" />)} />
+            <Route path="/reports" element={renderPage("Reports", <Reports role="staff" user={user} />)} />
             <Route path="/profile" element={renderPage("Profile", <Profile user={user} />)} />
             <Route path="/payments" element={renderPage("Payments", <Payments />)} />
             <Route path="/billing" element={renderPage("Billing", <Billing user={user} />)} />

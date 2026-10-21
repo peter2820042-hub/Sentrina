@@ -267,11 +267,7 @@
 /* ============ LEGACY STYLES (for compatibility) ============ */
 
 /* Audit Logs Container */
-.adm-reports-container {
-  padding: 24px;
-  max-width: 1400px;
-  margin: 0 auto;
-}
+/* removed 1400px constraint */
 
 
 

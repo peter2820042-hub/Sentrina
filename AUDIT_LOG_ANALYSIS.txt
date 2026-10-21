@@ -1,0 +1,169 @@
+================================================================================
+          SENTRINA SUBDIVISION MANAGEMENT SYSTEM - AUDIT LOGS ARCHITECTURE
+================================================================================
+Generated Date : 2026-10-21
+Module Name    : System Audit Trail & Activity Logs (AuditLogs)
+Scope          : Security, Accountability, Financial Transparency & System History
+Target Portals : Administrator Executive Portal (`/admin/audit-logs`)
+
+================================================================================
+1. EXECUTIVE OVERVIEW (ANO ANG AUDIT LOG?)
+================================================================================
+Ang Audit Log sa Sentrina Subdivision Management System ay ang opisyal na 
+"black box" o immutable activity ledger ng buong application. Bawat sensitibong 
+transaksyon—mula sa pag-log in, pagtanggap ng bayad sa cashier, pag-isyu ng violation, 
+pag-reset ng password, hanggang sa midnight automated crons—ay awtomatikong 
+naitatala sa database para sa transparency, security compliance, at dispute resolution.
+
+Hindi maaaring basta baguhin (tamper-proof) ng ordinaryong staff o homeowner ang 
+mga talaang ito. Tanging may 'admin' role lamang ang may pahintulot na magbasa at 
+mag-inspeksyon ng buong audit log.
+
+================================================================================
+2. DATABASE ARCHITECTURE (`audit_logs` TABLE)
+================================================================================
+Database Table: `audit_logs` (PostgreSQL)
+
+| Column Name   | Data Type     | Constraints           | Description / Purpose                                    |
+| :------------ | :------------ | :-------------------- | :------------------------------------------------------- |
+| id            | SERIAL        | PRIMARY KEY           | Natatanging sequential identifier ng bawat event log     |
+| user_name     | VARCHAR(255)  | NULLABLE              | Pangalan ng gumawa ng aksyon o 'System' kung background  |
+| user_role     | VARCHAR(50)   | NULLABLE              | 'admin', 'staff', 'homeowner', o 'system'                |
+| action        | VARCHAR(100)  | NOT NULL              | Uri ng ginawa (e.g., 'LOGIN', 'CASH_PAYMENT', 'UPDATE')  |
+| module        | VARCHAR(100)  | NOT NULL              | Module kung saan nangyari ('BILLING', 'PAYMENTS', etc.)  |
+| description   | TEXT          | NOT NULL              | Detalyadong paliwanag ng kaganapan (e.g. resident, amount)|
+| ip_address    | VARCHAR(50)   | DEFAULT 'unknown'     | IP address ng nag-trigger para sa security tracking       |
+| profile_image | TEXT          | NULLABLE              | URL/Path ng profile picture ng user para sa UI avatar    |
+| status        | VARCHAR(50)   | DEFAULT 'success'     | Resulta ng aksyon: 'success', 'failed', o 'warning'      |
+| timestamp     | TIMESTAMP     | DEFAULT CURRENT_TIME  | Eksaktong petsa at oras ng insidente                      |
+
+================================================================================
+3. END-TO-END DATA FLOW (PAANO SYA TUMATAKBO?)
+================================================================================
+
+```
+[ USER EVENT / SYSTEM CRON ]
+         │
+         ▼
+[ CONTROLLER / ROUTE HANDLER ]  --> (e.g., server/routes/bills.js, auth.js, payments.js)
+         │
+         ├── Nagpapatupad ng Business Logic (e.g. Mark bill as Paid)
+         │
+         ▼
+[ HELPER FUNCTION: logAudit() ]  --> (server/utils/helpers.js)
+         │
+         ├── Kinukuha ang:
+         │   * Pangalan ng User & Role (`req.jwtUser` o resident info)
+         │   * Action name & Module category
+         │   * Description (kasama ang reference number at halaga)
+         │   * Client IP Address (`req.ip` o headers)
+         │
+         ▼
+[ DATABASE INSERT: `audit_logs` ] --> (INSERT INTO audit_logs (...) VALUES (...))
+         │
+         ▼
+[ ADMIN AUDIT LOGS PAGE ]        --> (`/admin/audit-logs`)
+         ├── Hook: `useAuditLogs.js` tumatawag sa `GET /api/audit-logs`
+         ├── Real-time KPIs: Today's Logs, Security Alerts, Active Users
+         ├── Search & Filters: Quick filter by user, role, module, o status
+         └── Export: CSV at Printable Audit Log Details Modal
+```
+
+================================================================================
+4. KEY BACKEND COMPONENTS
+================================================================================
+
+1. Logger Engine (`server/utils/helpers.js`):
+   ```javascript
+   export async function logAudit({
+     userName,
+     userRole,
+     action,
+     module,
+     description,
+     ipAddress = 'unknown',
+     profileImage = null,
+     status = 'success',
+   }) {
+     await db.query(
+       `INSERT INTO audit_logs (user_name, user_role, action, module, description, ip_address, profile_image, status)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+       [userName, userRole, action, module, description, ipAddress, profileImage, status]
+     );
+   }
+   ```
+
+2. Express Router (`server/routes/audit.js`):
+   - `GET /api/audit-logs`:
+     Naka-protect gamit ang `requireAdmin` middleware. Nagbabalik ng huling 100 
+     pinakabagong logs na naka-sort mula pinakabago (`ORDER BY timestamp DESC`).
+   - `GET /api/audit-logs/user/:userId`:
+     Kumukuha ng specific audit history para sa isang partikular na homeowner o staff.
+   - `POST /api/audit-logs/reset`:
+     Super-admin privilege para sa maintenance at pag-reset ng schema (may sarili ring 
+     audit log bago mag-reset).
+
+================================================================================
+5. MGA HALIMBAWA NG TINATALANG AKSIYON (AUDITED ACTIONS)
+================================================================================
+
+1. Authentication & Security (`server/routes/auth.js`):
+   - Successful Login (Admin, Staff, Homeowner)
+   - Failed Login Attempts (maling credentials)
+   - Password Reset & OTP Requests
+
+2. Billing & Dues (`server/routes/bills.js`):
+   - Manual creation ng bill para sa homeowner
+   - Batch monthly dues generation para sa buong subdivision
+   - Automatic penalty assessment mula sa midnight sweep cron
+
+3. Cashier & Financial Transactions (`server/routes/payments.js`):
+   - Over-The-Counter Cash payment validation ng staff
+   - Settlement ng bill gamit ang Advance Credit Balance
+   - Online GCash payment webhook confirmation mula sa PayMongo
+
+4. Profile & Account Maintenance (`server/routes/profiles.js`):
+   - Pagbabago ng contact details o address
+   - Pag-update ng password at credential modifications
+   - Pagdaragdag o pag-alis ng household members
+
+================================================================================
+6. FRONTEND PRESENTATION & USER EXPERIENCE (`src/admin/pages/AuditLogs.jsx`)
+================================================================================
+1. Top KPI Summary Cards:
+   - Total Logs Recorded
+   - Today's Activity Volume
+   - Security Alerts (Failed logins, permission errors, deletion events)
+   - Unique Active Users
+
+2. Unified Table Data Grid (`AuditLogTable.jsx`):
+   - Timestamp (Formatted as `MMM dd, yyyy | hh:mm a`)
+   - User Avatar, Name, at Role Pill (`Admin`, `Staff`, `Homeowner`)
+   - Action & Module Badge (`AUTH`, `BILLING`, `PAYMENTS`, `VIOLATIONS`)
+   - Narrative Description
+   - Status Indicator (Green `Success` vs Red `Failed/Error`)
+
+3. Inspector Modal (`ViewAuditLogsModal`):
+   - Kapag clinick ang isang row sa table, lumalabas ang detalyadong popup modal 
+     kung saan makikita ang Buong Narrative, IP Address, eksaktong Raw Timestamp, 
+     at kaugnay na Reference Codes.
+
+4. Accounting & Compliance Export:
+   - "Export to CSV": Pwedeng i-download ng Administrator ang filtered audit trail 
+     para sa external bookkeeping o board of trustees review.
+
+================================================================================
+7. VALUE FOR CAPSTONE DEFENSE (BAKIT MAHALAGA ITO SA PANEL?)
+================================================================================
+1. Non-Repudiation (Walang Tanggihan):
+   Hindi maaaring sabihin ng staff o homeowner na "hindi ako ang nagbayad" o 
+   "hindi ako ang nag-edit ng bill" dahil may eksaktong tala ng user ID, IP address, 
+   at timestamp.
+2. Forensic Security:
+   Kung may pumasok na maling password nang sunod-sunod, agad itong makikita 
+   sa "Security Alerts" KPI card ng Admin dashboard.
+3. Automated Accountability:
+   Maging ang mga background cron scripts ay may audit entries, pinatutunayan na 
+   gumagana ang automated midnight penalty sweeps nang walang manual intervention.
+================================================================================
+

@@ -1,0 +1,113 @@
+================================================================================
+          SENTRINA SUBDIVISION MANAGEMENT SYSTEM - COMPREHENSIVE ANALYSIS
+================================================================================
+Generated Date: 2026-10-21
+Project Type  : Capstone Project (Full-Stack Web Application)
+Domain        : HOA / Subdivision Operations, Billing, Security & Governance
+
+================================================================================
+1. HIGH-LEVEL ARCHITECTURE & TECH STACK
+================================================================================
+- Frontend Tier:
+  * Framework: React 18 + Vite (SPA)
+  * Routing: Role-Protected Routing (Admin, Staff, Homeowner, Public Landing)
+  * Styling: Pure Modular CSS (Enterprise Corporate Navy & Vibrant Action Blue)
+  * Data Viz: Recharts (Pie Charts, Bar Charts), jsPDF + autoTable for Reports
+
+- Backend Tier:
+  * Runtime & Framework: Node.js with Express.js
+  * Architecture: Layered RESTful APIs (Controllers, Routes, Middlewares, Utilities)
+  * Authentication: JWT (JSON Web Tokens) with Role-Based Access Control (RBAC)
+  * Background Services: node-cron (Automated daily midnight financial sweeps)
+
+- Database Tier:
+  * Engine: MySQL / MariaDB
+  * Schema Versioning: 44+ Structured SQL Migrations
+  * Features: Foreign Key Constraints, Cascading Rules, Triggers & Indexed Lookups
+
+- External Integrations:
+  * Payment Gateway: PayMongo API (GCash, E-Wallets) with Webhook Verification
+
+================================================================================
+2. USER ROLES & PORTAL CAPABILITIES
+================================================================================
+[A] HOMEOWNER PORTAL
+  - Bills & Dues: View monthly statement of accounts, pay online via GCash/PayMongo,
+    or settle charges instantly using Advance Payment Balance.
+  - Violation Management: Track citations, submit incident appeals with attachments,
+    or report neighbor/community infractions with photo evidence.
+  - Emergency Dispatch: Send urgent alerts (Critical, High, Medium, Low) to guards.
+  - Profile & Household: Manage authorized family members, contacts, and password.
+
+[B] STAFF PORTAL
+  - Cashier / Payments: Accept and verify physical cash payments, validate cash
+    tendered, compute exact change, and issue digital receipts.
+  - Violation Ticketing: Issue warnings or citations to violators and review evidence.
+  - Incident Response: Receive, acknowledge, and resolve homeowner emergency calls.
+
+[C] ADMIN PORTAL (EXECUTIVE)
+  - Financial Operations: Single or batch monthly dues generation with strict
+    End of Month (11:59 PM) cut-off badges.
+  - Analytics & Reports: Live dashboard metrics, payment collection trends,
+    aging arrears, and audit-ready PDF report generation.
+  - User & System Governance: Manage homeowner and staff profiles, system settings,
+    and inspect immutable audit logs for compliance.
+
+================================================================================
+3. BILLING, PAYMENT & LEDGER FLOW
+================================================================================
+1. Dues Assessment:
+   - Automated or manual generation of Monthly Association Dues.
+   - Fixed cut-off deadline set on the last day of each month at 11:59 PM.
+2. Payment Channels:
+   - PayMongo GCash: Secure checkout links with automatic webhook reconciliation.
+   - Over-The-Counter Cash: Staff verifies physical cash; duplicate checks prevent
+     double posting; change is automatically calculated.
+   - Advance Credit Ledger: Homeowners can advance-fund their account and use the
+     one-click "Settle" feature to pay bills instantly.
+3. Financial Integrity:
+   - Settled bills are permanently archived in the paid ledger and locked against
+     unauthorized deletion. Action buttons default to "Receipt".
+
+================================================================================
+4. VIOLATION & GOVERNANCE PIPELINE
+================================================================================
+1. Citizen Reporting: Homeowners upload photos and incident details through the
+   "Submit" modal.
+2. Staff / Admin Verification: Reports appear in the unified review queue.
+   Authorized personnel can either "Approve" (converts to ticket) or "Dismiss".
+3. Overdue Penalty Engine: A background cron sweeps outstanding violations and
+   escalates overdue fines automatically after the 15-day compliance window.
+
+================================================================================
+5. EMERGENCY DISPATCH PIPELINE
+================================================================================
+- Incident submission with 4 severity levels (Critical, High, Medium, Low).
+- Instant security alert broadcast for active response.
+- Action flow: Acknowledge -> Dispatch -> Resolve with resolution notes.
+
+================================================================================
+6. REPORTS & ANALYTICS MODULE
+================================================================================
+- 4 Primary Reporting Categories:
+  1. Bills Ledger (Issued, Paid, Pending, Overdue)
+  2. Payments Audit (Gross, Net, Cash, E-Wallet, PayMongo Reference IDs)
+  3. Violations Log (Citations, Fines, Status)
+  4. Residents Registry (Active Homeowners, Block/Lot Assignments)
+- Visual Dashboard:
+  * Collection Rate KPI Gauge
+  * Settlement Ratio Donut Chart (Settled vs Overdue vs Pending)
+  * Monthly Revenue Progression Bar Charts
+- Export: Formal, high-resolution PDF generation with summary tables for board meetings.
+
+================================================================================
+7. KEY STRENGTHS & CAPSTONE DEFENSE READINESS
+================================================================================
+[+] Enterprise Polish: Consistent Corporate Navy and Vibrant Blue UI styling with
+    centered modal layouts and strictly one-word action buttons.
+[+] Automated Integrity: Midnight cron jobs guarantee automated penalties,
+    preventing human error in late billing calculation.
+[+] Audit Trail: Every sensitive financial and disciplinary action is logged
+    with timestamp, admin user ID, and IP address for full accountability.
+================================================================================
+

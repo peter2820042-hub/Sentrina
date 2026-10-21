@@ -39,7 +39,7 @@ function Admin({ user, onLogout }) {
             <Route path="/payments" element={renderPage("Payments", <Payments />)} />
             <Route path="/violations" element={renderPage("Violations", <Violations />)} />
             <Route path="/violation-reports" element={renderPage("Violation Reports", <ViolationReports role="admin" />)} />
-            <Route path="/reports" element={renderPage("Reports", <Reports role="admin" />)} />
+            <Route path="/reports" element={renderPage("Reports", <Reports role="admin" user={user} />)} />
             <Route path="/audit-logs" element={renderPage("Audit Logs", <AuditLogs />)} />
             <Route path="/emergency" element={renderPage("Emergency", <Emergency user={user} />)} />
             <Route path="/profile" element={renderPage("Profile", <Profile user={user} />)} />

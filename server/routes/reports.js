@@ -3,8 +3,12 @@
 
 import express from 'express';
 import pool from '../config/db.js';
+import { getReportsTables } from '../controllers/reportsController.js';
 
 const router = express.Router();
+
+// ============ GET REPORTS TABLES (PURE ACCOUNTING DATA GRIDS) ============
+router.get('/tables', getReportsTables);
 
 // ============ GET REPORTS SUMMARY ============
 router.get('/summary', async (req, res) => {
