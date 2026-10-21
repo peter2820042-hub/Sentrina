@@ -25,7 +25,7 @@ function EmergencyAlertTable({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h3 className="vt-section-title">{title}</h3>
             {recordCount !== undefined && (
-              <span className="ga-record-count">{recordCount} past record{recordCount !== 1 ? 's' : ''}</span>
+              <span className="ga-record-count">Showing <strong>{alerts.length}</strong> of <strong>{recordCount}</strong> {isArchiveMode ? 'archived emergencies' : 'emergency incidents'}</span>
             )}
           </div>
           {actionHeader && <div>{actionHeader}</div>}
@@ -56,7 +56,7 @@ function EmergencyAlertTable({
             <h3 className="vt-section-title">{title}</h3>
             {recordCount !== undefined && (
               <span style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>
-                {recordCount} past record{recordCount !== 1 ? 's' : ''}
+                Showing <strong>{alerts.length}</strong> of <strong>{recordCount}</strong> {isArchiveMode ? 'archived emergencies' : 'emergency incidents'}
               </span>
             )}
           </div>
@@ -90,7 +90,7 @@ function EmergencyAlertTable({
           <h3 className="vt-section-title">{title}</h3>
           {recordCount !== undefined && (
             <span style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>
-              {recordCount} past record{recordCount !== 1 ? 's' : ''}
+              Showing <strong>{alerts.length}</strong> of <strong>{recordCount}</strong> {isArchiveMode ? 'archived emergencies' : 'emergency incidents'}
             </span>
           )}
         </div>

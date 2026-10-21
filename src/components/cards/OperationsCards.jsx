@@ -402,7 +402,12 @@ export function EmergencyCardGrid({
   return (
     <section className="vt-table-section">
       <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
-        <h3 className="vt-section-title">{showRestore ? 'Archived Emergency Incidents' : 'Emergency Alerts'}</h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <h3 className="vt-section-title" style={{ margin: 0 }}>{showRestore ? 'Archived Emergency Incidents' : 'Emergency Alerts'}</h3>
+          <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
+            Showing <strong>{alerts.length}</strong> of <strong>{alerts.length}</strong> {showRestore ? 'archived emergencies' : 'emergency incidents'}
+          </span>
+        </div>
         {headerRight && <div className="vt-section-right">{headerRight}</div>}
       </div>
 

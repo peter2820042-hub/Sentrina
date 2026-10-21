@@ -115,19 +115,29 @@ function Bills({ user }) {
       showToast('info', 'Connecting to secure payment gateway...');
 
       const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-      const res = await fetch('/api/payments/paymongo/create-checkout', {
+      const billAmount = parseFloat(bill.amount);
+      const billNum = bill.billReference || ('BILL-' + bill.id);
+
+      const res = await fetch('/api/payments/multi', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
-          billId: bill.id,
-          amount: bill.amount,
-          description: `${bill.billType || 'Community Bill'} for ${residentName} (Lot ${lotNumber || 'N/A'})`,
-          lotNumber: lotNumber,
-          residentName: residentName,
-          block: bill.block || user?.block || ''
+          lot_number: lotNumber,
+          resident_name: residentName,
+          amount: billAmount,
+          payment_method: 'Paymongo',
+          items: [
+            {
+              billNumber: billNum,
+              type: 'bill',
+              amount: billAmount,
+              billId: bill.id,
+              billType: bill.billType || 'Association Dues'
+            }
+          ]
         })
       });
 
@@ -139,7 +149,7 @@ function Bills({ user }) {
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
       } else {
-        throw new Error('Checkout URL not returned');
+        throw new Error(data.message || 'Payment initiated without checkout redirect');
       }
     } catch (err) {
       console.error('Pay error:', err);

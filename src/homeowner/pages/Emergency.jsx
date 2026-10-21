@@ -209,13 +209,10 @@ function Emergency({ user }) {
       {/* Reports Card Grid Section */}
       <section className="vt-table-section">
         <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
-          <div>
-            <h3 className="vt-section-title" style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0B2239' }}>My Emergency Alerts</h3>
-            <span style={{ fontSize: '13px', color: '#64748b' }}>Live real-time incident reports sent to Sentrina security and responders</span>
-          </div>
+          <h3 className="vt-section-title">Emergency Reports</h3>
           <div className="vt-section-right">
             <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
-              Showing <strong>{filteredReports.length}</strong> record{filteredReports.length === 1 ? '' : 's'}
+              Showing <strong>{filteredReports.length}</strong> of <strong>{filteredReports.length}</strong> emergency reports
             </span>
           </div>
         </div>

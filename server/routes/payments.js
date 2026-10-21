@@ -692,10 +692,10 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
                        show_description: true,
                        show_line_items: true,
                        line_items: lineItems,
-                       payment_method_types: ['gcash'],
+                       payment_method_types: ['gcash', 'paymaya', 'card'],
                        success_url: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/payment/verify/${paymentId}`,
-                       cancel_url: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/payment?payment_cancelled=true` : 'http://localhost:5173/payment?payment_cancelled=true',
-                       description: 'Payment for Homeowner Dues',
+                       cancel_url: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/bills?payment_cancelled=true` : 'http://localhost:5173/bills?payment_cancelled=true',
+                       description: `Payment for ${items.map(i => i.billType || i.billNumber || 'Bill').join(', ')}`,
                        reference_number: paymentId.toString()
                      }
                    }
@@ -734,10 +734,16 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
                   });
                } else {
                   console.error("Paymongo Error:", pmData);
+                  return res.status(502).json({
+                    error: pmData?.errors?.[0]?.detail || 'Failed to initialize PayMongo checkout gateway.'
+                  });
                }
+             } else {
+               return res.status(500).json({ error: 'PAYMONGO_SECRET_KEY is not configured on the server.' });
              }
            } catch (err) {
               console.error("Paymongo fetch error:", err);
+              return res.status(500).json({ error: 'Payment gateway communication error: ' + err.message });
            }
         }
 
