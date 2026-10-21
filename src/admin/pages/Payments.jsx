@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import './Payment.css';
 import PaymentTable from '../../components/table/PaymentTable';
-import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
+import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { usePayments } from '../../hooks/usePayments';
 import KpiCards from '../../components/dashboard/KpiCards';
+import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
+import { PaymentsIcon } from '../../assets/Icons';
+import '../../components/cards/AccountsCards.css';
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('en-PH', {
@@ -28,7 +31,8 @@ function AdminPayments() {
   const { payments, loading, error, totalPages, totalCount, fetchPayments } = usePayments();
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(12);
+  const [viewMode, setViewMode] = useState('grid');
   const [exporting, setExporting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -154,10 +158,7 @@ function AdminPayments() {
     <div className="adm-reports-container">
       <PageHeader
         icon={
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
-            <line x1="1" y1="10" x2="23" y2="10" />
-          </svg>
+          <PaymentsIcon />
         }
         title="Payments"
         subtitle="View and manage payment transactions"
@@ -236,15 +237,64 @@ function AdminPayments() {
         onClear={clearFilters}
       />
 
-      <PaymentTable
-        payments={payments}
-        loading={loading}
-        error={error}
-        formatCurrency={formatCurrency}
-        formatDate={formatDate}
-        onView={handleView}
-        title="Payments List"
-      />
+      {/* Toggle View: Visual Cards vs Table */}
+      <div className="acc-view-toggle-bar">
+        <div className="acc-view-stats">
+          Showing <strong>{Math.min(12, payments.length)}</strong> of <strong>{payments.length}</strong> payments recorded
+        </div>
+        <div className="acc-view-mode-btns">
+          <button
+            type="button"
+            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+            onClick={() => setViewMode('grid')}
+            title="Card Grid View"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+            </svg>
+            Cards
+          </button>
+          <button
+            type="button"
+            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
+            onClick={() => setViewMode('table')}
+            title="Standard Table View"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            Table
+          </button>
+        </div>
+      </div>
+
+      {viewMode === 'grid' ? (
+        <PaymentsCardGrid
+          payments={payments}
+          loading={loading}
+          formatCurrency={formatCurrency}
+          formatDate={formatDate}
+          onView={handleView}
+        />
+      ) : (
+        <PaymentTable
+          payments={payments}
+          loading={loading}
+          error={error}
+          formatCurrency={formatCurrency}
+          formatDate={formatDate}
+          onView={handleView}
+          title="Payments List"
+        />
+      )}
 
       {totalPages > 1 && (
         <div className="vt-pagination">
@@ -260,7 +310,7 @@ function AdminPayments() {
                 setCurrentPage(1);
               }}
             >
-              <option value={10}>10 / page</option>
+              <option value={12}>12 / page</option>
               <option value={25}>25 / page</option>
               <option value={50}>50 / page</option>
             </select>

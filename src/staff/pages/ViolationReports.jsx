@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import PageHeader from '../../layouts/PageHeader';
-import ViolationReportsTable from '../../components/table/ViolationReportsTable';
-import ReviewViolationReportModal from '../../components/modals/ReviewViolationReportModal';
-import ViewReportedViolationModal from '../../components/modals/ViewReportedViolationModal';
+import UnifiedTable from '../../components/table/UnifiedTable';
+import { ReviewViolationReportModal } from '../../components/modals/UnifiedReviewModal';
+import { ViewReportedViolationModal } from '../../components/modals/UnifiedViewModal';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { useViolationReports } from '../../hooks/useViolationReports';
@@ -205,16 +205,43 @@ function ViolationReports({ hideHeader = false }) {
         onClear={clearFilters}
       />
 
-      <ViolationReportsTable
-        reports={reports}
-        loading={isLoading}
-        error={error}
-        formatDate={formatDate}
-        getViolationTypeColor={getViolationTypeColor}
-        statusClass={statusClass}
-        onView={handleReview}
-        onDelete={handleDeleteReport}
-      />
+      <UnifiedTable
+          title="Reported Violations"
+          columns={[
+            { header: 'Ref No.', render: (r) => r.reference_number || ('VR-' + r.id) },
+            { header: 'Resident Name', render: (r) => r.resident_name || '-' },
+            { header: 'Block / Lot', render: (r) => (r.block && r.lot_number ? ('Blk ' + r.block + ', Lot ' + r.lot_number) : r.block ? ('Blk ' + r.block) : '-') },
+            { header: 'Violation Type', key: 'violation_type' },
+            { header: 'Incident Date', render: (r) => r.incident_date ? new Date(r.incident_date).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '-' },
+            { header: 'Status', render: (r) => {
+              const s = (r.status || 'pending').toLowerCase();
+              return <span className={'vt-badge ' + s}>{s === 'approved' && '✓ '}{r.status || 'Pending'}</span>;
+            }},
+            { header: 'Date Reported', render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '-' },
+            { header: 'Actions', render: (r) => (
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <button
+                  type="button"
+                  className="sr-btn sr-btn-secondary"
+                  style={{ padding: '4px 8px', fontSize: '12px' }}
+                  onClick={() => {
+                    setSelectedReport(r);
+                    if ((r.status || '').toLowerCase() === 'pending') {
+                      setShowReviewModal(true);
+                    } else {
+                      setShowViewModal(true);
+                    }
+                  }}
+                >
+                  Review
+                </button>
+              </div>
+            )}
+          ]}
+          data={reports}
+          emptyTitle="No Violation Reports"
+          emptyMessage="There are no reported violations to display."
+        />
 
       {totalPages > 1 && (
         <div className="vt-pagination">

@@ -14,13 +14,17 @@ import cron from 'node-cron';
 import db from './config/db.js';
 import { requireAdminOrStaff } from './middlewares/auth.js';
 import { initSocket } from './socket.js';
+import { startBillingReminderCron } from './cron/billingReminderCron.js';
+import { startViolationOverdueCron } from './cron/violationOverdueCron.js';
 
 // Import routes
 import authRoutes from './routes/auth.js';
 import profileRoutes from './routes/profiles.js';
 import homeownerRoutes from './routes/homeowners.js';
 import violationRoutes from './routes/violations.js';
+import violationsGovernanceRoutes from './routes/violationsGovernance.js';
 import billRoutes from './routes/bills.js';
+import billsNotificationRoutes from './routes/billsNotification.js';
 import paymentRoutes from './routes/payments.js';
 import auditRoutes from './routes/audit.js';
 import notificationRoutes from './routes/notifications.js';
@@ -181,8 +185,10 @@ app.use('/api', (req, res, next) => {
   app.use('/api', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/homeowners', homeownerRoutes);
+app.use('/api/violations', violationsGovernanceRoutes);
 app.use('/api/violations', violationRoutes);
 app.use('/api/bills', billRoutes);
+app.use('/api/bills', billsNotificationRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/dashboard', dashboardRoutes);
@@ -284,6 +290,8 @@ const startServer = async () => {
       }
     });
     console.log('[Cron] Overdue automation scheduled at 12:00 AM daily');
+    startBillingReminderCron();
+    startViolationOverdueCron();
 
     // ---- Pending to Unpaid automation via node-cron: runs every minute ----
     const { runPendingToUnpaidMarking } = await import('./server-overdue.js');

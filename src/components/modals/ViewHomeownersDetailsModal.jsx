@@ -2,8 +2,7 @@ import React, { useEffect, useCallback, useState } from 'react';
 import '../table/Table.css';
 import './ViewHomeownersDetailsModal.css';
 import Button from '../buttons/Button';
-import ViewBillsModal from './ViewBillsModal';
-import ViewPaymentModal from './ViewPaymentModal';
+import { ViewBillsModal, ViewPaymentModal } from './UnifiedViewModal';
 import PayBillModal from './PayBillModal';
 import { useBilling } from '../../hooks/useBilling';
 

@@ -1,18 +1,19 @@
 import React, { useState, useMemo } from 'react';
 
 import './Accounts.css';
-import CreateHomeownerModal from '../../components/modals/CreateHomeownerModal';
+import { CreateHomeownerModal } from '../../components/modals/UnifiedCreateModal';
 import HomeownerTable from '../../components/table/HomeownerTable';
 import ViewHomeownersDetailsModal from '../../components/modals/ViewHomeownersDetailsModal';
-import ViewSignedAccountModal from '../../components/modals/ViewSignedAccountModal';
-import ChangeCredentialsModal from '../../components/modals/ChangeCredentialsModal';
+import { ViewSignedAccountModal } from '../../components/modals/UnifiedViewModal';
+import { ChangeCredentialsModal } from '../../components/modals/UnifiedChangeModal';
 import StaffTable from '../../components/table/StaffTable';
 import SignedAccountsTable from '../../components/table/SignedAccountsTable';
-import CreateStaffModal from '../../components/modals/CreateStaffModal';
+import { CreateStaffModal } from '../../components/modals/UnifiedCreateModal';
 import Button from '../../components/buttons/Button';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
+import { HomeownerCardGrid, StaffCardGrid } from '../../components/cards/AccountsCards';
 
 import { useHomeowners } from '../../hooks/useHomeowners';
 import { useAccounts } from '../../hooks/useAccounts';
@@ -87,6 +88,7 @@ function Accounts() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterBlock, setFilterBlock] = useState('');
   const [filterLot, setFilterLot] = useState('');
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' (cards) or 'table'
 
   const clearFilters = () => {
     setSearchQuery('');
@@ -539,30 +541,88 @@ function Accounts() {
         onClear={clearFilters}
       />
 
+      {/* Toggle View: Visual Cards vs Table */}
+      <div className="acc-view-toggle-bar">
+        <div className="acc-view-stats">
+          Showing <strong>{Math.min(12, accountTab === 'homeowners' ? filteredHomeowners.length : accountTab === 'staff' ? filteredAccounts.length : displayedSignedAccounts.length)}</strong> of <strong>{accountTab === 'homeowners' ? filteredHomeowners.length : accountTab === 'staff' ? filteredAccounts.length : displayedSignedAccounts.length}</strong> {accountTab === 'homeowners' ? 'homeowners' : accountTab === 'staff' ? 'staff members' : 'registrations'}
+        </div>
+        <div className="acc-view-mode-btns">
+          <button
+            type="button"
+            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+            onClick={() => setViewMode('grid')}
+            title="Card Grid View"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+            </svg>
+            Cards
+          </button>
+          <button
+            type="button"
+            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
+            onClick={() => setViewMode('table')}
+            title="Standard Table View"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            Table
+          </button>
+        </div>
+      </div>
+
       {accountTab === 'homeowners' && (
-        <HomeownerTable
-          items={filteredHomeowners}
-          loading={loading}
-          initialLoadDone={initialLoadDone}
-          error={homeownersError}
-          onView={handleView}
-          onChangeCredentials={handleEditAccount}
-          onDelete={handleDeleteHomeowner}
-          showContactColumns={false}
-        />
+        viewMode === 'grid' ? (
+          <HomeownerCardGrid
+            items={filteredHomeowners}
+            loading={loading}
+            onView={handleView}
+            onChangeCredentials={handleEditAccount}
+            onDelete={handleDeleteHomeowner}
+          />
+        ) : (
+          <HomeownerTable
+            items={filteredHomeowners}
+            loading={loading}
+            initialLoadDone={initialLoadDone}
+            error={homeownersError}
+            onView={handleView}
+            onChangeCredentials={handleEditAccount}
+            onDelete={handleDeleteHomeowner}
+            showContactColumns={false}
+          />
+        )
       )}
 
       {accountTab === 'staff' && (
-        <StaffTable
-          accounts={filteredAccounts}
-          loading={accountsLoading}
-          error={accountsError}
-          onEdit={handleEditAccount}
-          onDelete={handleDeleteAccount}
-          getRoleBadgeClass={getRoleBadgeClass}
-          showEmailColumn={true}
-          showPositionColumn={true}
-        />
+        viewMode === 'grid' ? (
+          <StaffCardGrid
+            accounts={filteredAccounts}
+            loading={accountsLoading}
+            onEdit={handleEditAccount}
+            onDelete={handleDeleteAccount}
+          />
+        ) : (
+          <StaffTable
+            accounts={filteredAccounts}
+            loading={accountsLoading}
+            error={accountsError}
+            onEdit={handleEditAccount}
+            onDelete={handleDeleteAccount}
+            getRoleBadgeClass={getRoleBadgeClass}
+            showEmailColumn={true}
+            showPositionColumn={true}
+          />
+        )
       )}
 
       {accountTab === 'approvals' && (

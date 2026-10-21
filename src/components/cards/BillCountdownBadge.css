@@ -1,0 +1,104 @@
+/* ============================================================
+   BillCountdownBadge.css - Dynamic Countdown Pill Badges
+   Matches Tailwind specs with native CSS support
+   ============================================================ */
+
+.bcb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  user-select: none;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.bcb-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* > 7 Days Remaining (Blue) */
+.bcb-info {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+.bcb-info .bcb-dot {
+  background-color: #3b82f6;
+}
+
+/* <= 7 Days Remaining (Yellow / Amber) */
+.bcb-warning {
+  background-color: #fefce8;
+  color: #854d0e;
+  border-color: #fef08a;
+}
+.bcb-warning .bcb-dot {
+  background-color: #eab308;
+}
+
+/* <= 3 Days Remaining (Orange) */
+.bcb-urgent {
+  background-color: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+.bcb-urgent .bcb-dot {
+  background-color: #f97316;
+}
+
+/* Exactly Due Today (0 Days) or Overdue (Red) */
+.bcb-due-today {
+  background-color: #dc2626;
+  color: #ffffff;
+  border-color: #b91c1c;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.3);
+}
+.bcb-due-today .bcb-dot {
+  background-color: #ffffff;
+}
+
+.bcb-overdue {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+.bcb-overdue .bcb-dot {
+  background-color: #ef4444;
+}
+
+/* Settled / Paid */
+.bcb-paid {
+  background-color: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+.bcb-paid .bcb-dot {
+  background-color: #10b981;
+}
+
+/* Pulsing effect for Due Today & Overdue */
+.bcb-pulse {
+  animation: bcb-pulse-anim 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes bcb-pulse-anim {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(0.98);
+  }
+}
+

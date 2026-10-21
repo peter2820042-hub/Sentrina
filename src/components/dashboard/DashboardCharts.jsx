@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 
 
 import {
@@ -517,15 +517,50 @@ const ViolationTrendArea = ({ data }) => {
 
 
 const ViolationBreakdownPie = ({ topViolationsPeriod = {}, violationsByType = [], violationsByBlock = [] }) => {
-  const [periodTab, setPeriodTab] = useState('monthly'); // 'daily' | 'weekly' | 'monthly' | 'byBlock'
+  const [viewTab, setViewTab] = useState('infractions'); // 'infractions' | 'hotspots' | 'statusMix'
+  const [periodTab, setPeriodTab] = useState('monthly'); // 'daily' | 'weekly' | 'monthly'
+  const [governanceData, setGovernanceData] = useState(null);
+
+  useEffect(() => {
+    const fetchGov = async () => {
+      try {
+        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+        const res = await fetch('/api/violations/analytics', {
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        });
+        if (res.ok) {
+          const json = await res.json();
+          setGovernanceData(json);
+        }
+      } catch (e) {
+        console.warn('Failed to load violation analytics:', e.message);
+      }
+    };
+    fetchGov();
+  }, []);
 
   const activePeriodData = useMemo(() => {
+    if (viewTab === 'hotspots') {
+      if (governanceData?.hotspotBlocks && governanceData.hotspotBlocks.length > 0) {
+        return governanceData.hotspotBlocks.map(b => ({
+          name: b.block_name,
+          value: b.count
+        }));
+      }
+      return violationsByBlock || [];
+    }
+    if (viewTab === 'statusMix') {
+      return (governanceData?.statusDistribution || []).map(item => ({
+        name: item.status_group,
+        value: item.count,
+        amount: item.amount
+      }));
+    }
     if (periodTab === 'daily') return topViolationsPeriod?.daily || [];
     if (periodTab === 'weekly') return topViolationsPeriod?.weekly || [];
     if (periodTab === 'monthly') return topViolationsPeriod?.monthly || [];
-    if (periodTab === 'byBlock') return violationsByBlock || [];
     return topViolationsPeriod?.allTime || violationsByType || [];
-  }, [periodTab, topViolationsPeriod, violationsByType, violationsByBlock]);
+  }, [viewTab, periodTab, topViolationsPeriod, violationsByType, violationsByBlock, governanceData]);
 
   const totalPeriodIncidents = useMemo(() => {
     return (activePeriodData || []).reduce((sum, item) => sum + (item.value || 0), 0);
@@ -565,55 +600,60 @@ const ViolationBreakdownPie = ({ topViolationsPeriod = {}, violationsByType = []
   const periodLabels = {
     daily: 'Today (Last 24 Hours)',
     weekly: 'This Week (Last 7 Days)',
-    monthly: 'This Month',
-    byBlock: 'By Block Location'
+    monthly: 'This Month'
+  };
+
+  const getSubLabel = () => {
+    if (viewTab === 'hotspots') return 'Subdivision Infractions Grouped by Block';
+    if (viewTab === 'statusMix') return 'Collection & Status Distribution Breakdown';
+    return `${periodLabels[periodTab]}: ${totalPeriodIncidents} Recorded`;
   };
 
   return (
     <div className="adm-chart-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
         <div>
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>Top Community Violations</h3>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>
+            {viewTab === 'hotspots' ? 'Subdivision Hotspot Blocks' : viewTab === 'statusMix' ? 'Collection & Status Mix' : 'Top Community Violations'}
+          </h3>
           <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>
-            {periodLabels[periodTab]}: <strong style={{ color: '#e11d48' }}>{totalPeriodIncidents} Recorded</strong>
+            {viewTab === 'infractions' ? (
+              <>{periodLabels[periodTab]}: <strong style={{ color: '#e11d48' }}>{totalPeriodIncidents} Recorded</strong></>
+            ) : (
+              getSubLabel()
+            )}
           </p>
         </div>
 
+        {/* TOP TABS: Mode switch */}
         <div className="adm-chart-tabs-pill">
           <button
             type="button"
-            className={`adm-chart-tab-btn ${periodTab === 'daily' ? 'active' : ''}`}
-            onClick={() => setPeriodTab('daily')}
+            className={`adm-chart-tab-btn ${viewTab === 'infractions' ? 'active' : ''}`}
+            onClick={() => setViewTab('infractions')}
           >
-            Daily
+            Infractions
           </button>
           <button
             type="button"
-            className={`adm-chart-tab-btn ${periodTab === 'weekly' ? 'active' : ''}`}
-            onClick={() => setPeriodTab('weekly')}
+            className={`adm-chart-tab-btn ${viewTab === 'hotspots' ? 'active' : ''}`}
+            onClick={() => setViewTab('hotspots')}
           >
-            Weekly
+            Hotspots
           </button>
           <button
             type="button"
-            className={`adm-chart-tab-btn ${periodTab === 'monthly' ? 'active' : ''}`}
-            onClick={() => setPeriodTab('monthly')}
+            className={`adm-chart-tab-btn ${viewTab === 'statusMix' ? 'active' : ''}`}
+            onClick={() => setViewTab('statusMix')}
           >
-            Monthly
-          </button>
-          <button
-            type="button"
-            className={`adm-chart-tab-btn ${periodTab === 'byBlock' ? 'active' : ''}`}
-            onClick={() => setPeriodTab('byBlock')}
-          >
-            By Block
+            Status Mix
           </button>
         </div>
       </div>
 
-      <div style={{ minHeight: '230px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      <div style={{ minHeight: '230px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         {activePeriodData.length === 0 || totalPeriodIncidents === 0 ? (
-          <div style={{ textAlign: 'center', padding: '36px 0', color: '#94a3b8' }}>
+          <div style={{ textAlign: 'center', padding: '36px 0', color: '#94a3b8', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             <svg width="36" height="36" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ margin: '0 auto 8px', opacity: 0.5 }}>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
@@ -636,6 +676,7 @@ const ViolationBreakdownPie = ({ topViolationsPeriod = {}, violationsByType = []
                     axisLine={{ stroke: '#e2e8f0' }}
                     interval={0}
                     tickFormatter={(val) => {
+                      if (!val) return '';
                       if (val.length > 13) return `${val.substring(0, 11)}...`;
                       return val;
                     }}
@@ -690,6 +731,35 @@ const ViolationBreakdownPie = ({ topViolationsPeriod = {}, violationsByType = []
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Tabs Selection: ALWAYS VISIBLE even if 0 records */}
+        {viewTab === 'infractions' && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #f8fafc' }}>
+            <div className="adm-chart-tabs-pill">
+              <button
+                type="button"
+                className={`adm-chart-tab-btn ${periodTab === 'daily' ? 'active' : ''}`}
+                onClick={() => setPeriodTab('daily')}
+              >
+                Daily
+              </button>
+              <button
+                type="button"
+                className={`adm-chart-tab-btn ${periodTab === 'weekly' ? 'active' : ''}`}
+                onClick={() => setPeriodTab('weekly')}
+              >
+                Weekly
+              </button>
+              <button
+                type="button"
+                className={`adm-chart-tab-btn ${periodTab === 'monthly' ? 'active' : ''}`}
+                onClick={() => setPeriodTab('monthly')}
+              >
+                Monthly
+              </button>
             </div>
           </div>
         )}
@@ -891,6 +961,133 @@ const ResidentPopulationCharts = ({ demographics = {} }) => {
   );
 };
 
+
+// =============================================================
+// Standalone Governance Section: Hotspots & Status Mix (No KPIs)
+// =============================================================
+const ViolationGovernanceCards = () => {
+  const [analytics, setAnalytics] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchGov = async () => {
+      try {
+        setLoading(true);
+        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+        const res = await fetch('/api/violations/analytics', {
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        });
+        if (res.ok) {
+          const json = await res.json();
+          setAnalytics(json);
+        }
+      } catch (e) {
+        console.warn('Failed to load violation analytics:', e.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchGov();
+
+    window.addEventListener('dashboard_update', fetchGov);
+    return () => window.removeEventListener('dashboard_update', fetchGov);
+  }, []);
+
+  const hotspotBlocks = analytics?.hotspotBlocks || [];
+  const statusDistribution = analytics?.statusDistribution || [];
+
+  const PIE_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6', '#64748b'];
+
+  if (loading && !analytics) {
+    return null;
+  }
+
+  return (
+    <div className="adm-charts-section" style={{ marginTop: 0 }}>
+      {/* Card 1: Subdivision Hotspot Blocks */}
+      <div className="adm-chart-card">
+        <div className="adm-chart-header" style={{ marginBottom: '14px' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>Subdivision Hotspot Blocks</h3>
+            <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>
+              Infraction incidents aggregated by block location
+            </p>
+          </div>
+        </div>
+
+        <div style={{ height: '210px', width: '100%' }}>
+          {hotspotBlocks.length === 0 ? (
+            <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '12px' }}>
+              No block infractions recorded yet
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={hotspotBlocks} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="block_name" tick={{ fontSize: 11, fill: '#64748b' }} angle={-25} textAnchor="end" />
+                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#0B2239', color: '#fff', borderRadius: '8px', border: 'none', fontSize: '12px' }}
+                  itemStyle={{ color: '#fff' }}
+                />
+                <Bar dataKey="count" fill="#f59e0b" radius={[4, 4, 0, 0]} barSize={22} name="Violations" />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
+
+      {/* Card 2: Collection & Status Mix */}
+      <div className="adm-chart-card">
+        <div className="adm-chart-header" style={{ marginBottom: '14px' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>Collection &amp; Status Mix</h3>
+            <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>
+              Paid vs Unpaid vs Warning distribution
+            </p>
+          </div>
+        </div>
+
+        <div style={{ height: '210px', width: '100%' }}>
+          {statusDistribution.length === 0 ? (
+            <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '12px' }}>
+              No status records available
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={statusDistribution}
+                  dataKey="count"
+                  nameKey="status_group"
+                  cx="50%"
+                  cy="45%"
+                  innerRadius={46}
+                  outerRadius={70}
+                  paddingAngle={3}
+                >
+                  {statusDistribution.map((entry, index) => (
+                    <Cell key={`gov-cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(val, name, item) => [
+                    `${val} citation(s) (₱${(item.payload.amount || 0).toLocaleString()})`,
+                    name
+                  ]}
+                  contentStyle={{ backgroundColor: '#0B2239', color: '#fff', borderRadius: '8px', border: 'none', fontSize: '12px' }}
+                  itemStyle={{ color: '#fff' }}
+                />
+                <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const DashboardCharts = ({ data }) => {
   const billStatusData = useMemo(() => {
     if (!data?.billStatusDistribution) return [];
@@ -929,7 +1126,7 @@ const DashboardCharts = ({ data }) => {
         <ViolationBreakdownPie 
           topViolationsPeriod={data?.topViolationsPeriod}
           violationsByType={data?.violationsByType} 
-          violationsByBlock={data?.violationsByBlock} 
+          violationsByBlock={data?.violationsByBlock}
         />
       </div>
     </div>

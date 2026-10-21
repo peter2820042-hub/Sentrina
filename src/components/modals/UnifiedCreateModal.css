@@ -1,0 +1,655 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+/* ============================================================
+   UnifiedCreateModal.css - Enterprise UI/UX Design System
+   Sentrina Enterprise Corporate Navy (#0B2239)
+   High-density, accessible, modern SaaS layout (Stripe / Linear precision)
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. Universal Modal Overlays & Spatial Blur
+   ------------------------------------------------------------ */
+.cbm-modal-overlay,
+.av-modal-overlay,
+.crvm-modal-overlay,
+.ah-modal-overlay,
+.as-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 34, 57, 0.65);
+  
+    display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+  padding: 16px;
+  animation: ent-fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ent-fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ------------------------------------------------------------
+   2. Enterprise Modal Card Surfaces
+   ------------------------------------------------------------ */
+.cbm-modal,
+.av-modal,
+.crvm-modal,
+.ah-modal,
+.as-modal {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 620px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 
+    0 24px 50px -12px rgba(11, 34, 57, 0.25),
+    0 10px 24px -6px rgba(11, 34, 57, 0.12),
+    0 0 1px 1px rgba(11, 34, 57, 0.08);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  overflow: hidden;
+  animation: ent-slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ent-slideUp {
+  from { transform: translateY(14px) scale(0.985); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* ------------------------------------------------------------
+   3. Enterprise Modal Header & Hierarchy
+   ------------------------------------------------------------ */
+.cbm-modal-header,
+.av-modal-header,
+.crvm-modal-header,
+.ah-modal-header,
+.as-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 24px;
+  background: #0B2239;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  position: relative;
+}
+
+.cbm-header-title-wrap,
+.av-header-title-wrap,
+.crvm-header-title-wrap,
+.ah-header-title-wrap,
+.as-header-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cbm-modal-title,
+.av-modal-title,
+.crvm-modal-title,
+.ah-modal-title,
+.as-modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cbm-target-subtitle,
+.av-target-subtitle,
+.crvm-target-subtitle,
+.ah-target-subtitle,
+.as-target-subtitle {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* Close Action Button with hover micro-interaction */
+.cbm-close-btn,
+.av-close-btn,
+.crvm-close-btn,
+.ah-close-btn,
+.as-close-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  cursor: pointer;
+  padding: 6px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cbm-close-btn:hover,
+.av-close-btn:hover,
+.crvm-close-btn:hover,
+.ah-close-btn:hover,
+.as-close-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.3);
+  
+}
+
+/* ------------------------------------------------------------
+   4. Form Body & Grid Architecture
+   ------------------------------------------------------------ */
+.cbm-modal-form,
+.av-modal-form,
+.crvm-modal-form,
+.ah-modal-form,
+.as-modal-form {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.cbm-form-body,
+.av-form-body,
+.crvm-form-body,
+.ah-form-body,
+.as-form-body {
+  padding: 22px 24px;
+}
+
+.cbm-form-row,
+.av-form-row,
+.crvm-form-row,
+.ah-form-row,
+.as-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.cbm-form-group,
+.av-form-group,
+.crvm-form-group,
+.ah-form-group,
+.as-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+
+.cbm-form-row .cbm-form-group,
+.av-form-row .av-form-group,
+.crvm-form-row .crvm-form-group,
+.ah-form-row .ah-form-group,
+.as-form-row .as-form-group {
+  margin-bottom: 0;
+}
+
+/* Labels with High Visual Legibility */
+.cbm-form-group label,
+.av-form-group label,
+.crvm-form-group label,
+.ah-form-group label,
+.as-form-group label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+
+.required,
+.cbm-required,
+.av-required,
+.crvm-required {
+  color: #ef4444;
+  font-weight: 800;
+}
+
+/* Helpful Hint Text under fields */
+.cbm-field-hint,
+.av-field-hint,
+.crvm-field-hint,
+.ah-field-hint,
+.as-field-hint {
+  font-size: 0.73rem;
+  color: #64748b;
+  font-weight: 500;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+/* ------------------------------------------------------------
+   5. Standardized Input Controls (Height: 40px)
+   ------------------------------------------------------------ */
+.cbm-form-group input,
+.cbm-form-group select,
+.av-form-group input,
+.av-form-group select,
+.crvm-form-group input,
+.crvm-form-group select,
+.ah-form-group input,
+.ah-form-group select,
+.as-form-group input,
+.as-form-group select {
+  height: 40px;
+  padding: 0 13px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0B2239;
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: inherit;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* Textareas */
+.cbm-form-group textarea,
+.av-form-group textarea,
+.crvm-form-group textarea,
+.ah-form-group textarea,
+.as-form-group textarea {
+  min-height: 80px;
+  padding: 10px 13px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #0B2239;
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: inherit;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+}
+
+/* Focus States with Corporate Navy Accent */
+.cbm-form-group input:focus,
+.cbm-form-group select:focus,
+.cbm-form-group textarea:focus,
+.av-form-group input:focus,
+.av-form-group select:focus,
+.av-form-group textarea:focus,
+.crvm-form-group input:focus,
+.crvm-form-group select:focus,
+.crvm-form-group textarea:focus,
+.ah-form-group input:focus,
+.ah-form-group select:focus,
+.ah-form-group textarea:focus,
+.as-form-group input:focus,
+.as-form-group select:focus,
+.as-form-group textarea:focus {
+  background: #ffffff;
+  border-color: #0B2239;
+  box-shadow: 0 0 0 3px rgba(11, 34, 57, 0.12);
+}
+
+/* Dropdown styling */
+.cbm-form-group select,
+.av-form-group select,
+.crvm-form-group select,
+.ah-form-group select,
+.as-form-group select {
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+/* Readonly fields (Auto-detected / Generated) */
+.cbm-input.ez-readonly,
+.ah-input-readonly,
+.as-input-readonly {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border-color: #e2e8f0 !important;
+  cursor: default;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+}
+
+/* Badge for Auto-generated values */
+.ah-badge,
+.as-badge {
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* Fixed Assessment Display Box */
+.cbm-amount-display-box {
+  display: flex;
+  align-items: center;
+  height: 40px;
+}
+
+.cbm-amount-fixed-badge {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  background: #ecfdf5;
+  border: 1.5px solid #a7f3d0;
+  border-radius: 9px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #065f46;
+  font-family: 'JetBrains Mono', monospace;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Currency Input Prefix */
+.cbm-input-prefix-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.cbm-input-prefix {
+  position: absolute;
+  left: 13px;
+  font-weight: 700;
+  color: #64748b;
+  pointer-events: none;
+  font-size: 0.9rem;
+}
+
+.cbm-input-prefixed {
+  padding-left: 28px !important;
+}
+
+/* Penalty auto-calculated box */
+.av-penalty-display {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.av-penalty-value {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  background: #fefce8;
+  border: 1.5px solid #fde68a;
+  border-radius: 9px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #854d0e;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* Duplicate Bill Detection Warning */
+.cbm-duplicate-warning {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 9px;
+  padding: 12px 14px;
+  color: #92400e;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  margin-top: 10px;
+}
+
+/* ------------------------------------------------------------
+   6. File Upload Box & Evidence Attachment
+   ------------------------------------------------------------ */
+.av-file-upload-box,
+.crvm-file-upload-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.av-file-upload-box:hover,
+.crvm-file-upload-box:hover {
+  background: #f1f5f9;
+  border-color: #0B2239;
+  color: #0B2239;
+}
+
+.av-file-input,
+.crvm-file-input {
+  display: none;
+}
+
+.av-preview-container,
+.crvm-preview-container {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+.av-preview-img,
+.crvm-preview-img {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+}
+
+.av-preview-details,
+.crvm-preview-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.av-preview-label,
+.crvm-preview-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.av-remove-img-btn,
+.crvm-remove-img-btn {
+  background: transparent;
+  border: none;
+  font-size: 0.8rem;
+  color: #ef4444;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0;
+  text-align: left;
+}
+
+.av-remove-img-btn:hover,
+.crvm-remove-img-btn:hover {
+  text-decoration: underline;
+  color: #b91c1c;
+}
+
+/* ------------------------------------------------------------
+   7. Enterprise Action Footer Hierarchy
+   ------------------------------------------------------------ */
+.cbm-modal-actions,
+.av-modal-actions,
+.crvm-modal-actions,
+.ah-modal-actions,
+.as-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  background: #ffffff;
+  border-top: 1px solid #f1f5f9;
+}
+
+/* Cancel Button */
+.cbm-cancel-btn,
+.av-cancel-btn,
+.crvm-cancel-btn,
+.ah-cancel-btn,
+.as-cancel-btn {
+  height: 40px;
+  padding: 0 18px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cbm-cancel-btn:hover,
+.av-cancel-btn:hover,
+.crvm-cancel-btn:hover,
+.ah-cancel-btn:hover,
+.as-cancel-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+/* Primary Submit Action (Corporate Navy) */
+.cbm-submit-btn,
+.av-submit-btn,
+.crvm-submit-btn,
+.ah-submit-btn,
+.as-submit-btn {
+  height: 40px;
+  padding: 0 22px;
+  border: 1.5px solid #0B2239;
+  border-radius: 9px;
+  background: #0B2239;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(11, 34, 57, 0.15);
+}
+
+.cbm-submit-btn:hover,
+.av-submit-btn:hover,
+.crvm-submit-btn:hover,
+.ah-submit-btn:hover,
+.as-submit-btn:hover {
+  background: #143557;
+  border-color: #143557;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(11, 34, 57, 0.22);
+}
+
+.cbm-submit-btn:active,
+.av-submit-btn:active,
+.crvm-submit-btn:active,
+.ah-submit-btn:active,
+.as-submit-btn:active {
+  transform: translateY(0);
+}
+
+.cbm-submit-btn:disabled,
+.av-submit-btn:disabled,
+.crvm-submit-btn:disabled,
+.ah-submit-btn:disabled,
+.as-submit-btn:disabled {
+  background: #94a3b8;
+  border-color: #94a3b8;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Responsive Handling */
+@media (max-width: 640px) {
+  .cbm-form-row,
+  .av-form-row,
+  .crvm-form-row,
+  .ah-form-row,
+  .as-form-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .cbm-form-body,
+  .av-form-body,
+  .crvm-form-body,
+  .ah-form-body,
+  .as-form-body {
+    padding: 16px;
+  }
+
+  .cbm-modal-actions,
+  .av-modal-actions,
+  .crvm-modal-actions,
+  .ah-modal-actions,
+  .as-modal-actions {
+    padding: 14px 16px;
+    flex-direction: column-reverse;
+  }
+
+  .cbm-cancel-btn,
+  .cbm-submit-btn,
+  .av-cancel-btn,
+  .av-submit-btn,
+  .crvm-cancel-btn,
+  .crvm-submit-btn,
+  .ah-cancel-btn,
+  .ah-submit-btn,
+  .as-cancel-btn,
+  .as-submit-btn {
+    width: 100%;
+  }
+}

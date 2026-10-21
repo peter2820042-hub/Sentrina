@@ -775,5 +775,120 @@ router.post('/run-overdue', requireAdminOrStaff, async (req, res) => {
   }
 });
 
+
+// ============================================================================
+// NOTIFY ALL UNPAID BILLS (BROADCAST TRIGGER)
+// ============================================================================
+router.post('/notify-all-unpaid', requireAdminOrStaff, async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Query ALL active bills that are unpaid/pending/overdue
+    const query = `
+      SELECT 
+        b.id AS bill_id,
+        b.bill_reference,
+        b.amount,
+        b.bill_type,
+        b.due_date,
+        b.billing_period,
+        h.id AS homeowner_id,
+        h.first_name,
+        h.last_name,
+        h.full_name,
+        h.email,
+        h.phone,
+        h.lot_number,
+        h.block
+      FROM bills b
+      INNER JOIN homeowners h ON b.homeowner_id = h.id
+      WHERE LOWER(b.status) IN ('unpaid', 'overdue', 'pending')
+        AND b.deleted_at IS NULL
+        AND LOWER(h.status) = 'active'
+      ORDER BY b.id ASC;
+    `;
+
+    const { rows: unpaidBills } = await client.query(query);
+
+    if (unpaidBills.length === 0) {
+      await client.query('COMMIT');
+      return res.status(200).json({
+        success: true,
+        notifiedCount: 0,
+        message: 'No outstanding unpaid bills found to notify.'
+      });
+    }
+
+    const actor = req.authUser?.username || 'Admin';
+
+    for (const bill of unpaidBills) {
+      const name = bill.full_name || `${bill.first_name || ''} ${bill.last_name || ''}`.trim() || 'Homeowner';
+      const formattedDate = bill.due_date ? new Date(bill.due_date).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : 'immediate';
+      const formattedAmount = Number(bill.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+      const ref = bill.bill_reference || `B - ${String(bill.bill_id).padStart(2, '0')}`;
+      
+      const title = `Payment Reminder: ${bill.bill_type || 'Unpaid Bill'}`;
+      const message = `${ref} (${bill.bill_type || 'Assessment'}): Outstanding balance of ₱${formattedAmount} for Blk ${bill.block || '-'} Lot ${bill.lot_number || '-'} is due on ${formattedDate}.`;
+
+      // 1. Insert or update notification record for every individual bill
+      await client.query(`
+        INSERT INTO notifications (user_id, title, message, type, related_id, related_type, status, created_at, user_type)
+        VALUES ($1, $2, $3, $4, $5, $6, 'unread', NOW(), 'homeowner')
+        ON CONFLICT (user_id, type, related_id, related_type)
+        DO UPDATE SET 
+          title = EXCLUDED.title,
+          message = EXCLUDED.message,
+          status = 'unread',
+          created_at = NOW()
+      `, [
+        bill.homeowner_id,
+        title,
+        message,
+        'BILLING_REMINDER',
+        bill.bill_id,
+        'bill'
+      ]);
+
+      // 2. Simulated log
+      console.log(`[MANUAL NOTIFY] Reminder dispatched to ${name} for ${ref} (${bill.bill_type}) - Amount: ₱${formattedAmount}`);
+    }
+
+    // 3. Log to audit_logs
+    await logAudit(
+      client,
+      req.authUser?.id || null,
+      req.authUser?.role || 'admin',
+      'BROADCAST_PAYMENT_REMINDERS',
+      'BILLING',
+      'SUCCESS',
+      `Broadcasted payment reminders for ${unpaidBills.length} unpaid bill statement(s)`
+    );
+
+    await client.query('COMMIT');
+
+    // Real-time broadcast notification event via Socket.io
+    if (io) {
+      io.emit('dashboard_update');
+      io.emit('notification_update');
+    }
+
+    return res.status(200).json({
+      success: true,
+      notifiedCount: unpaidBills.length,
+      message: `Successfully sent payment reminders for ${unpaidBills.length} unpaid bill statement(s).`
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error broadcasting unpaid bills notifications:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to broadcast reminders.'
+    });
+  } finally {
+    client.release();
+  }
+});
+
 export default router;
 

@@ -15,7 +15,7 @@ import {
 import './Dashboard.css';
 import '../../components/dashboard/DashboardCharts.css';
 import KpiCards from '../../components/dashboard/KpiCards';
-import ChangeHouseModal from '../../components/modals/ChangeHouseModal';
+import { ChangeHouseModal } from '../../components/modals/UnifiedChangeModal';
 import { useToast } from '../../contexts/ToastContext';
 
 function Dashboard({ user }) {
@@ -74,6 +74,39 @@ function Dashboard({ user }) {
 
         const totalUnpaid = outstandingData ? outstandingData.totalOutstanding : unpaidBills.reduce((sum, b) => sum + (parseFloat(b.amount) || 0), 0);
 
+        // Find nearest due date for active unpaid bills
+        const validUnpaidWithDue = unpaidBills
+          .filter(b => b.dueDate)
+          .map(b => ({ ...b, dueTime: new Date(b.dueDate).getTime() }))
+          .sort((a, b) => a.dueTime - b.dueTime);
+
+        let nextDueDateFormatted = 'No Dues';
+        let dueReminderText = 'All caught up!';
+
+        if (validUnpaidWithDue.length > 0) {
+          const nearestBill = validUnpaidWithDue[0];
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          const dueDay = new Date(nearestBill.dueDate);
+          dueDay.setHours(0, 0, 0, 0);
+          const diffDays = Math.ceil((dueDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+          nextDueDateFormatted = new Date(nearestBill.dueDate).toLocaleDateString('en-PH', {
+            month: 'long',
+            day: 'numeric'
+          });
+
+          if (diffDays < 0) {
+            dueReminderText = `${Math.abs(diffDays)}d overdue`;
+          } else if (diffDays === 0) {
+            dueReminderText = 'Due today!';
+          } else if (diffDays === 1) {
+            dueReminderText = 'Due tomorrow';
+          } else {
+            dueReminderText = `${diffDays} days remaining`;
+          }
+        }
+
         setRecentBills(unpaidBills.slice(0, 3));
         setAllUserBills(allBills);
         setPaymentHistory(payments);
@@ -82,7 +115,9 @@ function Dashboard({ user }) {
           totalUnpaid: totalUnpaid,
           pendingPayments: pendingPayments.length,
           activeViolations: violations.length,
-          unreadAlerts: notifData.count || 0
+          unreadAlerts: notifData.count || 0,
+          nextDueDateFormatted,
+          dueReminderText
         });
       } catch (err) {
         console.error('Error fetching data:', err);
@@ -388,75 +423,6 @@ function Dashboard({ user }) {
                 />
               </AreaChart>
             </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Pending Bills Preview */}
-        <div className="hd-widget-card" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="widget-header">
-            <div>
-              <h3>Pending Payment Summary</h3>
-              <span style={{ fontSize: '12px', color: '#64748b' }}>Outstanding subdivision dues</span>
-            </div>
-            <Link 
-              to="/bills" 
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                padding: '6px 14px',
-                borderRadius: '6px',
-                fontSize: '12px',
-                fontWeight: '600',
-                textDecoration: 'none',
-                cursor: 'pointer',
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#334155',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#94a3b8';
-                e.currentTarget.style.backgroundColor = '#f8fafc';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = '#cbd5e1';
-                e.currentTarget.style.backgroundColor = '#ffffff';
-              }}
-            >
-              Manage bills
-            </Link>
-          </div>
-          <div className="widget-body" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            {recentBills.length === 0 ? (
-              <div className="clean-payment-state">
-                <div className="clean-badge-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" width="22" height="22">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                </div>
-                <h4 style={{ margin: '0 0 6px', fontSize: '15px', fontWeight: '700', color: '#0f172a' }}>
-                  All Caught Up!
-                </h4>
-                <p style={{ margin: 0, fontSize: '13px', color: '#64748b', lineHeight: 1.5, maxWidth: '280px' }}>
-                  You have no pending dues. Your account is completely up-to-date!
-                </p>
-              </div>
-            ) : (
-              <div className="mini-bills-list">
-                {recentBills.map(b => (
-                  <div key={b.id} className="mini-bill-item">
-                    <div>
-                      <strong>{b.billNumber}</strong>
-                      <span className="mini-bill-sub">{b.billType} {b.billingPeriod || ''}</span>
-                    </div>
-                    <div className="mini-bill-amt">{formatCurrency(b.amount)}</div>
-                  </div>
-                ))}
-                <Link to="/bills" className="btn-pay-now-widget">
-                  Proceed to Payment ({formatCurrency(kpis.totalUnpaid)})
-                </Link>
-              </div>
-            )}
           </div>
         </div>
       </div>

@@ -6,7 +6,7 @@ function PageHeader({ icon, title, subtitle, actions, infoNotice }) {
     <>
       <div className="ph-container">
       <div className="ph-left">
-        <div className="ph-icon">{icon}</div>
+        {icon && <div className="ph-icon">{icon}</div>}
         <div className="ph-text">
           <h2 className="ph-title">{title}</h2>
           {subtitle && <p className="ph-subtitle">{subtitle}</p>}

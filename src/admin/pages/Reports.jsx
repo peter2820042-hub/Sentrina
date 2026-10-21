@@ -1,8 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import ReportBillingTable from '../../components/table/ReportBillingTable';
-import ReportPaymentTable from '../../components/table/ReportPaymentTable';
-import ReportViolationTable from '../../components/table/ReportViolationTable';
-import ReportResidentTable from '../../components/table/ReportResidentTable';
+import UnifiedTable from '../../components/table/UnifiedTable';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import jsPDF from 'jspdf';
@@ -14,6 +11,47 @@ import { useToast } from '../../contexts/ToastContext';
 import DashboardCharts from '../../components/dashboard/DashboardCharts';
 
 function Reports({ role = 'admin' }) {
+
+  const billingColumns = [
+    { header: 'Bill Reference', render: (b) => b.referenceNumber || ('BILL-' + b.id) },
+    { header: 'Block / Lot', render: (b) => (b.block && b.lotNumber ? ('Blk ' + b.block + ', Lot ' + b.lotNumber) : b.block ? ('Blk ' + b.block) : '-') },
+    { header: 'Resident Name', render: (b) => b.residentName || '-' },
+    { header: 'Bill Type', key: 'billType' },
+    { header: 'Period', render: (b) => b.period || '-' },
+    { header: 'Date Issued', render: (b) => formatDate(b.dateIssued) },
+    { header: 'Due Date', render: (b) => formatDate(b.dueDate) },
+    { header: 'Amount', render: (b) => formatCurrency(b.amount) },
+    { header: 'Status', render: (b) => <span className={'vt-badge ' + (b.status || '').toLowerCase()}>{(b.status || '').toLowerCase() === 'paid' && '✓ '}{b.status}</span> },
+  ];
+
+  const paymentColumns = [
+    { header: 'Payment ID', render: (p) => p.referenceNumber || ('PAY-' + p.id) },
+    { header: 'Block / Lot', render: (p) => (p.block && p.lotNumber ? ('Blk ' + p.block + ', Lot ' + p.lotNumber) : p.block ? ('Blk ' + p.block) : '-') },
+    { header: 'Resident Name', render: (p) => p.residentName || '-' },
+    { header: 'Method', render: (p) => <span className="pm-method-badge" style={{ textTransform: 'uppercase' }}>{p.paymentMethod || 'Cash'}</span> },
+    { header: 'Date', render: (p) => formatDate(p.paymentDate || p.createdAt) },
+    { header: 'Gross Amount', render: (p) => formatCurrency(p.grossAmount || p.amount) },
+    { header: 'Status', render: (p) => <span className={'vt-badge ' + (p.status || '').toLowerCase()}>{(p.status || '').toLowerCase() === 'paid' && '✓ '}{p.status}</span> },
+  ];
+
+  const violationColumns = [
+    { header: 'Ticket No.', render: (v) => v.referenceNumber || ('VIO-' + v.id) },
+    { header: 'Block / Lot', render: (v) => (v.block && v.lotNumber ? ('Blk ' + v.block + ', Lot ' + v.lotNumber) : v.block ? ('Blk ' + v.block) : '-') },
+    { header: 'Resident Name', render: (v) => v.residentName || '-' },
+    { header: 'Violation Type', key: 'violationType' },
+    { header: 'Date', render: (v) => formatDate(v.dateIssued || v.incidentDate) },
+    { header: 'Penalty', render: (v) => formatCurrency(v.penalty || v.fine || 0) },
+    { header: 'Status', render: (v) => <span className={'vt-badge ' + (v.status || '').toLowerCase()}>{(v.status || '').toLowerCase() === 'resolved' && '✓ '}{v.status}</span> },
+  ];
+
+  const residentColumns = [
+    { header: 'Resident Name', render: (r) => r.fullName || '-' },
+    { header: 'Block / Lot', render: (r) => (r.block && r.lotNumber ? ('Blk ' + r.block + ', Lot ' + r.lotNumber) : r.block ? ('Blk ' + r.block) : '-') },
+    { header: 'Contact', render: (r) => r.phone || r.email || '-' },
+    { header: 'Type', render: (r) => r.propertyOwnershipType || 'Resident Owner' },
+    { header: 'Status', render: () => <span className="vt-badge approved">✓ Active</span> },
+  ];
+
   const { showToast } = useToast();
   const [activeReportTab, setActiveReportTab] = useState('bills');
   const [loading, setLoading] = useState(true);
@@ -493,7 +531,7 @@ function Reports({ role = 'admin' }) {
                 const pagination = getCurrentPagination();
                 return (
                   <>
-                    <ReportBillingTable pageData={pageData} formatCurrency={formatCurrency} formatDate={formatDate} />
+                    <UnifiedTable title="Billing Ledger" columns={billingColumns} data={pageData} />
                     {totalPages > 1 && (
                       <div className="vt-pagination">
                         <div className="vt-pagination-info">
@@ -584,7 +622,7 @@ function Reports({ role = 'admin' }) {
                 const pagination = getCurrentPagination();
                 return (
                   <>
-                    <ReportPaymentTable pageData={pageData} formatCurrency={formatCurrency} formatDate={formatDate} />
+                    <UnifiedTable title="Collections Ledger" columns={paymentColumns} data={pageData} />
                     {totalPages > 1 && (
                       <div className="vt-pagination">
                         <div className="vt-pagination-info">
@@ -676,7 +714,7 @@ function Reports({ role = 'admin' }) {
                 const pagination = getCurrentPagination();
                 return (
                   <>
-                    <ReportViolationTable pageData={pageData} formatCurrency={formatCurrency} formatDate={formatDate} />
+                    <UnifiedTable title="Infractions Ledger" columns={violationColumns} data={pageData} />
                     {totalPages > 1 && (
                       <div className="vt-pagination">
                         <div className="vt-pagination-info">
@@ -754,7 +792,7 @@ function Reports({ role = 'admin' }) {
                 const pagination = getCurrentPagination();
                 return (
                   <>
-                    <ReportResidentTable pageData={pageData} />
+                    <UnifiedTable title="Resident Census" columns={residentColumns} data={pageData} />
                     {totalPages > 1 && (
                       <div className="vt-pagination">
                         <div className="vt-pagination-info">

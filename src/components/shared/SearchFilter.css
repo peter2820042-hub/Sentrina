@@ -1,49 +1,36 @@
 /* ============================================================
-   SearchFilter - Unified search and filter component
-   Redesigned for better alignment and modern UI
+   SearchFilter - Modern, Clean & Unified Filter Bar
+   Matches Admin & Homeowner dark navy corporate scheme (#0B2239)
    ============================================================ */
 
 .sf-container {
   background: #ffffff;
-  padding: 8px 12px;
+  padding: 10px 14px;
   border-radius: 12px;
   border: 1px solid #e2e8f0;
-  margin-bottom: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(11, 34, 57, 0.04);
   width: 100%;
   box-sizing: border-box;
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .sf-filter-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: nowrap;
+  gap: 12px;
+  flex-wrap: wrap;
   width: 100%;
-  min-width: max-content;
 }
 
 .sf-filter-item {
   display: flex;
-  flex-direction: row;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
 }
 
-.sf-filter-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: #64748b;
-  white-space: nowrap;
-  user-select: none;
-}
-
+/* Search input taking flexible width */
 .sf-search-item {
-  flex: 1 1 auto;
-  min-width: 140px;
+  flex: 1 1 240px;
+  min-width: 200px;
 }
 
 .sf-search-wrapper {
@@ -55,76 +42,81 @@
 
 .sf-search-icon {
   position: absolute;
-  left: 9px;
+  left: 11px;
   color: #94a3b8;
   pointer-events: none;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
 }
 
 .sf-search-input {
   width: 100%;
-  padding: 6px 26px 6px 28px;
-  background: #ffffff;
+  height: 38px;
+  padding: 0 32px 0 34px;
+  background: #f8fafc;
   border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 12px;
-  color: #0f172a;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0B2239;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: all 0.2s ease;
   font-family: inherit;
   box-sizing: border-box;
 }
 
 .sf-search-input:focus {
+  background: #ffffff;
   border-color: #0B2239;
-  box-shadow: 0 0 0 2px rgba(11, 34, 57, 0.12);
+  box-shadow: 0 0 0 3px rgba(11, 34, 57, 0.08);
 }
 
 .sf-search-input::placeholder {
   color: #94a3b8;
+  font-weight: 400;
 }
 
 .sf-search-clear {
   position: absolute;
-  right: 6px;
+  right: 8px;
   background: none;
   border: none;
   color: #94a3b8;
   cursor: pointer;
-  padding: 2px;
+  padding: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
 }
 
 .sf-search-clear:hover {
   background: #e2e8f0;
-  color: #475569;
+  color: #334155;
 }
 
+/* Filter controls grouped seamlessly */
 .sf-filters-group {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
-  flex-shrink: 0;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .sf-select,
 .sf-date-input {
-  padding: 6px 24px 6px 8px;
+  height: 38px;
+  padding: 0 30px 0 12px;
   border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background-color: #ffffff;
-  color: #0f172a;
-  font-size: 12px;
-  font-weight: 400;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: all 0.2s ease;
   cursor: pointer;
   box-sizing: border-box;
   font-family: inherit;
@@ -133,115 +125,96 @@
 
 .sf-select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 6px center;
+  background-position: right 10px center;
   background-size: 12px;
 }
 
 .sf-select:focus,
 .sf-date-input:focus {
+  background-color: #ffffff;
   border-color: #0B2239;
-  box-shadow: 0 0 0 2px rgba(11, 34, 57, 0.12);
+  box-shadow: 0 0 0 3px rgba(11, 34, 57, 0.08);
 }
 
 .sf-select:disabled {
   background-color: #f1f5f9;
   color: #cbd5e1;
   cursor: not-allowed;
-  opacity: 0.8;
+  opacity: 0.7;
 }
 
 .sf-date-input {
-  padding-right: 6px;
+  padding-right: 10px;
   color-scheme: light;
 }
 
 .sf-clear-item {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .sf-clear-btn {
+  height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 6px 10px;
+  padding: 0 14px;
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #ffffff;
   color: #64748b;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
   white-space: nowrap;
 }
 
 .sf-clear-btn:hover {
   background: #f1f5f9;
   border-color: #cbd5e1;
-  color: #334155;
+  color: #0B2239;
 }
 
-.sf-clear-btn:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: #334155;
+@media (max-width: 900px) {
+  .sf-clear-item {
+    margin-left: 0;
+  }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 640px) {
   .sf-container {
-    padding: 10px 12px;
-    overflow-x: visible;
+    padding: 10px;
   }
 
   .sf-filter-row {
-    flex-wrap: wrap;
-    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
     gap: 8px;
   }
 
   .sf-search-item {
-    flex: 1 1 100%;
     width: 100%;
     min-width: 0;
   }
 
   .sf-filters-group {
-    flex-wrap: wrap;
+    flex-direction: column;
     width: 100%;
     gap: 8px;
   }
 
-  .sf-filter-item {
-    flex: 1 1 calc(50% - 4px);
-    min-width: 130px;
-  }
-
-  .sf-select,
-  .sf-date-input {
-    width: 100%;
-    flex: 1;
-    min-width: 0;
-  }
-
-  .sf-clear-item {
-    width: 100%;
-  }
-
-  .sf-clear-btn {
-    width: 100%;
-  }
-
-  .sf-search-input,
+  .sf-filter-item,
   .sf-select,
   .sf-date-input,
   .sf-clear-btn {
-    font-size: 13px; /* Prevents auto-zoom on iOS safari */
-    min-height: 36px;
+    width: 100%;
+  }
+
+  .sf-clear-btn {
+    margin-top: 4px;
   }
 }
-

@@ -4,7 +4,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import './AuditLogs.css';
 import AuditLogTable from '../../components/table/AuditLogTable';
-import ViewAuditLogsModal from '../../components/modals/ViewAuditLogsModal';
+import { ViewAuditLogsModal } from '../../components/modals/UnifiedViewModal';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
 import { useToast } from '../../contexts/ToastContext';

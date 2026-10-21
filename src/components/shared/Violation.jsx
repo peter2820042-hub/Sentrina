@@ -2,15 +2,17 @@ import React, { useState, useEffect, useMemo } from 'react';
 
 import Button from '../../components/buttons/Button';
 import './Violations.css';
-import CreateViolationModal from '../../components/modals/CreateViolationModal';
+import { CreateViolationModal } from '../../components/modals/UnifiedCreateModal';
 import ViolationTable from '../../components/table/ViolationTable';
 import SearchFilter from '../../components/shared/SearchFilter';
-import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
+import { ViewViolationsModal } from '../../components/modals/UnifiedViewModal';
 import PayViolationModal from '../../components/modals/PayViolationModal';
 import PageHeader from '../../layouts/PageHeader';
 import ConfirmDialog from './ConfirmDialog';
-import ReviewViolationReportModal from '../modals/ReviewViolationReportModal';
-import ViewReportedViolationModal from '../modals/ViewReportedViolationModal';
+import { ReviewViolationReportModal } from '../modals/UnifiedReviewModal';
+import { ViewReportedViolationModal } from '../modals/UnifiedViewModal';
+import { ViolationsCardGrid } from '../cards/OperationsCards';
+import '../cards/AccountsCards.css';
 
 import { useViolations } from '../../hooks/useViolations';
 import { useViolationReports } from '../../hooks/useViolationReports';
@@ -69,8 +71,9 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
 
   const [filteredResidents, setFilteredResidents] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(12);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const [filterBlock, setFilterBlock] = useState('');
@@ -487,7 +490,87 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         onClear={clearFilters}
       />
 
-      <ViolationTable
+      {/* Toggle View: Visual Cards vs Table */}
+      <div className="acc-view-toggle-bar">
+        <div className="acc-view-stats">
+          Showing <strong>{Math.min(12, totalUnifiedCount)}</strong> of <strong>{totalUnifiedCount}</strong> {activeArchiveMode ? 'archived records' : 'violations'}
+        </div>
+        <div className="acc-view-mode-btns">
+          <button
+            type="button"
+            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+            onClick={() => setViewMode('grid')}
+            title="Card Grid View"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+            </svg>
+            Cards
+          </button>
+          <button
+            type="button"
+            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
+            onClick={() => setViewMode('table')}
+            title="Standard Table View"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            Table
+          </button>
+        </div>
+      </div>
+
+      {viewMode === 'grid' ? (
+        <ViolationsCardGrid
+          violations={paginatedViolations}
+          loading={isViolationsLoading || isReportsLoading}
+          onView={handleViewItem}
+          onDelete={handleDeleteItem}
+          onRestore={handleRestoreViolation}
+          showRestore={activeArchiveMode}
+          headerRight={
+            <button
+              type="button"
+              onClick={handleToggleArchive}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#334155',
+                transition: 'all 0.15s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = '#94a3b8';
+                e.currentTarget.style.backgroundColor = '#f8fafc';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = '#cbd5e1';
+                e.currentTarget.style.backgroundColor = '#ffffff';
+              }}
+              title={activeArchiveMode ? "Back to active violations" : "View removed violations"}
+            >
+              <span>{activeArchiveMode ? "Back" : "Archive"}</span>
+            </button>
+          }
+        />
+      ) : (
+        <ViolationTable
         violations={paginatedViolations}
         loading={isViolationsLoading || isReportsLoading}
         error={violationsError || reportsError}
@@ -534,6 +617,8 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         }
       />
 
+      )}
+
       {totalUnifiedPages > 1 && (
         <div className="vt-pagination">
           <div className="vt-pagination-info">
@@ -548,7 +633,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
                 setCurrentPage(1);
               }}
             >
-              <option value={10}>10 / page</option>
+              <option value={12}>12 / page</option>
               <option value={25}>25 / page</option>
               <option value={50}>50 / page</option>
             </select>

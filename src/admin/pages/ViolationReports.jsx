@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import PageHeader from '../../layouts/PageHeader';
-import ViolationReportsTable from '../../components/table/ViolationReportsTable';
-import ReviewViolationReportModal from '../../components/modals/ReviewViolationReportModal';
-import ViewReportedViolationModal from '../../components/modals/ViewReportedViolationModal';
+import UnifiedTable from '../../components/table/UnifiedTable';
+import { ReviewViolationReportModal } from '../../components/modals/UnifiedReviewModal';
+import { ViewReportedViolationModal } from '../../components/modals/UnifiedViewModal';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
+import SearchFilter from '../../components/shared/SearchFilter';
 import { useViolationReports } from '../../hooks/useViolationReports';
 import { useViolations } from '../../hooks/useViolations';
 
@@ -44,7 +45,7 @@ function ViolationReports({ hideHeader = false }) {
     const loadData = async () => {
       const residentsArray = await fetchResidents();
       setFilteredResidents(residentsArray);
-      fetchViolations({ currentPage: 1, itemsPerPage: 1000, isAdmin: true, isStaff: true });
+      fetchViolations({ currentPage: 1, itemsPerPage: 1000, isAdmin: false, isStaff: true });
     };
     loadData();
   }, [fetchResidents, fetchViolations]);
@@ -78,7 +79,7 @@ function ViolationReports({ hideHeader = false }) {
       setShowReviewModal(false);
       setCurrentPage(1);
       setRefreshTrigger(prev => prev + 1);
-      fetchViolations({ currentPage: 1, itemsPerPage: 1000, isAdmin: true, isStaff: true }); // refresh violations count
+      fetchViolations({ currentPage: 1, itemsPerPage: 1000, isAdmin: false, isStaff: true }); // refresh violations count
     }
   };
 
@@ -141,18 +142,106 @@ function ViolationReports({ hideHeader = false }) {
         />
       )}
 
-
-
-      <ViolationReportsTable
-        reports={reports}
-        loading={isLoading}
-        error={error}
-        formatDate={formatDate}
-        getViolationTypeColor={getViolationTypeColor}
-        statusClass={statusClass}
-        onView={handleReview}
-        onDelete={handleDeleteReport}
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search violation reports by resident, lot, type..."
+        filters={[
+          {
+            label: 'Violation Type',
+            type: 'select',
+            value: filterType,
+            onChange: setFilterType,
+            options: [
+              { label: 'All Violation Types', value: '' },
+              'Illegal Parking',
+              'Waste Disposal',
+              'Pet Violation',
+              'Noise after hours',
+              'Property Damage',
+              'Unauthorized Construction',
+              'Other'
+            ].map(t => typeof t === 'string' ? { label: t, value: t === 'All Violation Types' ? '' : t } : t)
+          },
+          {
+            label: 'Block',
+            type: 'select',
+            value: filterBlock,
+            onChange: setFilterBlock,
+            options: [
+              { label: 'All Blocks', value: '' },
+              ...uniqueBlocks.map(b => ({ label: `Block ${b}`, value: b }))
+            ]
+          },
+          {
+            label: 'Lot',
+            type: 'select',
+            value: filterLot,
+            onChange: setFilterLot,
+            options: [
+              { label: 'All Lots', value: '' },
+              ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+            ]
+          },
+          {
+            label: 'Status',
+            type: 'select',
+            value: filterStatus,
+            onChange: setFilterStatus,
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Pending', value: 'pending' },
+              { label: 'Under Review', value: 'under_review' },
+              { label: 'Dismissed', value: 'dismissed' }
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: setFilterDate
+          }
+        ]}
+        onClear={clearFilters}
       />
+
+      <UnifiedTable
+          title="Reported Violations"
+          columns={[
+            { header: 'Ref No.', render: (r) => r.reference_number || ('VR-' + r.id) },
+            { header: 'Resident Name', render: (r) => r.resident_name || '-' },
+            { header: 'Block / Lot', render: (r) => (r.block && r.lot_number ? ('Blk ' + r.block + ', Lot ' + r.lot_number) : r.block ? ('Blk ' + r.block) : '-') },
+            { header: 'Violation Type', key: 'violation_type' },
+            { header: 'Incident Date', render: (r) => r.incident_date ? new Date(r.incident_date).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '-' },
+            { header: 'Status', render: (r) => {
+              const s = (r.status || 'pending').toLowerCase();
+              return <span className={'vt-badge ' + s}>{s === 'approved' && '✓ '}{r.status || 'Pending'}</span>;
+            }},
+            { header: 'Date Reported', render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '-' },
+            { header: 'Actions', render: (r) => (
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <button
+                  type="button"
+                  className="sr-btn sr-btn-secondary"
+                  style={{ padding: '4px 8px', fontSize: '12px' }}
+                  onClick={() => {
+                    setSelectedReport(r);
+                    if ((r.status || '').toLowerCase() === 'pending') {
+                      setShowReviewModal(true);
+                    } else {
+                      setShowViewModal(true);
+                    }
+                  }}
+                >
+                  Review
+                </button>
+              </div>
+            )}
+          ]}
+          data={reports}
+          emptyTitle="No Violation Reports"
+          emptyMessage="There are no reported violations to display."
+        />
 
       {totalPages > 1 && (
         <div className="vt-pagination">

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
-import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
+import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
 import Button from '../../components/buttons/Button';
 import { PaymentsIcon } from '../../assets/Icons';
 import '../../components/table/Table.css';

@@ -1,0 +1,60 @@
+/* ============================================================
+   NotifyUnpaidButton.css - Clean Enterprise Button Styling
+   ============================================================ */
+
+.btn-notify-unpaid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  background: #ffffff;
+  color: #0B2239;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  white-space: nowrap;
+}
+
+.btn-notify-unpaid:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #0B2239;
+  color: #0B2239;
+  box-shadow: 0 3px 8px rgba(11, 34, 57, 0.1);
+  transform: translateY(-1px);
+}
+
+.btn-notify-unpaid:active:not(:disabled) {
+  transform: translateY(0);
+  background: #f1f5f9;
+}
+
+.btn-notify-unpaid:disabled {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #94a3b8;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.notify-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #cbd5e1;
+  border-top-color: #0B2239;
+  border-radius: 50%;
+  animation: notify-spin 0.7s linear infinite;
+}
+
+@keyframes notify-spin {
+  to { transform: rotate(360deg); }
+}
+

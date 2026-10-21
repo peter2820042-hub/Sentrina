@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './Profile.css';
-import ChangeProfileModal from '../../components/modals/ChangeProfileModal';
-import ChangePasswordModal from '../../components/modals/ChangePasswordModal';
+import { ChangeProfileModal } from '../../components/modals/UnifiedChangeModal';
+import { ChangePasswordModal } from '../../components/modals/UnifiedChangeModal';
 import Button from '../../components/buttons/Button';
 import { useToast } from '../../contexts/ToastContext';
 import sentrinaBanner from '../../auth/assets/background.webp';

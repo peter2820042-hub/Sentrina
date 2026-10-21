@@ -74,7 +74,8 @@ const Dashboard = ({ user }) => {
         setDashboardError(err.message || 'Failed to load dashboard data');
       }
     };
-        fetchData();
+
+    fetchData();
 
     window.addEventListener('dashboard_update', fetchData);
     return () => {

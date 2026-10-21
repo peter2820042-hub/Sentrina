@@ -4,7 +4,7 @@ import Sidebar from '../layouts/Sidebar';
 import Header from '../layouts/Header';
 import Dashboard from './pages/Dashboard';
 import Violations from './pages/Violations';
-import Payment from './pages/Payment';
+import Bills from './pages/Bills';
 import PaymentHistory from './pages/PaymentHistory';
 import PaymentVerification from './pages/PaymentVerification';
 import HouseDetails from './pages/HouseDetails';
@@ -37,9 +37,9 @@ function User({ user, onLogout }) {
             <Route path="/history" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
             <Route path="/payment-history" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
             <Route path="/paymenthistory" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
-            <Route path="/bills" element={renderPage("Bills", <Payment user={user} />)} />
+            <Route path="/bills" element={renderPage("Bills", <Bills user={user} />)} />
             <Route path="/bills/verify/:paymentId" element={<PageTransition><PaymentVerification user={user} /></PageTransition>} />
-            <Route path="/payment" element={renderPage("Bills", <Payment user={user} />)} />
+            <Route path="/payment" element={renderPage("Bills", <Bills user={user} />)} />
             <Route path="/payment/verify/:paymentId" element={<PageTransition><PaymentVerification user={user} /></PageTransition>} />
             <Route path="/violations" element={renderPage("Violations", <Violations user={user} />)} />
             <Route path="/emergency" element={renderPage("Emergency", <Emergency user={user} />)} />

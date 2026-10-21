@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import './Payment.css';
 import PaymentTable from '../../components/table/PaymentTable';
-import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
+import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
 import KpiCards from '../../components/dashboard/KpiCards';
@@ -168,10 +168,7 @@ function StaffPayment() {
     <div className="adm-reports-container">
       <PageHeader
         icon={
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
-            <line x1="1" y1="10" x2="23" y2="10" />
-          </svg>
+          <PaymentsIcon />
         }
         title="Payments"
         subtitle="View and manage payment transactions"

@@ -254,7 +254,7 @@ router.post('/', validate(violationCreateSchema), async (req, res) => {
       userId: homeowner.id,
       type: 'violation',
       title: `New Violation: ${violationType || 'Violation'}`,
-      message: `A violation has been recorded against your property. Type: ${violationType || 'Violation'}, Description: ${description || 'N/A'}.`,
+      message: `Community Policy Notice: An infraction has been verified by Subdivision Security Patrol. Type: ${violationType || 'Violation'}, Description: ${description || 'N/A'}. A 48-hour cure window applies before penalty enforcement.`,
       relatedId: newViolation.id,
       relatedType: 'violation'
     });
@@ -571,6 +571,11 @@ router.post('/report', requireHomeowner, validate(violationReportSchema), async 
 
   if (authUser && authUser.role === 'homeowner') {
     homeownerId = authUser.id || null;
+  }
+
+  // Strict Self-Reporting Restriction: Homeowners cannot report their own unit
+  if (authUser && String(authUser.block) === String(blockVal) && String(authUser.lotNumber) === String(lot_number)) {
+    return res.status(400).json({ error: 'Self-reporting restriction: You cannot file a violation report against your own unit (Block ' + blockVal + ', Lot ' + lot_number + ').' });
   }
 
   if (!lot_number || !blockVal) {

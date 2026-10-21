@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
-import ChangeHouseModal from '../../components/modals/ChangeHouseModal';
+import { ChangeHouseModal } from '../../components/modals/UnifiedChangeModal';
 import { useToast } from '../../contexts/ToastContext';
 import '../../components/table/Table.css';
 import './House.css';

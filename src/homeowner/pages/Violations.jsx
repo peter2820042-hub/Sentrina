@@ -1,17 +1,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import HomeownerViolationsTable from '../../components/table/HomeownerViolationsTable';
 import { useNavigate } from 'react-router-dom';
 import './Violations.css';
 import { useToast } from '../../contexts/ToastContext';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { ViolationsIcon } from '../../assets/Icons';
-import CreateReportViolationModal from '../../components/modals/CreateReportViolationModal';
-import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
-import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
+import { CreateReportViolationModal } from '../../components/modals/UnifiedCreateModal';
+import { ViewViolationsModal, ViewReportedViolationModal } from '../../components/modals/UnifiedViewModal';
+import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
 import PayViolationModal from '../../components/modals/PayViolationModal';
+import AppealModal from '../../components/modals/AppealModal';
 import Button from '../../components/buttons/Button';
 import '../../components/table/Table.css';
+import '../../components/cards/OperationsCards.css';
+import '../../components/cards/AccountsCards.css';
 
 function Violations({ user }) {
   const navigate = useNavigate();
@@ -21,6 +23,11 @@ function Violations({ user }) {
   const [showReportModal, setShowReportModal] = useState(false);
   const [selectedViolation, setSelectedViolation] = useState(null);
   const [receiptViolation, setReceiptViolation] = useState(null);
+  const [appealViolation, setAppealViolation] = useState(null);
+  const [activeTab, setActiveTab] = useState('citations'); // 'citations' | 'myReports'
+  const [myReports, setMyReports] = useState([]);
+  const [loadingReports, setLoadingReports] = useState(false);
+  const [selectedReportView, setSelectedReportView] = useState(null);
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
@@ -28,7 +35,30 @@ function Violations({ user }) {
   const [filterStatus, setFilterStatus] = useState('');
   const [filterDate, setFilterDate] = useState('');
 
+  // Pagination State - 12 items standard per page
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 12;
+
   const lotNumber = user?.lotNumber;
+  const residentName = user?.fullName || 'Resident';
+
+  const fetchMyReports = async () => {
+    try {
+      setLoadingReports(true);
+      const token = sessionStorage.getItem('token') || localStorage.getItem('token');
+      const res = await fetch('/api/violations/my-reports', {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setMyReports(data.reports || []);
+      }
+    } catch (e) {
+      console.warn('Failed to fetch my reported violations:', e.message);
+    } finally {
+      setLoadingReports(false);
+    }
+  };
 
   const fetchViolations = async () => {
     if (!lotNumber) {
@@ -55,8 +85,13 @@ function Violations({ user }) {
 
   useEffect(() => {
     fetchViolations();
-    window.addEventListener('dashboard_update', fetchViolations);
-    return () => window.removeEventListener('dashboard_update', fetchViolations);
+    fetchMyReports();
+    const handleUpdate = () => {
+      fetchViolations();
+      fetchMyReports();
+    };
+    window.addEventListener('dashboard_update', handleUpdate);
+    return () => window.removeEventListener('dashboard_update', handleUpdate);
   }, [lotNumber]);
 
   const handleReportSubmit = async (formData) => {
@@ -96,8 +131,6 @@ function Violations({ user }) {
       year: 'numeric'
     });
   };
-
-  // Removed unused stats variables
 
   // Extract unique violation types for select filter
   const violationTypeOptions = useMemo(() => {
@@ -139,8 +172,18 @@ function Violations({ user }) {
     });
   }, [violations, searchQuery, filterType, filterStatus, filterDate]);
 
+  const totalItems = filteredViolations.length;
+  const totalPages = Math.ceil(totalItems / rowsPerPage) || 1;
+  const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
+  const endEntry = Math.min(currentPage * rowsPerPage, totalItems);
+
+  const paginatedViolations = useMemo(() => {
+    const start = (currentPage - 1) * rowsPerPage;
+    return filteredViolations.slice(start, start + rowsPerPage);
+  }, [filteredViolations, currentPage, rowsPerPage]);
+
   return (
-    <div className="violations-container">
+    <div className="adm-reports-container">
       <PageHeader
         icon={<ViolationsIcon />}
         title="My Violations"
@@ -150,24 +193,63 @@ function Violations({ user }) {
         }
       />
 
+      {/* Top Navigation Tabs: My Citations vs My Submitted Reports (Accounts Page Design) */}
+      <div className="account-tabs-row">
+        <div className="account-tabs-unified" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'citations'}
+            className={`account-tab-btn ${activeTab === 'citations' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('citations'); setCurrentPage(1); }}
+          >
+            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <span className="account-tab-label">My Unit Citations</span>
+            <span className="account-tab-count">{violations.length}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'myReports'}
+            className={`account-tab-btn ${activeTab === 'myReports' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('myReports'); setCurrentPage(1); }}
+          >
+            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+              <polyline points="10 9 9 9 8 9" />
+            </svg>
+            <span className="account-tab-label">My Submitted Reports</span>
+            <span className="account-tab-count">{myReports.length}</span>
+          </button>
+        </div>
+      </div>
+
       {/* Search and Filters */}
       <SearchFilter
         searchQuery={searchQuery}
-        onSearchChange={(val) => setSearchQuery(val)}
+        onSearchChange={(val) => { setSearchQuery(val); setCurrentPage(1); }}
         searchPlaceholder="Search ticket, violation type, description..."
         filters={[
           {
             type: 'select',
             label: 'Violation Type',
             value: filterType,
-            onChange: (val) => setFilterType(val),
+            onChange: (val) => { setFilterType(val); setCurrentPage(1); },
             options: violationTypeOptions
           },
           {
             type: 'select',
             label: 'Status',
             value: filterStatus,
-            onChange: (val) => setFilterStatus(val),
+            onChange: (val) => { setFilterStatus(val); setCurrentPage(1); },
             options: [
               { label: 'All Statuses', value: '' },
               { label: 'Pending / Unpaid', value: 'pending' },
@@ -178,7 +260,7 @@ function Violations({ user }) {
             label: 'Month & Year',
             type: 'month',
             value: filterDate,
-            onChange: (val) => setFilterDate(val)
+            onChange: (val) => { setFilterDate(val); setCurrentPage(1); }
           }
         ]}
         onClear={() => {
@@ -186,27 +268,416 @@ function Violations({ user }) {
           setFilterType('');
           setFilterStatus('');
           setFilterDate('');
+          setCurrentPage(1);
         }}
       />
 
-      {/* Content Section */}
-      {!lotNumber ? (
-        <div className="hv-empty-card">
-          <p>No property / lot number assigned to your account. Please consult the admin office.</p>
-        </div>
+      {/* Main Content Area for Citations */}
+      {activeTab === 'citations' && (
+        <>
+        {!lotNumber ? (
+        <section className="vt-table-section">
+          <div className="vt-empty-state-in-table" style={{ padding: '40px' }}>
+            <div className="vt-empty-check-icon">!</div>
+            <div className="vt-empty-text">
+              <p className="vt-empty-title">No Lot Assigned</p>
+              <p className="vt-empty-message">No property / lot number assigned to your account. Please consult the admin office.</p>
+            </div>
+          </div>
+        </section>
       ) : loading ? (
-        <div className="hv-empty-card">
-          <div className="hv-spinner"></div>
-          <p>Loading your violation records...</p>
-        </div>
+        <section className="vt-table-section">
+          <div className="vt-loading-state" style={{ padding: '40px' }}>
+            <div className="vt-spinner"></div>
+            <span>Loading your violation records...</span>
+          </div>
+        </section>
+      ) : violations.length === 0 ? (
+        <section className="vt-table-section">
+          <div className="vt-empty-state-in-table" style={{ padding: '40px' }}>
+            <div className="vt-empty-check-icon">✓</div>
+            <div className="vt-empty-text">
+              <p className="vt-empty-title">Clean Community Record!</p>
+              <p className="vt-empty-message">No violation records found on your property. Thank you for following community guidelines.</p>
+            </div>
+          </div>
+        </section>
       ) : (
-        <HomeownerViolationsTable
-          violations={filteredViolations}
-          formatDate={formatDate}
-          formatCurrency={formatCurrency}
-          onView={setSelectedViolation}
-          onReceipt={(v) => setReceiptViolation(v)}
-        />
+        <section className="vt-table-section">
+          <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
+            <h3 className="vt-section-title">Violations & Reports</h3>
+            <div className="vt-section-right">
+              <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
+                Showing <strong>{Math.min(12, totalItems)}</strong> of <strong>{totalItems}</strong> records
+              </span>
+            </div>
+          </div>
+
+          {paginatedViolations.length === 0 ? (
+            <div className="acc-empty-card-container">
+              <div className="acc-empty-check">✓</div>
+              <h4 className="acc-empty-title">No Matching Violations</h4>
+              <p className="acc-empty-desc">Try clearing your search query or selecting a different status filter.</p>
+            </div>
+          ) : (
+            <div className="bv-cards-grid">
+              {paginatedViolations.map((v) => {
+                const rawStatus = (v.status || 'pending').toLowerCase();
+                const isPaid = rawStatus === 'paid' || rawStatus === 'resolved';
+                const lotInfo = v.block && v.lotNumber
+                  ? `Blk ${v.block}, Lot ${v.lotNumber}`
+                  : user?.block
+                  ? `Blk ${user.block}, Lot ${lotNumber}`
+                  : `Lot ${lotNumber || '-'}`;
+
+                return (
+                  <div key={v.id} className="bv-card">
+                    <div>
+                      {/* Top Header: Resident & Lot */}
+                      <div className="bv-card-header">
+                        <div className="bv-card-title-group">
+                          <h4 className="bv-card-primary-title" title={v.referenceNumber || `VR-${v.id}`}>
+                            {v.referenceNumber || `VR-${v.id}`}
+                          </h4>
+                          <p className="bv-card-sub">{lotInfo}</p>
+                        </div>
+                        <span className={`bv-status-badge ${rawStatus}`}>
+                          {isPaid && '✓ '}
+                          {v.status || 'Pending'}
+                        </span>
+                      </div>
+
+                      {/* Fine / Penalty Box */}
+                      <div className="bv-amount-box">
+                        <span className="bv-amount-label">Fine / Penalty</span>
+                        <span className="bv-amount-value">₱{Number(v.penaltyFee || v.fine || v.penalty || 0).toLocaleString()}</span>
+                      </div>
+
+                      {/* Details List */}
+                      <div className="bv-details-list">
+                        <div className="bv-detail-row">
+                          <span className="bv-detail-lbl">Offense:</span>
+                          <span className="bv-detail-val" style={{ color: '#2563eb', fontWeight: '700' }}>
+                            {v.violationType || 'General Policy'}
+                          </span>
+                        </div>
+                        <div className="bv-detail-row">
+                          <span className="bv-detail-lbl">Date Issued:</span>
+                          <span className="bv-detail-val">
+                            {formatDate(v.dateIssued || v.created_at || v.date)}
+                          </span>
+                        </div>
+                        {v.dueDate && (
+                          <div className="bv-detail-row">
+                            <span className="bv-detail-lbl">Due Date:</span>
+                            <span className="bv-detail-val" style={{ color: '#475569', fontWeight: '600' }}>
+                              {formatDate(v.dueDate)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Footer Actions */}
+                    <div className="bv-card-footer" style={{ display: 'flex', gap: '8px', alignItems: 'center', borderTop: '1px solid #f1f5f9', paddingTop: '10px', marginTop: '10px' }}>
+                      {/* Review: Solid Blue */}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedViolation(v)}
+                        style={{
+                          flex: 1,
+                          padding: '8px 12px',
+                          background: '#2563eb',
+                          border: '1px solid #1d4ed8',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          color: '#ffffff',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                          textAlign: 'center',
+                          height: '36px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          boxSizing: 'border-box'
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = '#1d4ed8'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = '#2563eb'; }}
+                      >
+                        Review
+                      </button>
+
+                      {/* File an Appeal: Solid Yellow */}
+                      {!isPaid && v.status !== 'under_appeal' && (
+                        <button
+                          type="button"
+                          onClick={() => setAppealViolation(v)}
+                          style={{
+                            flex: 1,
+                            padding: '8px 12px',
+                            background: '#eab308',
+                            border: '1px solid #ca8a04',
+                            borderRadius: '8px',
+                            fontSize: '13px',
+                            fontWeight: 700,
+                            color: '#ffffff',
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease',
+                            textAlign: 'center',
+                            height: '36px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxSizing: 'border-box'
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = '#ca8a04'; e.currentTarget.style.color = '#ffffff'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = '#eab308'; e.currentTarget.style.color = '#ffffff'; }}
+                        >
+                          File an Appeal
+                        </button>
+                      )}
+
+                      {v.status === 'under_appeal' && (
+                        <span style={{
+                          flex: 1,
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          color: '#854d0e',
+                          background: '#fef08a',
+                          border: '1px solid #facc15',
+                          padding: '0 10px',
+                          borderRadius: '8px',
+                          height: '36px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          textAlign: 'center',
+                          boxSizing: 'border-box'
+                        }}>
+                          Appeal Under Review
+                        </span>
+                      )}
+
+                      {/* Receipt: Solid Blue / Navy */}
+                      {isPaid && (
+                        <button
+                          type="button"
+                          onClick={() => setReceiptViolation(v)}
+                          style={{
+                            flex: 1,
+                            padding: '8px 12px',
+                            background: '#0B2239',
+                            border: '1px solid #0B2239',
+                            borderRadius: '8px',
+                            fontSize: '13px',
+                            fontWeight: 700,
+                            color: '#ffffff',
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease',
+                            textAlign: 'center',
+                            height: '36px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxSizing: 'border-box'
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = '#1e3a5f'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = '#0B2239'; }}
+                        >
+                          Receipt
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Integrated Pagination Controls */}
+          {totalItems > rowsPerPage && (
+            <div className="vt-pagination-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #f1f5f9' }}>
+              <span className="vt-pagination-info" style={{ fontSize: '13px', color: '#64748b' }}>
+                Showing <strong>{startEntry}</strong> to <strong>{endEntry}</strong> of <strong>{totalItems}</strong> entries
+              </span>
+              <div className="vt-pagination-actions" style={{ display: 'flex', gap: '6px' }}>
+                <button
+                  type="button"
+                  className="vt-pagination-btn"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '6px',
+                    border: '1px solid #cbd5e1',
+                    background: currentPage === 1 ? '#f8fafc' : '#ffffff',
+                    color: currentPage === 1 ? '#94a3b8' : '#0B2239',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  Previous
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => setCurrentPage(page)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '6px',
+                      border: '1px solid',
+                      borderColor: currentPage === page ? '#0B2239' : '#cbd5e1',
+                      background: currentPage === page ? '#0B2239' : '#ffffff',
+                      color: currentPage === page ? '#ffffff' : '#0B2239',
+                      fontSize: '13px',
+                      fontWeight: '700',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {page}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="vt-pagination-btn"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '6px',
+                    border: '1px solid #cbd5e1',
+                    background: currentPage === totalPages ? '#f8fafc' : '#ffffff',
+                    color: currentPage === totalPages ? '#94a3b8' : '#0B2239',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    cursor: currentPage === totalPages ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+        </>
+      )}
+
+      {/* My Submitted Reports Tracking View */}
+      {activeTab === 'myReports' && (
+        <section className="vt-table-section">
+          <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
+            <h3 className="vt-section-title">Reports Submitted by You</h3>
+            <span style={{ fontSize: '13px', color: '#64748b' }}>Privacy Shielded: Your identity remains anonymous to other residents</span>
+          </div>
+
+          {loadingReports ? (
+            <div className="vt-loading-state" style={{ padding: '40px' }}>
+              <div className="vt-spinner"></div>
+              <span>Fetching your filed reports...</span>
+            </div>
+          ) : myReports.length === 0 ? (
+            <div className="acc-empty-card-container">
+              <div className="acc-empty-check">✓</div>
+              <h4 className="acc-empty-title">No Filed Reports</h4>
+              <p className="acc-empty-desc">You have not submitted any community violation reports yet.</p>
+            </div>
+          ) : (
+            <div className="bv-cards-grid">
+              {myReports.map((report) => {
+                const rawStatus = (report.status || 'pending').toLowerCase();
+                const isApproved = rawStatus.includes('verified') || rawStatus.includes('actioned') || rawStatus === 'approved';
+                const isRejected = rawStatus.includes('dismissed') || rawStatus.includes('rejected');
+                const isPending = !isApproved && !isRejected;
+
+                const statusClass = isApproved ? 'paid' : isRejected ? 'unpaid' : 'pending';
+                const statusLabel = isApproved ? 'Verified & Actioned' : isRejected ? 'Dismissed / Rejected' : 'Under Verification';
+                const targetLotInfo = `Target: Blk ${report.block || '-'}, Lot ${report.lot_number || '-'}`;
+
+                return (
+                  <div key={report.id} className="bv-card">
+                    <div>
+                      {/* Top Header: Reference & Target Unit */}
+                      <div className="bv-card-header">
+                        <div className="bv-card-title-group">
+                          <h4 className="bv-card-primary-title" title={report.reference_number || `VR-${report.id}`}>
+                            {report.reference_number || `VR-${report.id}`}
+                          </h4>
+                          <p className="bv-card-sub">{targetLotInfo}</p>
+                        </div>
+                        <span className={`bv-status-badge ${statusClass}`}>
+                          {isApproved && '✓ '}
+                          {statusLabel}
+                        </span>
+                      </div>
+
+                      {/* Highlight Box: Reported Infraction (Identical to Fine/Penalty Box) */}
+                      <div className="bv-amount-box">
+                        <span className="bv-amount-label">Reported Infraction</span>
+                        <span className="bv-amount-value" style={{ fontSize: '15px', color: '#0B2239' }}>
+                          {report.violation_type}
+                        </span>
+                      </div>
+
+                      {/* Details List */}
+                      <div className="bv-details-list">
+                        <div className="bv-detail-row">
+                          <span className="bv-detail-lbl">Incident Date:</span>
+                          <span className="bv-detail-val">
+                            {formatDate(report.incident_date || report.created_at)}
+                          </span>
+                        </div>
+                        <div className="bv-detail-row">
+                          <span className="bv-detail-lbl">Target Unit:</span>
+                          <span className="bv-detail-val" style={{ fontWeight: 600 }}>
+                            Block {report.block || '-'}, Lot {report.lot_number || '-'}
+                          </span>
+                        </div>
+                        {report.review_notes && (
+                          <div className="bv-detail-row" style={{ alignItems: 'flex-start', flexDirection: 'column', gap: '3px', background: '#fffbeb', padding: '8px 10px', borderRadius: '8px', border: '1px solid #fde68a', marginTop: '6px' }}>
+                            <span className="bv-detail-lbl" style={{ color: '#b45309', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase' }}>HOA Review Note:</span>
+                            <span className="bv-detail-val" style={{ color: '#92400e', fontSize: '12px', fontWeight: 500 }}>
+                              {report.review_notes}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Footer Action Button: Solid Blue */}
+                    <div className="bv-card-footer" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '10px', marginTop: '10px' }}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedReportView(report)}
+                        style={{
+                          width: '100%',
+                          padding: '8px 14px',
+                          background: '#2563eb',
+                          border: '1px solid #1d4ed8',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          color: '#ffffff',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                          textAlign: 'center',
+                          height: '36px'
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = '#1d4ed8'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = '#2563eb'; }}
+                      >
+                        View Report Details
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
 
       {/* Details Modal */}
@@ -235,9 +706,9 @@ function Violations({ user }) {
             paymentMethod: receiptViolation.payment?.paymentMethod || 'Cash',
             paymentDate: receiptViolation.payment?.paymentDate || receiptViolation.dateIssued,
             status: 'paid',
-            residentName: receiptViolation.residentName,
+            residentName: receiptViolation.residentName || residentName,
             block: receiptViolation.block,
-            lotNumber: receiptViolation.lotNumber,
+            lotNumber: receiptViolation.lotNumber || lotNumber,
             violationType: receiptViolation.violationType,
             description: receiptViolation.description,
             dueDate: receiptViolation.dueDate,
@@ -257,6 +728,29 @@ function Violations({ user }) {
         onClose={() => setShowReportModal(false)}
         onSubmit={handleReportSubmit}
       />
+
+      {/* Appeal Modal */}
+      {appealViolation && (
+        <AppealModal
+          isOpen={!!appealViolation}
+          violation={appealViolation}
+          onClose={() => setAppealViolation(null)}
+          onAppealSuccess={() => {
+            showToast('Appeal filed successfully. Ticket is now Under Appeal review.', 'success');
+            fetchViolations();
+          }}
+        />
+      )}
+
+      {/* Reported Violation View Modal */}
+      {selectedReportView && (
+        <ViewReportedViolationModal
+          show={!!selectedReportView}
+          report={selectedReportView}
+          formatDate={formatDate}
+          onClose={() => setSelectedReportView(null)}
+        />
+      )}
     </div>
   );
 }

@@ -252,18 +252,6 @@
   background: #f0f7ff;
 }
 
-.notification-item.unread::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 14px;
-  bottom: 14px;
-  width: 3.5px;
-  background: #0284c7;
-  border-top-right-radius: 3px;
-  border-bottom-right-radius: 3px;
-}
-
 .notification-icon {
   flex-shrink: 0;
   margin-top: 2px;

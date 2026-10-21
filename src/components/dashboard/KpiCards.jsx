@@ -83,6 +83,16 @@ const SvgUnreadAlerts = () => (
   </svg>
 );
 
+const SvgCalendarDue = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+    <circle cx="12" cy="15" r="2" fill="currentColor" />
+  </svg>
+);
+
 const SvgAmountDue = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M7 21V4h6a5 5 0 0 1 0 10H7" />
@@ -158,6 +168,39 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
       );
     }
 
+        if (type === 'billing') {
+      baseCards.push(
+        {
+          label: 'Total Invoiced',
+          value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalInvoiced || 0) : (kpis.totalInvoiced || 0),
+          desc: `${kpis.totalStatements || 0} assessment statements`,
+          iconClass: 'total-payments',
+          svg: <SvgTotalBills />,
+        },
+        {
+          label: 'Total Collected',
+          value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalCollected || 0) : (kpis.totalCollected || 0),
+          desc: `${kpis.paidCount || 0} accounts settled`,
+          iconClass: 'active-homeowners',
+          svg: <SvgTotalPayments />,
+        },
+        {
+          label: 'Unpaid Assessments',
+          value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalUnpaid || 0) : (kpis.totalUnpaid || 0),
+          desc: `${kpis.unpaidCount || 0} pending payments`,
+          iconClass: 'pending-review',
+          svg: <SvgPendingBills />,
+        },
+        {
+          label: 'Overdue Dues',
+          value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalOverdue || 0) : (kpis.totalOverdue || 0),
+          desc: `${kpis.overdueCount || 0} overdue accounts`,
+          iconClass: 'violations',
+          svg: <SvgAmountDue />,
+        }
+      );
+    }
+
     if (type === 'payments') {
       baseCards.push(
         {
@@ -193,25 +236,30 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
           label: 'Total Amount Due',
           value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalUnpaid || 0) : (kpis.totalUnpaid || 0),
           iconClass: 'amount',
+          href: '/bills',
           svg: <SvgAmountDue />,
         },
         {
           label: 'Unpaid Bills',
           value: kpis.unpaidBills || 0,
           iconClass: 'unpaid',
+          href: '/bills',
           svg: <SvgPendingBills />,
         },
         {
           label: 'Active Violations',
           value: kpis.activeViolations || 0,
           iconClass: 'violations',
+          href: '/violations',
           svg: <SvgActiveViolations />,
         },
         {
-          label: 'Unread Alerts',
-          value: kpis.unreadAlerts || 0,
-          iconClass: 'alerts',
-          svg: <SvgUnreadAlerts />,
+          label: 'Next Due Date',
+          value: kpis.nextDueDateFormatted || (kpis.nextDueDate ? new Date(kpis.nextDueDate).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }) : 'No Due'),
+          desc: kpis.dueReminderText || 'Current billing cycle',
+          iconClass: 'due-date',
+          href: '/bills',
+          svg: <SvgCalendarDue />,
         }
       );
     }

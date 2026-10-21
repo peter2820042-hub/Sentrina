@@ -1,0 +1,1031 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+/* ============================================================
+   UnifiedChangeModal.css - Enterprise UI/UX Design System
+   Sentrina Enterprise Corporate Navy (#0B2239)
+   High-density, accessible, modern SaaS layout (Stripe / Linear precision)
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. Universal Modal Overlays (No Blur, Clean Dark Backdrop)
+   ------------------------------------------------------------ */
+.chm-modal-overlay,
+.ahm-modal-overlay,
+.cpm-modal-overlay,
+.ccm-modal-overlay,
+.cpw-modal-overlay,
+.csm-modal-overlay,
+.cvm-modal-overlay,
+.cpay-modal-overlay,
+.cc-modal-overlay,
+.ap-modal-overlay,
+.as-modal-overlay,
+.av-modal-overlay,
+.apm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 34, 57, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+  padding: 16px;
+  animation: ent-fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ent-fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ------------------------------------------------------------
+   2. Enterprise Modal Card Surfaces
+   ------------------------------------------------------------ */
+.chm-modal,
+.ahm-modal,
+.cpm-modal,
+.ccm-modal,
+.cpw-modal,
+.csm-modal,
+.cvm-modal,
+.cpay-modal,
+.cc-modal,
+.ap-modal,
+.as-modal,
+.av-modal,
+.apm-modal {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 
+    0 24px 50px -12px rgba(11, 34, 57, 0.25),
+    0 10px 24px -6px rgba(11, 34, 57, 0.12),
+    0 0 1px 1px rgba(11, 34, 57, 0.08);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  overflow: hidden;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  animation: ent-slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.chm-modal-wide,
+.ahm-modal {
+  max-width: 720px;
+}
+
+.chm-modal-compact,
+.cc-modal,
+.ap-password-modal {
+  max-width: 520px;
+}
+
+@keyframes ent-slideUp {
+  from { transform: translateY(14px) scale(0.985); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* ------------------------------------------------------------
+   3. Enterprise Modal Header & Hierarchy
+   ------------------------------------------------------------ */
+.chm-modal-header,
+.ahm-modal-header,
+.cpm-modal-header,
+.ccm-modal-header,
+.cpw-modal-header,
+.csm-modal-header,
+.cvm-modal-header,
+.cpay-modal-header,
+.cc-modal-header,
+.ap-modal-header,
+.as-modal-header,
+.av-modal-header,
+.apm-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 24px;
+  background: #0B2239;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  position: relative;
+  gap: 16px;
+}
+
+.chm-header-title-wrap,
+.ahm-header-info,
+.cpm-header-info,
+.ccm-header-info,
+.cpw-header-info,
+.csm-header-info,
+.cvm-header-info,
+.cpay-header-info,
+.cc-header-title-wrap,
+.ap-header-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.chm-modal-title,
+.ahm-modal-title,
+.cpm-modal-title,
+.ccm-modal-title,
+.cpw-modal-title,
+.csm-modal-title,
+.cvm-modal-title,
+.cpay-modal-title,
+.cc-modal-title,
+.ap-modal-title,
+.as-modal-title,
+.av-modal-title,
+.apm-modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chm-header-subtitle,
+.ahm-modal-subtitle,
+.cpm-modal-subtitle,
+.ccm-modal-subtitle,
+.cpw-modal-subtitle,
+.csm-modal-subtitle,
+.cvm-modal-subtitle,
+.cpay-modal-subtitle,
+.cc-target-subtitle,
+.ap-header-subtitle {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #94a3b8;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Static, Non-rotating Close Button */
+.chm-close-btn,
+.ahm-close-btn,
+.cpm-close-btn,
+.ccm-close-btn,
+.cpw-close-btn,
+.csm-close-btn,
+.cvm-close-btn,
+.cpay-close-btn,
+.cc-close-btn,
+.ap-close-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  cursor: pointer;
+  padding: 6px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chm-close-btn:hover,
+.ahm-close-btn:hover,
+.cpm-close-btn:hover,
+.ccm-close-btn:hover,
+.cpw-close-btn:hover,
+.csm-close-btn:hover,
+.cvm-close-btn:hover,
+.cpay-close-btn:hover,
+.cc-close-btn:hover,
+.ap-close-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.3);
+  transform: none !important;
+}
+
+/* ------------------------------------------------------------
+   4. Form Body & Structured Sections
+   ------------------------------------------------------------ */
+.chm-modal-form,
+.ahm-modal-form,
+.cpm-modal-form,
+.ccm-modal-form,
+.cpw-modal-form,
+.csm-modal-form,
+.cvm-modal-form,
+.cpay-modal-form,
+.cc-modal-form,
+.ap-modal-form,
+.as-modal-form,
+.av-modal-form,
+.apm-modal-form {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.chm-form-body,
+.ahm-form-body,
+.cpm-form-body,
+.ccm-form-body,
+.cpw-form-body,
+.csm-form-body,
+.cvm-form-body,
+.cpay-form-body,
+.cc-form-body,
+.ap-form-body,
+.ap-password-form-body,
+.as-form-body,
+.av-form-body,
+.apm-form-body {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Form Sections */
+.chm-form-section,
+.ahm-form-section {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chm-section-header,
+.ahm-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 10px;
+}
+
+.chm-section-badge,
+.ahm-section-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #0B2239;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chm-section-header h4,
+.ahm-section-header h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0B2239;
+}
+
+.chm-section-header p,
+.ahm-section-header p {
+  margin: 2px 0 0 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.chm-section-header-row,
+.ahm-section-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 10px;
+}
+
+/* ------------------------------------------------------------
+   5. Grid Layouts & Fields
+   ------------------------------------------------------------ */
+.chm-form-row,
+.ahm-form-row,
+.cpm-form-row,
+.ccm-form-row,
+.cpw-form-row,
+.csm-form-row,
+.cvm-form-row,
+.cpay-form-row,
+.as-form-row,
+.av-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.chm-form-group,
+.ahm-form-group,
+.cpm-form-group,
+.ccm-form-group,
+.cpw-form-group,
+.csm-form-group,
+.cvm-form-group,
+.cpay-form-group,
+.cc-form-group,
+.ap-form-group,
+.as-form-group,
+.av-form-group,
+.apm-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Micro-Labels */
+.chm-form-group label,
+.ahm-form-group label,
+.cpm-form-group label,
+.ccm-form-group label,
+.cpw-form-group label,
+.csm-form-group label,
+.cvm-form-group label,
+.cpay-form-group label,
+.cc-form-group label,
+.ap-form-group label,
+.as-form-group label,
+.av-form-group label,
+.apm-form-group label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+
+.chm-req,
+.ahm-req,
+.required {
+  color: #ef4444;
+  font-weight: 800;
+}
+
+.chm-field-hint,
+.ahm-field-hint,
+.cc-field-hint,
+.ap-field-hint {
+  font-size: 0.73rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.chm-field-error,
+.ap-field-error {
+  font-size: 0.75rem;
+  color: #ef4444;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+/* Badge in label */
+.as-badge,
+.chm-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ------------------------------------------------------------
+   6. Standardized 40px Input Controls
+   ------------------------------------------------------------ */
+.chm-form-group input:not([type="checkbox"]),
+.chm-form-group select,
+.chm-input,
+.ahm-form-group input:not([type="checkbox"]),
+.ahm-form-group select,
+.cpm-form-group input,
+.cpm-form-group select,
+.ccm-form-group input,
+.ccm-form-group select,
+.cpw-form-group input,
+.cpw-form-group select,
+.csm-form-group input,
+.csm-form-group select,
+.cvm-form-group input,
+.cvm-form-group select,
+.cpay-form-group input,
+.cpay-form-group select,
+.cc-input-wrapper input,
+.cc-password-input-wrapper input,
+.ap-form-group input,
+.ap-form-group select,
+.as-form-group input,
+.as-form-group select,
+.av-form-group input,
+.av-form-group select,
+.av-input,
+.apm-form-group input,
+.apm-form-group select {
+  height: 40px;
+  padding: 0 13px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0B2239;
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.chm-form-group textarea,
+.ahm-form-group textarea,
+.ap-form-group textarea,
+.av-form-group textarea {
+  padding: 10px 13px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #0B2239;
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+  width: 100%;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 80px;
+}
+
+/* Focus States */
+.chm-form-group input:focus,
+.chm-form-group select:focus,
+.chm-form-group textarea:focus,
+.ahm-form-group input:focus,
+.ahm-form-group select:focus,
+.ahm-form-group textarea:focus,
+.cpm-form-group input:focus,
+.cpm-form-group select:focus,
+.ccm-form-group input:focus,
+.ccm-form-group select:focus,
+.cpw-form-group input:focus,
+.cpw-form-group select:focus,
+.csm-form-group input:focus,
+.csm-form-group select:focus,
+.cvm-form-group input:focus,
+.cvm-form-group select:focus,
+.cpay-form-group input:focus,
+.cpay-form-group select:focus,
+.cc-input-wrapper input:focus,
+.cc-password-input-wrapper input:focus,
+.ap-form-group input:focus,
+.ap-form-group select:focus,
+.ap-form-group textarea:focus,
+.as-form-group input:focus,
+.as-form-group select:focus,
+.av-form-group input:focus,
+.av-form-group select:focus,
+.av-input:focus,
+.apm-form-group input:focus,
+.apm-form-group select:focus {
+  border-color: #0B2239;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(11, 34, 57, 0.12);
+}
+
+/* Disabled & Readonly */
+.chm-input-disabled,
+.ahm-input-disabled,
+.as-input-readonly,
+.ez-readonly {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #64748b !important;
+  cursor: not-allowed;
+  user-select: none;
+}
+
+/* Password Input Wrapper with Toggle */
+.chm-password-input-wrapper,
+.cc-password-input-wrapper,
+.ap-password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.chm-password-input-wrapper input,
+.cc-password-input-wrapper input,
+.ap-password-input-wrapper input {
+  padding-right: 42px !important;
+}
+
+.chm-password-toggle-icon,
+.cc-toggle-pwd,
+.ap-password-toggle-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: color 0.15s ease;
+}
+
+.chm-password-toggle-icon:hover,
+.cc-toggle-pwd:hover,
+.ap-password-toggle-icon:hover {
+  color: #0B2239;
+}
+
+/* Generate Password Button & Label Row */
+.chm-label-row,
+.cc-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.chm-gen-btn,
+.cc-gen-btn {
+  background: transparent;
+  border: none;
+  color: #0B2239;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.chm-gen-btn:hover,
+.cc-gen-btn:hover {
+  background: #e2e8f0;
+  color: #040d16;
+}
+
+/* Error Banner */
+.chm-error-banner,
+.cc-error-banner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Penalty auto-display */
+.av-penalty-display,
+.chm-penalty-display {
+  height: 40px;
+  padding: 0 13px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.av-penalty-value,
+.chm-penalty-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  color: #0B2239;
+  font-size: 0.92rem;
+}
+
+.av-penalty-hint,
+.chm-penalty-hint {
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+/* Household Member Cards */
+.chm-add-btn,
+.ahm-add-btn {
+  background: #0B2239;
+  border: 1px solid #0B2239;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chm-add-btn:hover,
+.ahm-add-btn:hover {
+  background: #143557;
+  border-color: #143557;
+}
+
+.chm-empty-list,
+.ahm-empty-list {
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 24px;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.chm-items-container,
+.ahm-items-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chm-item-card,
+.ahm-item-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chm-item-card-header,
+.ahm-item-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 8px;
+}
+
+.chm-item-card-title,
+.ahm-item-card-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0B2239;
+}
+
+.chm-remove-btn,
+.ahm-remove-btn {
+  background: transparent;
+  border: none;
+  color: #ef4444;
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 3px 6px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.chm-remove-btn:hover,
+.ahm-remove-btn:hover {
+  background: #fef2f2;
+}
+
+.chm-member-grid,
+.ahm-member-grid {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1.5fr 0.8fr auto;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+/* ------------------------------------------------------------
+   7. Enterprise Modal Actions / Footer
+   ------------------------------------------------------------ */
+.chm-modal-actions,
+.ahm-modal-actions,
+.cpm-modal-actions,
+.ccm-modal-actions,
+.cpw-modal-actions,
+.csm-modal-actions,
+.cvm-modal-actions,
+.cpay-modal-actions,
+.cc-modal-actions,
+.ap-modal-actions,
+.as-modal-actions,
+.av-modal-actions,
+.apm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+/* Cancel Button */
+.chm-btn-cancel,
+.chm-cancel-btn,
+.ahm-btn-cancel,
+.ahm-cancel-btn,
+.cpm-btn-cancel,
+.ccm-btn-cancel,
+.cpw-btn-cancel,
+.csm-btn-cancel,
+.cvm-btn-cancel,
+.cpay-btn-cancel,
+.cc-cancel-btn,
+.ap-cancel-btn,
+.as-cancel-btn,
+.av-cancel-btn,
+.apm-cancel-btn {
+  height: 40px;
+  padding: 0 18px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chm-btn-cancel:hover,
+.chm-cancel-btn:hover,
+.ahm-btn-cancel:hover,
+.ahm-cancel-btn:hover,
+.cpm-btn-cancel:hover,
+.ccm-btn-cancel:hover,
+.cpw-btn-cancel:hover,
+.csm-btn-cancel:hover,
+.cvm-btn-cancel:hover,
+.cpay-btn-cancel:hover,
+.cc-cancel-btn:hover,
+.ap-cancel-btn:hover,
+.as-cancel-btn:hover,
+.av-cancel-btn:hover,
+.apm-cancel-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+/* Primary Submit (Corporate Navy) */
+.chm-btn-submit,
+.chm-submit-btn,
+.ahm-btn-submit,
+.ahm-submit-btn,
+.cpm-btn-submit,
+.ccm-btn-submit,
+.cpw-btn-submit,
+.csm-btn-submit,
+.cvm-btn-submit,
+.cpay-btn-submit,
+.cc-submit-btn,
+.ap-submit-btn,
+.as-submit-btn,
+.av-submit-btn,
+.apm-submit-btn {
+  height: 40px;
+  padding: 0 22px;
+  border: 1.5px solid #0B2239;
+  border-radius: 9px;
+  background: #0B2239;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(11, 34, 57, 0.15);
+}
+
+.chm-btn-submit:hover,
+.chm-submit-btn:hover,
+.ahm-btn-submit:hover,
+.ahm-submit-btn:hover,
+.cpm-btn-submit:hover,
+.ccm-btn-submit:hover,
+.cpw-btn-submit:hover,
+.csm-btn-submit:hover,
+.cvm-btn-submit:hover,
+.cpay-btn-submit:hover,
+.cc-submit-btn:hover,
+.ap-submit-btn:hover,
+.as-submit-btn:hover,
+.av-submit-btn:hover,
+.apm-submit-btn:hover {
+  background: #143557;
+  border-color: #143557;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(11, 34, 57, 0.22);
+}
+
+.chm-btn-submit:active,
+.chm-submit-btn:active,
+.ahm-btn-submit:active,
+.ahm-submit-btn:active,
+.cpm-btn-submit:active,
+.ccm-btn-submit:active,
+.cpw-btn-submit:active,
+.csm-btn-submit:active,
+.cvm-btn-submit:active,
+.cpay-btn-submit:active,
+.cc-submit-btn:active,
+.ap-submit-btn:active,
+.as-submit-btn:active,
+.av-submit-btn:active,
+.apm-submit-btn:active {
+  transform: translateY(0);
+}
+
+.chm-btn-submit:disabled,
+.chm-submit-btn:disabled,
+.ahm-btn-submit:disabled,
+.ahm-submit-btn:disabled,
+.cpm-btn-submit:disabled,
+.ccm-btn-submit:disabled,
+.cpw-btn-submit:disabled,
+.csm-btn-submit:disabled,
+.cvm-btn-submit:disabled,
+.cpay-btn-submit:disabled,
+.cc-submit-btn:disabled,
+.ap-submit-btn:disabled,
+.as-submit-btn:disabled,
+.av-submit-btn:disabled,
+.apm-submit-btn:disabled {
+  background: #94a3b8;
+  border-color: #94a3b8;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Spinner */
+.chm-spinner-container,
+.ahm-spinner-container,
+.cc-spinner-container,
+.ap-spinner-container,
+.as-spinner-container,
+.av-spinner-container {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chm-spinner,
+.ahm-spinner,
+.cc-spinner,
+.ap-spinner,
+.as-spinner,
+.av-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: ent-spin 0.7s linear infinite;
+}
+
+@keyframes ent-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ------------------------------------------------------------
+   8. Responsive Design
+   ------------------------------------------------------------ */
+@media (max-width: 640px) {
+  .chm-form-row,
+  .ahm-form-row,
+  .cpm-form-row,
+  .ccm-form-row,
+  .cpw-form-row,
+  .csm-form-row,
+  .cvm-form-row,
+  .cpay-form-row,
+  .as-form-row,
+  .av-form-row,
+  .chm-member-grid,
+  .ahm-member-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .chm-form-body,
+  .ahm-form-body,
+  .cpm-form-body,
+  .ccm-form-body,
+  .cpw-form-body,
+  .csm-form-body,
+  .cvm-form-body,
+  .cpay-form-body,
+  .cc-form-body,
+  .ap-form-body,
+  .ap-password-form-body,
+  .as-form-body,
+  .av-form-body,
+  .apm-form-body {
+    padding: 16px;
+  }
+
+  .chm-modal-actions,
+  .ahm-modal-actions,
+  .cpm-modal-actions,
+  .ccm-modal-actions,
+  .cpw-modal-actions,
+  .csm-modal-actions,
+  .cvm-modal-actions,
+  .cpay-modal-actions,
+  .cc-modal-actions,
+  .ap-modal-actions,
+  .as-modal-actions,
+  .av-modal-actions,
+  .apm-modal-actions {
+    padding: 14px 16px;
+    flex-direction: column-reverse;
+  }
+
+  .chm-btn-cancel,
+  .chm-btn-submit,
+  .chm-cancel-btn,
+  .chm-submit-btn,
+  .ahm-btn-cancel,
+  .ahm-btn-submit,
+  .ahm-cancel-btn,
+  .ahm-submit-btn,
+  .cpm-btn-cancel,
+  .cpm-btn-submit,
+  .ccm-btn-cancel,
+  .ccm-btn-submit,
+  .cpw-btn-cancel,
+  .cpw-btn-submit,
+  .csm-btn-cancel,
+  .csm-btn-submit,
+  .cvm-btn-cancel,
+  .cvm-btn-submit,
+  .cpay-btn-cancel,
+  .cpay-btn-submit,
+  .cc-cancel-btn,
+  .cc-submit-btn,
+  .ap-cancel-btn,
+  .ap-submit-btn,
+  .as-cancel-btn,
+  .as-submit-btn,
+  .av-cancel-btn,
+  .av-submit-btn,
+  .apm-cancel-btn,
+  .apm-submit-btn {
+    width: 100%;
+  }
+}

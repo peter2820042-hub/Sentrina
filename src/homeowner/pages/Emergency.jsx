@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import HomeownerEmergencyTable from '../../components/table/HomeownerEmergencyTable';
-import '../../components/modals/CreateViolationModal.css';
+import UnifiedTable from '../../components/table/UnifiedTable';
+import '../../components/modals/UnifiedCreateModal.css';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import './Emergency.css';
 import PageHeader from '../../layouts/PageHeader';
+import { ViewEmergencyModal } from '../../components/modals/UnifiedViewModal';
+import '../../components/cards/OperationsCards.css';
 import { EmergencyIcon, AlertBellIcon } from '../../assets/Icons';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -34,6 +36,7 @@ function Emergency({ user }) {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [selectedViewAlert, setSelectedViewAlert] = useState(null);
 
   // Search & Filter State
   const [searchTerm, setSearchTerm] = useState('');
@@ -203,18 +206,138 @@ function Emergency({ user }) {
         }}
       />
 
-      {/* Reports Table Section */}
-      <div className="em-table-section">
-        <HomeownerEmergencyTable
-          title="My Submitted Incidents"
-          reports={filteredReports}
-          loading={loading}
-          formatDateTime={formatDateTime}
-          statusMap={STATUS_MAP}
-          priorityOptions={PRIORITY_OPTIONS}
-        />
-      </div>
+      {/* Reports Card Grid Section */}
+      <section className="vt-table-section">
+        <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
+          <div>
+            <h3 className="vt-section-title" style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0B2239' }}>My Emergency Alerts</h3>
+            <span style={{ fontSize: '13px', color: '#64748b' }}>Live real-time incident reports sent to Sentrina security and responders</span>
+          </div>
+          <div className="vt-section-right">
+            <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
+              Showing <strong>{filteredReports.length}</strong> record{filteredReports.length === 1 ? '' : 's'}
+            </span>
+          </div>
+        </div>
 
+        {filteredReports.length === 0 ? (
+          <div className="acc-empty-card-container">
+            <div className="acc-empty-check">✓</div>
+            <h4 className="acc-empty-title">No Emergency Reports</h4>
+            <p className="acc-empty-desc">You have not submitted any emergency alerts yet. Click 'Report Emergency' above if you need urgent assistance.</p>
+          </div>
+        ) : (
+          <div className="bv-cards-grid">
+            {filteredReports.map((report) => {
+              const priority = (report.priority || 'medium').toLowerCase();
+              const pStyle = priority === 'critical'
+                ? { bg: '#fef2f2', border: '#fecaca', text: '#dc2626', label: 'CRITICAL' }
+                : priority === 'high'
+                ? { bg: '#fff7ed', border: '#fed7aa', text: '#ea580c', label: 'HIGH' }
+                : priority === 'medium'
+                ? { bg: '#fffbeb', border: '#fde68a', text: '#d97706', label: 'MEDIUM' }
+                : { bg: '#f0fdf4', border: '#bbf7d0', text: '#16a34a', label: 'LOW' };
+
+              const status = (report.status || 'pending').toLowerCase();
+              const isResolved = status === 'resolved';
+              const statusClass = isResolved ? 'paid' : (status === 'active' || priority === 'critical') ? 'unpaid' : 'pending';
+              const statusLabel = isResolved ? 'Resolved' : status === 'acknowledged' ? 'Acknowledged' : status === 'active' ? 'Active' : 'Pending';
+
+              const dateStr = report.created_at || report.createdAt;
+              const formattedDate = dateStr
+                ? new Date(dateStr).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                : '-';
+
+              const lotInfo = report.location || (user?.block && user?.lotNumber ? `Block ${user.block}, Lot ${user.lotNumber}` : 'Property Location');
+
+              return (
+                <div key={report.id} className="bv-card">
+                  <div>
+                    {/* Header */}
+                    <div className="bv-card-header">
+                      <div className="bv-card-title-group">
+                        <h4 className="bv-card-primary-title" title={report.title || 'Emergency Alert'}>
+                          {report.title || 'Emergency Alert'}
+                        </h4>
+                        <p className="bv-card-sub">{lotInfo}</p>
+                      </div>
+                      <span className={`bv-status-badge ${statusClass}`}>
+                        {isResolved && '✓ '}
+                        {statusLabel}
+                      </span>
+                    </div>
+
+                    {/* Amount / Priority Box matching Violation Penalty Box */}
+                    <div className="bv-amount-box">
+                      <span className="bv-amount-label">Emergency Priority</span>
+                      <span className="bv-amount-value" style={{ fontSize: '15px', color: pStyle.text, fontWeight: 800 }}>
+                        {pStyle.label}
+                      </span>
+                    </div>
+
+                    {/* Details List */}
+                    <div className="bv-details-list">
+                      <div className="bv-detail-row">
+                        <span className="bv-detail-lbl">Incident Type:</span>
+                        <span className="bv-detail-val" style={{ color: '#2563eb', fontWeight: '700' }}>
+                          {report.title || 'Emergency Assistance'}
+                        </span>
+                      </div>
+                      <div className="bv-detail-row">
+                        <span className="bv-detail-lbl">Date Reported:</span>
+                        <span className="bv-detail-val">{formattedDate}</span>
+                      </div>
+                      <div className="bv-detail-row">
+                        <span className="bv-detail-lbl">Location:</span>
+                        <span className="bv-detail-val">{report.location || '-'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Footer Actions: Solid Blue Button */}
+                  <div className="bv-card-footer" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '10px', marginTop: '10px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedViewAlert(report)}
+                      style={{
+                        width: '100%',
+                        height: '36px',
+                        background: '#2563eb',
+                        border: '1px solid #1d4ed8',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        color: '#ffffff',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                        textAlign: 'center',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxSizing: 'border-box'
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = '#1d4ed8'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = '#2563eb'; }}
+                    >
+                      View Incident Details
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* View Emergency Details Modal */}
+      {selectedViewAlert && (
+        <ViewEmergencyModal
+          show={!!selectedViewAlert}
+          alert={selectedViewAlert}
+          formatDate={(d) => d ? new Date(d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}
+          onClose={() => setSelectedViewAlert(null)}
+        />
+      )}
       {/* Submit Emergency Modal */}
       {showForm && (
         <div className="crvm-modal-overlay" onClick={() => setShowForm(false)}>

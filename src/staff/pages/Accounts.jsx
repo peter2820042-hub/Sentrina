@@ -2,12 +2,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 
 import Button from '../../components/buttons/Button';
 import './Accounts.css';
-import CreateHomeownerModal from '../../components/modals/CreateHomeownerModal';
+import { CreateHomeownerModal } from '../../components/modals/UnifiedCreateModal';
 import HomeownerTable from '../../components/table/HomeownerTable';
 import ViewHomeownersDetailsModal from '../../components/modals/ViewHomeownersDetailsModal';
-import ViewSignedAccountModal from '../../components/modals/ViewSignedAccountModal';
+import { ViewSignedAccountModal } from '../../components/modals/UnifiedViewModal';
 import SignedAccountsTable from '../../components/table/SignedAccountsTable';
-import ChangeCredentialsModal from '../../components/modals/ChangeCredentialsModal';
+import { ChangeCredentialsModal } from '../../components/modals/UnifiedChangeModal';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
