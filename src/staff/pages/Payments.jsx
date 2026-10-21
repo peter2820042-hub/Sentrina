@@ -172,16 +172,10 @@ function StaffPayment() {
         }
         title="Payments"
         subtitle="View and manage payment transactions"
-        actions={
-          <Button variant="csv" onClick={exportToCSV} loading={exporting} disabled={exporting || payments.length === 0}>
-            Export CSV
-          </Button>
-        }
+        
       />
 
-      <div className="adm-kpi-section">
-        <KpiCards kpis={{ ...stats, formatCurrency }} type="payments" />
-      </div>
+      
 
       <SearchFilter
         searchQuery={searchQuery}
@@ -197,8 +191,6 @@ function StaffPayment() {
               { label: 'All Methods', value: '' },
               { label: 'Cash', value: 'cash' },
               { label: 'GCash', value: 'gcash' },
-              { label: 'PayMongo', value: 'paymongo' },
-              { label: 'Bank Transfer', value: 'bank_transfer' },
             ]
           },
           {

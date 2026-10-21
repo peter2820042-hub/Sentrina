@@ -2,6 +2,20 @@ import React, { useState } from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
 
+const formatDateTime = (dateStr) => {
+  if (!dateStr) return '-';
+  try {
+    const d = new Date(dateStr);
+    return (
+      d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) +
+      ' ' +
+      d.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })
+    );
+  } catch {
+    return dateStr;
+  }
+};
+
 function SignedAccountsTable({
   accounts = [],
   loading = false,
@@ -10,7 +24,7 @@ function SignedAccountsTable({
   onReject,
   onView,
   onRowClick,
-  showActions = true,
+  showActions = false,
   showHeader = true,
   error
 }) {
@@ -42,7 +56,7 @@ function SignedAccountsTable({
   };
 
   const showViewButton = !!onView;
-  const colCount = showActions || showViewButton ? 6 : 5;
+  const colCount = (showActions || showViewButton) ? 6 : 5;
 
   return (
     <section className="vt-table-section">
@@ -54,20 +68,20 @@ function SignedAccountsTable({
       <div className="vt-table-container vt-desktop-only">
       <table className="vt-table">
         <colgroup>
-          <col style={{ width: '26%' }} />
-          <col style={{ width: '18%' }} />
           <col style={{ width: '20%' }} />
-          <col style={{ width: '16%' }} />
-          <col style={{ width: '14%' }} />
+          <col style={{ width: '25%' }} />
+          <col style={{ width: '18%' }} />
+          <col style={{ width: '22%' }} />
+          <col style={{ width: '15%' }} />
           {(showActions || showViewButton) && <col style={{ width: '14%' }} />}
         </colgroup>
         {!loading && accounts.length > 0 && (
         <thead>
           <tr>
+            <th>Date &amp; Time</th>
             <th>Full Name</th>
             <th>Block / Lot</th>
             <th>Email</th>
-            <th>Phone</th>
             <th>Status</th>
             {(showActions || showViewButton) && <th>Actions</th>}
           </tr>
@@ -114,6 +128,7 @@ function SignedAccountsTable({
                 onClick={() => handleRowClick(acc.id)}
                 className={selectedId === acc.id ? 'sat-row-selected' : ''}
               >
+                <td>{formatDateTime(acc.createdAt || acc.created_at)}</td>
                 <td>{acc.fullName || '-'}</td>
                 <td>
                   {acc.block && (acc.lotNumber || acc.lot_number)
@@ -125,33 +140,32 @@ function SignedAccountsTable({
                     : '-'}
                 </td>
                 <td>{acc.email || '-'}</td>
-                <td>{acc.phone || '-'}</td>
                 <td>
                   <span className={`vt-status-badge vt-status-${acc.status || 'unknown'}`}>
                     {acc.status || 'unknown'}
                   </span>
                 </td>
-                {showActions ? (
+                {(showActions || showViewButton) && (
                   <td className="vt-actions" onClick={(e) => e.stopPropagation()}>
-                    <Button
-                      item={acc}
-                      showView={false}
-                      showApprove={acc.status === 'pending'}
-                      showReject={acc.status === 'pending'}
-                      onApprove={onApprove}
-                      onReject={onReject}
-                      onView={onView}
-                      variant="signed"
-                    />
-                  </td>
-                ) : (
-                  <td className="vt-actions" onClick={(e) => e.stopPropagation()}>
-                    <Button
-                      item={acc}
-                      showView={true}
-                      onView={onView}
-                      variant="signed"
-                    />
+                    {showActions ? (
+                      <Button
+                        item={acc}
+                        showView={false}
+                        showApprove={acc.status === 'pending'}
+                        showReject={acc.status === 'pending'}
+                        onApprove={onApprove}
+                        onReject={onReject}
+                        onView={onView}
+                        variant="signed"
+                      />
+                    ) : (
+                      <Button
+                        item={acc}
+                        showView={true}
+                        onView={onView}
+                        variant="signed"
+                      />
+                    )}
                   </td>
                 )}
               </tr>
@@ -188,7 +202,10 @@ function SignedAccountsTable({
               className={`vt-mobile-card ${selectedId === acc.id ? 'sat-row-selected' : ''}`}
             >
               <div className="vt-card-header">
-                <strong className="vt-card-title">{acc.fullName || '-'}</strong>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  <span style={{ fontSize: '11px', color: '#64748b' }}>{formatDateTime(acc.createdAt || acc.created_at)}</span>
+                  <strong className="vt-card-title">{acc.fullName || '-'}</strong>
+                </div>
                 <span className={`vt-status-badge vt-status-${acc.status || 'unknown'}`}>
                   {acc.status || 'unknown'}
                 </span>
@@ -208,36 +225,34 @@ function SignedAccountsTable({
                   </span>
                 </div>
                 <div className="vt-card-item">
-                  <span className="vt-card-label">Phone</span>
-                  <span className="vt-card-val">{acc.phone || '-'}</span>
-                </div>
-                <div className="vt-card-item" style={{ gridColumn: 'span 2' }}>
                   <span className="vt-card-label">Email</span>
                   <span className="vt-card-val">{acc.email || '-'}</span>
                 </div>
               </div>
 
-              <div className="vt-card-actions" onClick={(e) => e.stopPropagation()}>
-                {showActions ? (
-                  <Button
-                    item={acc}
-                    showView={false}
-                    showApprove={acc.status === 'pending'}
-                    showReject={acc.status === 'pending'}
-                    onApprove={onApprove}
-                    onReject={onReject}
-                    onView={onView}
-                    variant="signed"
-                  />
-                ) : (
-                  <Button
-                    item={acc}
-                    showView={true}
-                    onView={onView}
-                    variant="signed"
-                  />
-                )}
-              </div>
+              {(showActions || showViewButton) && (
+                <div className="vt-card-actions" onClick={(e) => e.stopPropagation()}>
+                  {showActions ? (
+                    <Button
+                      item={acc}
+                      showView={false}
+                      showApprove={acc.status === 'pending'}
+                      showReject={acc.status === 'pending'}
+                      onApprove={onApprove}
+                      onReject={onReject}
+                      onView={onView}
+                      variant="signed"
+                    />
+                  ) : (
+                    <Button
+                      item={acc}
+                      showView={true}
+                      onView={onView}
+                      variant="signed"
+                    />
+                  )}
+                </div>
+              )}
             </div>
           ))
         )}

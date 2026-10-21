@@ -24,6 +24,7 @@ export default function UnifiedTable({
   emptyMessage = 'There are no records matching your criteria.',
   rowsPerPageDefault = 12,
   onRowClick = null,
+  showPagination = false,
   className = ''
 }) {
   const [currentPage, setCurrentPage] = useState(1);
@@ -34,7 +35,9 @@ export default function UnifiedTable({
   const startEntry = total === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
   const endEntry = Math.min(currentPage * rowsPerPage, total);
 
-  const paginatedData = data.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
+  const paginatedData = showPagination
+    ? data.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage)
+    : data;
 
   const getPageNumbers = (curr, tot) => {
     if (tot <= 7) return Array.from({ length: tot }, (_, i) => i + 1);
@@ -143,7 +146,7 @@ export default function UnifiedTable({
       </div>
 
       {/* Integrated Standard Pagination */}
-      {totalPages > 1 && (
+      {showPagination && totalPages > 1 && (
         <div className="vt-pagination">
           <div className="vt-pagination-info">
             Showing {startEntry} to {endEntry} of {total} entries

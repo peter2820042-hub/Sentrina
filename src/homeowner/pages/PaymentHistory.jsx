@@ -241,10 +241,8 @@ function PaymentHistory({ user }) {
             },
             options: [
               { label: 'All Methods', value: '' },
-              { label: 'GCash', value: 'gcash' },
-              { label: 'QR Ph', value: 'qrph' },
-              { label: 'Card', value: 'card' },
               { label: 'Cash', value: 'cash' },
+              { label: 'GCash', value: 'gcash' },
             ]
           },
           {

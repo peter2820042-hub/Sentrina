@@ -13,7 +13,7 @@ import Button from '../../components/buttons/Button';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
-import { HomeownerCardGrid, StaffCardGrid } from '../../components/cards/AccountsCards';
+import { HomeownerCardGrid, StaffCardGrid, SignedAccountsCardGrid } from '../../components/cards/AccountsCards';
 
 import { useHomeowners } from '../../hooks/useHomeowners';
 import { useAccounts } from '../../hooks/useAccounts';
@@ -351,16 +351,8 @@ function Accounts() {
   }, [signedAccounts, searchQuery, filterBlock, filterLot]);
 
   const displayedSignedAccounts = useMemo(() => {
-    let result = filteredSignedAccounts;
-    if (approvalSubTab === 'pending') {
-      result = result.filter(a => a.status === 'pending');
-    } else if (approvalSubTab === 'approved') {
-      result = result.filter(a => a.status === 'approved');
-    } else if (approvalSubTab === 'rejected') {
-      result = result.filter(a => a.status === 'rejected');
-    }
-    return result;
-  }, [filteredSignedAccounts, approvalSubTab]);
+    return filteredSignedAccounts;
+  }, [filteredSignedAccounts]);
 
   return (
     <div className="adm-reports-container">
@@ -434,11 +426,7 @@ function Accounts() {
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
             </svg>
             <span className="account-tab-label">Registrations &amp; Approvals</span>
-            {pendingCount > 0 ? (
-              <span className="account-tab-count alert">{pendingCount}</span>
-            ) : (
-              <span className="account-tab-count">{signedAccounts.length}</span>
-            )}
+            <span className="account-tab-count">{signedAccounts.length}</span>
           </button>
         </div>
 
@@ -466,37 +454,6 @@ function Accounts() {
           </div>
         )}
       </div>
-
-      {accountTab === 'approvals' && (
-        <div className="approvals-subtabs-row">
-          <div className="approvals-subtabs">
-            <button
-              type="button"
-              className={`subtab-btn ${approvalSubTab === 'pending' ? 'active' : ''}`}
-              onClick={() => { setApprovalSubTab('pending'); setSelectedSignedAccount(null); }}
-            >
-              <span className="subtab-label">Pending Verification</span>
-              <span className={`subtab-badge ${pendingCount > 0 ? 'alert' : ''}`}>{pendingCount}</span>
-            </button>
-            <button
-              type="button"
-              className={`subtab-btn ${approvalSubTab === 'approved' ? 'active' : ''}`}
-              onClick={() => { setApprovalSubTab('approved'); setSelectedSignedAccount(null); }}
-            >
-              <span className="subtab-label">Approved Accounts</span>
-              <span className="subtab-badge">{approvedCount}</span>
-            </button>
-            <button
-              type="button"
-              className={`subtab-btn ${approvalSubTab === 'rejected' ? 'active' : ''}`}
-              onClick={() => { setApprovalSubTab('rejected'); setSelectedSignedAccount(null); }}
-            >
-              <span className="subtab-label">Rejected</span>
-              <span className="subtab-badge">{rejectedCount}</span>
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Unified Search Filter with Dynamic Blocks & Lots */}
       <SearchFilter
@@ -626,17 +583,30 @@ function Accounts() {
       )}
 
       {accountTab === 'approvals' && (
-        <SignedAccountsTable
-          accounts={displayedSignedAccounts}
-          loading={signedAccountsLoading}
-          initialLoadDone={!signedAccountsLoading}
-          error={signedAccountsError}
-          onApprove={handleApprove}
-          onReject={handleReject}
-          onView={handleViewSignedAccount}
-          onRowClick={setSelectedSignedAccount}
-          showActions={true}
-        />
+        viewMode === 'grid' ? (
+          <SignedAccountsCardGrid
+            accounts={displayedSignedAccounts}
+            loading={signedAccountsLoading}
+            onApprove={handleApprove}
+            onReject={handleReject}
+            onView={handleViewSignedAccount}
+            onCardClick={setSelectedSignedAccount}
+            selectedId={selectedSignedAccount?.id}
+            showActions={true}
+          />
+        ) : (
+          <SignedAccountsTable
+            accounts={displayedSignedAccounts}
+            loading={signedAccountsLoading}
+            initialLoadDone={!signedAccountsLoading}
+            error={signedAccountsError}
+            onApprove={handleApprove}
+            onReject={handleReject}
+            onView={handleViewSignedAccount}
+            onRowClick={setSelectedSignedAccount}
+            showActions={false}
+          />
+        )
       )}
 
       <CreateHomeownerModal

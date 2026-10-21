@@ -179,3 +179,153 @@ export function StaffCardGrid({
   );
 }
 
+export function SignedAccountsCardGrid({
+  accounts = [],
+  loading = false,
+  onApprove,
+  onReject,
+  onView,
+  onCardClick,
+  selectedId = null,
+  showActions = true
+}) {
+  if (accounts.length === 0) {
+    return (
+      <div className="acc-empty-card-container">
+        <div className="acc-empty-check">✓</div>
+        <h4 className="acc-empty-title">No Registrations Found</h4>
+        <p className="acc-empty-desc">There are no homeowner registrations matching your search or filters.</p>
+      </div>
+    );
+  }
+
+  const getStatusBadge = (status) => {
+    const s = (status || 'pending').toLowerCase();
+    switch (s) {
+      case 'approved':
+        return { label: '✓ Approved', bg: '#ecfdf5', text: '#059669', border: '#a7f3d0' };
+      case 'rejected':
+        return { label: '✕ Rejected', bg: '#fef2f2', text: '#dc2626', border: '#fecaca' };
+      case 'pending':
+      default:
+        return { label: 'Pending', bg: '#fffbeb', text: '#d97706', border: '#fde68a' };
+    }
+  };
+
+  return (
+    <div className="acc-cards-grid">
+      {accounts.map((acc) => {
+        const initials = (acc.fullName || 'User')
+          .split(' ')
+          .map(w => w[0])
+          .slice(0, 2)
+          .join('')
+          .toUpperCase();
+
+        const lotDisplay = acc.block && (acc.lotNumber || acc.lot_number)
+          ? `Blk ${acc.block}, Lot ${acc.lotNumber || acc.lot_number}`
+          : acc.block
+          ? `Blk ${acc.block}`
+          : (acc.lotNumber || acc.lot_number)
+          ? `Lot ${acc.lotNumber || acc.lot_number}`
+          : 'Pending Address';
+
+        const statusStyle = getStatusBadge(acc.status);
+        const isSelected = selectedId === acc.id;
+
+        return (
+          <div
+            key={acc.id}
+            className={`acc-profile-card ${isSelected ? 'acc-card-selected' : ''}`}
+            onClick={() => onCardClick && onCardClick(acc)}
+            style={{ cursor: onCardClick ? 'pointer' : 'default' }}
+          >
+            <div className="acc-card-top">
+              <div
+                className="acc-avatar"
+                style={{
+                  background: acc.status === 'approved'
+                    ? 'linear-gradient(135deg, #059669 0%, #047857 100%)'
+                    : acc.status === 'rejected'
+                    ? 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)'
+                    : 'linear-gradient(135deg, #0B2239 0%, #1e3a5f 100%)'
+                }}
+              >
+                {initials}
+              </div>
+              <div className="acc-card-identity">
+                <div className="acc-name-row" style={{ justifyContent: 'space-between' }}>
+                  <h4 className="acc-card-name" title={acc.fullName}>
+                    {acc.fullName || 'Unnamed Applicant'}
+                  </h4>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      background: statusStyle.bg,
+                      color: statusStyle.text,
+                      border: `1px solid ${statusStyle.border}`,
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {statusStyle.label}
+                  </span>
+                </div>
+                <p className="acc-card-sub">
+                  Registration #{acc.id}
+                </p>
+              </div>
+            </div>
+
+            <div className="acc-card-details">
+              <div className="acc-detail-item">
+                <span className="acc-detail-label">Property Unit:</span>
+                <span className="acc-lot-tag">{lotDisplay}</span>
+              </div>
+              {acc.email && (
+                <div className="acc-detail-item">
+                  <span className="acc-detail-label">Email:</span>
+                  <span className="acc-detail-val" style={{ fontSize: '12px', fontWeight: 600 }}>{acc.email}</span>
+                </div>
+              )}
+              {acc.phone && (
+                <div className="acc-detail-item">
+                  <span className="acc-detail-label">Phone:</span>
+                  <span className="acc-detail-val">{acc.phone}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="acc-card-footer" onClick={(e) => e.stopPropagation()}>
+              {showActions ? (
+                <Button
+                  item={acc}
+                  showView={false}
+                  showApprove={acc.status === 'pending'}
+                  showReject={acc.status === 'pending'}
+                  onApprove={onApprove}
+                  onReject={onReject}
+                  onView={onView}
+                  variant="signed"
+                />
+              ) : (
+                <Button
+                  item={acc}
+                  showView={true}
+                  onView={onView}
+                  variant="signed"
+                />
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+

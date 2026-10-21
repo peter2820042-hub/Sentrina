@@ -34,7 +34,7 @@ function PaymentTable({
   const pages = Math.ceil(total / limit) || 1;
   const startEntry = total === 0 ? 0 : (current - 1) * limit + 1;
   const endEntry = Math.min(current * limit, total);
-  const paginatedData = (payments || []).slice((current - 1) * limit, current * limit);
+  const paginatedData = payments || [];
   const goToPage = (p) => setLocalPage(p);
   const handleRowsPerPageChange = (e) => {
     setLocalRowsPerPage(Number(e.target.value));
@@ -291,7 +291,7 @@ function PaymentTable({
           ))
         )}
       </div>
-      {pages > 1 && (
+      {false && (
         <div className="vt-pagination">
           <div className="vt-pagination-info">
             Showing {startEntry} to {endEntry} of {total} entries

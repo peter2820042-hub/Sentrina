@@ -189,13 +189,89 @@
 .acc-card-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
   padding-top: 10px;
+  margin-top: 10px;
   border-top: 1px solid #f1f5f9;
+  width: 100%;
+}
+
+.acc-card-footer .table-actions-container {
+  display: flex !important;
+  width: 100% !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  justify-content: stretch !important;
+}
+
+.acc-card-footer .table-action-btn {
+  flex: 1 1 0% !important;
+  height: 36px !important;
+  padding: 8px 12px !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  text-align: center !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+/* SOLID BLUE: View */
+.acc-card-footer .table-action-view-btn {
+  background: #2563eb !important;
+  border: 1px solid #1d4ed8 !important;
+  color: #ffffff !important;
+}
+.acc-card-footer .table-action-view-btn:hover {
+  background: #1d4ed8 !important;
+  border-color: #1e40af !important;
+}
+
+/* SOLID YELLOW: Credentials / Edit */
+.acc-card-footer .table-action-edit-btn {
+  background: #eab308 !important;
+  border: 1px solid #ca8a04 !important;
+  color: #ffffff !important;
+}
+.acc-card-footer .table-action-edit-btn:hover {
+  background: #ca8a04 !important;
+  border-color: #a16207 !important;
+}
+
+/* SOLID RED: Delete / Reject */
+.acc-card-footer .table-action-delete-btn,
+.acc-card-footer .table-action-reject-btn {
+  background: #dc2626 !important;
+  border: 1px solid #b91c1c !important;
+  color: #ffffff !important;
+}
+.acc-card-footer .table-action-delete-btn:hover,
+.acc-card-footer .table-action-reject-btn:hover {
+  background: #b91c1c !important;
+  border-color: #991b1b !important;
+}
+
+/* SOLID GREEN: Approve */
+.acc-card-footer .table-action-approve-btn {
+  background: #059669 !important;
+  border: 1px solid #047857 !important;
+  color: #ffffff !important;
+}
+.acc-card-footer .table-action-approve-btn:hover {
+  background: #047857 !important;
+  border-color: #065f46 !important;
 }
 
 /* Empty Card State */
+.acc-card-selected {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2), 0 4px 12px rgba(37, 99, 235, 0.1) !important;
+}
+
 .acc-empty-card-container {
   grid-column: 1 / -1;
   background: #ffffff;

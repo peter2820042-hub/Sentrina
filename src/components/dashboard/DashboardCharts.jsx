@@ -514,8 +514,6 @@ const ViolationTrendArea = ({ data }) => {
   );
 };
 
-
-
 const ViolationBreakdownPie = ({ topViolationsPeriod = {}, violationsByType = [], violationsByBlock = [] }) => {
   const [viewTab, setViewTab] = useState('infractions'); // 'infractions' | 'hotspots' | 'statusMix'
   const [periodTab, setPeriodTab] = useState('monthly'); // 'daily' | 'weekly' | 'monthly'

@@ -692,7 +692,7 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
                        show_description: true,
                        show_line_items: true,
                        line_items: lineItems,
-                       payment_method_types: ['gcash', 'paymaya', 'card'],
+                       payment_method_types: ['gcash'],
                        success_url: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/payment/verify/${paymentId}`,
                        cancel_url: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/bills?payment_cancelled=true` : 'http://localhost:5173/bills?payment_cancelled=true',
                        description: `Payment for ${items.map(i => i.billType || i.billNumber || 'Bill').join(', ')}`,

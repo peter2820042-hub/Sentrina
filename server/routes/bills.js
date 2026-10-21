@@ -21,6 +21,8 @@ const mapBill = (b) => ({
   billType: b.bill_type,
   billingPeriod: b.billing_period || 'N/A',
   amount: parseFloat(b.amount),
+  penaltyAmount: parseFloat(b.penalty_amount || 0),
+  grandTotal: parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0),
   dateIssued: b.date_issued,
   dueDate: b.due_date,
   status: b.status,
@@ -38,6 +40,8 @@ const mapBillSummary = (b) => ({
   billType: b.bill_type,
   billingPeriod: b.billing_period || 'N/A',
   amount: parseFloat(b.amount),
+  penaltyAmount: parseFloat(b.penalty_amount || 0),
+  grandTotal: parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0),
   dueDate: b.due_date,
   status: b.status,
   paidDate: b.date_paid || null,
@@ -46,6 +50,66 @@ const mapBillSummary = (b) => ({
 });
 
 // ============ GET ALL BILLS (admin/staff) ============
+
+// ============ OVER-THE-COUNTER CASH ADVANCE CREDIT TOP-UP ============
+router.post('/advance-credit', requireAdminOrStaff, async (req, res) => {
+  const { homeowner_id, amount } = req.body;
+  const numAmount = parseFloat(amount);
+
+  if (!homeowner_id || isNaN(numAmount) || numAmount <= 0) {
+    return res.status(400).json({ error: 'Valid homeowner_id and positive cash amount are required.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const hoRes = await client.query('SELECT id, full_name, credit_balance FROM homeowners WHERE id = $1', [homeowner_id]);
+    if (hoRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Homeowner not found.' });
+    }
+
+    const currentCredit = parseFloat(hoRes.rows[0].credit_balance || 0);
+    const newCredit = currentCredit + numAmount;
+
+    await client.query('UPDATE homeowners SET credit_balance = $1 WHERE id = $2', [newCredit, homeowner_id]);
+
+    await client.query(`
+      INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date)
+      VALUES ($1, $2, NOW(), 'Cash', 'paid', 'advance_credit_topup', NOW())
+    `, [homeowner_id, numAmount]);
+
+    await client.query(`
+      INSERT INTO audit_logs (user_id, user_role, user_name, action, module, status, description, created_at)
+      VALUES ($1, $2, $3, 'Advance Credit Cash Top-up', 'Billing', 'success', $4, NOW())
+    `, [
+      req.authUser?.id || null,
+      req.authUser?.role || 'staff',
+      req.authUser?.username || 'Staff',
+      `Received ₱${numAmount.toFixed(2)} cash advance credit top-up for ${hoRes.rows[0].full_name}. New Credit Balance: ₱${newCredit.toFixed(2)}.`
+    ]);
+
+    await client.query('COMMIT');
+    if (io) io.emit('dashboard_update');
+
+    res.json({
+      success: true,
+      homeownerId: homeowner_id,
+      previousCredit: currentCredit,
+      amountAdded: numAmount,
+      newCreditBalance: newCredit,
+      message: `Successfully credited ₱${numAmount.toFixed(2)} cash advance payment.`
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Error adding advance credit:', err);
+    res.status(500).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 router.get('/', async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1);

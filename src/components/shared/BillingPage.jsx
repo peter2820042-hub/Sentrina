@@ -456,7 +456,6 @@ function BillingPage({ user, role }) {
         actions={
           <>
             <NotifyUnpaidButton onCompleted={fetchBills} />
-            <Button onClick={openAddBillModal} icon="plus" style={{ marginLeft: 8 }}>Create Bill</Button>
             {(isAdmin || role === 'staff') && (
               <Button onClick={openGenerateModal} icon="plus" style={{ marginLeft: 8 }}>
                 Generate Monthly Dues
@@ -482,8 +481,6 @@ function BillingPage({ user, role }) {
               { label: 'Association Fee', value: 'Association Fee' },
               { label: 'Security Fee', value: 'Security Fee' },
               { label: 'Maintenance Fee', value: 'Maintenance Fee' },
-              { label: 'Water', value: 'Water' },
-              { label: 'Electricity', value: 'Electricity' },
             ]
           },
           {

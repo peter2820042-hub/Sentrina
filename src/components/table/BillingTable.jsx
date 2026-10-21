@@ -42,7 +42,7 @@ function BillingTable({
   const pages = Math.ceil(total / limit) || 1;
   const startEntry = total === 0 ? 0 : (current - 1) * limit + 1;
   const endEntry = Math.min(current * limit, total);
-  const paginatedData = (bills || []).slice((current - 1) * limit, current * limit);
+  const paginatedData = bills || [];
   const goToPage = (p) => setLocalPage(p);
   const handleRowsPerPageChange = (e) => {
     setLocalRowsPerPage(Number(e.target.value));
@@ -272,7 +272,7 @@ function BillingTable({
         })
         )}
       </div>
-      {pages > 1 && (
+      {false && (
         <div className="vt-pagination">
           <div className="vt-pagination-info">
             Showing {startEntry} to {endEntry} of {total} entries

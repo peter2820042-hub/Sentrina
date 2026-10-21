@@ -11,6 +11,7 @@ import { ChangeCredentialsModal } from '../../components/modals/UnifiedChangeMod
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
+import { HomeownerCardGrid, SignedAccountsCardGrid } from '../../components/cards/AccountsCards';
 import { useToast } from '../../contexts/ToastContext';
 
 function Accounts() {
@@ -44,6 +45,7 @@ function Accounts() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterBlock, setFilterBlock] = useState('');
   const [filterLot, setFilterLot] = useState('');
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' (cards) or 'table'
 
   const clearFilters = () => {
     setSearchQuery('');
@@ -374,16 +376,8 @@ function Accounts() {
   }, [signedAccounts, searchQuery, filterBlock, filterLot]);
 
   const displayedSignedAccounts = useMemo(() => {
-    let result = filteredSignedAccounts;
-    if (approvalSubTab === 'pending') {
-      result = result.filter(a => a.status === 'pending');
-    } else if (approvalSubTab === 'approved') {
-      result = result.filter(a => a.status === 'approved');
-    } else if (approvalSubTab === 'rejected') {
-      result = result.filter(a => a.status === 'rejected');
-    }
-    return result;
-  }, [filteredSignedAccounts, approvalSubTab]);
+    return filteredSignedAccounts;
+  }, [filteredSignedAccounts]);
 
   return (
     <div className="adm-reports-container">
@@ -435,11 +429,7 @@ function Accounts() {
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
             </svg>
             <span className="account-tab-label">Registrations &amp; Approvals</span>
-            {pendingCount > 0 ? (
-              <span className="account-tab-count alert">{pendingCount}</span>
-            ) : (
-              <span className="account-tab-count">{signedAccounts.length}</span>
-            )}
+            <span className="account-tab-count">{signedAccounts.length}</span>
           </button>
         </div>
 
@@ -467,37 +457,6 @@ function Accounts() {
           </div>
         )}
       </div>
-
-      {accountTab === 'approvals' && (
-        <div className="approvals-subtabs-row">
-          <div className="approvals-subtabs">
-            <button
-              type="button"
-              className={`subtab-btn ${approvalSubTab === 'pending' ? 'active' : ''}`}
-              onClick={() => { setApprovalSubTab('pending'); setSelectedSignedAccount(null); }}
-            >
-              <span className="subtab-label">Pending Verification</span>
-              <span className={`subtab-badge ${pendingCount > 0 ? 'alert' : ''}`}>{pendingCount}</span>
-            </button>
-            <button
-              type="button"
-              className={`subtab-btn ${approvalSubTab === 'approved' ? 'active' : ''}`}
-              onClick={() => { setApprovalSubTab('approved'); setSelectedSignedAccount(null); }}
-            >
-              <span className="subtab-label">Approved Accounts</span>
-              <span className="subtab-badge">{approvedCount}</span>
-            </button>
-            <button
-              type="button"
-              className={`subtab-btn ${approvalSubTab === 'rejected' ? 'active' : ''}`}
-              onClick={() => { setApprovalSubTab('rejected'); setSelectedSignedAccount(null); }}
-            >
-              <span className="subtab-label">Rejected</span>
-              <span className="subtab-badge">{rejectedCount}</span>
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Unified Search Filter with Dynamic Blocks & Lots */}
       <SearchFilter
@@ -536,29 +495,91 @@ function Accounts() {
         onClear={clearFilters}
       />
 
+      {/* Toggle View: Visual Cards vs Table */}
+      <div className="acc-view-toggle-bar">
+        <div className="acc-view-stats">
+          Showing <strong>{accountTab === 'homeowners' ? filteredResidents.length : displayedSignedAccounts.length}</strong> of <strong>{accountTab === 'homeowners' ? filteredResidents.length : displayedSignedAccounts.length}</strong> {accountTab === 'homeowners' ? 'homeowners' : 'registrations'}
+        </div>
+        <div className="acc-view-mode-btns">
+          <button
+            type="button"
+            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+            onClick={() => setViewMode('grid')}
+            title="Card Grid View"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+            </svg>
+            Cards
+          </button>
+          <button
+            type="button"
+            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
+            onClick={() => setViewMode('table')}
+            title="Standard Table View"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            Table
+          </button>
+        </div>
+      </div>
+
       {accountTab === 'homeowners' && (
-        <HomeownerTable
-          items={filteredResidents}
-          loading={loading}
-          initialLoadDone={initialLoadDone}
-          onView={handleView}
-          onChangeCredentials={handleEditAccount}
-          onDelete={(resident) => handleDeleteHomeowner(resident)}
-          showContactColumns={false}
-        />
+        viewMode === 'grid' ? (
+          <HomeownerCardGrid
+            items={filteredResidents}
+            loading={loading}
+            onView={handleView}
+            onChangeCredentials={handleEditAccount}
+            onDelete={(resident) => handleDeleteHomeowner(resident)}
+          />
+        ) : (
+          <HomeownerTable
+            items={filteredResidents}
+            loading={loading}
+            initialLoadDone={initialLoadDone}
+            onView={handleView}
+            onChangeCredentials={handleEditAccount}
+            onDelete={(resident) => handleDeleteHomeowner(resident)}
+            showContactColumns={false}
+          />
+        )
       )}
 
       {accountTab === 'approvals' && (
-        <SignedAccountsTable
-          accounts={displayedSignedAccounts}
-          loading={signedAccountsLoading}
-          initialLoadDone={!signedAccountsLoading}
-          onApprove={handleApprove}
-          onReject={handleReject}
-          onView={handleViewSignedAccount}
-          onRowClick={setSelectedSignedAccount}
-          showActions={true}
-        />
+        viewMode === 'grid' ? (
+          <SignedAccountsCardGrid
+            accounts={displayedSignedAccounts}
+            loading={signedAccountsLoading}
+            onApprove={handleApprove}
+            onReject={handleReject}
+            onView={handleViewSignedAccount}
+            onCardClick={setSelectedSignedAccount}
+            selectedId={selectedSignedAccount?.id}
+            showActions={true}
+          />
+        ) : (
+          <SignedAccountsTable
+            accounts={displayedSignedAccounts}
+            loading={signedAccountsLoading}
+            initialLoadDone={!signedAccountsLoading}
+            onApprove={handleApprove}
+            onReject={handleReject}
+            onView={handleViewSignedAccount}
+            onRowClick={setSelectedSignedAccount}
+            showActions={false}
+          />
+        )
       )}
 
       <CreateHomeownerModal

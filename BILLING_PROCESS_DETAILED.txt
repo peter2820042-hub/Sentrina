@@ -1,0 +1,422 @@
+================================================================================
+     CALAMBA SENTRINA HOMEOWNERS PORTAL - IN-DEPTH BILLING LIFECYCLE
+================================================================================
+Uri ng Dokumento: Comprehensive System Blueprint & Detailed Functional Process
+Sakop ng Pagsusuri: Admin Desk, Staff Desk, Resident Portal, Database, Gateways,
+                   at Notification Reminder System
+Petsa ng Pagsusuri: Oktubre 2026 (Updated: Notify Unpaid & Automated Reminders)
+Teknolohiya: React 18, Node.js, Express, PostgreSQL/MySQL, Socket.IO, PayMongo
+
+--------------------------------------------------------------------------------
+TALAAN NG NILALAMAN:
+  1. Istruktura ng Database, Relasyon, at Data Types
+  2. Apat (4) na Opisyal na Uri ng Singilin (Bill Types)
+  3. Dalawang (2) Eksklusibong Paraan ng Pagbabayad (Payment Methods)
+  4. Detalyadong Proseso sa Panig ng Admin at Staff
+  5. Detalyadong Proseso sa Panig ng Homeowner (Residente)
+  6. ANG NOTIFICATION AT PAYMENT REMINDER SYSTEM
+     - A. Manual Broadcast Trigger ("Notify All Unpaid" Button)
+     - B. Multi-Stage Automated Reminder Cron Job (15d, 7d, 3d, 0d)
+     - C. Indibidwal na "Send Notice" Action
+  7. USER WALKTHROUGH: Paano Aktwal na Ginagamit ng User ang Billing
+     - Sitwasyon A: Paggamit ng HOA Admin / Staff (Pagsingil, Broadcast, Cash Desk)
+     - Sitwasyon B: Paggamit ng Homeowner (Pagbayad Online gamit ang GCash)
+  8. Backend Reconciliation, PayMongo Webhook Lifecycle, at Security
+  9. Auditing, Soft Deletion, at Archiving Mechanisms
+  10. End-to-End System Diagram
+================================================================================
+
+--------------------------------------------------------------------------------
+1. ISTRUKTURA NG DATABASE, RELASYON, AT DATA TYPES
+--------------------------------------------------------------------------------
+Ang pamamahala sa pananalapi ng Sentrina ay nakasalalay sa tatlong pangunahing 
+talahanayan sa database:
+
+A. Table: `bills`
+   - `id` (INTEGER, Primary Key, Auto-Increment)
+   - `bill_reference` (VARCHAR 50): Natatanging code ng bawat singil 
+     (halimbawa: `B-01`, `BILL-2026-10-004`).
+   - `homeowner_id` (INTEGER, Foreign Key papunta sa `homeowners.id`): 
+     Tukoy kung sinong may-ari ng bahay ang siningil.
+   - `block` (VARCHAR 10) & `lot_number` (VARCHAR 10): Pisikal na lokasyon ng ari-arian.
+   - `full_name` (VARCHAR 150): Pangalan ng rehistradong may-ari ng property.
+   - `bill_type` (ENUM: 'Monthly Dues', 'Maintenance Fee', 'Security Fee', 'Association Fee'):
+     Uri ng ipinataw na bayarin.
+   - `billing_period` (VARCHAR 10): Saklaw na buwan ng bayarin sa format na YYYY-MM 
+     (hal. `2026-10`).
+   - `amount` (NUMERIC 12,2): Eksaktong halaga na dapat bayaran ng residente (PHP).
+   - `date_issued` (DATE): Petsa kung kailan inilabas o ipinataw ang singil.
+   - `due_date` (DATE): Huling araw ng pagbabayad bago ituring na overdue.
+   - `status` (VARCHAR 20): Kasalukuyang katayuan ng bill:
+       * `unpaid` -> Inilabas na singil; hindi pa nababayaran.
+       * `pending` -> Kasalukuyang pinoproseso sa gateway o may pending checkout session.
+       * `paid` -> Ganap nang nabayaran at beripikado.
+       * `overdue` -> Lumampas na sa due date nang walang naitalang bayad.
+   - `payment_method` (VARCHAR 50): Paraan kung paano binayaran (`Cash` o `GCash`).
+   - `amount_paid` (NUMERIC 12,2): Aktwal na halagang natanggap ng asosasyon.
+   - `date_paid` (TIMESTAMP): Eksaktong oras at araw kung kailan naitala ang bayad.
+   - `cash_tendered` (NUMERIC 12,2): Halaga ng perang inabot ng residente kapag Cash.
+   - `change_amount` (NUMERIC 12,2): Sukling ibinalik sa residente kapag Cash.
+   - `deleted_at` (TIMESTAMP, Nullable): Para sa Soft Delete / Archiving.
+
+B. Table: `payments`
+   - Nagtatala ng opisyal na transaksyon sa accounting ledger:
+   - `id`, `homeowner_id`, `amount`, `payment_date`, `payment_method`, `status`,
+     `paymongo_checkout_session_id`, `paymongo_payment_id`, `paymongo_fee`, 
+     `paymongo_net_amount`, `cash_tendered`, `change_amount`, at `approved_date`.
+
+C. Table: `notifications`
+   - Nagtatala ng mga alert at paalala na ipinadadala sa resident portals:
+   - `id`, `user_id`, `user_type` ('homeowner'), `title`, `message`, `type` 
+     ('BILLING_REMINDER', 'REMINDER_STAGE_15_DAYS', atbp.), `related_id` (bill_id), 
+     `related_type` ('bill'), `status` ('unread' o 'read'), `created_at`.
+
+--------------------------------------------------------------------------------
+2. APAT (4) NA OPISYAL NA URI NG SINGILIN (BILL TYPES)
+--------------------------------------------------------------------------------
+Inalis na sa system ang mga singil sa kuryente at tubig. Tanging ang apat (4) na 
+opisyal na subdivision assessment lamang ang sinusuportahan:
+
+1. Monthly Dues
+   - Ang regular na buwanang dues ng bawat may-ari ng bahay o lote. Ito ang 
+     pangunahing pinagmumulan ng pondo para sa pang-araw-araw na operasyon ng HOA.
+2. Maintenance Fee
+   - Singil para sa pagkukumpuni ng mga pampublikong pasilidad gaya ng subdivision 
+     drainage, perimeter fence, streetlights, clubhouse, at basketball court.
+3. Security Fee
+   - Buwanang ambag para sa 24/7 roving security guards, gate guards, RFID gate 
+     maintenance, at subdivision surveillance/CCTV monitoring.
+4. Association Fee
+   - Espesyal na kontribusyon para sa mga opisyal na aktibidad, community projects, 
+     o pista/pagtitipon na inaprubahan ng Board of Directors.
+
+--------------------------------------------------------------------------------
+3. DALAWANG (2) EKSKLUSIBONG PARAAN NG PAGBABAYAD
+--------------------------------------------------------------------------------
+Upang masiguro ang maayos na accounting at walang maling ledger entry, dalawa (2) 
+lamang ang pinapayagang paraan ng pagbabayad:
+
+1. Online Automated Gateway: GCash (via PayMongo)
+   - Ginagamit ng homeowner mula sa kanyang mobile phone o computer.
+   - Direktang lumilikha ng PayMongo Checkout Session kung saan eksklusibong 
+     GCash lamang ang pinapayagang channel (`payment_method_types: ['gcash']`).
+   - Awtomatikong nag-e-execute ng webhook callback para sa instant status update.
+
+2. Over-The-Counter: Cash (Clubhouse Admin Desk)
+   - Para sa mga residenteng personal na nagtutungo sa tanggapan ng HOA.
+   - May built-in interactive calculator sa frontend modal na humihingi ng 
+     "Cash Tendered" at awtomatikong nagpapakita ng tamang "Sukli (Change)".
+
+--------------------------------------------------------------------------------
+4. DETALYADONG PROSESO SA PANIG NG ADMIN AT STAFF
+--------------------------------------------------------------------------------
+
+HAKBANG 1: Pagpasok sa Billing Module
+- Binubuksan ng Admin o Staff ang interface sa `src/components/shared/BillingPage.jsx`.
+- May kakayahan ang user na lumipat sa pagitan ng "Cards View" at "Table View".
+- May live dynamic statistics sa itaas na nagpapakita ng bilang ng active bills.
+
+HAKBANG 2: Paglikha ng mga Buwanang Dues (Bulk Generation)
+1. Iki-click ng Admin ang "Generate Monthly Dues" button sa header.
+2. Bubukas ang modal kung saan pipiliin ang target na buwan (hal. Nobyembre 2026) 
+   at kung para sa lahat ng blocks o partikular na block.
+3. Isusumite ang request sa server (`POST /api/bills/generate-dues`).
+4. Kukunin ng server ang lahat ng aktibong homeowners mula sa database.
+5. Awtomatikong gagawa ng tig-iisang assessment bill para sa bawat unit (`status = unpaid`).
+6. May built-in duplicate check: kapag may bill na para sa naturang buwan, 
+   awtomatiko itong lalaktawan upang maiwasan ang double-billing.
+
+HAKBANG 3: Real-Time Notification & Monitoring
+- Sa paglikha ng bill, magpapadala ang backend ng event gamit ang Socket.IO.
+- Agad itong lumalabas sa dashboard ng Admin at Staff desk nang walang page reload.
+- Sinusubaybayan ng Admin ang mga singil gamit ang mga filter:
+  * Filter ayon sa Bill Type.
+  * Filter ayon sa Katayuan (Unpaid, Pending, Paid, Overdue).
+  * Filter ayon sa Block at Lot Number.
+  * Filter ayon sa Buwan at Taon.
+
+HAKBANG 4: Pagtanggap ng Cash Payment sa Tanggapan
+1. Kapag nag-abot ng cash ang residente sa clubhouse, hahanapin ng Staff ang bill 
+   sa pamamagitan ng search bar (gamit ang pangalan o Block/Lot).
+2. Iki-click ng Staff ang "Pay via Cash" button.
+3. Bubukas ang `PayBillModal.jsx`.
+4. I-e-encode ng Staff ang eksaktong halaga ng perang inabot sa input field na 
+   "Cash Tendered (₱)".
+5. Awtomatikong ipapakita ng modal ang:
+   - Green text kung sapat o sobra ang pera kalakip ang eksaktong sukli.
+   - Red warning kung kulang ang inabot na pera (naka-disable ang Confirm button).
+6. Sa pag-click ng "Confirm":
+   - Magpapadala ang frontend ng `POST /api/bills/:id/pay-cash` kasama ang 
+     `cash_tendered` at `change_amount`.
+   - I-a-update ng server ang bill: `status = 'paid'`, `payment_method = 'Cash'`, 
+     `date_paid = CURRENT_TIMESTAMP`.
+   - Lilikha ang server ng record sa talahanayan ng `payments` at `audit_logs`.
+
+HAKBANG 5: Pag-archive at Pagwawasto ng Rekord
+- Kung nagkaroon ng pagkakamali sa pag-isyu, iki-click ang "Remove" button.
+- Isasagawa ang soft deletion (`DELETE /api/bills/:id`) kung saan nilalagyan ng 
+  timestamp ang `deleted_at` sa halip na burahin sa database.
+- Maaaring buksan ang "Archive" toggle upang tingnan ang mga nakanselang bill o 
+  pindutin ang "Restore" (`PUT /api/bills/:id/restore`) upang maibalik ito.
+
+--------------------------------------------------------------------------------
+5. DETALYADONG PROSESO SA PANIG NG HOMEOWNER (RESIDENTE)
+--------------------------------------------------------------------------------
+
+HAKBANG 1: Pagkatanggap ng Notipikasyon
+- Sa oras na mai-post ang bill o kapag pinindot ng Admin ang "Notify All Unpaid", 
+  makatatanggap ang homeowner ng alert sa bell icon ng kanyang navigation bar:
+  "Payment Reminder: [Bill Type] of ₱[Amount] is due on [Due Date]."
+
+HAKBANG 2: Pagsusuri sa Statement of Account
+- Bubuksan ng residente ang `src/homeowner/pages/Bills.jsx`.
+- Makikita sa itaas ang kabuuang Outstanding Balance.
+- Nakaayos ang bawat bayarin sa malinis na Card view na naglalaman ng:
+  * Reference Number (hal. `B-02`)
+  * Property Unit (Block at Lot)
+  * Bill Type na may kulay
+  * Due Date at Petsa kung kailan inilabas
+  * Status Badge:
+      - Pulang badge kung `Unpaid`
+      - Kahel na badge na may babala kung `Overdue` (lumampas na sa due date)
+      - Berdeng badge na may tsek (`✓ PAID`) kung bayad na
+
+HAKBANG 3: Pagpili ng Mode ng Pagbabayad
+May kalayaan ang residente sa dalawang paraan ng pagbayad online:
+A. Isahang Pagbabayad (Single Pay):
+   - Pipindutin ang "Pay ₱[Amount]" button sa ilalim ng partikular na bill card.
+B. Maramihang Pagbabayad (Multi-Bill Pay):
+   - I-tse-tsek ng residente ang checkboxes ng 2 o higit pang buwanang singil.
+   - Awtomatikong kukuwentahin ng floating bottom bar ang kabuuang babayaran.
+   - Pipindutin ang "Pay Selected (₱[Total])".
+
+HAKBANG 4: Online GCash Checkout via PayMongo
+1. Pagkapindot sa Pay, magpapadala ang application ng request sa `/api/payments/multi`.
+2. Lilikha ang PayMongo API ng secure checkout session.
+3. Ire-redirect ang homeowner sa PayMongo payment portal kung saan GCash lamang 
+   ang lalabas na paraan ng pagbabayad.
+4. I-e-encode ng homeowner ang kanyang GCash mobile number.
+5. Makatatanggap siya ng One-Time PIN (OTP) mula sa GCash para sa beripikasyon.
+6. Pagka-awtorisa ng bayad, agad na ikakaltas ang pondo sa kanyang GCash wallet.
+7. Ire-redirect pabalik ang residente sa verification page ng Sentrina:
+   `src/homeowner/pages/PaymentVerification.jsx`.
+
+HAKBANG 5: Pagtanggap ng Opisyal na Resibo (Official Receipt)
+- Pagkatapos ng transaksyon, binubuksan ng residente ang `PaymentHistory.jsx`.
+- Nandoon ang kumpletong kasaysayan ng mga bayad na may:
+  * Official Reference Receipt Number
+  * Bill Type at Saklaw na Buwan
+  * Halagang Ibinayad (₱)
+  * Paraan ng Pagbabayad: `GCash`
+  * Petsa at Oras ng Pagkaltas
+- Maaaring pindutin ng residente ang "View / Print Receipt" para sa kanyang kopya.
+
+--------------------------------------------------------------------------------
+6. ANG NOTIFICATION AT PAYMENT REMINDER SYSTEM
+--------------------------------------------------------------------------------
+Upang masiguro ang mataas na collection efficiency at walang makakalimot na 
+residente, may tatlong (3) layer ng paalala ang sistema:
+
+A. MANUAL BROADCAST TRIGGER ("Notify All Unpaid" Button)
+   - Matatagpuan sa header ng Billing page (`NotifyUnpaidButton.jsx`).
+   - Paano gumagana:
+     1. Pagpindot ng Admin o Staff sa button na "Notify All Unpaid", lalabas 
+        ang Confirm Dialog: "Broadcast payment reminder notice to all homeowners 
+        with unpaid dues?".
+     2. Sa pag-confirm, magpapadala ang frontend ng `POST /api/bills/notify-all-unpaid`.
+     3. Titingnan ng server ang lahat ng bills na may status na `unpaid`, `overdue`, 
+        o `pending` sa database.
+     4. Isa-isang lilikha ang system ng in-app notification record para sa 
+        bawat homeowner:
+        * Title: `Payment Reminder: [Bill Type]`
+        * Message: `[Bill Ref] ([Bill Type]): Outstanding balance of ₱[Amount] for Blk [Block] Lot [Lot] is due on [Due Date].`
+     5. Maglalabas ang system ng toast notification sa Admin: 
+        "Notified X resident(s) successfully."
+     6. Agad na maririnig at makikita ng bawat may utang na residente ang alert 
+        sa kanilang notification bell icon sa portal.
+
+B. MULTI-STAGE AUTOMATED REMINDER CRON JOB (Daily 8:00 AM)
+   - Lokasyon sa Server: `server/cron/billingReminderCron.js`
+   - Awtomatikong tumatakbo ang background task araw-araw eksaktong 8:00 ng umaga.
+   - Kinakalkula ng SQL engine ang diperensya sa araw sa pagitan ng `due_date` 
+     at kasalukuyang petsa (`DATE(due_date) - CURRENT_DATE`).
+   - Apat na Yugto ng Awtomatikong Paalala:
+     1. 15 Araw Bago Mag-Due (Early Reminder):
+        - Title: "Early Reminder: Upcoming Subdivision Assessment"
+        - Message: "Hello [Name], an early reminder that your [Bill Type] of ₱[Amount] is due in 15 days ([Due Date])."
+     2. 7 Araw Bago Mag-Due (1 Week Follow-up):
+        - Title: "Follow-up Reminder: 1 Week Remaining"
+        - Message: "Notice: You have 7 days remaining to settle your [Bill Type] of ₱[Amount] due on [Due Date]."
+     3. 3 Araw Bago Mag-Due (Final Urgent Notice):
+        - Title: "Urgent Reminder: Final Notice Before Due Date"
+        - Message: "Urgent warning: Your bill for [Bill Type] of ₱[Amount] is due in 3 days. Please settle promptly to prevent overdue interest or late fees."
+     4. 0 Araw (Due Today Alert):
+        - Title: "Due Today Alert: Immediate Action Required"
+        - Message: "Alert: Your bill of ₱[Amount] is DUE TODAY ([Due Date]). Late fees may apply if unsettled by end of business day."
+
+C. INDIBIDWAL NA "SEND NOTICE" ACTION
+   - Sa bawat individual bill card o table row, may opsyon ang Staff na magpadala 
+     ng isahang paalala sa isang partikular na residente kung matagal na itong 
+     hindi nagbabayad nang hindi kailangang i-blast ang buong komunidad.
+
+--------------------------------------------------------------------------------
+7. USER WALKTHROUGH: PAANO AKTWAL NA GINAGAMIT NG USER ANG BILLING
+--------------------------------------------------------------------------------
+
+Sitwasyon A: Paggamit ng HOA Admin / Staff Desk
+------------------------------------------------------------------------
+1. Pag-Login:
+   - Maglo-log in ang Admin o Staff sa Sentrina Portal (`/login`).
+   - Mula sa kaliwang sidebar navigation, iki-click ang menu item na "Billing".
+
+2. Pagsasagawa ng Buwanang Assessment (Pagsingil):
+   - Sa kanang bahagi ng itaas ng Billing page, iki-click ng Admin ang 
+     "Generate Monthly Dues".
+   - May lalabas na modal window:
+     * Pipiliin ang Buwan (halimbawa: "November 2026").
+     * Pipiliin ang Block (default: "ALL Blocks" para sa buong subdivision).
+     * Iki-click ang "Generate".
+   - Magpapakita ang system ng berdeng tagumpay na mensahe: 
+     "Successfully generated 120 bill(s) for 2026-11."
+
+3. Pagpapadala ng Broadcast Reminder ("Notify All Unpaid"):
+   - Kung nais paalalahanan ang lahat ng may nakabinbing bayarin:
+     * Iki-click ng Admin ang button na "Notify All Unpaid".
+     * Sa confirmation dialog, pipindutin ang "Confirm".
+     * Magpa-flash ang toast notification na nagpapatunay kung ilang residente 
+       ang matagumpay na napadalhan ng in-app reminder.
+
+4. Pagtanggap ng Cash Payment mula sa Residente:
+   - Kapag lumapit ang residente sa opisina at nagsabing magbabayad siya ng dues:
+     * Hahanapin ng Staff ang kanyang bill card gamit ang Search Bar.
+     * Pipindutin ang solidong asul na button na "Pay via Cash".
+     * Bubukas ang Cash Payment Modal na nagpapakita ng Amount Due (₱1,000.00).
+     * Sa "Cash Tendered (₱)", ita-type ng staff ang perang inabot (hal. "1500").
+     * Awtomatikong kukuwentahin ng screen ang: "Change (Sukli): ₱500.00".
+     * Iki-click ang "Confirm".
+   - Agad na magpapalit ang badge ng bill card patungong berdeng "✓ PAID".
+
+5. Pag-archive ng Maling Rekord:
+   - Kung may bill na kailangang kanselahin, iki-click ng Staff ang pulang 
+     "Remove" button.
+   - May kumpirmasyon na magtatanong kung ililipat ito sa Archive.
+   - Kapag kinumpirma, mawawala ito sa aktibong listahan at mapupunta sa 
+     Archive mode kung saan puwede itong tingnan o i-restore anumang oras.
+
+
+Sitwasyon B: Paggamit ng Homeowner (Residente sa Portal)
+-------------------------------------------------------
+1. Pagkatanggap ng Paalala:
+   - Pagbukas ng homeowner sa portal, may pulang alert badge sa bell icon.
+   - Sa pag-click, makikita ang: "Payment Reminder: Monthly Dues of ₱1,000.00 is due on Nov 30, 2026."
+
+2. Pagsusuri sa mga Babayarin:
+   - Pupunta ang residente sa "Bills & Payments".
+   - Makikita sa card layout ang Amount, Due Date, at pulang "Unpaid" badge.
+
+3. Pagbabayad gamit ang GCash:
+   - Pipindutin ng residente ang button na "Pay ₱1,000.00" sa ilalim ng bill card.
+   - Awtomatikong magbubukas ang PayMongo GCash checkout window:
+     * I-e-encode ng residente ang kanyang GCash mobile number.
+     * Ilalagay ang 6-digit SMS OTP at 4-digit MPIN.
+     * Pipindutin ang "Pay PHP 1,000.00".
+   - Pagkatapos ng transaksyon, awtomatiko siyang ibabalik sa Sentrina portal 
+     na may confirmation message: "Payment Successful!".
+   - Ang status badge ay magiging berdeng "✓ PAID".
+
+4. Pagkuha at Pag-print ng Resibo:
+   - Mula sa menu, pupunta ang residente sa "Payment History".
+   - Makikita niya ang transaksyon kasama ang Payment Method (GCash), Petsa, 
+     at Transaction Reference Number.
+   - Pipindutin ang "View Receipt" upang buksan ang opisyal na Electronic 
+     Acknowledgment Receipt na puwedeng i-save o i-print.
+
+--------------------------------------------------------------------------------
+8. BACKEND RECONCILIATION, PAYMONGO WEBHOOK, AT SECURITY
+--------------------------------------------------------------------------------
+
+1. Webhook Architecture:
+   - Ang server ay may nakatalagang secure route para sa mga kaganapan mula sa PayMongo:
+     `POST /api/payments/webhook`.
+   - Sa oras na matapos ang pagbabayad ng homeowner sa GCash, magpapadala ang 
+     PayMongo server ng HTTP POST payload na naglalaman ng `checkout_session_id`, 
+     `payment_id`, at `status: 'paid'`.
+
+2. Signature Verification:
+   - Sinusuri ng backend ang HMAC cryptographic signature ng webhook gamit ang 
+     `PAYMONGO_WEBHOOK_SECRET` upang masigurong ang mensahe ay lehitimong nanggaling 
+     sa PayMongo at hindi gawa-gawa ng hacker.
+
+3. Database State Update:
+   - Kapag beripikado ang webhook:
+     * Hahanapin ang mga bill na nakatali sa session.
+     * Isasagawa ang query: 
+       `UPDATE bills SET status = 'paid', payment_method = 'GCash', date_paid = CURRENT_TIMESTAMP, amount_paid = amount WHERE id = ANY($1)`.
+     * I-a-update ang `payments` table patungong `status = 'paid'`.
+     * Mag-e-emit ng WebSocket broadcast sa lahat ng konektadong Admin at Staff screens.
+
+--------------------------------------------------------------------------------
+9. AUDITING, SOFT DELETION, AT ARCHIVING MECHANISMS
+--------------------------------------------------------------------------------
+
+1. Audit Trail Logging (`audit_logs` table):
+   - Bawat operasyon sa pananalapi ay may hindi nabuburang bakas sa audit trail:
+     * Sino ang user (Pangalan at Role: Admin, Staff, o Homeowner).
+     * Petsa at oras ng aksyon.
+     * Detalye ng transaksyon (halimbawa: "Admin broadcasted payment reminder to 45 unpaid homeowners").
+
+2. Soft Deletion Policy:
+   - Walang rekord sa pananalapi ang tuluyang nabubura gamit ang SQL `DELETE`.
+   - Lahat ng pagbura ay nag-a-update lamang ng `deleted_at = NOW()`.
+   - Tinitiyak nito na kapag may audit ang Board of Directors o accountant ng subdivision, 
+     kumpleto at napatutunayan ang lahat ng nakaraang ledger.
+
+--------------------------------------------------------------------------------
+10. END-TO-END SYSTEM DIAGRAM (SYSTEM ARCHITECTURE)
+--------------------------------------------------------------------------------
+
++-----------------------------------------------------------------------------+
+|                      1. GENERATION PHASE (Admin/Staff)                     |
+|  - Bulk Generate Monthly Dues (All Units in Batch)                          |
++-----------------------------------------------------------------------------+
+                                       │
+                                       ▼
++-----------------------------------------------------------------------------+
+|             2. NOTIFICATION & PAYMENT REMINDER SYSTEM                       |
+|  - In-app Notification created on new bill dispatch                         |
+|  - Manual "Notify All Unpaid" Broadcast Trigger                             |
+|  - Automated Daily Cron Job Reminders (15 Days, 7 Days, 3 Days, Due Today)  |
++-----------------------------------------------------------------------------+
+                                       │
+                                       ▼
++-----------------------------------------------------------------------------+
+|                      3. RESIDENT REVIEW (Homeowner Portal)                  |
+|  - Homeowner reviews Outstanding Balance on Cards or Table View             |
+|  - Selects Single Bill O Multiple Bills for Combined Settlement             |
++-----------------------------------------------------------------------------+
+                                       │
+                   +-------------------+-------------------+
+                   │                                       │
+                   ▼                                       ▼
++-------------------------------------+ +-------------------------------------+
+|      OPSYON A: ONLINE GCASH         | |      OPSYON B: OVER-THE-COUNTER     |
+| - PayMongo Checkout Session Created | | - Resident visits Clubhouse Desk    |
+| - Channel Restricted to 'gcash' only| | - Hands over Cash to Staff          |
+| - Homeowner enters Mobile No & OTP  | | - Staff enters Cash Tendered        |
+| - Automated Webhook Callback sent   | | - System auto-computes Sukli/Change |
++-------------------------------------+ +-------------------------------------+
+                   │                                       │
+                   +-------------------+-------------------+
+                                       │
+                                       ▼
++-----------------------------------------------------------------------------+
+|                   4. RECONCILIATION & RECORD COMPLETION                     |
+|  - Bill status set to 'paid' with date_paid, amount_paid                    |
+|  - Official Electronic Receipt (OR) generated in Payment History            |
+|  - Transaction entered into Admin & Staff Payment Ledger                    |
+|  - Real-time Dashboard Analytics, Collection Rates & Charts updated         |
++-----------------------------------------------------------------------------+
+
+================================================================================
+                    WAKAS NG DETALYADONG PROSESO (BLUEPRINT)
+================================================================================

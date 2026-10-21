@@ -9,15 +9,17 @@ const Landing = () => {
     <div className="auth-container">
       <nav className="navbar">
         <div className="navbar-inner">
-          <div className="landing-brand-container">
-            <img src={logo} alt="Sentrina" className="landing-logo" />
-            <div className="landing-brand-text">
-              <h1>SENTRINA</h1>
+          <Link to="/" style={{ textDecoration: 'none' }}>
+            <div className="landing-brand-container">
+              <img src={logo} alt="Sentrina" className="landing-logo" />
+              <div className="landing-brand-text">
+                <h1>SENTRINA</h1>
+              </div>
             </div>
-          </div>
+          </Link>
           <div className="nav-links">
-            <Link to="/" className="nav-link" style={{ marginRight: '24px' }}>HOME</Link>
-            <div style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
+            <Link to="/" className="nav-link">HOME</Link>
+            <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
               <Link to="/signup" className="nav-link">SIGNUP</Link>
               <Link to="/login" className="nav-link">LOGIN</Link>
             </div>
