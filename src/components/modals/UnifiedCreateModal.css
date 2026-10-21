@@ -50,7 +50,7 @@
     0 24px 50px -12px rgba(11, 34, 57, 0.25),
     0 10px 24px -6px rgba(11, 34, 57, 0.12),
     0 0 1px 1px rgba(11, 34, 57, 0.08);
-  border: 1px solid rgba(226, 232, 240, 0.95);
+  border: none;
   overflow: hidden;
   animation: ent-slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -73,7 +73,7 @@
   align-items: center;
   padding: 18px 24px;
   background: #0B2239;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: none;
   position: relative;
 }
 
@@ -520,7 +520,7 @@
 .ah-modal-actions,
 .as-modal-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   align-items: center;
   gap: 12px;
   padding: 16px 24px;
@@ -559,7 +559,7 @@
   color: #0f172a;
 }
 
-/* Primary Submit Action (Corporate Navy) */
+/* Primary Submit Action (Vibrant Action Blue) */
 .cbm-submit-btn,
 .av-submit-btn,
 .crvm-submit-btn,
@@ -567,9 +567,9 @@
 .as-submit-btn {
   height: 40px;
   padding: 0 22px;
-  border: 1.5px solid #0B2239;
+  border: 1.5px solid #2563eb;
   border-radius: 9px;
-  background: #0B2239;
+  background: #2563eb;
   color: #ffffff;
   font-size: 0.88rem;
   font-weight: 700;
@@ -578,7 +578,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(11, 34, 57, 0.15);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2);
 }
 
 .cbm-submit-btn:hover,
@@ -586,10 +586,10 @@
 .crvm-submit-btn:hover,
 .ah-submit-btn:hover,
 .as-submit-btn:hover {
-  background: #143557;
-  border-color: #143557;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(11, 34, 57, 0.22);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
 }
 
 .cbm-submit-btn:active,

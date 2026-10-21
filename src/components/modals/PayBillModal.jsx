@@ -114,7 +114,7 @@ function PayBillModal({ show, bill, onClose, onSubmit, onSettledWithAdvance }) {
                   transition: 'background 0.15s ease'
                 }}
               >
-                {isAdvanceSubmitting ? 'Settling...' : 'Pay with Advance Credit'}
+                {isAdvanceSubmitting ? 'Settling...' : 'Settle'}
               </button>
             )}
           </div>
@@ -193,7 +193,7 @@ function PayBillModal({ show, bill, onClose, onSubmit, onSettledWithAdvance }) {
               className="pbm-submit-btn"
               disabled={!confirmedCheck || submitting}
             >
-              {submitting ? 'Recording...' : 'Confirm Cash Payment'}
+              {submitting ? 'Recording...' : 'Confirm'}
             </button>
           </div>
         </form>

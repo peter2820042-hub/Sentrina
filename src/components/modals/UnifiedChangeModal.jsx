@@ -537,7 +537,7 @@ function ChangeCredentialsModal({
                   Updating...
                 </span>
               ) : (
-                'Save Changes'
+                'Save'
               )}
             </button>
           </div>
@@ -982,7 +982,7 @@ function ChangeStaffModal({
                   Saving...
                 </span>
               ) : (
-                'Save Changes'
+                'Save'
               )}
             </button>
           </div>
@@ -1263,7 +1263,7 @@ function ChangePaymentModal({
               Cancel
             </button>
             <button type="submit" className="apm-submit-btn" disabled={loading}>
-              {loading ? 'Saving...' : 'Save Changes'}
+              {loading ? 'Saving...' : 'Save'}
             </button>
           </div>
         </form>

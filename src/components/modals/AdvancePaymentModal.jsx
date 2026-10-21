@@ -269,7 +269,7 @@ export default function AdvancePaymentModal({
               className="pbm-submit-btn"
               disabled={isSubmitting || !confirmPhysicalCash || numAmount <= 0 || !selectedHomeownerId}
             >
-              {isSubmitting ? 'Recording...' : 'Confirm Advance Payment'}
+              {isSubmitting ? 'Recording...' : 'Confirm'}
             </button>
           </div>
         </form>

@@ -465,8 +465,8 @@ function Emergency({ user }) {
                   className="crvm-submit-btn"
                   disabled={submitting}
                   style={{
-                    backgroundColor: '#dc2626',
-                    borderColor: '#b91c1c'
+                    backgroundColor: '#2563eb',
+                    borderColor: '#1d4ed8'
                   }}
                 >
                   {submitting ? (
@@ -475,7 +475,7 @@ function Emergency({ user }) {
                       Sending...
                     </span>
                   ) : (
-                    'Report Emergency'
+                    'Submit'
                   )}
                 </button>
               </div>

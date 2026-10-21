@@ -4,8 +4,11 @@ import PaymentTable from '../../components/table/PaymentTable';
 import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
-import KpiCards from '../../components/dashboard/KpiCards';
 import SearchFilter from '../../components/shared/SearchFilter';
+import { usePayments } from '../../hooks/usePayments';
+import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
+import { PaymentsIcon } from '../../assets/Icons';
+import '../../components/cards/AccountsCards.css';
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('en-PH', {
@@ -24,15 +27,11 @@ const formatDate = (dateString) => {
 };
 
 function StaffPayment() {
-  const [payments, setPayments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+  const { payments, loading, error, totalPages, totalCount, fetchPayments } = usePayments();
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [exporting, setExporting] = useState(false);
+  const [itemsPerPage, setItemsPerPage] = useState(12);
+  const [viewMode, setViewMode] = useState('grid');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMethod, setFilterMethod] = useState('');
@@ -44,38 +43,21 @@ function StaffPayment() {
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
 
-  const fetchPayments = useCallback(async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      params.set('page', currentPage);
-      params.set('limit', itemsPerPage);
-      if (filterMethod) params.set('method', filterMethod);
-      if (filterStatus) params.set('status', filterStatus);
-      if (filterBlock) params.set('block', filterBlock);
-      if (filterLot) params.set('lotNumber', filterLot);
-      if (filterDate) params.set('date', filterDate);
-      if (searchQuery.trim()) params.set('q', searchQuery.trim());
-
-      const response = await fetch(`/api/payments?${params.toString()}`);
-      if (!response.ok) throw new Error('Failed to fetch payments');
-      const data = await response.json();
-      const paymentsArray = Array.isArray(data?.data) ? data.data : [];
-      setPayments(paymentsArray);
-      setTotalPages(data?.pagination?.totalPages || 1);
-      setTotalCount(data?.pagination?.total || 0);
-      setError(null);
-    } catch (err) {
-      setError(err.message);
-      console.error('Error fetching payments:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, itemsPerPage, filterMethod, filterStatus, filterBlock, filterLot, filterDate, searchQuery]);
-
   useEffect(() => {
-    fetchPayments();
-  }, [fetchPayments]);
+    const loadPayments = () => fetchPayments({
+      currentPage,
+      itemsPerPage,
+      filterMethod,
+      filterStatus,
+      filterBlock,
+      filterLot,
+      filterDate,
+      searchQuery
+    });
+    loadPayments();
+    window.addEventListener('dashboard_update', loadPayments);
+    return () => window.removeEventListener('dashboard_update', loadPayments);
+  }, [fetchPayments, currentPage, itemsPerPage, filterMethod, filterStatus, filterBlock, filterLot, filterDate, searchQuery]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -94,34 +76,33 @@ function StaffPayment() {
   const exportToCSV = () => {
     setExporting(true);
     setTimeout(() => {
-      const escapeCsvValue = (value) => {
-        const str = String(value ?? '');
-        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-          return `"${str.replace(/"/g, '""')}"`;
-        }
-        return str;
-      };
-
-      const headers = ['ID', 'Lot Number', 'Resident', 'Reference', 'Amount', 'Payment Date', 'Method', 'Status', 'Approved Date'];
+      const headers = [
+        'Payment ID', 'Block / Lot', 'Resident', 'Bill Reference',
+        'Gross Amount', 'Payment Method', 'Payment Date', 'Status', 'Approved Date'
+      ];
       const csvContent = [
-        headers.map(escapeCsvValue).join(','),
-        ...payments.map(p => [
-          escapeCsvValue(p.paymentId || p.id),
-          escapeCsvValue(p.lotNumber || ''),
-          escapeCsvValue(p.residentName || ''),
-          escapeCsvValue(p.billReference || ''),
-          escapeCsvValue(p.amount || 0),
-          escapeCsvValue(p.paymentDate || ''),
-          escapeCsvValue(p.paymentMethod || ''),
-          escapeCsvValue(p.status || ''),
-          escapeCsvValue(p.approvedDate || '')
-        ].join(','))
+        headers.join(','),
+        ...payments.map(p => {
+          const gross = p.grossAmount || p.totalAmount || p.amount || 0;
+          const blkLot = p.block && p.lotNumber ? `Blk ${p.block} Lot ${p.lotNumber}` : (p.lotNumber || '');
+          return [
+            `"PAY-${p.paymentId || p.id}"`,
+            `"${blkLot}"`,
+            `"${p.residentName || ''}"`,
+            `"${p.billReference || ''}"`,
+            gross,
+            `"${p.paymentMethod || ''}"`,
+            `"${p.paymentDate || ''}"`,
+            `"${p.status || ''}"`,
+            `"${p.approvedDate || ''}"`
+          ].join(',');
+        })
       ].join('\n');
 
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = `payments-${new Date().toISOString().split('T')[0]}.csv`;
+      link.download = `staff-payments-${new Date().toISOString().split('T')[0]}.csv`;
       link.click();
       setExporting(false);
     }, 500);
@@ -131,18 +112,6 @@ function StaffPayment() {
     setSelectedPayment(payment);
     setShowViewModal(true);
   };
-
-  const stats = useMemo(() => {
-    const paidPayments = payments.filter(p => p.status?.toLowerCase() === 'paid' || p.status?.toLowerCase() === 'approved');
-    const totalCollections = paidPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
-    const totalTransactions = totalCount;
-    const totalGCash = paidPayments.filter(p => (p.paymentMethod || '').toLowerCase().includes('gcash')).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
-    const totalCash = paidPayments.filter(p => {
-      const m = (p.paymentMethod || '').toLowerCase();
-      return !m.includes('gcash') && (m.includes('cash') || m === 'cash');
-    }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
-    return { totalCollections, totalTransactions, totalGCash, totalCash };
-  }, [payments, totalCount]);
 
   const getPageNumbers = (currentPage, totalPages) => {
     const pages = [];
@@ -167,15 +136,20 @@ function StaffPayment() {
   return (
     <div className="adm-reports-container">
       <PageHeader
-        icon={
-          <PaymentsIcon />
-        }
+        icon={<PaymentsIcon />}
         title="Payments"
-        subtitle="View and manage payment transactions"
-        
+        subtitle="View verified homeowner payments and official transaction receipts"
+        actions={
+          <Button
+            onClick={exportToCSV}
+            icon="download"
+            disabled={exporting || payments.length === 0}
+            style={{ marginLeft: 8 }}
+          >
+            {exporting ? 'Exporting...' : 'Export CSV'}
+          </Button>
+        }
       />
-
-      
 
       <SearchFilter
         searchQuery={searchQuery}
@@ -191,6 +165,7 @@ function StaffPayment() {
               { label: 'All Methods', value: '' },
               { label: 'Cash', value: 'cash' },
               { label: 'GCash', value: 'gcash' },
+              { label: 'Advance Credit', value: 'advance credit' },
             ]
           },
           {
@@ -239,15 +214,64 @@ function StaffPayment() {
         onClear={clearFilters}
       />
 
-      <PaymentTable
-        payments={payments}
-        loading={loading}
-        error={error}
-        formatCurrency={formatCurrency}
-        formatDate={formatDate}
-        onView={handleView}
-        title="Payments"
-      />
+      {/* Toggle View: Visual Cards vs Table */}
+      <div className="acc-view-toggle-bar">
+        <div className="acc-view-stats">
+          Showing <strong>{Math.min(itemsPerPage, payments.length)}</strong> of <strong>{totalCount}</strong> payments recorded
+        </div>
+        <div className="acc-view-mode-btns">
+          <button
+            type="button"
+            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+            onClick={() => setViewMode('grid')}
+            title="Card Grid View"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+            </svg>
+            Cards
+          </button>
+          <button
+            type="button"
+            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
+            onClick={() => setViewMode('table')}
+            title="Standard Table View"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            Table
+          </button>
+        </div>
+      </div>
+
+      {viewMode === 'grid' ? (
+        <PaymentsCardGrid
+          payments={payments}
+          loading={loading}
+          formatCurrency={formatCurrency}
+          formatDate={formatDate}
+          onView={handleView}
+        />
+      ) : (
+        <PaymentTable
+          payments={payments}
+          loading={loading}
+          error={error}
+          formatCurrency={formatCurrency}
+          formatDate={formatDate}
+          onView={handleView}
+          title="Payments List"
+        />
+      )}
 
       {totalPages > 1 && (
         <div className="vt-pagination">
@@ -263,9 +287,9 @@ function StaffPayment() {
                 setCurrentPage(1);
               }}
             >
-              <option value={10}>10 / page</option>
-              <option value={25}>25 / page</option>
-              <option value={50}>50 / page</option>
+              <option value={12}>12 / page</option>
+              <option value={24}>24 / page</option>
+              <option value={48}>48 / page</option>
             </select>
             <button
               className="vt-pagination-btn"

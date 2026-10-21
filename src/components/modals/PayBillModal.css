@@ -25,7 +25,7 @@
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
   overflow: hidden;
   animation: pbm-slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -42,7 +42,7 @@
   align-items: center;
   padding: 18px 24px;
   background: #0B2239;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: none;
 }
 
 .pbm-modal-title {
@@ -203,7 +203,8 @@
 /* Actions Footer */
 .pbm-modal-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  align-items: center;
   gap: 10px;
   padding: 16px 24px;
   background: #f8fafc;

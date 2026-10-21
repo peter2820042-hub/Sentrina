@@ -162,14 +162,14 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
 
       {/* Admin / Staff Process Cash Payment Action Button */}
       {isUnpaid && onMarkAsPaid && (
-        <div className="vbm-footer" style={{ padding: '16px 24px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+        <div className="vbm-footer" style={{ padding: '16px 24px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'center', gap: '10px' }}>
           <button
             type="button"
             className="btn btn-primary"
             style={{
               padding: '10px 22px',
-              background: '#0B2239',
-              borderColor: '#0B2239',
+              background: '#2563eb',
+              borderColor: '#2563eb',
               borderRadius: '9px',
               fontSize: '13.5px',
               fontWeight: '700',
@@ -186,7 +186,7 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
               <rect x="2" y="5" width="20" height="14" rx="2" />
               <line x1="2" y1="10" x2="22" y2="10" />
             </svg>
-            <span>Process Cash Payment</span>
+            <span>Pay</span>
           </button>
         </div>
       )}
@@ -241,7 +241,7 @@ function PaymentViewContent({ data: payment, peso, formatDateFn , onClose}) {
         <div className="vbm-hero-box">
           <div>
             <span className="vbm-hero-label">Amount Confirmed</span>
-            <div className="vbm-hero-amount" style={{ color: isPaid ? '#059669' : '#0B2239' }}>
+            <div className="vbm-hero-amount" style={{ color: isPaid ? '#059669' : '#2563eb' }}>
               {peso(payment.amount || payment.netAmount)}
             </div>
           </div>

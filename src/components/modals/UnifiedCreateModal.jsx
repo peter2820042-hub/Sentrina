@@ -836,7 +836,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   Submitting...
                 </span>
               ) : (
-                'Submit Report'
+                'Submit'
               )}
             </button>
           </div>
@@ -1049,7 +1049,7 @@ function CreateHomeownerModal({
                   Creating...
                 </span>
               ) : (
-                'Create Homeowner'
+                'Create'
               )}
             </button>
           </div>
@@ -1184,7 +1184,7 @@ function CreateStaffModal({
                   Creating...
                 </span>
               ) : (
-                'Create Staff Member'
+                'Create'
               )}
             </button>
           </div>
