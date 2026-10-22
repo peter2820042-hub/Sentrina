@@ -8,7 +8,6 @@ import { ViolationsIcon } from '../../assets/Icons';
 import { CreateReportViolationModal } from '../../components/modals/UnifiedCreateModal';
 import { ViewViolationsModal, ViewReportedViolationModal } from '../../components/modals/UnifiedViewModal';
 import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
-import PayViolationModal from '../../components/modals/PayViolationModal';
 import AppealModal from '../../components/modals/AppealModal';
 import Button from '../../components/buttons/Button';
 import '../../components/table/Table.css';

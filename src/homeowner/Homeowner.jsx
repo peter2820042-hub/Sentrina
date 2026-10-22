@@ -6,7 +6,6 @@ import Dashboard from './pages/Dashboard';
 import Violations from './pages/Violations';
 import Bills from './pages/Bills';
 import PaymentTransaction from './pages/PaymentTransaction';
-import PaymentVerification from './pages/PaymentVerification';
 import Emergency from './pages/Emergency';
 import Profile from './pages/Profile';
 import PageTransition from '../layouts/PageTransition';
@@ -70,9 +69,7 @@ function User({ user, onLogout }) {
               <Route path="/payment-transaction" element={<PaymentTransaction user={user} />} />
               <Route path="/paymenthistory" element={<PaymentTransaction user={user} />} />
               <Route path="/bills" element={<Bills user={user} />} />
-              <Route path="/bills/verify/:paymentId" element={<PaymentVerification user={user} />} />
               <Route path="/payment" element={<Bills user={user} />} />
-              <Route path="/payment/verify/:paymentId" element={<PaymentVerification user={user} />} />
               <Route path="/violations" element={<Violations user={user} />} />
               <Route path="/emergency" element={<Emergency user={user} />} />
               <Route path="/profile" element={<Profile user={user} />} />
