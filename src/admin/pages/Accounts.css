@@ -359,24 +359,4 @@
   }
 }
 
-/* Responsive */
-@media (max-width: 1024px) {
-  .sr-tables-grid {
-    grid-template-columns: 1fr;
-  }
-}
 
-@media (max-width: 768px) {
-  .adm-reports-container {
-    padding: 0.9rem;
-  }
-
-  .adm-add-btn {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .sr-tables-grid {
-    grid-template-columns: 1fr;
-  }
-}

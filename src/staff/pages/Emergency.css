@@ -89,13 +89,3 @@
 .ga-active-banner strong {
   font-weight: 700;
 }
-
-@media (max-width: 768px) {
-  .vw-premium-container {
-    padding: 12px;
-  }
-
-  .vw-tab-content {
-    padding: 16px;
-  }
-}

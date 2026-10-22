@@ -289,24 +289,4 @@ body {
   color: #ffffff;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .title {
-    font-size: 2.5rem;
-  }
-  
-  .description {
-    font-size: 1rem;
-  }
-  
-  .cta-group {
-    flex-direction: column;
-    gap: 12px;
-  }
-  
-  .footer-content {
-    flex-direction: column;
-    gap: 16px;
-    text-align: center;
-  }
-}
+
