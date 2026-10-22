@@ -63,32 +63,56 @@
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  letter-spacing: 0.2px;
   white-space: nowrap;
 }
 
 .bv-status-badge.paid,
-.bv-status-badge.resolved {
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
+.bv-status-badge.resolved,
+.bv-status-badge.active,
+.bv-status-badge.approved,
+.bv-status-badge.success {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
-.bv-status-badge.pending {
-  background: #fffbeb;
-  color: #d97706;
-  border: 1px solid #fde68a;
+.bv-status-badge.warning {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  font-weight: 700;
+}
+
+.bv-status-badge.pending,
+.bv-status-badge.pending_review,
+.bv-status-badge.in_progress {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
 .bv-status-badge.unpaid,
-.bv-status-badge.overdue {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
+.bv-status-badge.acknowledged {
+  background: #ffedd5;
+  color: #c2410c;
+  border: 1px solid rgba(234, 88, 12, 0.25);
+}
+
+.bv-status-badge.overdue,
+.bv-status-badge.rejected,
+.bv-status-badge.blocked,
+.bv-status-badge.suspended,
+.bv-status-badge.inactive,
+.bv-status-badge.failed,
+.bv-status-badge.error {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid rgba(239, 68, 68, 0.25);
 }
 
 .bv-amount-box {

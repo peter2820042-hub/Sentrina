@@ -238,21 +238,47 @@
 }
 
 .status-pill {
+  display: inline-flex;
+  align-items: center;
   padding: 4px 10px;
   border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  letter-spacing: 0.2px;
+  border: 1px solid transparent;
 }
 
-.status-pill.pending {
+.status-pill.pending,
+.status-pill.under_review,
+.status-pill.in_progress {
   background: #fef3c7;
   color: #92400e;
+  border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
-.status-pill.resolved {
+.status-pill.resolved,
+.status-pill.paid,
+.status-pill.approved,
+.status-pill.active {
   background: #d1fae5;
   color: #065f46;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.status-pill.rejected,
+.status-pill.overdue,
+.status-pill.critical {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.status-pill.acknowledged,
+.status-pill.unpaid {
+  background: #ffedd5;
+  color: #c2410c;
+  border: 1px solid rgba(234, 88, 12, 0.25);
 }
 
 .btn-view-details {
