@@ -59,12 +59,12 @@
 .account-tabs-unified {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: transparent;
-  padding: 0;
-  border-radius: 0;
-  border: none;
-  box-shadow: none;
+  gap: 6px;
+  background: #f1f5f9;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
   flex-wrap: nowrap;
   white-space: nowrap;
 }
@@ -73,35 +73,32 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 18px;
-  border: 1px solid #cbd5e1;
+  padding: 8px 16px;
+  border: 1px solid #e2e8f0;
   background: #ffffff;
-  color: #334155;
+  color: #64748b;
   font-size: 13.5px;
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: 9px;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   white-space: nowrap;
   flex-shrink: 0;
   user-select: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .account-tab-btn:hover {
   color: #0f172a;
   background: #f8fafc;
-  border-color: #94a3b8;
-  transform: translateY(-1px);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
+  border-color: #cbd5e1;
 }
 
 .account-tab-btn.active {
   background: #0B2239;
   color: #ffffff;
   border-color: #0B2239;
-  box-shadow: 0 4px 12px rgba(11, 34, 57, 0.25);
-  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(11, 34, 57, 0.25);
 }
 
 .account-tab-icon {
@@ -254,13 +251,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 0;
-  margin-bottom: 16px;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 14px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .account-filters-row {
