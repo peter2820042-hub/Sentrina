@@ -237,8 +237,17 @@ function PaymentViewContent({ data: payment, peso, formatDateFn, onClose }) {
 
         {/* Amount & Status Center Box */}
         <div style={{ textAlign: 'center', padding: '20px 0', borderBottom: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Amount Paid</div>
-          <div style={{ fontSize: '32px', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>{peso(gross)}</div>
+          <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            {(payment.feeAmount > 0 || payment.paymongoFeeAmount > 0) ? 'Net Amount Received' : 'Amount Paid'}
+          </div>
+          <div style={{ fontSize: '32px', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>
+            {peso((payment.feeAmount > 0 || payment.paymongoFeeAmount > 0) ? (payment.netAmount ?? (gross - (payment.feeAmount || payment.paymongoFeeAmount))) : gross)}
+          </div>
+          {(payment.feeAmount > 0 || payment.paymongoFeeAmount > 0) && (
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginBottom: '6px' }}>
+              Gross: <span style={{ textDecoration: 'line-through' }}>{peso(gross)}</span> • <span style={{ color: '#dc2626', fontWeight: 600 }}>- {peso(payment.feeAmount || payment.paymongoFeeAmount)} Fee (12% VAT inc.)</span>
+            </div>
+          )}
           <div style={{ display: 'inline-block', background: statusBg, color: statusColor, fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '0px' }}>
             {isPaid ? '✓ PAID' : isRejected ? 'FAILED' : 'PENDING'}
           </div>
@@ -277,6 +286,25 @@ function PaymentViewContent({ data: payment, peso, formatDateFn, onClose }) {
             <span style={{ color: '#64748b' }}>Date</span>
             <span style={{ fontWeight: 600, color: '#0f172a' }}>{formatDateFn(payment.paymentDate || payment.createdAt)}</span>
           </div>
+
+          {(payment.feeAmount > 0 || payment.paymongoFeeAmount > 0) && (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#64748b' }}>Gross Total Paid</span>
+                <span style={{ fontWeight: 600, color: '#0f172a' }}>{peso(gross)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#dc2626' }}>PayMongo Fee (12% VAT inc.)</span>
+                <span style={{ fontWeight: 600, color: '#dc2626' }}>- {peso(payment.feeAmount || payment.paymongoFeeAmount)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #e2e8f0', paddingTop: '6px' }}>
+                <span style={{ color: '#0f172a', fontWeight: 700 }}>Net Amount Deposited</span>
+                <span style={{ fontWeight: 800, color: '#059669' }}>
+                  {peso(payment.netAmount ?? (gross - (payment.feeAmount || payment.paymongoFeeAmount)))}
+                </span>
+              </div>
+            </>
+          )}
 
           {payment.paymongoPaymentId && (
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>

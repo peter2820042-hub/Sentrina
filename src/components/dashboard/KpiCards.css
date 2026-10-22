@@ -1,4 +1,4 @@
-/* Modern KPI Cards - Always Horizontal */
+/* Modern KPI Cards - Always Horizontal on Desktop, Grid on Tablets, Clean Compact Cards on Mobile */
 .kpi-grid {
   display: grid;
   grid-auto-flow: column;
@@ -8,7 +8,15 @@
   width: 100%;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
+  .kpi-grid {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 640px) {
   .kpi-grid {
     display: grid !important;
     grid-template-columns: repeat(2, 1fr) !important;
@@ -22,30 +30,62 @@
     flex: none !important;
     min-width: 0 !important;
     width: 100% !important;
-    padding: 12px 10px;
-    gap: 8px;
-    border-radius: 12px;
-    box-sizing: border-box;
+    padding: 12px 10px !important;
+    gap: 10px !important;
+    border-radius: 12px !important;
+    box-sizing: border-box !important;
+    align-items: center !important;
   }
 
   .kpi-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+    flex-shrink: 0 !important;
   }
 
   .kpi-icon svg {
-    width: 16px;
-    height: 16px;
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  .kpi-content {
+    flex: 1 !important;
+    min-width: 0 !important;
   }
 
   .kpi-value {
-    font-size: 16px;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    color: #0f172a !important;
   }
 
   .kpi-label {
-    font-size: 10px;
-    margin-top: 2px;
+    font-size: 11px !important;
+    color: #64748b !important;
+    margin-top: 2px !important;
+    white-space: normal !important;
+    line-height: 1.25 !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .kpi-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .kpi-card {
+    padding: 12px 14px !important;
+  }
+
+  .kpi-value {
+    font-size: 18px !important;
   }
 }
 
@@ -100,38 +140,38 @@
 }
 
 .kpi-icon.dues {
-  background: #fffbeb;
-  color: #d97706;
+  background: #f0fdf4;
+  color: #16a34a;
 }
 
 .kpi-icon.amount {
-  background: #eff6ff;
-  color: #3b82f6;
+  background: #f0fdf4;
+  color: #16a34a;
 }
 
 .kpi-icon.unpaid {
-  background: #fffbeb;
-  color: #d97706;
-}
-
-.kpi-icon.alerts {
-  background: #fffbeb;
-  color: #d97706;
-}
-
-.kpi-icon.due-date {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.kpi-icon.violations {
   background: #fef2f2;
   color: #ef4444;
 }
 
+.kpi-icon.alerts {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.kpi-icon.due-date {
+  background: #f8fafc;
+  color: #475569;
+}
+
+.kpi-icon.violations {
+  background: #fff1f2;
+  color: #e11d48;
+}
+
 .kpi-icon.total-payments {
   background: #eff6ff;
-  color: #3b82f6;
+  color: #2563eb;
 }
 
 .kpi-icon.pending-review {
@@ -140,28 +180,28 @@
 }
 
 .kpi-icon.approved-today {
-  background: #fef2f2;
-  color: #ef4444;
+  background: #f0fdf4;
+  color: #16a34a;
 }
 
 .kpi-icon.active-homeowners {
-  background: #ecfdf5;
-  color: #059669;
+  background: #f0fdf4;
+  color: #16a34a;
 }
 
 .kpi-icon.inactive-homeowners {
-  background: #fef2f2;
-  color: #ef4444;
+  background: #f8fafc;
+  color: #64748b;
 }
 
 .kpi-icon.total-blocks {
-  background: #fffbeb;
-  color: #d97706;
+  background: #eff6ff;
+  color: #3b82f6;
 }
 
 .kpi-icon.visitors-inside {
   background: #eff6ff;
-  color: #3b82f6;
+  color: #2563eb;
 }
 
 .kpi-icon.pending-requests {
@@ -171,7 +211,7 @@
 
 .kpi-icon.active-incidents {
   background: #fef2f2;
-  color: #ef4444;
+  color: #dc2626;
 }
 
 .kpi-icon.gcash-payments {
@@ -180,8 +220,8 @@
 }
 
 .kpi-icon.cash-payments {
-  background: #fefce8;
-  color: #ca8a04;
+  background: #f0fdf4;
+  color: #059669;
 }
 
 .kpi-icon.active-alerts {
