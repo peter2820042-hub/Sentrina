@@ -31,6 +31,7 @@ function Dashboard({ user }) {
   const [recentBills, setRecentBills] = useState([]);
   const [allUserBills, setAllUserBills] = useState([]);
   const [paymentHistory, setPaymentHistory] = useState([]);
+  const [notices, setNotices] = useState([]);
 
   // House information state for required initial modal popup
   const [houseInfo, setHouseInfo] = useState(null);
@@ -50,13 +51,14 @@ function Dashboard({ user }) {
 
     const fetchData = async () => {
       try {
-        const [billsRes, allBillsRes, paymentsRes, violationsRes, outstandingRes, notificationsRes] = await Promise.all([
+        const [billsRes, allBillsRes, paymentsRes, violationsRes, outstandingRes, notificationsRes, myNotifRes] = await Promise.all([
           fetch(`/api/bills/user/${encodeURIComponent(lotNumber)}/unpaid`),
           fetch(`/api/bills/user/${encodeURIComponent(lotNumber)}`),
           fetch(`/api/payments/user/${encodeURIComponent(lotNumber)}`),
           fetch(`/api/violations/user/${encodeURIComponent(lotNumber)}`),
           fetch(`/api/payments/outstanding/${encodeURIComponent(lotNumber)}`),
-          fetch('/api/notifications/unread-count')
+          fetch('/api/notifications/unread-count'),
+          fetch('/api/notifications/my-notifications?page=1&limit=5')
         ]);
 
         const billsData = await billsRes.json();
@@ -65,6 +67,8 @@ function Dashboard({ user }) {
         const violationsData = await violationsRes.json();
         const outstandingData = outstandingRes.ok ? await outstandingRes.json() : null;
         const notifData = notificationsRes.ok ? await notificationsRes.json() : { count: 0 };
+        const myNotifData = myNotifRes.ok ? await myNotifRes.json() : { data: [] };
+        setNotices(Array.isArray(myNotifData?.data) ? myNotifData.data : []);
 
         const unpaidBills = Array.isArray(billsData) ? billsData : [];
         const allBills = Array.isArray(allBillsData) ? allBillsData : [];
@@ -419,6 +423,76 @@ function Dashboard({ user }) {
                 />
               </AreaChart>
             </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Community & Account Notices Section */}
+        <div className="adm-chart-card" style={{ display: 'flex', flexDirection: 'column' }}>
+          <div className="adm-chart-header" style={{ marginBottom: '14px', alignItems: 'center' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a', letterSpacing: '-0.01em' }}>
+                Community &amp; Account Notices
+              </h3>
+              <span style={{ fontSize: '12px', color: '#64748b' }}>Official reminders, billing alerts, and HOA notices</span>
+            </div>
+            {kpis.unreadAlerts > 0 && (
+              <span style={{
+                background: '#fee2e2',
+                color: '#dc2626',
+                fontSize: '11.5px',
+                fontWeight: '700',
+                padding: '3px 10px',
+                borderRadius: '12px'
+              }}>
+                {kpis.unreadAlerts} New
+              </span>
+            )}
+          </div>
+
+          <div className="alerts-list" style={{ maxHeight: '225px', overflowY: 'auto', paddingRight: '4px' }}>
+            {notices.length === 0 ? (
+              <div className="empty-widget-text">
+                No recent notices or announcements.
+              </div>
+            ) : (
+              notices.map((notice) => {
+                const isUnread = (notice.status || '').toLowerCase() === 'unread';
+                const dateStr = notice.created_at || notice.createdAt
+                  ? new Date(notice.created_at || notice.createdAt).toLocaleDateString('en-PH', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric'
+                    })
+                  : '';
+                return (
+                  <div
+                    key={notice.id}
+                    className={`alert-item ${isUnread ? 'unread' : ''}`}
+                    onClick={async () => {
+                      if (isUnread) {
+                        try {
+                          await fetch(`/api/notifications/${notice.id}/read`, { method: 'PUT' });
+                          setNotices(prev => prev.map(n => n.id === notice.id ? { ...n, status: 'read' } : n));
+                          setKpis(prev => ({ ...prev, unreadAlerts: Math.max((prev.unreadAlerts || 1) - 1, 0) }));
+                        } catch (e) {
+                          console.error(e);
+                        }
+                      }
+                    }}
+                    style={{ cursor: isUnread ? 'pointer' : 'default' }}
+                  >
+                    {isUnread && <span className="alert-dot" />}
+                    <div className="alert-content">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                        <span className="alert-title">{notice.title || 'HOA Notice'}</span>
+                        {dateStr && <span className="alert-time">{dateStr}</span>}
+                      </div>
+                      <p className="alert-msg">{notice.message}</p>
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       </div>

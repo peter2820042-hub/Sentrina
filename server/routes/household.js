@@ -4,6 +4,7 @@
 import express from 'express';
 import pool from '../config/db.js';
 import { validate, householdMemberCreateSchema, householdMemberUpdateSchema, vehicleCreateSchema, vehicleUpdateSchema } from '../utils/validate.js';
+import { checkSanctions } from '../middlewares/checkSanctions.js';
 
 const router = express.Router();
 
@@ -108,8 +109,8 @@ router.get('/vehicles/:homeowner_id', async (req, res) => {
   }
 });
 
-// POST create a vehicle
-router.post('/vehicles', validate(vehicleCreateSchema), async (req, res) => {
+// POST create a vehicle (Sanctioned if active summon / overdue violation)
+router.post('/vehicles', checkSanctions, validate(vehicleCreateSchema), async (req, res) => {
   const { homeowner_id, model, type, color, plate_number, make_model_color, cs_number } = req.validatedBody;
 
   try {

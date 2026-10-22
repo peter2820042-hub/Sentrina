@@ -10,6 +10,9 @@ function Button({ type,
   loading = false,
   disabled = false,
   size = 'md',
+  count,
+  alert = false,
+  active = false,
   onView,
   onEdit,
   onDelete,
@@ -191,9 +194,11 @@ function Button({ type,
   };
 
   const isExport = variant === 'csv' || variant === 'pdf';
-  const baseClass = isExport ? `exp-btn exp-btn-${variant}` : `btn-${variant}`;
+  const resolvedVariant = active ? 'primary' : variant;
+  const baseClass = isExport ? `exp-btn exp-btn-${variant}` : `btn-${resolvedVariant}`;
   const sizeClass = size === 'sm' ? 'btn-sm' : '';
-  const btnClass = `${baseClass} ${className} ${sizeClass}`.trim();
+  const activeClass = active ? 'active' : '';
+  const btnClass = `${baseClass} ${activeClass} ${className} ${sizeClass}`.trim().replace(/\s+/g, ' ');
 
   return (
     <button
@@ -209,8 +214,60 @@ function Button({ type,
       ) : (
         icon ? icons[icon] : null
       )}
-      {children}
+      <span>{children}</span>
+      {count !== undefined && count !== null && (
+        <span className={`btn-tab-count ${alert ? 'alert' : ''}`}>
+          {count}
+        </span>
+      )}
     </button>
+  );
+}
+
+/**
+ * ViewModeToggle - Reusable component for Cards / Table / Archive buttons
+ */
+export function ViewModeToggle({
+  viewMode,
+  onViewModeChange,
+  showArchive = false,
+  isArchive = false,
+  onToggleArchive,
+  rightActions = null,
+}) {
+  return (
+    <div className="acc-view-toggle-bar">
+      <div className="acc-view-mode-btns">
+        <Button
+          active={viewMode === 'grid'}
+          variant={viewMode === 'grid' ? 'primary' : 'secondary'}
+          onClick={() => onViewModeChange('grid')}
+        >
+          Cards
+        </Button>
+        <Button
+          active={viewMode === 'table'}
+          variant={viewMode === 'table' ? 'primary' : 'secondary'}
+          onClick={() => onViewModeChange('table')}
+        >
+          Table
+        </Button>
+        {showArchive && onToggleArchive && (
+          <Button
+            active={isArchive}
+            variant={isArchive ? 'primary' : 'secondary'}
+            onClick={onToggleArchive}
+          >
+            {isArchive ? 'Back' : 'Archive'}
+          </Button>
+        )}
+      </div>
+      {rightActions && (
+        <div className="acc-view-mode-btns" style={{ marginLeft: 'auto' }}>
+          {rightActions}
+        </div>
+      )}
+    </div>
   );
 }
 

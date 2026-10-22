@@ -2,18 +2,20 @@ import React from 'react';
 import './PageHeader.css';
  
 function PageHeader({ icon, title, subtitle, actions, infoNotice }) {
+  // If actions exist, keep the container with actions in their exact same right-aligned position.
+  // If no actions and no infoNotice, render nothing since title and subtitle are now located in the Main Header.
+  if (!actions && !infoNotice) {
+    return null;
+  }
+
   return (
     <>
-      <div className="ph-container">
-      <div className="ph-left">
-        {icon && <div className="ph-icon">{icon}</div>}
-        <div className="ph-text">
-          <h2 className="ph-title">{title}</h2>
-          {subtitle && <p className="ph-subtitle">{subtitle}</p>}
+      {actions && (
+        <div className="ph-container ph-actions-only">
+          <div className="ph-left" />
+          <div className="ph-actions">{actions}</div>
         </div>
-      </div>
-      {actions && <div className="ph-actions">{actions}</div>}
-    </div>
+      )}
       {infoNotice && (
         <div className="ph-info-banner">
           <div className="banner-text">

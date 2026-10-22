@@ -42,84 +42,72 @@ input {
 }
 
 /* User container */
-.user-container {
-  display: flex;
-  min-height: 100vh;
-  position: relative;
-  background-color: #f8fafc;
-  width: 100%;
-  overflow-x: hidden;
-}
-
-/* Admin container */
-.admin-container {
-  display: flex;
-  min-height: 100vh;
-  position: relative;
-  background-color: #f8fafc;
-  width: 100%;
-  overflow-x: hidden;
-}
-
-/* Staff container */
+.user-container,
+.admin-container,
 .staff-container {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
   position: relative;
   background-color: #f8fafc;
   width: 100%;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
-/* Main content area */
-.main-content {
+/* App viewport wrapper (Header + Scrollable Page Body) */
+.app-viewport-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+  overflow: hidden;
+  background-color: #f8fafc;
+}
+
+/* Main content area (Scrollable Page Body) */
+.main-content,
+.admin-content,
+.staff-content,
+.app-scroll-content {
   flex: 1;
   padding: 0 16px 24px;
   background-color: #f8fafc;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
   min-width: 0;
 }
 
-.main-content::-webkit-scrollbar {
-  display: none;
+.main-content::-webkit-scrollbar,
+.admin-content::-webkit-scrollbar,
+.staff-content::-webkit-scrollbar,
+.app-scroll-content::-webkit-scrollbar {
+  width: 6px;
 }
 
-/* Admin content area */
-.admin-content {
-  flex: 1;
-  padding: 0 16px 24px;
-  background-color: #f8fafc;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  min-width: 0;
-}
-
-.admin-content::-webkit-scrollbar {
-  display: none;
-}
-
-/* Staff content area */
-.staff-content {
-  flex: 1;
-  padding: 0 16px 24px;
-  background-color: #f8fafc;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  min-width: 0;
-}
-
-.staff-content::-webkit-scrollbar {
-  display: none;
+.main-content::-webkit-scrollbar-thumb,
+.admin-content::-webkit-scrollbar-thumb,
+.staff-content::-webkit-scrollbar-thumb,
+.app-scroll-content::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
 }
 
 /* Page container styles */
+.page-layout-container,
+.adm-reports-container,
+.admin-page-container {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
 .page-container {
   max-width: 1200px;
   margin: 0 auto;

@@ -252,6 +252,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  margin-top: -6px;
   margin-bottom: 14px;
   flex-wrap: nowrap;
   overflow-x: auto;

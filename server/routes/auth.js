@@ -118,7 +118,7 @@ router.post('/login', validate(loginSchema), async (req, res) => {
 
 // ============ REGISTER ============
 router.post('/register', validate(registerSchema), async (req, res) => {
-  const { username, password, role, lot_number, block, email, phone, position, full_name } = req.validatedBody;
+  const { username, password, role, lot_number, block, email, phone, position, full_name, first_name, last_name } = req.validatedBody;
    
   const normalizedRole = role.toString().trim();
 

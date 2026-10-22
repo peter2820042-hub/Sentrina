@@ -356,104 +356,6 @@ function Accounts() {
 
   return (
     <div className="adm-reports-container">
-      <PageHeader
-        icon={
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-        }
-        title="Accounts & Resident Management"
-        subtitle="Manage subdivision homeowners, authorized staff personnel, and registrations"
-        actions={
-          <>
-            {accountTab === 'homeowners' && (
-              <Button onClick={() => setShowModal(true)}>Create Homeowner</Button>
-            )}
-            {accountTab === 'staff' && (
-              <Button onClick={handleAddStaffClick}>Create Staff Member</Button>
-            )}
-
-          </>
-        }
-      />
-
-      <div className="account-tabs-row">
-        <div className="account-tabs-unified" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={accountTab === 'homeowners'}
-            className={`account-tab-btn ${accountTab === 'homeowners' ? 'active' : ''}`}
-            onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <span className="account-tab-label">Homeowners</span>
-            <span className="account-tab-count">{homeowners.length}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={accountTab === 'staff'}
-            className={`account-tab-btn ${accountTab === 'staff' ? 'active' : ''}`}
-            onClick={() => { setAccountTab('staff'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <span className="account-tab-label">Staff Personnel</span>
-            <span className="account-tab-count">{accounts.length}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={accountTab === 'approvals'}
-            className={`account-tab-btn ${accountTab === 'approvals' ? 'active' : ''}`}
-            onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 11l3 3L22 4" />
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-            </svg>
-            <span className="account-tab-label">Registrations &amp; Approvals</span>
-            <span className="account-tab-count">{signedAccounts.length}</span>
-          </button>
-        </div>
-
-        {accountTab === 'approvals' && selectedSignedAccount && (
-          <div className="account-actions">
-            <button
-              className="account-action-btn approve"
-              onClick={() => { handleApprove(selectedSignedAccount); setSelectedSignedAccount(null); }}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              Approve Selected
-            </button>
-            <button
-              className="account-action-btn reject"
-              onClick={() => { handleReject(selectedSignedAccount); setSelectedSignedAccount(null); }}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-              Reject Selected
-            </button>
-          </div>
-        )}
-      </div>
 
       {/* Unified Search Filter with Dynamic Blocks & Lots */}
       <SearchFilter
@@ -498,42 +400,65 @@ function Accounts() {
         onClear={clearFilters}
       />
 
-      {/* Toggle View: Visual Cards vs Table */}
-      <div className="acc-view-toggle-bar">
-        <div className="acc-view-stats">
-          Showing <strong>{Math.min(12, accountTab === 'homeowners' ? filteredHomeowners.length : accountTab === 'staff' ? filteredAccounts.length : displayedSignedAccounts.length)}</strong> of <strong>{accountTab === 'homeowners' ? filteredHomeowners.length : accountTab === 'staff' ? filteredAccounts.length : displayedSignedAccounts.length}</strong> {accountTab === 'homeowners' ? 'homeowners' : accountTab === 'staff' ? 'staff members' : 'registrations'}
+      <div className="account-tabs-row">
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <Button
+            active={accountTab === 'homeowners'}
+            variant={accountTab === 'homeowners' ? 'primary' : 'secondary'}
+            count={homeowners.length}
+            onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); clearFilters(); }}
+          >
+            Homeowners
+          </Button>
+          <Button
+            active={accountTab === 'staff'}
+            variant={accountTab === 'staff' ? 'primary' : 'secondary'}
+            count={accounts.length}
+            onClick={() => { setAccountTab('staff'); setSelectedSignedAccount(null); clearFilters(); }}
+          >
+            Staff Personnel
+          </Button>
+          <Button
+            active={accountTab === 'approvals'}
+            variant={accountTab === 'approvals' ? 'primary' : 'secondary'}
+            count={signedAccounts.length}
+            onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); clearFilters(); }}
+          >
+            Registrations & Approvals
+          </Button>
         </div>
-        <div className="acc-view-mode-btns">
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-            onClick={() => setViewMode('grid')}
-            title="Card Grid View"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-            </svg>
-            Cards
-          </button>
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
-            onClick={() => setViewMode('table')}
-            title="Standard Table View"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="8" y1="6" x2="21" y2="6" />
-              <line x1="8" y1="12" x2="21" y2="12" />
-              <line x1="8" y1="18" x2="21" y2="18" />
-              <line x1="3" y1="6" x2="3.01" y2="6" />
-              <line x1="3" y1="12" x2="3.01" y2="12" />
-              <line x1="3" y1="18" x2="3.01" y2="18" />
-            </svg>
-            Table
-          </button>
+
+        {accountTab === 'approvals' && selectedSignedAccount && (
+          <div className="account-actions">
+            <button
+              className="account-action-btn approve"
+              onClick={() => { handleApprove(selectedSignedAccount); setSelectedSignedAccount(null); }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              Approve Selected
+            </button>
+            <button
+              className="account-action-btn reject"
+              onClick={() => { handleReject(selectedSignedAccount); setSelectedSignedAccount(null); }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+              Reject Selected
+            </button>
+          </div>
+        )}
+
+        <div className="account-top-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center', marginLeft: 'auto' }}>
+          <Button onClick={() => setShowModal(true)}>
+            Create Homeowner
+          </Button>
+          <Button onClick={handleAddStaffClick} variant="secondary">
+            Create Staff Member
+          </Button>
         </div>
       </div>
 
@@ -604,7 +529,7 @@ function Accounts() {
             onReject={handleReject}
             onView={handleViewSignedAccount}
             onRowClick={setSelectedSignedAccount}
-            showActions={false}
+            showActions={true}
           />
         )
       )}

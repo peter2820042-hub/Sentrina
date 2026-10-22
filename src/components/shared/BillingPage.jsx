@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
-import Button from '../../components/buttons/Button';
+import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import NotifyUnpaidButton from '../buttons/NotifyUnpaidButton';
 import { CreateBillModal } from '../../components/modals/UnifiedCreateModal';
 import BillingTable from '../../components/table/BillingTable';
@@ -56,7 +56,7 @@ function BillingPage({ user, role }) {
   const [activeTab, setActiveTab] = useState('bills');
   const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(12);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [searchQuery, setSearchQuery] = useState('');
 
   const [filterBlock, setFilterBlock] = useState('');
@@ -460,30 +460,6 @@ function BillingPage({ user, role }) {
         }
         title="Billing"
         subtitle="Manage resident bills, payments, and financial records"
-        actions={
-          <>
-            <NotifyUnpaidButton onCompleted={fetchBills} />
-            {(isAdmin || role === 'staff') && (
-              <>
-                <Button
-                  onClick={() => setShowAdvanceModal(true)}
-                  icon="wallet"
-                  style={{
-                    marginLeft: 8,
-                    background: '#059669',
-                    borderColor: '#059669',
-                    color: '#ffffff'
-                  }}
-                >
-                  Accept Advance Payment
-                </Button>
-                <Button onClick={openGenerateModal} style={{ marginLeft: 8 }}>
-                  Generate Monthly Dues
-                </Button>
-              </>
-            )}
-          </>
-        }
       />
 
       <SearchFilter
@@ -554,43 +530,31 @@ function BillingPage({ user, role }) {
       />
 
       {/* Toggle View: Visual Cards vs Table */}
-      <div className="acc-view-toggle-bar">
-        <div className="acc-view-stats">
-          Showing <strong>{Math.min(12, bills.length)}</strong> of <strong>{bills.length}</strong> {activeTab === 'archive' ? 'archived records' : 'active statements'}
-        </div>
-        <div className="acc-view-mode-btns">
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-            onClick={() => setViewMode('grid')}
-            title="Card Grid View"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-            </svg>
-            Cards
-          </button>
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
-            onClick={() => setViewMode('table')}
-            title="Standard Table View"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="8" y1="6" x2="21" y2="6" />
-              <line x1="8" y1="12" x2="21" y2="12" />
-              <line x1="8" y1="18" x2="21" y2="18" />
-              <line x1="3" y1="6" x2="3.01" y2="6" />
-              <line x1="3" y1="12" x2="3.01" y2="12" />
-              <line x1="3" y1="18" x2="3.01" y2="18" />
-            </svg>
-            Table
-          </button>
-        </div>
-      </div>
+      <ViewModeToggle
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        showArchive={true}
+        isArchive={activeTab === 'archive'}
+        onToggleArchive={() => setActiveTab(activeTab === 'bills' ? 'archive' : 'bills')}
+        rightActions={
+          <>
+            <NotifyUnpaidButton onCompleted={fetchBills} />
+            {(isAdmin || role === 'staff') && (
+              <>
+                <Button
+                  onClick={() => setShowAdvanceModal(true)}
+                  variant="success"
+                >
+                  Accept Advance Payment
+                </Button>
+                <Button onClick={openGenerateModal}>
+                  Generate Monthly Dues
+                </Button>
+              </>
+            )}
+          </>
+        }
+      />
 
       {viewMode === 'grid' ? (
         <BillsCardGrid
@@ -602,53 +566,6 @@ function BillingPage({ user, role }) {
           onDelete={handleDeleteBill}
           onRestore={handleRestoreBill}
           showRestore={activeTab === 'archive'}
-          headerRight={
-            activeTab === 'bills' ? (
-              <button
-                type="button"
-                onClick={() => setActiveTab('archive')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 14px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: '#334155',
-                  transition: 'all 0.15s ease'
-                }}
-                title="View removed bills"
-              >
-                <span>Archive</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setActiveTab('bills')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 14px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: '#334155',
-                  transition: 'all 0.15s ease'
-                }}
-                title="Back to active bills"
-              >
-                <span>Back</span>
-              </button>
-            )
-          }
         />
       ) : (
         <BillingTable
@@ -665,69 +582,6 @@ function BillingPage({ user, role }) {
         title={activeTab === 'archive' ? 'Archived Bills' : 'Bills'}
         emptyTitle={activeTab === 'archive' ? 'No Archived Bills' : 'No Bills Found'}
         emptyMessage={activeTab === 'archive' ? 'There are no archived bills.' : 'There are no bills matching your filters.'}
-        headerRight={
-          activeTab === 'bills' ? (
-            <button
-              type="button"
-              onClick={() => setActiveTab('archive')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: '6px',
-                fontSize: '12px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#334155',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#94a3b8';
-                e.currentTarget.style.backgroundColor = '#f8fafc';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = '#cbd5e1';
-                e.currentTarget.style.backgroundColor = '#ffffff';
-              }}
-              title="View removed bills"
-            >
-              <span>Archive</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setActiveTab('bills')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: '6px',
-                fontSize: '12px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#334155',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#94a3b8';
-                e.currentTarget.style.backgroundColor = '#f8fafc';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = '#cbd5e1';
-                e.currentTarget.style.backgroundColor = '#ffffff';
-              }}
-              title="Back to active bills"
-            >
-              <span>Back</span>
-            </button>
-          )
-        }
       />
 
       )}
@@ -746,9 +600,9 @@ function BillingPage({ user, role }) {
                 setCurrentPage(1);
               }}
             >
-              <option value={12}>12 / page</option>
-              <option value={25}>25 / page</option>
-              <option value={50}>50 / page</option>
+              <option value={20}>20 / page</option>
+              <option value={40}>40 / page</option>
+              <option value={60}>60 / page</option>
             </select>
             <button
               className="vt-pagination-btn"

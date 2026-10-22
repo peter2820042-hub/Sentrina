@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
-import Button from '../../components/buttons/Button';
+import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import './Violations.css';
 import { CreateViolationModal } from '../../components/modals/UnifiedCreateModal';
 import ViolationTable from '../../components/table/ViolationTable';
@@ -73,7 +73,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(12);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const [filterBlock, setFilterBlock] = useState('');
@@ -428,23 +428,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
 
   return (
     <div className={`adm-reports-container ${isEmbedded ? 'vr-embedded' : ''}`}>
-      {!isEmbedded && (
-        <PageHeader
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-          }
-          title="Violations"
-          subtitle="Manage and monitor community policy infractions and reports"
-          actions={
-            <Button onClick={() => setShowAddModal(true)}>Create Violation</Button>
-          }
-        />
-      )}
-
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -491,43 +474,18 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
       />
 
       {/* Toggle View: Visual Cards vs Table */}
-      <div className="acc-view-toggle-bar">
-        <div className="acc-view-stats">
-          Showing <strong>{Math.min(12, totalUnifiedCount)}</strong> of <strong>{totalUnifiedCount}</strong> {activeArchiveMode ? 'archived records' : 'violations'}
-        </div>
-        <div className="acc-view-mode-btns">
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-            onClick={() => setViewMode('grid')}
-            title="Card Grid View"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-            </svg>
-            Cards
-          </button>
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
-            onClick={() => setViewMode('table')}
-            title="Standard Table View"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="8" y1="6" x2="21" y2="6" />
-              <line x1="8" y1="12" x2="21" y2="12" />
-              <line x1="8" y1="18" x2="21" y2="18" />
-              <line x1="3" y1="6" x2="3.01" y2="6" />
-              <line x1="3" y1="12" x2="3.01" y2="12" />
-              <line x1="3" y1="18" x2="3.01" y2="18" />
-            </svg>
-            Table
-          </button>
-        </div>
-      </div>
+      <ViewModeToggle
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        showArchive={true}
+        isArchive={activeArchiveMode}
+        onToggleArchive={handleToggleArchive}
+        rightActions={
+          !isEmbedded ? (
+            <Button onClick={() => setShowAddModal(true)}>Create Violation</Button>
+          ) : null
+        }
+      />
 
       {viewMode === 'grid' ? (
         <ViolationsCardGrid
@@ -537,37 +495,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
           onDelete={handleDeleteItem}
           onRestore={handleRestoreViolation}
           showRestore={activeArchiveMode}
-          headerRight={
-            <button
-              type="button"
-              onClick={handleToggleArchive}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: '6px',
-                fontSize: '12px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#334155',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#94a3b8';
-                e.currentTarget.style.backgroundColor = '#f8fafc';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = '#cbd5e1';
-                e.currentTarget.style.backgroundColor = '#ffffff';
-              }}
-              title={activeArchiveMode ? "Back to active violations" : "View removed violations"}
-            >
-              <span>{activeArchiveMode ? "Back" : "Archive"}</span>
-            </button>
-          }
         />
       ) : (
         <ViolationTable
@@ -584,37 +511,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         title={activeArchiveMode ? "Archived Violations" : "Violations & Reports"}
         emptyTitle={activeArchiveMode ? "No Archived Violations" : "No Violations Found"}
         emptyMessage={activeArchiveMode ? "There are no archived violations." : "There are no violations or reports matching your filters."}
-        headerRight={
-          <button
-            type="button"
-            onClick={handleToggleArchive}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 14px',
-              borderRadius: '6px',
-              fontSize: '12px',
-              fontWeight: '600',
-              cursor: 'pointer',
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
-              color: '#334155',
-              transition: 'all 0.15s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = '#94a3b8';
-              e.currentTarget.style.backgroundColor = '#f8fafc';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = '#cbd5e1';
-              e.currentTarget.style.backgroundColor = '#ffffff';
-            }}
-            title={activeArchiveMode ? "Back to active violations" : "View removed violations"}
-          >
-            <span>{activeArchiveMode ? "Back" : "Archive"}</span>
-          </button>
-        }
       />
 
       )}
@@ -633,9 +529,9 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
                 setCurrentPage(1);
               }}
             >
-              <option value={12}>12 / page</option>
-              <option value={25}>25 / page</option>
-              <option value={50}>50 / page</option>
+              <option value={20}>20 / page</option>
+              <option value={40}>40 / page</option>
+              <option value={60}>60 / page</option>
             </select>
             <button
               className="vt-pagination-btn"

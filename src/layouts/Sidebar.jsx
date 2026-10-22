@@ -37,6 +37,7 @@ const roleConfig = {
     menuItems: [
       { label: 'DASHBOARD', path: '/dashboard', icon: <DashboardIcon /> },
       { label: 'BILLS', path: '/bills', icon: <BillingIcon /> },
+      { label: 'PAYMENT TRANSACTIONS', path: '/payment-transaction', icon: <PaymentsIcon /> },
       { label: 'VIOLATIONS', path: '/violations', icon: <ViolationsIcon /> },
       { label: 'EMERGENCY', path: '/emergency', icon: <NotificationIcon /> },
       { label: 'PROFILE', path: '/profile', icon: <ProfileIcon /> },

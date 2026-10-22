@@ -72,27 +72,55 @@ export async function runDailyTripleSweep() {
           const credit = parseFloat(ho.credit_balance || 0);
 
           if (credit >= FIXED_MONTHLY_DUES) {
-            // Auto-deduct advance payment
-            const newCredit = credit - FIXED_MONTHLY_DUES;
-            await db.query(`UPDATE homeowners SET credit_balance = $1 WHERE id = $2`, [newCredit, ho.id]);
+            // Transactional Auto-deduct advance payment (ACID)
+            const client = await db.getClient ? await db.getClient() : null;
+            if (client) {
+              try {
+                await client.query('BEGIN');
+                const newCredit = credit - FIXED_MONTHLY_DUES;
+                await client.query(`UPDATE homeowners SET credit_balance = $1 WHERE id = $2`, [newCredit, ho.id]);
 
-            const billRes = await db.query(`
-              INSERT INTO bills (
-                homeowner_id, bill_type, billing_period, amount, penalty_amount,
-                date_issued, due_date, status, payment_method, amount_paid, date_paid
-              ) VALUES ($1, 'Monthly Dues', $2, $3, 0.00, $4, $5, 'paid', 'Advance Credit', $3, NOW())
-              RETURNING id, bill_reference
-            `, [ho.id, nextBillingPeriod, FIXED_MONTHLY_DUES, dateIssued, dueDate]);
+                const billRes = await client.query(`
+                  INSERT INTO bills (
+                    homeowner_id, bill_type, billing_period, amount, penalty_amount,
+                    date_issued, due_date, status, payment_method, amount_paid, date_paid
+                  ) VALUES ($1, 'Monthly Dues', $2, $3, 0.00, $4, $5, 'paid', 'Advance Credit', $3, NOW())
+                  RETURNING id, bill_reference
+                `, [ho.id, nextBillingPeriod, FIXED_MONTHLY_DUES, dateIssued, dueDate]);
 
-            // Create payment ledger record
-            await db.query(`
-              INSERT INTO payments (
-                homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date
-              ) VALUES ($1, $2, NOW(), 'Advance Credit', 'paid', 'advance_credit_auto_deduct', NOW())
-            `, [ho.id, FIXED_MONTHLY_DUES]);
+                await client.query(`
+                  INSERT INTO payments (
+                    homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date
+                  ) VALUES ($1, $2, NOW(), 'Advance Credit', 'paid', 'advance_credit_auto_deduct', NOW())
+                `, [ho.id, FIXED_MONTHLY_DUES]);
 
-            sweepResults.autoDeductedCount++;
-            sweepResults.generatedCount++;
+                await client.query('COMMIT');
+                sweepResults.autoDeductedCount++;
+                sweepResults.generatedCount++;
+              } catch (txErr) {
+                await client.query('ROLLBACK');
+                console.error(`[SWEEP 1 TRANSACTION ERROR for homeowner ${ho.id}]:`, txErr.message);
+              } finally {
+                client.release();
+              }
+            } else {
+              // Fallback query execution
+              const newCredit = credit - FIXED_MONTHLY_DUES;
+              await db.query(`UPDATE homeowners SET credit_balance = $1 WHERE id = $2`, [newCredit, ho.id]);
+              await db.query(`
+                INSERT INTO bills (
+                  homeowner_id, bill_type, billing_period, amount, penalty_amount,
+                  date_issued, due_date, status, payment_method, amount_paid, date_paid
+                ) VALUES ($1, 'Monthly Dues', $2, $3, 0.00, $4, $5, 'paid', 'Advance Credit', $3, NOW())
+              `, [ho.id, nextBillingPeriod, FIXED_MONTHLY_DUES, dateIssued, dueDate]);
+              await db.query(`
+                INSERT INTO payments (
+                  homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date
+                ) VALUES ($1, $2, NOW(), 'Advance Credit', 'paid', 'advance_credit_auto_deduct', NOW())
+              `, [ho.id, FIXED_MONTHLY_DUES]);
+              sweepResults.autoDeductedCount++;
+              sweepResults.generatedCount++;
+            }
           } else {
             // Generate standard unpaid bill
             await db.query(`

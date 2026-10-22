@@ -1,0 +1,298 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import SearchFilter from '../../components/shared/SearchFilter';
+import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
+import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
+import '../../components/table/Table.css';
+import '../../components/cards/OperationsCards.css';
+import '../../components/cards/AccountsCards.css';
+import './Payment.css';
+
+const formatCurrency = (amount) => {
+  return new Intl.NumberFormat('en-PH', {
+    style: 'currency',
+    currency: 'PHP'
+  }).format(amount || 0);
+};
+
+const formatDate = (dateString) => {
+  if (!dateString) return '-';
+  return new Date(dateString).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric'
+  });
+};
+
+function PaymentTransaction({ user }) {
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterMethod, setFilterMethod] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [filterDate, setFilterDate] = useState('');
+
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(20);
+
+  // View Modal
+  const [selectedPayment, setSelectedPayment] = useState(null);
+  const [showViewModal, setShowViewModal] = useState(false);
+
+  const lotNumber = user?.lotNumber;
+  const userBlock = user?.block;
+  const userName = user?.fullName || user?.full_name;
+
+  const fetchPayments = async () => {
+    if (!lotNumber) {
+      setLoading(false);
+      return;
+    }
+    try {
+      setLoading(true);
+      const res = await fetch(`/api/payments?limit=200`);
+      if (res.ok) {
+        const data = await res.json();
+        const allPayments = Array.isArray(data?.data) ? data.data : [];
+        const userRows = allPayments.filter((p) => {
+          const matchLot = String(p.lotNumber || '').trim() === String(lotNumber || '').trim();
+          const matchBlock = userBlock ? String(p.block || '').trim() === String(userBlock || '').trim() : true;
+          const notPending = (p.status || '').toLowerCase() !== 'pending';
+          return matchLot && matchBlock && notPending;
+        });
+
+        if (userRows.length > 0) {
+          const normalized = userRows.map((item) => ({
+            ...item,
+            id: item.id || item.paymentId,
+            paymentId: item.paymentId,
+            amount: parseFloat(item.grossAmount || item.totalAmount || item.amount || 0),
+            billReference: item.itemReference || item.billReference || (item.itemId ? `B-${String(item.itemId).padStart(4, '0')}` : null),
+            paymentReference: item.paymongoReferenceNumber || `P-${String(item.paymentId || String(item.id).split('-')[0]).padStart(2, '0')}`,
+            paymongoReferenceNumber: item.paymongoReferenceNumber || `P-${String(item.paymentId || String(item.id).split('-')[0]).padStart(2, '0')}`,
+            paymongoPaymentId: item.paymongoPaymentId || null,
+            billType: item.billType || (item.itemType === 'violation' ? 'Violation Fine' : 'Association Dues'),
+            description: item.description || item.billType || 'Settled Bill',
+            residentName: item.residentName || userName || 'Homeowner',
+            block: item.block || userBlock,
+            lotNumber: item.lotNumber || lotNumber,
+            paymentMethod: item.paymentMethod,
+            paymentDate: item.paymentDate,
+            status: item.status || 'Paid',
+          }));
+          setPayments(normalized);
+          setLoading(false);
+          return;
+        }
+      }
+
+      const fallbackRes = await fetch(`/api/payments/user/${encodeURIComponent(lotNumber)}`);
+      const fallbackData = await fallbackRes.json();
+      const mappedFallback = (Array.isArray(fallbackData) ? fallbackData : []).map(p => ({
+        ...p,
+        block: p.block || userBlock,
+        residentName: p.residentName || userName,
+        paymentReference: p.paymongoReferenceNumber || `P-${String(p.id).padStart(4, '0')}`,
+        paymongoReferenceNumber: p.paymongoReferenceNumber || `P-${String(p.id).padStart(4, '0')}`,
+      }));
+      setPayments(mappedFallback);
+    } catch (err) {
+      console.error('Error fetching payments:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPayments();
+    window.addEventListener('dashboard_update', fetchPayments);
+    return () => window.removeEventListener('dashboard_update', fetchPayments);
+  }, [lotNumber]);
+
+  const filteredPayments = useMemo(() => {
+    return payments.filter((p) => {
+      const matchSearch =
+        !searchQuery ||
+        (p.billReference && p.billReference.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (p.paymongoReferenceNumber && p.paymongoReferenceNumber.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (p.billType && p.billType.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (p.paymentMethod && p.paymentMethod.toLowerCase().includes(searchQuery.toLowerCase()));
+
+      const matchMethod =
+        !filterMethod || (p.paymentMethod && p.paymentMethod.toLowerCase().includes(filterMethod.toLowerCase()));
+
+      const matchStatus =
+        !filterStatus || (p.status && p.status.toLowerCase() === filterStatus.toLowerCase());
+
+      const matchDate = !filterDate || (() => {
+        if (!p.paymentDate && !p.created_at) return false;
+        const d = new Date(p.paymentDate || p.created_at);
+        if (isNaN(d.getTime())) return false;
+        const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return yearMonth === filterDate;
+      })();
+
+      return matchSearch && matchMethod && matchStatus && matchDate;
+    });
+  }, [payments, searchQuery, filterMethod, filterStatus, filterDate]);
+
+  const total = filteredPayments.length;
+  const pages = Math.ceil(total / rowsPerPage) || 1;
+  const startEntry = total === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
+  const endEntry = Math.min(currentPage * rowsPerPage, total);
+  const paginatedData = filteredPayments.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
+
+  const getPageNumbers = (curr, tot) => {
+    if (tot <= 7) return Array.from({ length: tot }, (_, i) => i + 1);
+    if (curr <= 4) return [1, 2, 3, 4, 5, '...', tot];
+    if (curr >= tot - 3) return [1, '...', tot - 4, tot - 3, total - 2, tot - 1, tot];
+    return [1, '...', curr - 1, curr, curr + 1, '...', tot];
+  };
+
+  const handleView = (payment) => {
+    setSelectedPayment(payment);
+    setShowViewModal(true);
+  };
+
+  return (
+    <div className="adm-reports-container">
+      {/* Filter / Search Bar */}
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={(val) => {
+          setSearchQuery(val);
+          setCurrentPage(1);
+        }}
+        searchPlaceholder="Search reference, bill type, method..."
+        filters={[
+          {
+            type: 'select',
+            label: 'Payment Method',
+            value: filterMethod,
+            onChange: (val) => {
+              setFilterMethod(val);
+              setCurrentPage(1);
+            },
+            options: [
+              { label: 'All Methods', value: '' },
+              { label: 'Cash', value: 'cash' },
+              { label: 'GCash', value: 'gcash' },
+            ]
+          },
+          {
+            type: 'select',
+            label: 'Status',
+            value: filterStatus,
+            onChange: (val) => {
+              setFilterStatus(val);
+              setCurrentPage(1);
+            },
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Paid', value: 'paid' },
+              { label: 'Pending', value: 'pending' },
+              { label: 'Rejected', value: 'rejected' },
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: (val) => {
+              setFilterDate(val);
+              setCurrentPage(1);
+            }
+          }
+        ]}
+        onClear={() => {
+          setSearchQuery('');
+          setFilterMethod('');
+          setFilterStatus('');
+          setFilterDate('');
+          setCurrentPage(1);
+        }}
+      />
+
+      {/* Payments Cards Section (Matches Admin & Staff) */}
+      <PaymentsCardGrid
+        payments={paginatedData}
+        loading={loading}
+        formatCurrency={formatCurrency}
+        formatDate={formatDate}
+        onView={handleView}
+      />
+
+      {/* Pagination */}
+      {pages > 1 && (
+        <div className="vt-pagination">
+          <div className="vt-pagination-info">
+            Showing {startEntry} to {endEntry} of {total} entries
+          </div>
+          <div className="vt-pagination-controls">
+            <select
+              className="vt-pagination-select"
+              value={rowsPerPage}
+              onChange={(e) => {
+                setRowsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+            >
+              {[20, 40, 60].map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt} / page
+                </option>
+              ))}
+            </select>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+            >
+              Previous
+            </button>
+            <div className="vt-pagination-pages">
+              {getPageNumbers(currentPage, pages).map((p, idx) =>
+                p === '...' ? (
+                  <span key={idx} className="vt-pagination-ellipsis">
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={idx}
+                    className={`vt-pagination-page ${currentPage === p ? 'vt-pagination-page-active' : ''}`}
+                    onClick={() => setCurrentPage(p)}
+                  >
+                    {p}
+                  </button>
+                )
+              )}
+            </div>
+            <button
+              className="vt-pagination-btn"
+              onClick={() => setCurrentPage((p) => Math.min(pages, p + 1))}
+              disabled={currentPage === pages}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* View Receipt Modal */}
+      <ViewPaymentModal
+        show={showViewModal}
+        payment={selectedPayment}
+        formatCurrency={formatCurrency}
+        formatDate={formatDate}
+        onClose={() => {
+          setShowViewModal(false);
+          setSelectedPayment(null);
+        }}
+      />
+    </div>
+  );
+}
+
+export default PaymentTransaction;
+

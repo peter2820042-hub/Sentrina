@@ -844,16 +844,7 @@ router.put('/:id', requireAdminOrStaff, validate(billUpdateSchema), async (req, 
   }
 });
 
-// ============ SOFT DELETE OVERDUE BILLS ============
-router.delete('/overdue', requireAdmin, async (req, res) => {
-  try {
-    const result = await pool.query("UPDATE bills SET deleted_at = CURRENT_TIMESTAMP WHERE status = 'overdue' AND deleted_at IS NULL RETURNING *");
-    res.json({ success: true, message: `${result.rowCount} overdue bill(s) soft deleted` });
-  } catch (error) {
-    console.error('Error soft deleting overdue bills:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
+// Batch overdue delete endpoint decommissioned for financial audit compliance
 
 // ============ DELETE BILL (SOFT DELETE OR PERMANENT FROM ARCHIVE) ============
 router.delete('/:id', requireAdminOrStaff, async (req, res) => {
@@ -900,16 +891,7 @@ router.all('/:id/restore', requireAdminOrStaff, async (req, res) => {
   }
 });
 
-// ============ SOFT DELETE ALL BILLS ============
-router.delete('/', requireAdmin, async (req, res) => {
-  try {
-    await pool.query('UPDATE bills SET deleted_at = CURRENT_TIMESTAMP WHERE deleted_at IS NULL');
-    res.json({ success: true, message: 'All bills soft deleted' });
-  } catch (error) {
-    console.error('Error soft deleting bills:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
+// Batch wipeout endpoint decommissioned for financial audit compliance
 
 // ============ AUTOMATION: MARK OVERDUE BILLS ============
 // Updates bills whose due_date has passed and are still pending/unpaid.

@@ -233,6 +233,14 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
     if (type === 'homeowner') {
       baseCards.push(
         {
+          label: 'Next Due Date',
+          value: kpis.nextDueDateFormatted || (kpis.nextDueDate ? new Date(kpis.nextDueDate).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }) : 'No Due'),
+          desc: kpis.dueReminderText || 'Current billing cycle',
+          iconClass: 'due-date',
+          href: '/bills',
+          svg: <SvgCalendarDue />,
+        },
+        {
           label: 'Total Amount Due',
           value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalUnpaid || 0) : (kpis.totalUnpaid || 0),
           iconClass: 'amount',
@@ -252,14 +260,6 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
           iconClass: 'violations',
           href: '/violations',
           svg: <SvgActiveViolations />,
-        },
-        {
-          label: 'Next Due Date',
-          value: kpis.nextDueDateFormatted || (kpis.nextDueDate ? new Date(kpis.nextDueDate).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }) : 'No Due'),
-          desc: kpis.dueReminderText || 'Current billing cycle',
-          iconClass: 'due-date',
-          href: '/bills',
-          svg: <SvgCalendarDue />,
         }
       );
     }

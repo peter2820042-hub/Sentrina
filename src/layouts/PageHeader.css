@@ -13,6 +13,12 @@
   width: 100%;
   box-sizing: border-box;
 }
+
+.ph-container.ph-actions-only {
+  padding: 4px 0 0;
+  margin-bottom: 8px;
+  justify-content: flex-end;
+}
  
 .ph-left {
   display: flex;

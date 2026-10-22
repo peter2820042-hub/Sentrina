@@ -3,7 +3,7 @@ import './Payment.css';
 import PaymentTable from '../../components/table/PaymentTable';
 import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
 import PageHeader from '../../layouts/PageHeader';
-import Button from '../../components/buttons/Button';
+import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { usePayments } from '../../hooks/usePayments';
 import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
@@ -30,9 +30,8 @@ function StaffPayment() {
   const { payments, loading, error, totalPages, totalCount, fetchPayments } = usePayments();
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(12);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [viewMode, setViewMode] = useState('grid');
-  const [exporting, setExporting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMethod, setFilterMethod] = useState('');
@@ -74,41 +73,6 @@ function StaffPayment() {
     setCurrentPage(1);
   };
 
-  const exportToCSV = () => {
-    setExporting(true);
-    setTimeout(() => {
-      const headers = [
-        'Payment ID', 'Block / Lot', 'Resident', 'Bill Reference',
-        'Gross Amount', 'Payment Method', 'Payment Date', 'Status', 'Approved Date'
-      ];
-      const csvContent = [
-        headers.join(','),
-        ...payments.map(p => {
-          const gross = p.grossAmount || p.totalAmount || p.amount || 0;
-          const blkLot = p.block && p.lotNumber ? `Blk ${p.block} Lot ${p.lotNumber}` : (p.lotNumber || '');
-          return [
-            `"PAY-${p.paymentId || p.id}"`,
-            `"${blkLot}"`,
-            `"${p.residentName || ''}"`,
-            `"${p.billReference || ''}"`,
-            gross,
-            `"${p.paymentMethod || ''}"`,
-            `"${p.paymentDate || ''}"`,
-            `"${p.status || ''}"`,
-            `"${p.approvedDate || ''}"`
-          ].join(',');
-        })
-      ].join('\n');
-
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `staff-payments-${new Date().toISOString().split('T')[0]}.csv`;
-      link.click();
-      setExporting(false);
-    }, 500);
-  };
-
   const handleView = (payment) => {
     setSelectedPayment(payment);
     setShowViewModal(true);
@@ -136,22 +100,6 @@ function StaffPayment() {
 
   return (
     <div className="adm-reports-container">
-      <PageHeader
-        icon={<PaymentsIcon />}
-        title="Payments"
-        subtitle="View verified homeowner payments and official transaction receipts"
-        actions={
-          <Button
-            onClick={exportToCSV}
-            icon="download"
-            disabled={exporting || payments.length === 0}
-            style={{ marginLeft: 8 }}
-          >
-            {exporting ? 'Exporting...' : 'Export CSV'}
-          </Button>
-        }
-      />
-
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -216,43 +164,10 @@ function StaffPayment() {
       />
 
       {/* Toggle View: Visual Cards vs Table */}
-      <div className="acc-view-toggle-bar">
-        <div className="acc-view-stats">
-          Showing <strong>{Math.min(itemsPerPage, payments.length)}</strong> of <strong>{totalCount}</strong> payments recorded
-        </div>
-        <div className="acc-view-mode-btns">
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-            onClick={() => setViewMode('grid')}
-            title="Card Grid View"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-            </svg>
-            Cards
-          </button>
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
-            onClick={() => setViewMode('table')}
-            title="Standard Table View"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="8" y1="6" x2="21" y2="6" />
-              <line x1="8" y1="12" x2="21" y2="12" />
-              <line x1="8" y1="18" x2="21" y2="18" />
-              <line x1="3" y1="6" x2="3.01" y2="6" />
-              <line x1="3" y1="12" x2="3.01" y2="12" />
-              <line x1="3" y1="18" x2="3.01" y2="18" />
-            </svg>
-            Table
-          </button>
-        </div>
-      </div>
+      <ViewModeToggle
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+      />
 
       {viewMode === 'grid' ? (
         <PaymentsCardGrid
@@ -288,9 +203,9 @@ function StaffPayment() {
                 setCurrentPage(1);
               }}
             >
-              <option value={12}>12 / page</option>
-              <option value={24}>24 / page</option>
-              <option value={48}>48 / page</option>
+              <option value={20}>20 / page</option>
+              <option value={40}>40 / page</option>
+              <option value={60}>60 / page</option>
             </select>
             <button
               className="vt-pagination-btn"

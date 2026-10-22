@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './Profile.css';
-import { ChangeProfileModal } from '../modals/UnifiedChangeModal';
-import { ChangePasswordModal } from '../modals/UnifiedChangeModal';
+import { ChangeProfileModal, ChangePasswordModal } from '../modals/UnifiedChangeModal';
 import Button from '../buttons/Button';
 import { useToast } from '../../contexts/ToastContext';
 import sentrinaBanner from '../../auth/assets/background.webp';
@@ -12,13 +11,13 @@ const Profile = ({ user }) => {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
+
   const [formData, setFormData] = useState({
     username: user?.username || '',
-    firstName: user?.first_name || '',
-    lastName: user?.last_name || '',
+    firstName: user?.first_name || user?.firstName || '',
+    lastName: user?.last_name || user?.lastName || '',
     email: user?.email || '',
-    phone: user?.phone || '',
-    position: user?.position || ''
+    phone: user?.phone || ''
   });
 
   useEffect(() => {
@@ -31,11 +30,10 @@ const Profile = ({ user }) => {
           const data = await response.json();
           setFormData({
             username: data.username || '',
-            firstName: data.firstName || '',
-            lastName: data.lastName || '',
+            firstName: data.firstName || data.first_name || '',
+            lastName: data.lastName || data.last_name || '',
             email: data.email || '',
-            phone: data.phone || '',
-            position: data.position || ''
+            phone: data.phone || ''
           });
         }
       } catch (error) {
@@ -49,14 +47,6 @@ const Profile = ({ user }) => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleProfileInfo = () => {
-    setIsEditing(true);
-  };
-
-  const handleChangePassword = () => {
-    setIsChangingPassword(true);
   };
 
   const handlePasswordSubmit = async ({ currentPassword, newPassword, confirmPassword }) => {
@@ -108,7 +98,7 @@ const Profile = ({ user }) => {
   };
 
   const handleSave = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     if (!user?.id || !user?.role) {
       showToast('error', 'User not found. Please log in again.');
       return;
@@ -122,17 +112,10 @@ const Profile = ({ user }) => {
         first_name: formData.firstName,
         last_name: formData.lastName,
         email: formData.email,
-        phone: formData.phone,
-        ...(user?.profile_image ? { profile_image: user.profile_image } : {})
+        phone: formData.phone
       };
 
-      Object.keys(payload).forEach((key) => {
-        if (payload[key] === '') {
-          payload[key] = null;
-        }
-      });
-
-      const endpoint = `/api/profile/${user.role}/${user.id}`;
+      const endpoint = `/api/profile/${user.id}/${user.role}`;
 
       const response = await fetch(endpoint, {
         method: 'PUT',
@@ -144,27 +127,22 @@ const Profile = ({ user }) => {
 
       if (response.ok) {
         const text = await response.text();
-        if (!text) {
-          showToast('error', 'Empty response from server. Please try again.');
-          return;
-        }
-        const data = JSON.parse(text);
+        const data = text ? JSON.parse(text) : {};
 
         const storedUser = JSON.parse(sessionStorage.getItem('user') || '{}');
         sessionStorage.setItem('user', JSON.stringify({
           ...storedUser,
-          ...data.user
+          ...data.user,
+          username: formData.username,
+          first_name: formData.firstName,
+          last_name: formData.lastName
         }));
 
         showToast('success', 'Profile updated successfully!');
         setIsEditing(false);
       } else {
         const text = await response.text();
-        if (!text) {
-          showToast('error', `Server error (${response.status}). Please try again.`);
-          return;
-        }
-        const error = JSON.parse(text);
+        const error = text ? JSON.parse(text) : {};
         showToast('error', error.error || 'Failed to update profile');
       }
     } catch (error) {
@@ -176,28 +154,27 @@ const Profile = ({ user }) => {
   };
 
   const handleCancel = () => {
-    setFormData({
-      username: user?.username || '',
-      firstName: user?.first_name || '',
-      lastName: user?.last_name || '',
-      email: user?.email || '',
-      phone: user?.phone || '',
-      position: user?.position || ''
-    });
     setIsEditing(false);
   };
 
-  const roleCapitalized = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'User';
-  const avatarFallback = user?.username ? user.username.charAt(0).toUpperCase() : (user?.role ? user.role.charAt(0).toUpperCase() : 'U');
+  const roleTitle = user?.role === 'admin' ? 'Verified Administrator' : 'Verified Staff';
   const dbFirstName = formData.firstName || user?.first_name || '';
   const dbLastName = formData.lastName || user?.last_name || '';
-  const nameFallback = (dbFirstName && dbLastName) ? `${dbFirstName} ${dbLastName}` : (dbFirstName || dbLastName || user?.username || roleCapitalized);
+  const fullName = (dbFirstName && dbLastName) ? `${dbFirstName} ${dbLastName}` : (user?.username || roleTitle);
+  const avatarFallback = (formData.firstName || formData.lastName || user?.username || 'U').charAt(0).toUpperCase();
 
   return (
     <div className="adm-reports-container">
       <div className="profile-wrapper">
+        
+        {/* Profile Modern Card Header */}
         <div className="profile-card-modern">
-          <div className="profile-banner" style={{ backgroundImage: `linear-gradient(135deg, rgba(11, 34, 57, 0.75) 0%, rgba(11, 34, 57, 0.65) 50%, rgba(15, 23, 42, 0.8) 100%), url(${sentrinaBanner})` }}>
+          <div 
+            className="profile-banner" 
+            style={{ 
+              backgroundImage: `linear-gradient(135deg, rgba(11, 34, 57, 0.75) 0%, rgba(11, 34, 57, 0.65) 50%, rgba(15, 23, 42, 0.8) 100%), url(${sentrinaBanner})` 
+            }}
+          >
             <div className="profile-banner-overlay"></div>
           </div>
 
@@ -212,106 +189,89 @@ const Profile = ({ user }) => {
 
             <div className="profile-info-actions">
               <div className="profile-identity">
-                <div className="profile-title-row">
-                  <h3>{nameFallback}</h3>
+                <div className="sh-wrapper">
+                  <div className="sh-main">
+                    <div className="sh-title-group">
+                      <h3 className="sh-title">
+                        {fullName}
+                      </h3>
+                      <p className="sh-subtitle">
+                        {formData.email || 'No email provided'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <p className="profile-email-sub">{formData.email || 'No email provided'}</p>
               </div>
 
-               <div className="profile-card-header-actions">
-                  <Button onClick={handleProfileInfo} icon={null} variant="primary" style={{ marginRight: '8px' }}>
-                    Profile Info
-                  </Button>
-                  <Button onClick={handleChangePassword} icon={null} variant="primary">
-                    Change Password
-                  </Button>
-                </div>
+              <div className="profile-card-header-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <Button onClick={() => setIsEditing(true)} variant="primary">
+                  Edit Personal Info
+                </Button>
+                <Button onClick={() => setIsChangingPassword(true)} variant="secondary">
+                  Change Password
+                </Button>
+              </div>
             </div>
           </div>
         </div>
 
+        {/* SECTION: Personal & Account Details */}
         <div className="profile-details-section">
           <div className="section-header">
-            <h4>Account Info</h4>
-            <p>Manage your account details and contact information.</p>
+            <h4>Personal &amp; Account Information</h4>
+            <p>Your authentication credentials and official contact details.</p>
           </div>
 
           <div className="profile-info-grid">
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
               <div className="info-content">
                 <label>First Name</label>
-                <span className="info-value">{formData.firstName || user?.first_name || '-'}</span>
+                <span className="info-value">{formData.firstName || '-'}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
               <div className="info-content">
                 <label>Last Name</label>
-                <span className="info-value">{formData.lastName || user?.last_name || '-'}</span>
+                <span className="info-value">{formData.lastName || '-'}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
               <div className="info-content">
                 <label>Username</label>
-                <span className="info-value">{user?.username || 'Not provided'}</span>
+                <span className="info-value">{formData.username || '-'}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-              </div>
               <div className="info-content">
                 <label>Email Address</label>
-                <span className="info-value">{formData.email || 'Not provided'}</span>
+                <span className="info-value">{formData.email || '-'}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                  </svg>
-              </div>
               <div className="info-content">
-                <label>Phone Number</label>
-                <span className="info-value">{formData.phone || 'Not provided'}</span>
+                <label>Contact Phone</label>
+                <span className="info-value">{formData.phone || '-'}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                  </svg>
-              </div>
               <div className="info-content">
                 <label>Account Role</label>
-                <span className="info-value role-text">{roleCapitalized}</span>
+                <span className="info-value">
+                  {roleTitle}
+                </span>
               </div>
             </div>
           </div>
         </div>
+
       </div>
 
+      {/* Edit Personal Info Modal */}
       <ChangeProfileModal
         show={isEditing}
         formData={formData}
@@ -323,11 +283,12 @@ const Profile = ({ user }) => {
           { name: 'firstName', label: 'First Name', type: 'text', placeholder: 'Enter first name', required: true, description: 'Given legal first name' },
           { name: 'lastName', label: 'Last Name', type: 'text', placeholder: 'Enter last name', required: true, description: 'Family or surname' },
           { name: 'username', label: 'Username', type: 'text', placeholder: 'Enter username', required: true, description: 'Unique sign-in username' },
-          { name: 'email', label: 'Email', type: 'email', placeholder: 'Enter email', required: true, description: 'Primary email for alerts and notices' },
+          { name: 'email', label: 'Email', type: 'email', placeholder: 'Enter email', required: true, description: 'Official email for system alerts' },
           { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: 'Enter phone number', description: 'Active mobile contact number' }
         ]}
       />
 
+      {/* Change Password Modal */}
       <ChangePasswordModal
         show={isChangingPassword}
         onClose={() => setIsChangingPassword(false)}

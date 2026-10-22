@@ -23,40 +23,38 @@
 
 .acc-view-mode-btns {
   display: inline-flex;
-  background: #f1f5f9;
-  padding: 3px;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  gap: 4px;
-}
-
-.acc-view-btn {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: none;
   background: transparent;
-  color: #64748b;
-  font-size: 12.5px;
-  font-weight: 600;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.acc-view-btn.active {
-  background: #ffffff;
-  color: #0B2239;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  gap: 10px;
 }
 
 /* ==================== PROFILE CARDS GRID ==================== */
 .acc-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 24px;
+}
+
+@media (max-width: 1280px) {
+  .acc-cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .acc-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .acc-cards-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .acc-profile-card {
@@ -207,63 +205,10 @@
 .acc-card-footer .table-action-btn {
   flex: 1 1 0% !important;
   height: 36px !important;
-  padding: 8px 12px !important;
+  padding: 8px 14px !important;
   border-radius: 8px !important;
   font-size: 13px !important;
   font-weight: 700 !important;
-  cursor: pointer !important;
-  transition: all 0.15s ease !important;
-  text-align: center !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  box-sizing: border-box !important;
-}
-
-/* SOLID BLUE: View */
-.acc-card-footer .table-action-view-btn {
-  background: #2563eb !important;
-  border: 1px solid #1d4ed8 !important;
-  color: #ffffff !important;
-}
-.acc-card-footer .table-action-view-btn:hover {
-  background: #1d4ed8 !important;
-  border-color: #1e40af !important;
-}
-
-/* SOLID YELLOW: Credentials / Edit */
-.acc-card-footer .table-action-edit-btn {
-  background: #eab308 !important;
-  border: 1px solid #ca8a04 !important;
-  color: #ffffff !important;
-}
-.acc-card-footer .table-action-edit-btn:hover {
-  background: #ca8a04 !important;
-  border-color: #a16207 !important;
-}
-
-/* SOLID RED: Delete / Reject */
-.acc-card-footer .table-action-delete-btn,
-.acc-card-footer .table-action-reject-btn {
-  background: #dc2626 !important;
-  border: 1px solid #b91c1c !important;
-  color: #ffffff !important;
-}
-.acc-card-footer .table-action-delete-btn:hover,
-.acc-card-footer .table-action-reject-btn:hover {
-  background: #b91c1c !important;
-  border-color: #991b1b !important;
-}
-
-/* SOLID GREEN: Approve */
-.acc-card-footer .table-action-approve-btn {
-  background: #059669 !important;
-  border: 1px solid #047857 !important;
-  color: #ffffff !important;
-}
-.acc-card-footer .table-action-approve-btn:hover {
-  background: #047857 !important;
-  border-color: #065f46 !important;
 }
 
 /* Empty Card State */

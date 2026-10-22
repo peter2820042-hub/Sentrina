@@ -163,16 +163,6 @@ function Emergency({ user }) {
 
   return (
     <div className="em-container">
-      {/* Standard Sentrina Page Header */}
-      <PageHeader
-        icon={<EmergencyIcon />}
-        title="Emergency Reports"
-        subtitle="Report urgent incidents and track dispatch status from security personnel"
-        actions={
-          <Button variant="primary" onClick={() => setShowForm(true)}>Report Emergency</Button>
-        }
-      />
-
       {/* Search and Filters */}
       <SearchFilter
         searchQuery={searchTerm}
@@ -206,15 +196,14 @@ function Emergency({ user }) {
         }}
       />
 
+      <div className="account-tabs-row" style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
+        <Button variant="primary" onClick={() => setShowForm(true)}>Report Emergency</Button>
+      </div>
+
       {/* Reports Card Grid Section */}
       <section className="vt-table-section">
         <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
           <h3 className="vt-section-title">Emergency Reports</h3>
-          <div className="vt-section-right">
-            <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
-              Showing <strong>{filteredReports.length}</strong> of <strong>{filteredReports.length}</strong> emergency reports
-            </span>
-          </div>
         </div>
 
         {filteredReports.length === 0 ? (
@@ -259,7 +248,6 @@ function Emergency({ user }) {
                         <p className="bv-card-sub">{lotInfo}</p>
                       </div>
                       <span className={`bv-status-badge ${statusClass}`}>
-                        {isResolved && '✓ '}
                         {statusLabel}
                       </span>
                     </div>
@@ -292,32 +280,13 @@ function Emergency({ user }) {
                   </div>
 
                   {/* Footer Actions: Solid Blue Button */}
-                  <div className="bv-card-footer" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '10px', marginTop: '10px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedViewAlert(report)}
-                      style={{
-                        width: '100%',
-                        height: '36px',
-                        background: '#2563eb',
-                        border: '1px solid #1d4ed8',
-                        borderRadius: '8px',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        color: '#ffffff',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease',
-                        textAlign: 'center',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        boxSizing: 'border-box'
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = '#1d4ed8'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = '#2563eb'; }}
-                    >
-                      View Incident Details
-                    </button>
+                  <div className="bv-card-footer">
+                    <Button
+                      onView={() => setSelectedViewAlert(report)}
+                      item={report}
+                      showView={true}
+                      viewLabel="View"
+                    />
                   </div>
                 </div>
               );

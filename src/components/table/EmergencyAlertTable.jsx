@@ -24,9 +24,6 @@ function EmergencyAlertTable({
         <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h3 className="vt-section-title">{title}</h3>
-            {recordCount !== undefined && (
-              <span className="ga-record-count">Showing <strong>{alerts.length}</strong> of <strong>{recordCount}</strong> {isArchiveMode ? 'archived emergencies' : 'emergency incidents'}</span>
-            )}
           </div>
           {actionHeader && <div>{actionHeader}</div>}
         </div>
@@ -54,11 +51,6 @@ function EmergencyAlertTable({
         <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h3 className="vt-section-title">{title}</h3>
-            {recordCount !== undefined && (
-              <span style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>
-                Showing <strong>{alerts.length}</strong> of <strong>{recordCount}</strong> {isArchiveMode ? 'archived emergencies' : 'emergency incidents'}
-              </span>
-            )}
           </div>
           {actionHeader && <div>{actionHeader}</div>}
         </div>
@@ -88,11 +80,6 @@ function EmergencyAlertTable({
       <div className="vt-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <h3 className="vt-section-title">{title}</h3>
-          {recordCount !== undefined && (
-            <span style={{ fontSize: '12px', color: '#64748b', fontWeight: '500' }}>
-              Showing <strong>{alerts.length}</strong> of <strong>{recordCount}</strong> {isArchiveMode ? 'archived emergencies' : 'emergency incidents'}
-            </span>
-          )}
         </div>
         {actionHeader && <div>{actionHeader}</div>}
       </div>

@@ -939,6 +939,91 @@ router.post('/:id/verify-paymongo', async (req, res) => {
   }
 });
 
+// ============ PAYMONGO WEBHOOK HANDLER ============
+// Official PayMongo server-to-server webhook ingestion endpoint
+router.post('/paymongo/webhook', async (req, res) => {
+  try {
+    const payload = req.body;
+    const eventType = payload?.data?.attributes?.type;
+    const eventData = payload?.data?.attributes?.data;
+
+    console.log(`[PayMongo Webhook] Received event: ${eventType}`);
+
+    if (eventType === 'checkout_session.payment.paid' || eventType === 'payment.paid') {
+      const checkoutSessionId = eventData?.id || eventData?.attributes?.checkout_session_id;
+      const paymentIntent = eventData?.attributes?.payment_intent;
+      const primaryPayment = eventData?.attributes?.payments?.[0];
+      const paymongoPaymentId = primaryPayment?.id || null;
+      const feeAmount = primaryPayment?.attributes?.fee ? parseFloat((primaryPayment.attributes.fee / 100).toFixed(2)) : 0;
+      const netAmount = primaryPayment?.attributes?.net_amount ? parseFloat((primaryPayment.attributes.net_amount / 100).toFixed(2)) : null;
+
+      // Find payment record by checkout session ID
+      if (checkoutSessionId) {
+        const paymentRes = await pool.query(
+          `SELECT * FROM payments WHERE paymongo_checkout_session_id = $1 LIMIT 1`,
+          [checkoutSessionId]
+        );
+
+        if (paymentRes.rows.length > 0) {
+          const payment = paymentRes.rows[0];
+          if (payment.status !== 'paid') {
+            await pool.query(
+              `UPDATE payments 
+               SET status = 'paid',
+                   approved_date = CURRENT_TIMESTAMP,
+                   payment_date = CURRENT_TIMESTAMP,
+                   paymongo_fee_amount = COALESCE($1, paymongo_fee_amount),
+                   paymongo_net_amount = COALESCE($2, paymongo_net_amount, amount),
+                   paymongo_payment_id = COALESCE($3, paymongo_payment_id)
+               WHERE id = $4`,
+              [feeAmount, netAmount, paymongoPaymentId, payment.id]
+            );
+
+            // Update associated bill status if applicable
+            const itemsRes = await pool.query(
+              `SELECT * FROM payment_items WHERE payment_id = $1`,
+              [payment.id]
+            );
+
+            for (const item of itemsRes.rows) {
+              if (item.item_type === 'bill') {
+                await pool.query(
+                  `UPDATE bills 
+                   SET status = 'paid', 
+                       date_paid = CURRENT_TIMESTAMP, 
+                       payment_method = 'PayMongo' 
+                   WHERE id = $1`,
+                  [item.item_id]
+                );
+              } else if (item.item_type === 'violation') {
+                await pool.query(
+                  `UPDATE violations 
+                   SET status = 'paid', 
+                       date_settled = CURRENT_TIMESTAMP 
+                   WHERE id = $1`,
+                  [item.item_id]
+                );
+              }
+            }
+
+            if (io) {
+              io.emit('dashboard_update');
+              io.emit('payment_success', { paymentId: payment.id, homeownerId: payment.homeowner_id });
+            }
+
+            console.log(`[PayMongo Webhook] Successfully marked payment ${payment.id} as PAID.`);
+          }
+        }
+      }
+    }
+
+    return res.status(200).json({ received: true });
+  } catch (err) {
+    console.error('[PayMongo Webhook Error]:', err.message);
+    return res.status(500).json({ error: 'Webhook processing failed' });
+  }
+});
+
 // ============ PAYMONGO SUCCESS HANDLER ============
 router.get('/paymongo-success/:paymentId', async (req, res) => {
   try {

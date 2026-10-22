@@ -203,7 +203,48 @@
   height: 14px;
 }
 
-/* Table action buttons */
+/* ============================================================
+   Button Count Badge
+   ============================================================ */
+.btn-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  height: 20px;
+  min-width: 22px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #0B2239;
+  line-height: 1;
+  transition: all 0.2s;
+}
+
+.btn-secondary:hover .btn-tab-count {
+  background: #e2e8f0;
+  color: #0B2239;
+}
+
+.btn-primary .btn-tab-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.btn-tab-count.alert {
+  background: #fee2e2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fecaca !important;
+}
+
+.btn-primary .btn-tab-count.alert {
+  background: #fee2e2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fecaca !important;
+}
+
 .table-actions-container {
   display: inline-flex !important;
   flex-direction: row;

@@ -24,7 +24,6 @@ import homeownerRoutes from './routes/homeowners.js';
 import violationRoutes from './routes/violations.js';
 import violationsGovernanceRoutes from './routes/violationsGovernance.js';
 import billRoutes from './routes/bills.js';
-import billsNotificationRoutes from './routes/billsNotification.js';
 import paymentRoutes from './routes/payments.js';
 import auditRoutes from './routes/audit.js';
 import notificationRoutes from './routes/notifications.js';
@@ -146,7 +145,7 @@ app.use("/api", rateLimit(1000, 60000));
 
 // Global JWT Validation Middleware for /api/* routes
 app.use('/api', (req, res, next) => {
-  const openRoutes = ['/login', '/register', '/check-block-lot', '/password-reset', '/payments/paymongo-success', '/dashboard'];
+  const openRoutes = ['/login', '/register', '/check-block-lot', '/password-reset', '/payments/paymongo-success', '/payments/paymongo/webhook', '/dashboard'];
   const isOpenRoute = openRoutes.some(route => req.path.startsWith(route));
   
   if (isOpenRoute) {
@@ -188,7 +187,6 @@ app.use('/api/homeowners', homeownerRoutes);
 app.use('/api/violations', violationsGovernanceRoutes);
 app.use('/api/violations', violationRoutes);
 app.use('/api/bills', billRoutes);
-app.use('/api/bills', billsNotificationRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/dashboard', dashboardRoutes);
@@ -278,35 +276,9 @@ const startServer = async () => {
       console.error('[Startup] Overdue check error:', e.message);
     }
 
-    cron.schedule('0 0 * * *', async () => {
-      try {
-        const r = await runOverdueMarking(db);
-        if (r.total > 0) {
-          console.log(`[Cron] Overdue automation marked ${r.total} record(s) as overdue (${r.billsUpdated} bills, ${r.violationsUpdated} violations)`);
-          io.emit('dashboard_update');
-        }
-      } catch (err) {
-        console.error('[Cron] Overdue automation error:', err.message);
-      }
-    });
-    console.log('[Cron] Overdue automation scheduled at 12:00 AM daily');
+    console.log('[Cron] Overdue automations initialized:');
     startBillingReminderCron();
     startViolationOverdueCron();
-
-    // ---- Pending to Unpaid automation via node-cron: runs every minute ----
-    const { runPendingToUnpaidMarking } = await import('./server-overdue.js');
-    cron.schedule('* * * * *', async () => {
-      try {
-        const r = await runPendingToUnpaidMarking(db);
-        if (r.violationsUpdated > 0 || r.billsUpdated > 0) {
-          console.log(`[Cron] Pending to Unpaid automation marked ${r.violationsUpdated} violation(s) and ${r.billsUpdated} bill(s) as unpaid`);
-          io.emit('dashboard_update');
-        }
-      } catch (err) {
-        console.error('[Cron] Pending to Unpaid automation error:', err.message);
-      }
-    });
-    console.log('[Cron] Pending to Unpaid automation scheduled every minute');
 
     const gracefulShutdown = async (signal) => {
       console.log(`\n${signal} received, shutting down gracefully...`);

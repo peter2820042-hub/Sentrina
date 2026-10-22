@@ -3,7 +3,7 @@ import './Payment.css';
 import PaymentTable from '../../components/table/PaymentTable';
 import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
 import PageHeader from '../../layouts/PageHeader';
-import Button from '../../components/buttons/Button';
+import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { usePayments } from '../../hooks/usePayments';
 import KpiCards from '../../components/dashboard/KpiCards';
@@ -31,7 +31,7 @@ function AdminPayments() {
   const { payments, loading, error, totalPages, totalCount, fetchPayments } = usePayments();
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(12);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [viewMode, setViewMode] = useState('grid');
   const [exporting, setExporting] = useState(false);
 
@@ -156,14 +156,6 @@ function AdminPayments() {
 
   return (
     <div className="adm-reports-container">
-      <PageHeader
-        icon={
-          <PaymentsIcon />
-        }
-        title="Payments"
-        subtitle="View and manage payment transactions"
-      />
-
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -227,43 +219,10 @@ function AdminPayments() {
       />
 
       {/* Toggle View: Visual Cards vs Table */}
-      <div className="acc-view-toggle-bar">
-        <div className="acc-view-stats">
-          Showing <strong>{Math.min(12, payments.length)}</strong> of <strong>{payments.length}</strong> payments recorded
-        </div>
-        <div className="acc-view-mode-btns">
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-            onClick={() => setViewMode('grid')}
-            title="Card Grid View"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-            </svg>
-            Cards
-          </button>
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
-            onClick={() => setViewMode('table')}
-            title="Standard Table View"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="8" y1="6" x2="21" y2="6" />
-              <line x1="8" y1="12" x2="21" y2="12" />
-              <line x1="8" y1="18" x2="21" y2="18" />
-              <line x1="3" y1="6" x2="3.01" y2="6" />
-              <line x1="3" y1="12" x2="3.01" y2="12" />
-              <line x1="3" y1="18" x2="3.01" y2="18" />
-            </svg>
-            Table
-          </button>
-        </div>
-      </div>
+      <ViewModeToggle
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+      />
 
       {viewMode === 'grid' ? (
         <PaymentsCardGrid
@@ -299,9 +258,9 @@ function AdminPayments() {
                 setCurrentPage(1);
               }}
             >
-              <option value={12}>12 / page</option>
-              <option value={25}>25 / page</option>
-              <option value={50}>50 / page</option>
+              <option value={20}>20 / page</option>
+              <option value={40}>40 / page</option>
+              <option value={60}>60 / page</option>
             </select>
             <button
               className="vt-pagination-btn"

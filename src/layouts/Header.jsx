@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './Header.css';
 import { ProfileIcon, MenuIcon, NotificationIcon } from '../assets/Icons';
 
-const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
+const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => {
   const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -272,6 +272,12 @@ const Header = ({ pageName, onLogout, user, onToggleSidebar }) => {
                 <MenuIcon width={22} height={22} />
               </span>
             </button>
+          )}
+          {pageName && (
+            <div className="header-title-group">
+              <h1 className="page-name">{pageName}</h1>
+              {pageSubtitle && <p className="page-subtitle">{pageSubtitle}</p>}
+            </div>
           )}
         </div>
         <div className="header-icon-actions">

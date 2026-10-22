@@ -59,7 +59,6 @@ export function BillsCardGrid({
                       <p className="bv-card-sub">{lotInfo}</p>
                     </div>
                     <span className={`bv-status-badge ${status}`}>
-                      {status === 'paid' && '✓ '}
                       {status}
                     </span>
                   </div>
@@ -118,11 +117,11 @@ export function BillsCardGrid({
                         onDelete={onDelete}
                         onRestore={onRestore}
                         item={bill}
-                        showView={!!onView}
-                        showDelete={!showRestore && !isPaid && !!onDelete}
+                        showView={!showRestore && !!onView}
+                        showDelete={!isPaid && !!onDelete}
                         showRestore={showRestore && !!onRestore}
-                        viewLabel={isPaid ? "View Receipt" : "Details"}
-                        deleteLabel="Archive"
+                        viewLabel={isPaid ? "View Receipt" : "View"}
+                        deleteLabel={showRestore ? "Delete" : "Remove"}
                         restoreLabel="Restore"
                       />
                     );
@@ -215,7 +214,6 @@ export function ViolationsCardGrid({
                       <p className="bv-card-sub">{subText}</p>
                     </div>
                     <span className={`bv-status-badge ${statusClass}`}>
-                      {(isPaid || isApproved) && '✓ '}
                       {statusLabel}
                     </span>
                   </div>
@@ -255,11 +253,11 @@ export function ViolationsCardGrid({
                     onDelete={onDelete}
                     onRestore={onRestore}
                     item={v}
-                    showView={!!onView}
-                    showDelete={!showRestore && !!onDelete}
+                    showView={!showRestore && !!onView}
+                    showDelete={!!onDelete}
                     showRestore={showRestore && !!onRestore}
-                    viewLabel={isReport ? "Review Report" : "Review"}
-                    deleteLabel="Archive"
+                    viewLabel={isReport && (v.status || '').toLowerCase() === 'pending' ? "Review" : "View"}
+                    deleteLabel={showRestore ? "Delete" : "Remove"}
                     restoreLabel="Restore"
                   />
                 </div>
@@ -277,85 +275,89 @@ export function PaymentsCardGrid({
   loading = false,
   formatCurrency,
   formatDate,
-  onView
+  onView,
+  title = 'Payment Transactions'
 }) {
-  if (payments.length === 0) {
-    return (
-      <div className="acc-empty-card-container">
-        <div className="acc-empty-check">✓</div>
-        <h4 className="acc-empty-title">No Payments Recorded</h4>
-        <p className="acc-empty-desc">There are no payment transactions matching your filters.</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="bv-cards-grid">
-      {payments.map((p) => {
-        const status = (p.status || 'paid').toLowerCase();
-        const lotInfo = p.block && p.lotNumber
-          ? `Blk ${p.block}, Lot ${p.lotNumber}`
-          : p.block
-          ? `Blk ${p.block}`
-          : '-';
+    <section className="vt-table-section">
+      <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
+        <h3 className="vt-section-title">{title}</h3>
+      </div>
 
-        return (
-          <div key={p.id} className="bv-card">
-            <div>
-              <div className="bv-card-header">
-                <div className="bv-card-title-group">
-                  <h4 className="bv-card-primary-title" title={p.residentName || p.fullName || 'Resident'}>
-                    {p.residentName || p.fullName || 'Resident'}
-                  </h4>
-                  <p className="bv-card-sub">{lotInfo}</p>
+      {payments.length === 0 ? (
+        <div className="acc-empty-card-container">
+          <div className="acc-empty-check">✓</div>
+          <h4 className="acc-empty-title">No Payments Recorded</h4>
+          <p className="acc-empty-desc">There are no payment transactions matching your filters.</p>
+        </div>
+      ) : (
+        <div className="bv-cards-grid">
+          {payments.map((p) => {
+            const status = (p.status || 'paid').toLowerCase();
+            const lotInfo = p.block && p.lotNumber
+              ? `Blk ${p.block}, Lot ${p.lotNumber}`
+              : p.block
+              ? `Blk ${p.block}`
+              : '-';
+
+            return (
+              <div key={p.id} className="bv-card">
+                <div>
+                  <div className="bv-card-header">
+                    <div className="bv-card-title-group">
+                      <h4 className="bv-card-primary-title" title={p.residentName || p.fullName || 'Resident'}>
+                        {p.residentName || p.fullName || 'Resident'}
+                      </h4>
+                      <p className="bv-card-sub">{lotInfo}</p>
+                    </div>
+                    <span className={`bv-status-badge ${status}`}>
+                      {status}
+                    </span>
+                  </div>
+
+                  <div className="bv-amount-box">
+                    <span className="bv-amount-label">Amount Paid</span>
+                    <span className="bv-amount-value" style={{ color: '#059669' }}>
+                      {formatCurrency ? formatCurrency(p.grossAmount || p.amount) : `₱${Number(p.grossAmount || p.amount || 0).toLocaleString()}`}
+                    </span>
+                  </div>
+
+                  <div className="bv-details-list">
+                    <div className="bv-detail-row">
+                      <span className="bv-detail-lbl">Method:</span>
+                      <span className="bv-detail-val" style={{ textTransform: 'uppercase', color: '#2563eb' }}>
+                        {p.paymentMethod || 'Cash'}
+                      </span>
+                    </div>
+                    <div className="bv-detail-row">
+                      <span className="bv-detail-lbl">Reference:</span>
+                      <span className="bv-detail-val" style={{ fontSize: '11px' }}>
+                        {p.referenceNumber || p.billReference || '-'}
+                      </span>
+                    </div>
+                    <div className="bv-detail-row">
+                      <span className="bv-detail-lbl">Date Paid:</span>
+                      <span className="bv-detail-val">
+                        {formatDate ? formatDate(p.paymentDate || p.createdAt) : (p.paymentDate || '-')}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <span className={`bv-status-badge ${status}`}>
-                  {(status === 'paid' || status === 'approved') && '✓ '}
-                  {status}
-                </span>
+
+                <div className="bv-card-footer">
+                  <Button
+                    onView={onView}
+                    item={p}
+                    showView={!!onView}
+                    viewLabel="View"
+                  />
+                </div>
               </div>
-
-              <div className="bv-amount-box">
-                <span className="bv-amount-label">Amount Paid</span>
-                <span className="bv-amount-value" style={{ color: '#059669' }}>
-                  {formatCurrency ? formatCurrency(p.grossAmount || p.amount) : `₱${Number(p.grossAmount || p.amount || 0).toLocaleString()}`}
-                </span>
-              </div>
-
-              <div className="bv-details-list">
-                <div className="bv-detail-row">
-                  <span className="bv-detail-lbl">Method:</span>
-                  <span className="bv-detail-val" style={{ textTransform: 'uppercase', color: '#2563eb' }}>
-                    {p.paymentMethod || 'Cash'}
-                  </span>
-                </div>
-                <div className="bv-detail-row">
-                  <span className="bv-detail-lbl">Reference:</span>
-                  <span className="bv-detail-val" style={{ fontSize: '11px' }}>
-                    {p.referenceNumber || p.billReference || '-'}
-                  </span>
-                </div>
-                <div className="bv-detail-row">
-                  <span className="bv-detail-lbl">Date Paid:</span>
-                  <span className="bv-detail-val">
-                    {formatDate ? formatDate(p.paymentDate || p.createdAt) : (p.paymentDate || '-')}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="bv-card-footer">
-              <Button
-                onView={onView}
-                item={p}
-                showView={!!onView}
-                viewLabel="View Receipt"
-              />
-            </div>
-          </div>
-        );
-      })}
-    </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -393,7 +395,7 @@ export function EmergencyCardGrid({
     const s = (status || 'pending').toLowerCase();
     switch (s) {
       case 'resolved':
-        return { bg: '#ecfdf5', border: '#a7f3d0', text: '#059669', label: '✓ RESOLVED' };
+        return { bg: '#ecfdf5', border: '#a7f3d0', text: '#059669', label: 'RESOLVED' };
       case 'acknowledged':
         return { bg: '#eff6ff', border: '#bfdbfe', text: '#2563eb', label: 'ACKNOWLEDGED' };
       case 'active':
@@ -407,12 +409,7 @@ export function EmergencyCardGrid({
   return (
     <section className="vt-table-section">
       <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <h3 className="vt-section-title" style={{ margin: 0 }}>{showRestore ? 'Archived Emergency Incidents' : 'Emergency Alerts'}</h3>
-          <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
-            Showing <strong>{alerts.length}</strong> of <strong>{alerts.length}</strong> {showRestore ? 'archived emergencies' : 'emergency incidents'}
-          </span>
-        </div>
+        <h3 className="vt-section-title" style={{ margin: 0 }}>{showRestore ? 'Archived Emergency Incidents' : 'Emergency Alerts'}</h3>
         {headerRight && <div className="vt-section-right">{headerRight}</div>}
       </div>
 
@@ -446,7 +443,6 @@ export function EmergencyCardGrid({
                       <p className="bv-card-sub">{lotInfo}</p>
                     </div>
                     <span className={`bv-status-badge ${statusClass}`}>
-                      {isResolved && '✓ '}
                       {statusLabel}
                     </span>
                   </div>
@@ -479,114 +475,19 @@ export function EmergencyCardGrid({
                 </div>
 
                 <div className="bv-card-footer">
-                  {onReview && (
-                    <button
-                      type="button"
-                      className="table-action-btn table-action-review-btn"
-                      onClick={() => onReview(alert)}
-                      style={{
-                        flex: 1,
-                        height: '36px',
-                        background: '#2563eb',
-                        border: '1px solid #1d4ed8',
-                        color: '#ffffff',
-                        borderRadius: '8px',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.15s ease'
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = '#1d4ed8'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = '#2563eb'; }}
-                    >
-                      Review Incident
-                    </button>
-                  )}
-                  {onView && (
-                    <button
-                      type="button"
-                      className="table-action-btn table-action-view-btn"
-                      onClick={() => onView(alert)}
-                      style={{
-                        flex: 1,
-                        height: '36px',
-                        background: '#0B2239',
-                        border: '1px solid #0B2239',
-                        color: '#ffffff',
-                        borderRadius: '8px',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.15s ease'
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = '#1e3a5f'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = '#0B2239'; }}
-                    >
-                      View Details
-                    </button>
-                  )}
-                  {onDelete && !showRestore && (
-                    <button
-                      type="button"
-                      className="table-action-btn table-action-delete-btn"
-                      onClick={() => onDelete(alert)}
-                      style={{
-                        flex: 1,
-                        height: '36px',
-                        background: '#dc2626',
-                        border: '1px solid #b91c1c',
-                        color: '#ffffff',
-                        borderRadius: '8px',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.15s ease'
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = '#b91c1c'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = '#dc2626'; }}
-                    >
-                      Archive
-                    </button>
-                  )}
-                  {onRestore && showRestore && (
-                    <button
-                      type="button"
-                      className="table-action-btn table-action-restore-btn"
-                      onClick={() => onRestore(alert)}
-                      style={{
-                        flex: 1,
-                        height: '36px',
-                        background: '#10b981',
-                        border: '1px solid #059669',
-                        color: '#ffffff',
-                        borderRadius: '8px',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.15s ease'
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = '#059669'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = '#10b981'; }}
-                    >
-                      Restore
-                    </button>
-                  )}
+                  <Button
+                    showReview={!showRestore && alert.status !== 'resolved'}
+                    onReview={() => onReview && onReview(alert)}
+                    showView={showRestore || alert.status === 'resolved'}
+                    onView={() => onView && onView(alert)}
+                    showDelete={!showRestore && !!onDelete}
+                    deleteLabel="Remove"
+                    onDelete={() => onDelete && onDelete(alert)}
+                    showRestore={showRestore && !!onRestore}
+                    restoreLabel="Restore"
+                    onRestore={() => onRestore && onRestore(alert)}
+                    item={alert}
+                  />
                 </div>
               </div>
             );

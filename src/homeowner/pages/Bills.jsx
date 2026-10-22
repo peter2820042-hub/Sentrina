@@ -2,11 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
+import Button from '../../components/buttons/Button';
 import '../../components/table/Table.css';
 import '../../admin/pages/Reports.css';
 import '../../components/cards/OperationsCards.css';
 import '../../components/cards/AccountsCards.css';
-import '../../components/buttons/NotifyUnpaidButton.css';
 import { useToast } from '../../contexts/ToastContext';
 import { getBillTypeColor } from '../../components/cards/OperationsCards';
 import BillCountdownBadge from '../../components/cards/BillCountdownBadge';
@@ -24,9 +24,9 @@ function Bills({ user }) {
   const [filterStatus, setFilterStatus] = useState('');
   const [filterDate, setFilterDate] = useState('');
 
-  // Pagination State - 12 items standard
+  // Pagination State - 20 items standard
   const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 12;
+  const rowsPerPage = 20;
 
   const lotNumber = user?.lotNumber;
   const residentName = user?.fullName || 'Resident';
@@ -164,22 +164,6 @@ function Bills({ user }) {
 
   return (
     <div className="adm-reports-container">
-      <PageHeader
-        icon={<BillingIcon />}
-        title="Bills"
-        subtitle="Review outstanding community dues, utilities, and complete online payments"
-        actions={
-          <button
-            type="button"
-            onClick={() => navigate('/payment-history')}
-            className="btn-notify-unpaid"
-            title="View payment records and receipts"
-          >
-            <span>Payment History</span>
-          </button>
-        }
-      />
-
       {/* Search and Filters identical in structure to Admin Billing */}
       <SearchFilter
         searchQuery={searchQuery}
@@ -244,11 +228,6 @@ function Bills({ user }) {
           {/* Top Section Header with exact styling of Admin Billing */}
           <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
             <h3 className="vt-section-title">Outstanding Bills</h3>
-            <div className="vt-section-right">
-              <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
-                Showing <strong>{Math.min(12, totalItems)}</strong> of <strong>{totalItems}</strong> statements
-              </span>
-            </div>
           </div>
 
           {/* Cards Grid - 100% Identical Architecture as Admin Billing Cards */}
@@ -284,7 +263,6 @@ function Bills({ user }) {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <BillCountdownBadge dueDate={bill.dueDate} status={status} />
                           <span className={`bv-status-badge ${status}`}>
-                            {status === 'paid' && '✓ '}
                             {status}
                           </span>
                         </div>
@@ -345,17 +323,10 @@ function Bills({ user }) {
                         type="button"
                         disabled={isCurrentPaying}
                         onClick={() => handlePayBill(bill)}
-                        className="btn btn-primary"
+                        className="table-action-btn table-action-view-btn"
                         style={{
                           width: '100%',
-                          justifyContent: 'center',
-                          padding: '8px 16px',
-                          background: isCurrentPaying ? '#94a3b8' : '#0B2239',
-                          borderColor: '#0B2239',
-                          borderRadius: '8px',
-                          fontWeight: '700',
-                          fontSize: '13px',
-                          color: '#ffffff',
+                          opacity: isCurrentPaying ? 0.6 : 1,
                           cursor: isCurrentPaying ? 'not-allowed' : 'pointer'
                         }}
                       >

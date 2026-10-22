@@ -464,32 +464,6 @@ export default function ReportsPage({ role = 'admin', user = null }) {
 
   return (
     <div className="adm-reports-container">
-      {/* 1. Standard Page Header with Icon */}
-      <PageHeader
-        icon={
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="16" y1="13" x2="8" y2="13" />
-            <line x1="16" y1="17" x2="8" y2="17" />
-            <polyline points="10 9 9 9 8 9" />
-          </svg>
-        }
-        title="Reports & Financial Ledgers"
-        subtitle="Accounting data grids, audit logs, and reconciliation registries for Sentrina Subdivision"
-        actions={
-          <div className="rep-header-actions">
-            <Button
-              variant="csv"
-              onClick={handleExportCSV}
-              title="Export Current Tab Data to CSV / Excel"
-            >
-              Export CSV
-            </Button>
-          </div>
-        }
-      />
-
       {/* 2. Top SearchFilter Bar (Standard Sentrina SearchFilter component) */}
       <SearchFilter
         searchQuery={searchQuery}
@@ -576,74 +550,55 @@ export default function ReportsPage({ role = 'admin', user = null }) {
 
       {/* 3. Tab Navigation (Unified Tabs Design) */}
       <div className="rp-tabs-row">
-        <div className="rp-tabs-unified" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'payments'}
-            className={`rp-tab-btn ${activeTab === 'payments' ? 'active' : ''}`}
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <Button
+            active={activeTab === 'payments'}
+            variant={activeTab === 'payments' ? 'primary' : 'secondary'}
+            count={filteredData.payments.length}
             onClick={() => setActiveTab('payments')}
           >
-            <svg className="rp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="2" y="5" width="20" height="14" rx="2" />
-              <line x1="2" y1="10" x2="22" y2="10" />
-            </svg>
-            <span className="rp-tab-label">Payments Ledger</span>
-            <span className="rp-tab-count">{filteredData.payments.length}</span>
-          </button>
+            Payments Ledger
+          </Button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'billing'}
-            className={`rp-tab-btn ${activeTab === 'billing' ? 'active' : ''}`}
+          <Button
+            active={activeTab === 'billing'}
+            variant={activeTab === 'billing' ? 'primary' : 'secondary'}
+            count={filteredData.billing.length}
             onClick={() => setActiveTab('billing')}
           >
-            <svg className="rp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-              <polyline points="10 9 9 9 8 9" />
-            </svg>
-            <span className="rp-tab-label">Billing Audit</span>
-            <span className="rp-tab-count">{filteredData.billing.length}</span>
-          </button>
+            Billing Audit
+          </Button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'violations'}
-            className={`rp-tab-btn ${activeTab === 'violations' ? 'active' : ''}`}
+          <Button
+            active={activeTab === 'violations'}
+            variant={activeTab === 'violations' ? 'primary' : 'secondary'}
+            count={filteredData.violations.length}
             onClick={() => setActiveTab('violations')}
           >
-            <svg className="rp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-            <span className="rp-tab-label">Violations Record</span>
-            <span className="rp-tab-count">{filteredData.violations.length}</span>
-          </button>
+            Violations Record
+          </Button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'residents'}
-            className={`rp-tab-btn ${activeTab === 'residents' ? 'active' : ''}`}
+          <Button
+            active={activeTab === 'residents'}
+            variant={activeTab === 'residents' ? 'primary' : 'secondary'}
+            count={filteredData.residents.length}
             onClick={() => setActiveTab('residents')}
           >
-            <svg className="rp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <span className="rp-tab-label">Residents Registry &amp; Wallet Audit</span>
-            <span className="rp-tab-count">{filteredData.residents.length}</span>
-          </button>
+            Residents Registry &amp; Wallet Audit
+          </Button>
+        </div>
+        <div className="rp-tabs-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+          <Button
+            variant="csv"
+            onClick={handleExportCSV}
+            title="Export Current Tab Data to CSV / Excel"
+          >
+            Export CSV
+          </Button>
         </div>
       </div>
+
+      
 
       {/* 4. Tabbed Data Grids (UNIFIED TABLES DESIGN) */}
       <section className="vt-table-section">

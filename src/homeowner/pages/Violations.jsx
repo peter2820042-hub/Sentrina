@@ -35,9 +35,9 @@ function Violations({ user }) {
   const [filterStatus, setFilterStatus] = useState('');
   const [filterDate, setFilterDate] = useState('');
 
-  // Pagination State - 12 items standard per page
+  // Pagination State - 20 items standard per page
   const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 12;
+  const rowsPerPage = 20;
 
   const lotNumber = user?.lotNumber;
   const residentName = user?.fullName || 'Resident';
@@ -184,53 +184,6 @@ function Violations({ user }) {
 
   return (
     <div className="adm-reports-container">
-      <PageHeader
-        icon={<ViolationsIcon />}
-        title="My Violations"
-        subtitle="Review community notices, penalties, and submit incident concerns"
-        actions={
-          <Button variant="primary" onClick={() => setShowReportModal(true)}>Report a Violation</Button>
-        }
-      />
-
-      {/* Top Navigation Tabs: My Citations vs My Submitted Reports (Accounts Page Design) */}
-      <div className="account-tabs-row">
-        <div className="account-tabs-unified" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'citations'}
-            className={`account-tab-btn ${activeTab === 'citations' ? 'active' : ''}`}
-            onClick={() => { setActiveTab('citations'); setCurrentPage(1); }}
-          >
-            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-            <span className="account-tab-label">My Unit Citations</span>
-            <span className="account-tab-count">{violations.length}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'myReports'}
-            className={`account-tab-btn ${activeTab === 'myReports' ? 'active' : ''}`}
-            onClick={() => { setActiveTab('myReports'); setCurrentPage(1); }}
-          >
-            <svg className="account-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-              <polyline points="10 9 9 9 8 9" />
-            </svg>
-            <span className="account-tab-label">My Submitted Reports</span>
-            <span className="account-tab-count">{myReports.length}</span>
-          </button>
-        </div>
-      </div>
 
       {/* Search and Filters */}
       <SearchFilter
@@ -272,6 +225,34 @@ function Violations({ user }) {
         }}
       />
 
+      {/* Top Navigation Tabs: My Citations vs My Submitted Reports (Accounts Page Design) */}
+      <div className="account-tabs-row">
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <Button
+            active={activeTab === 'citations'}
+            variant={activeTab === 'citations' ? 'primary' : 'secondary'}
+            count={violations.length}
+            onClick={() => { setActiveTab('citations'); setCurrentPage(1); }}
+          >
+            My Unit Citations
+          </Button>
+
+          <Button
+            active={activeTab === 'myReports'}
+            variant={activeTab === 'myReports' ? 'primary' : 'secondary'}
+            count={myReports.length}
+            onClick={() => { setActiveTab('myReports'); setCurrentPage(1); }}
+          >
+            My Submitted Reports
+          </Button>
+        </div>
+        <div className="account-top-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+          <Button variant="primary" onClick={() => setShowReportModal(true)}>
+            Report a Violation
+          </Button>
+        </div>
+      </div>
+
       {/* Main Content Area for Citations */}
       {activeTab === 'citations' && (
         <>
@@ -302,11 +283,6 @@ function Violations({ user }) {
         <section className="vt-table-section">
           <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
             <h3 className="vt-section-title">Violations & Reports</h3>
-            <div className="vt-section-right">
-              <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
-                Showing <strong>{Math.min(12, totalItems)}</strong> of <strong>{totalItems}</strong> records
-              </span>
-            </div>
           </div>
 
           {paginatedViolations.length === 0 ? (
@@ -338,7 +314,6 @@ function Violations({ user }) {
                           <p className="bv-card-sub">{lotInfo}</p>
                         </div>
                         <span className={`bv-status-badge ${rawStatus}`}>
-                          {isPaid && '✓ '}
                           {v.status || 'Pending'}
                         </span>
                       </div>
@@ -605,7 +580,6 @@ function Violations({ user }) {
                           <p className="bv-card-sub">{targetLotInfo}</p>
                         </div>
                         <span className={`bv-status-badge ${statusClass}`}>
-                          {isApproved && '✓ '}
                           {statusLabel}
                         </span>
                       </div>

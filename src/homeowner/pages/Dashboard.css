@@ -147,9 +147,9 @@
 /* Bottom Grid Widgets */
 .hd-bottom-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1.5fr 1fr;
   gap: 20px;
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 .hd-widget-card {

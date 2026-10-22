@@ -9,6 +9,7 @@ import { NotificationIcon } from '../../assets/Icons';
 import { ViewEmergencyModal } from '../../components/modals/UnifiedViewModal';
 import { ReviewEmergencyModal } from '../../components/modals/UnifiedReviewModal';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
+import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import { useToast } from '../../contexts/ToastContext';
 
 const PRIORITY_OPTIONS = [
@@ -30,7 +31,7 @@ function Emergency({ user }) {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -273,12 +274,6 @@ function Emergency({ user }) {
 
   return (
     <div className="adm-reports-container">
-      <PageHeader
-        icon={<NotificationIcon />}
-        title="Emergency Alerts"
-        subtitle="Monitor community emergencies and coordinate response with security"
-      />
-
       {/* Search and Filters */}
       <SearchFilter
         searchQuery={searchTerm}
@@ -340,69 +335,16 @@ function Emergency({ user }) {
       />
 
       {/* View Toggle: Visual Cards vs Table */}
-      <div className="acc-view-toggle-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '16px 0 12px 0' }}>
-        <div className="acc-view-stats" style={{ fontSize: '13.5px', fontWeight: 600, color: '#64748b' }}>
-          Showing <strong>{Math.min(itemsPerPage, totalCount)}</strong> of <strong>{totalCount}</strong> {isArchiveMode ? 'archived emergencies' : 'emergency incidents'}
-        </div>
-        <div className="acc-view-mode-btns" style={{ display: 'inline-flex', background: '#f1f5f9', padding: '3px', borderRadius: '8px', border: '1px solid #e2e8f0', gap: '4px' }}>
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-            onClick={() => setViewMode('grid')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              border: 'none',
-              background: viewMode === 'grid' ? '#ffffff' : 'transparent',
-              color: viewMode === 'grid' ? '#0B2239' : '#64748b',
-              fontSize: '12.5px',
-              fontWeight: 600,
-              borderRadius: '6px',
-              cursor: 'pointer',
-              boxShadow: viewMode === 'grid' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none'
-            }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-            </svg>
-            Cards
-          </button>
-          <button
-            type="button"
-            className={`acc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
-            onClick={() => setViewMode('table')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              border: 'none',
-              background: viewMode === 'table' ? '#ffffff' : 'transparent',
-              color: viewMode === 'table' ? '#0B2239' : '#64748b',
-              fontSize: '12.5px',
-              fontWeight: 600,
-              borderRadius: '6px',
-              cursor: 'pointer',
-              boxShadow: viewMode === 'table' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none'
-            }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="8" y1="6" x2="21" y2="6" />
-              <line x1="8" y1="12" x2="21" y2="12" />
-              <line x1="8" y1="18" x2="21" y2="18" />
-              <line x1="3" y1="6" x2="3.01" y2="6" />
-              <line x1="3" y1="12" x2="3.01" y2="12" />
-              <line x1="3" y1="18" x2="3.01" y2="18" />
-            </svg>
-            Table
-          </button>
-        </div>
-      </div>
+      <ViewModeToggle
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        showArchive={true}
+        isArchive={isArchiveMode}
+        onToggleArchive={() => {
+          setIsArchiveMode(prev => !prev);
+          setCurrentPage(1);
+        }}
+      />
 
       {viewMode === 'grid' ? (
         <EmergencyCardGrid
@@ -414,40 +356,6 @@ function Emergency({ user }) {
           onDelete={handleDeleteAlert}
           onRestore={handleRestoreAlert}
           showRestore={isArchiveMode}
-          headerRight={
-            <button
-              type="button"
-              onClick={() => {
-                setIsArchiveMode(prev => !prev);
-                setCurrentPage(1);
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: '6px',
-                fontSize: '12px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#334155',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#94a3b8';
-                e.currentTarget.style.backgroundColor = '#f8fafc';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = '#cbd5e1';
-                e.currentTarget.style.backgroundColor = '#ffffff';
-              }}
-              title={isArchiveMode ? "Back to active emergency incidents" : "View resolved & archived incidents"}
-            >
-              <span>{isArchiveMode ? "Back" : "Archive"}</span>
-            </button>
-          }
         />
       ) : (
         <div className="vw-table-section" style={{ marginTop: '16px' }}>
@@ -463,40 +371,6 @@ function Emergency({ user }) {
             statusMap={STATUS_MAP}
             title={isArchiveMode ? "Archived Emergency Incidents" : "Emergency Incidents"}
             recordCount={totalCount}
-            actionHeader={
-              <button
-                type="button"
-                onClick={() => {
-                  setIsArchiveMode(prev => !prev);
-                  setCurrentPage(1);
-                }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 14px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: '#334155',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = '#94a3b8';
-                  e.currentTarget.style.backgroundColor = '#f8fafc';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = '#cbd5e1';
-                  e.currentTarget.style.backgroundColor = '#ffffff';
-                }}
-                title={isArchiveMode ? "Back to active emergency incidents" : "View resolved & archived incidents"}
-              >
-                <span>{isArchiveMode ? "Back" : "Archive"}</span>
-              </button>
-            }
           />
         </div>
       )}
@@ -547,9 +421,9 @@ function Emergency({ user }) {
                   setCurrentPage(1);
                 }}
               >
-                <option value="10">10 / page</option>
-                <option value="25">25 / page</option>
-                <option value="50">50 / page</option>
+                <option value="20">20 / page</option>
+                <option value="40">40 / page</option>
+                <option value="60">60 / page</option>
               </select>
               <button
                 className="vt-pagination-btn"
