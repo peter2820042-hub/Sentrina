@@ -1,12 +1,11 @@
 /* ============================================================
    SearchFilter - Modern, Clean & Unified Filter Bar
    Matches Admin & Homeowner dark navy corporate scheme (#0B2239)
-   Fully Optimized for Desktop, Tablet & Mobile Screens
    ============================================================ */
 
 .sf-container {
   background: #ffffff;
-  padding: 12px 14px;
+  padding: 10px 14px;
   border-radius: 12px;
   border: 1px solid #e2e8f0;
   margin-bottom: 20px;
@@ -106,76 +105,49 @@
   flex-wrap: wrap;
 }
 
-.sf-select-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
+.sf-select,
+.sf-date-input {
+  height: 38px;
+  padding: 0 30px 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  box-sizing: border-box;
+  font-family: inherit;
+  white-space: nowrap;
 }
 
 .sf-select {
-  height: 38px;
-  padding: 0 28px 0 12px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #334155;
-  outline: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-family: inherit;
   appearance: none;
-  -webkit-appearance: none;
-  box-sizing: border-box;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px;
 }
 
-.sf-select:focus {
-  background: #ffffff;
+.sf-select:focus,
+.sf-date-input:focus {
+  background-color: #ffffff;
   border-color: #0B2239;
   box-shadow: 0 0 0 3px rgba(11, 34, 57, 0.08);
 }
 
-.sf-select:hover {
-  background: #ffffff;
-  border-color: #94a3b8;
-}
-
-.sf-select-arrow {
-  position: absolute;
-  right: 10px;
-  pointer-events: none;
-  color: #64748b;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sf-date-wrapper {
-  display: flex;
-  align-items: center;
+.sf-select:disabled {
+  background-color: #f1f5f9;
+  color: #cbd5e1;
+  cursor: not-allowed;
+  opacity: 0.7;
 }
 
 .sf-date-input {
-  height: 38px;
-  padding: 0 12px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #334155;
-  outline: none;
-  font-family: inherit;
-  transition: all 0.2s ease;
-  box-sizing: border-box;
+  padding-right: 10px;
   color-scheme: light;
-}
-
-.sf-date-input:focus {
-  background: #ffffff;
-  border-color: #0B2239;
-  box-shadow: 0 0 0 3px rgba(11, 34, 57, 0.08);
 }
 
 .sf-clear-item {
@@ -207,25 +179,21 @@
   color: #0B2239;
 }
 
-/* Tablet Responsive */
 @media (max-width: 900px) {
   .sf-clear-item {
     margin-left: 0;
   }
 }
 
-/* Mobile Responsive */
 @media (max-width: 640px) {
   .sf-container {
-    padding: 12px 10px;
-    margin-bottom: 14px;
-    border-radius: 10px;
+    padding: 10px;
   }
 
   .sf-filter-row {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
   }
 
   .sf-search-item {
@@ -233,46 +201,20 @@
     min-width: 0;
   }
 
-  .sf-search-input {
-    height: 40px;
-    font-size: 14px; /* Prevents auto-zoom on iOS */
-  }
-
   .sf-filters-group {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    flex-direction: column;
     width: 100%;
     gap: 8px;
   }
 
   .sf-filter-item,
-  .sf-select-wrapper,
-  .sf-date-wrapper,
   .sf-select,
-  .sf-date-input {
+  .sf-date-input,
+  .sf-clear-btn {
     width: 100%;
-    min-width: 0;
-  }
-
-  .sf-select,
-  .sf-date-input {
-    height: 40px;
-    font-size: 13px;
-  }
-
-  .sf-clear-item {
-    width: 100%;
-    margin-top: 2px;
   }
 
   .sf-clear-btn {
-    width: 100%;
-    height: 38px;
-  }
-}
-
-@media (max-width: 420px) {
-  .sf-filters-group {
-    grid-template-columns: 1fr;
+    margin-top: 4px;
   }
 }

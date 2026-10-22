@@ -316,24 +316,10 @@ export function PaymentsCardGrid({
                   </div>
 
                   <div className="bv-amount-box">
-                    <span className="bv-amount-label">
-                      {p.feeAmount > 0 || p.paymongoFeeAmount > 0 ? 'Net Amount Received' : 'Amount Paid'}
-                    </span>
+                    <span className="bv-amount-label">Amount Paid</span>
                     <span className="bv-amount-value" style={{ color: '#059669' }}>
-                      {formatCurrency 
-                        ? formatCurrency((p.feeAmount > 0 || p.paymongoFeeAmount > 0) ? (p.netAmount ?? p.amount) : (p.grossAmount || p.amount)) 
-                        : `₱${Number((p.feeAmount > 0 || p.paymongoFeeAmount > 0) ? (p.netAmount ?? p.amount) : (p.grossAmount || p.amount) || 0).toLocaleString()}`}
+                      {formatCurrency ? formatCurrency(p.grossAmount || p.amount) : `₱${Number(p.grossAmount || p.amount || 0).toLocaleString()}`}
                     </span>
-                    {(p.feeAmount > 0 || p.paymongoFeeAmount > 0) && (
-                      <div style={{ fontSize: '11px', marginTop: '3px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <span style={{ color: '#64748b' }}>
-                          Gross: {formatCurrency ? formatCurrency(p.grossAmount || p.totalAmount || p.amount) : `₱${Number(p.grossAmount || p.totalAmount || p.amount || 0).toLocaleString()}`}
-                        </span>
-                        <span style={{ color: '#dc2626', fontWeight: 600 }}>
-                          - {formatCurrency ? formatCurrency(p.feeAmount || p.paymongoFeeAmount) : `₱${Number(p.feeAmount || p.paymongoFeeAmount || 0).toLocaleString()}`} PayMongo Fee <span style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 400 }}>(12% VAT incl.)</span>
-                        </span>
-                      </div>
-                    )}
                   </div>
 
                   <div className="bv-details-list">

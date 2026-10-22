@@ -41,9 +41,9 @@ const getMethodDisplayName = (method) => {
 function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onMarkAsPaid, variant }) {
   const [copied, setCopied] = useState(false);
   const status = (bill.status || 'pending').toLowerCase();
-  const isPaid = status === 'paid' || status === 'approved';
-  const isOverdue = status === 'overdue';
-  const isUnpaid = !isPaid;
+  const isUnpaid = status !== 'paid' && status !== 'approved';
+  const hasPayment = payment && (payment.status === 'paid' || payment.status === 'rejected');
+  const paymentStatus = payment?.status ? payment.status.toLowerCase() : null;
 
   const handleCopyRef = (ref) => {
     if (!ref) return;
@@ -52,136 +52,144 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const statusBg = isPaid ? '#dcfce7' : isOverdue ? '#fee2e2' : '#fef3c7';
-  const statusColor = isPaid ? '#15803d' : isOverdue ? '#b91c1c' : '#b45309';
-
-  const blockLot = bill.block && bill.lotNumber
-    ? `Block ${bill.block}, Lot ${bill.lotNumber}`
-    : (bill.lotNumber ? `Lot ${bill.lotNumber}` : '—');
-
   return (
     <>
-      <div id="sentrina-bill-modal" style={{ background: '#ffffff', borderRadius: '0px', padding: '24px 26px', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', color: '#1e293b' }}>
-        
-        {/* Simple Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: '16px', borderBottom: '1px solid #e2e8f0' }}>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>Sentrina HOA</div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>{bill.billType || 'Statement of Account'}</div>
-            <div onClick={() => handleCopyRef(bill.billReference)} title="Click to copy" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#2563eb', fontWeight: 600, cursor: 'pointer', marginTop: '4px', fontFamily: 'monospace' }}>
-              Ref: {bill.billReference || 'N/A'} {copied && <span style={{ fontSize: '10px', color: '#16a34a' }}>(Copied!)</span>}
-            </div>
-          </div>
-          {onClose && (
-            <button onClick={onClose} type="button" aria-label="Close" className="no-print" style={{ background: 'none', border: 'none', fontSize: '20px', color: '#94a3b8', cursor: 'pointer', padding: '0 4px', lineHeight: 1 }}>✕</button>
-          )}
-        </div>
-
-        {/* Amount & Status Center Box */}
-        <div style={{ textAlign: 'center', padding: '20px 0', borderBottom: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Amount Due</div>
-          <div style={{ fontSize: '32px', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>{peso(bill.amount)}</div>
-          <div style={{ display: 'inline-block', background: statusBg, color: statusColor, fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '0px' }}>
-            {isPaid ? '✓ PAID' : isOverdue ? 'OVERDUE' : 'UNPAID'}
+      {/* Enterprise Header */}
+      <div className="vbm-header">
+        <div className="vbm-header-info">
+          <span className="vbm-badge-type">STATEMENT OF ACCOUNT</span>
+          <h3 className="vvm-title">{bill.billType || 'Monthly HOA Assessment'}</h3>
+          <div className="vbm-ref-wrapper" onClick={() => handleCopyRef(bill.billReference)} title="Click to copy reference">
+            <span>Ref: {bill.billReference || 'N/A'}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="12" height="12">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+            </svg>
+            {copied && <span className="vbm-copied-toast">Copied!</span>}
           </div>
         </div>
-
-        {/* Clean Key-Value List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '18px 0', fontSize: '13px', borderBottom: '1px solid #e2e8f0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Recipient</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{bill.recipientName || 'Resident'}</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Property</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{blockLot}</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Billing Period</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{bill.billingPeriod || bill.period || '—'}</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Issued Date</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{formatDateFn(bill.dateIssued)}</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Due Date</span>
-            <span style={{ fontWeight: 700, color: isOverdue ? '#dc2626' : '#0f172a' }}>{formatDateFn(bill.dueDate)}</span>
-          </div>
-
-          {(bill.paymentMethod || payment?.paymentMethod) && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748b' }}>Payment Method</span>
-              <span style={{ fontWeight: 600, color: '#0f172a' }}>{getMethodDisplayName(bill.paymentMethod || payment?.paymentMethod)}</span>
-            </div>
-          )}
-
-          {(bill.datePaid || payment?.paymentDate) && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748b' }}>Date Paid</span>
-              <span style={{ fontWeight: 600, color: '#16a34a' }}>{formatDateFn(bill.datePaid || payment?.paymentDate)}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Footer / Actions */}
-        <div className="no-print" style={{ marginTop: '20px', padding: '14px 16px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Actions</span>
-            <span style={{ fontSize: '11px', color: '#64748b' }}>Statement options</span>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            {isUnpaid && onMarkAsPaid && (
-              <button
-                type="button"
-                style={{
-                  padding: '8px 16px',
-                  background: '#2563eb',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '0px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-                onClick={() => onMarkAsPaid(bill)}
-              >
-                Pay Cash
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => window.print()}
-              style={{
-                padding: '8px 16px',
-                background: '#ffffff',
-                color: '#0f172a',
-                border: '1px solid #cbd5e1',
-                borderRadius: '0px',
-                fontWeight: 600,
-                fontSize: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="13" height="13">
-                <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                <rect x="6" y="14" width="12" height="8"></rect>
-              </svg>
-              <span>Print</span>
-            </button>
-          </div>
-        </div>
+        {onClose && (
+          <button className="vbm-close" onClick={onClose} type="button" aria-label="Close" title="Close modal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="16" height="16">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        )}
       </div>
 
-      <style>{`@media print { body * { visibility: hidden; } #sentrina-bill-modal, #sentrina-bill-modal * { visibility: visible; } #sentrina-bill-modal { position: absolute; left: 0; top: 0; width: 100%; border: none !important; padding: 0 !important; } .no-print { display: none !important; } }`}</style>
+      <div className="vbm-body">
+        {/* Hero Amount Banner */}
+        <div className="vbm-hero-box">
+          <div>
+            <span className="vbm-hero-label">Total Amount Due</span>
+            <div className="vbm-hero-amount">{peso(bill.amount)}</div>
+          </div>
+          <div className={`vbm-status-pill vbm-status-${status}`}>
+            <span className="vbm-status-dot"></span>
+            {status === 'paid' && '✓ '}
+            {status}
+          </div>
+        </div>
+
+        {/* 2-Column Responsive Information Grid */}
+        <div className="vbm-sections-grid">
+          <div className="vbm-card">
+            <div className="vbm-card-header">
+              <span>Homeowner Details</span>
+            </div>
+            <div className="vbm-card-body">
+              <div className="vbm-data-row">
+                <span className="vbm-label">Recipient</span>
+                <span className="vbm-value highlight">{bill.recipientName || 'Resident'}</span>
+              </div>
+              <div className="vbm-data-row">
+                <span className="vbm-label">Property Location</span>
+                <span className="vbm-value">
+                  {bill.block && bill.lotNumber ? `Block ${bill.block}, Lot ${bill.lotNumber}` : bill.block ? `Block ${bill.block}` : '-'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="vbm-card">
+            <div className="vbm-card-header">
+              <span>Billing Schedule</span>
+            </div>
+            <div className="vbm-card-body">
+              <div className="vbm-data-row">
+                <span className="vbm-label">Billing Period</span>
+                <span className="vbm-value">{bill.billingPeriod || bill.period || '-'}</span>
+              </div>
+              <div className="vbm-data-row">
+                <span className="vbm-label">Issued Date</span>
+                <span className="vbm-value">{formatDateFn(bill.dateIssued)}</span>
+              </div>
+              <div className="vbm-data-row">
+                <span className="vbm-label">Due Date</span>
+                <span className="vbm-value" style={{ color: status === 'overdue' ? '#dc2626' : 'inherit', fontWeight: status === 'overdue' ? 800 : 600 }}>
+                  {formatDateFn(bill.dueDate)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {hasPayment && (
+          <div className="vbm-card">
+            <div className="vbm-card-header">
+              <span>Payment Gateway Verification</span>
+            </div>
+            <div className="vbm-card-body">
+              <div className="vbm-data-row">
+                <span className="vbm-label">Method</span>
+                <span className="vbm-value">{payment.paymentMethod || bill.paymentMethod || 'N/A'}</span>
+              </div>
+              <div className="vbm-data-row">
+                <span className="vbm-label">Date Verified</span>
+                <span className="vbm-value">{payment.paymentDate || bill.datePaid ? formatDateFn(payment.paymentDate || bill.datePaid) : 'N/A'}</span>
+              </div>
+              {payment.paymongoNetAmount && (
+                <div className="vbm-data-row">
+                  <span className="vbm-label">Net Received</span>
+                  <span className="vbm-value highlight">{peso(payment.paymongoNetAmount)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Admin / Staff Process Cash Payment Action Button */}
+      {isUnpaid && onMarkAsPaid && (
+        <div className="vbm-footer" style={{ padding: '16px 24px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'center', gap: '10px' }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{
+              padding: '10px 22px',
+              background: '#2563eb',
+              borderColor: '#2563eb',
+              borderRadius: '9px',
+              fontSize: '13.5px',
+              fontWeight: '700',
+              color: '#ffffff',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              boxShadow: '0 2px 6px rgba(11, 34, 57, 0.15)'
+            }}
+            onClick={() => onMarkAsPaid(bill)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" width="16" height="16">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+            <span>Pay</span>
+          </button>
+        </div>
+      )}
     </>
   );
 }
@@ -189,24 +197,13 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
 // =============================================================
 // SUB-VIEW 2: PAYMENT RECEIPT & AUDIT
 // =============================================================
-function PaymentViewContent({ data: payment, peso, formatDateFn, onClose }) {
+function PaymentViewContent({ data: payment, peso, formatDateFn , onClose}) {
   const [copied, setCopied] = useState(false);
   const status = (payment.status || 'default').toLowerCase();
   const isPaid = status === 'paid' || status === 'approved';
-  const isRejected = status === 'rejected' || status === 'failed' || status === 'cancelled';
+  const isRejected = status === 'rejected';
 
-  const rawPaymentId = payment.paymentId || (String(payment.id).includes('-') ? String(payment.id).split('-')[0] : payment.id);
-  const refCode = payment.paymongoReferenceNumber || `P-${String(rawPaymentId).padStart(2, '0')}`;
-
-  const gross = parseFloat(payment.grossAmount || payment.totalAmount || payment.amount || 0);
-  const cashTendered = payment.cashTendered != null ? parseFloat(payment.cashTendered) : null;
-  const change = payment.changeAmount != null ? parseFloat(payment.changeAmount) : null;
-  const method = getMethodDisplayName(payment.paymentMethod);
-  const billRef = payment.billReference || payment.itemReference;
-  const billType = payment.billType || (payment.itemType === 'violation' ? 'Violation Fine' : 'Association Dues');
-  const blockLot = payment.block && payment.lotNumber
-    ? `Block ${payment.block}, Lot ${payment.lotNumber}`
-    : (payment.lotNumber ? `Lot ${payment.lotNumber}` : '—');
+  const refCode = payment.paymongoReferenceNumber || payment.paymentReference || `P-${payment.id}`;
 
   const handleCopyRef = () => {
     navigator.clipboard.writeText(refCode);
@@ -214,156 +211,73 @@ function PaymentViewContent({ data: payment, peso, formatDateFn, onClose }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const statusBg = isPaid ? '#dcfce7' : isRejected ? '#fee2e2' : '#fef3c7';
-  const statusColor = isPaid ? '#15803d' : isRejected ? '#b91c1c' : '#b45309';
-
   return (
     <>
-      <div id="sentrina-receipt" style={{ background: '#ffffff', borderRadius: '0px', padding: '24px 26px', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', color: '#1e293b' }}>
-        
-        {/* Simple Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: '16px', borderBottom: '1px solid #e2e8f0' }}>
+      <div className="vbm-header">
+        <div className="vbm-header-info">
+          <span className="vbm-badge-type">OFFICIAL RECEIPT</span>
+          <h3 className="vvm-title">{isPaid ? 'Payment Received' : isRejected ? 'Payment Cancelled' : 'Payment Processing'}</h3>
+          <div className="vbm-ref-wrapper" onClick={handleCopyRef} title="Click to copy receipt code">
+            <span>Ref: {refCode}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="12" height="12">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+            </svg>
+            {copied && <span className="vbm-copied-toast">Copied!</span>}
+          </div>
+        </div>
+        {onClose && (
+          <button className="vbm-close" onClick={onClose} type="button" aria-label="Close" title="Close modal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="16" height="16">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        )}
+      </div>
+
+      <div className="vbm-body">
+        {/* Receipt Amount Header */}
+        <div className="vbm-hero-box">
           <div>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>Sentrina HOA</div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>Payment Receipt</div>
-            <div onClick={handleCopyRef} title="Click to copy" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#2563eb', fontWeight: 600, cursor: 'pointer', marginTop: '4px', fontFamily: 'monospace' }}>
-              Ref: {refCode} {copied && <span style={{ fontSize: '10px', color: '#16a34a' }}>(Copied!)</span>}
+            <span className="vbm-hero-label">Amount Confirmed</span>
+            <div className="vbm-hero-amount" style={{ color: isPaid ? '#059669' : '#2563eb' }}>
+              {peso(payment.amount || payment.netAmount)}
             </div>
           </div>
-          {onClose && (
-            <button onClick={onClose} type="button" aria-label="Close" className="no-print" style={{ background: 'none', border: 'none', fontSize: '20px', color: '#94a3b8', cursor: 'pointer', padding: '0 4px', lineHeight: 1 }}>✕</button>
-          )}
-        </div>
-
-        {/* Amount & Status Center Box */}
-        <div style={{ textAlign: 'center', padding: '20px 0', borderBottom: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            {(payment.feeAmount > 0 || payment.paymongoFeeAmount > 0) ? 'Net Amount Received' : 'Amount Paid'}
-          </div>
-          <div style={{ fontSize: '32px', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>
-            {peso((payment.feeAmount > 0 || payment.paymongoFeeAmount > 0) ? (payment.netAmount ?? (gross - (payment.feeAmount || payment.paymongoFeeAmount))) : gross)}
-          </div>
-          {(payment.feeAmount > 0 || payment.paymongoFeeAmount > 0) && (
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginBottom: '6px' }}>
-              Gross: <span style={{ textDecoration: 'line-through' }}>{peso(gross)}</span> • <span style={{ color: '#dc2626', fontWeight: 600 }}>- {peso(payment.feeAmount || payment.paymongoFeeAmount)} Fee (12% VAT inc.)</span>
-            </div>
-          )}
-          <div style={{ display: 'inline-block', background: statusBg, color: statusColor, fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '0px' }}>
-            {isPaid ? '✓ PAID' : isRejected ? 'FAILED' : 'PENDING'}
+          <div className={`vbm-status-pill vbm-status-${isPaid ? 'paid' : isRejected ? 'rejected' : 'pending'}`}>
+            <span className="vbm-status-dot"></span>
+            {isPaid ? '✓ Verified' : isRejected ? 'Failed' : 'Processing'}
           </div>
         </div>
 
-        {/* Clean Key-Value List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '18px 0', fontSize: '13px', borderBottom: '1px solid #e2e8f0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Payer</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{payment.residentName || payment.payerName || 'Homeowner'}</span>
+        {/* Breakdown Card */}
+        <div className="vbm-card">
+          <div className="vbm-card-header">
+            <span>Transaction Breakdown</span>
           </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Property</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{blockLot}</span>
-          </div>
-
-          {billRef && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748b' }}>Bill Reference</span>
-              <span style={{ fontWeight: 700, color: '#2563eb', fontFamily: 'monospace' }}>{billRef}</span>
+          <div className="vbm-card-body">
+            <div className="vbm-data-row">
+              <span className="vbm-label">Payer / Resident</span>
+              <span className="vbm-value highlight">{payment.residentName || payment.payerName || 'Homeowner'}</span>
             </div>
-          )}
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Bill Type</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{billType}</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Payment Method</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{method}</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Date</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{formatDateFn(payment.paymentDate || payment.createdAt)}</span>
-          </div>
-
-          {(payment.feeAmount > 0 || payment.paymongoFeeAmount > 0) && (
-            <>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>Gross Total Paid</span>
-                <span style={{ fontWeight: 600, color: '#0f172a' }}>{peso(gross)}</span>
+            <div className="vbm-data-row">
+              <span className="vbm-label">Payment Channel</span>
+              <span className="vbm-value">{getMethodDisplayName(payment.paymentMethod)}</span>
+            </div>
+            <div className="vbm-data-row">
+              <span className="vbm-label">Transaction Date</span>
+              <span className="vbm-value">{formatDateFn(payment.paymentDate || payment.createdAt)}</span>
+            </div>
+            {(payment.billReference || payment.itemReference) && (
+              <div className="vbm-data-row">
+                <span className="vbm-label">Associated Bill Reference</span>
+                <span className="vbm-value" style={{ fontFamily: 'JetBrains Mono, monospace' }}>{payment.billReference || payment.itemReference}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#dc2626' }}>PayMongo Fee (12% VAT inc.)</span>
-                <span style={{ fontWeight: 600, color: '#dc2626' }}>- {peso(payment.feeAmount || payment.paymongoFeeAmount)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #e2e8f0', paddingTop: '6px' }}>
-                <span style={{ color: '#0f172a', fontWeight: 700 }}>Net Amount Deposited</span>
-                <span style={{ fontWeight: 800, color: '#059669' }}>
-                  {peso(payment.netAmount ?? (gross - (payment.feeAmount || payment.paymongoFeeAmount)))}
-                </span>
-              </div>
-            </>
-          )}
-
-          {payment.paymongoPaymentId && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748b' }}>Transaction ID</span>
-              <span style={{ fontWeight: 600, color: '#0f172a', fontFamily: 'monospace', fontSize: '11px' }}>{payment.paymongoPaymentId}</span>
-            </div>
-          )}
-
-          {cashTendered != null && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748b' }}>Cash Tendered</span>
-              <span style={{ fontWeight: 600, color: '#0f172a' }}>{peso(cashTendered)}</span>
-            </div>
-          )}
-
-          {change != null && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748b' }}>Change</span>
-              <span style={{ fontWeight: 600, color: '#0f172a' }}>{peso(change)}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Simple Footer / Actions */}
-        <div className="no-print" style={{ marginTop: '20px', padding: '14px 16px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Receipt Actions</span>
-            <span style={{ fontSize: '11px', color: '#64748b' }}>Download or print copy</span>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              style={{
-                padding: '8px 16px',
-                background: '#0B2239',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '0px',
-                fontWeight: 700,
-                fontSize: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="13" height="13">
-                <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                <rect x="6" y="14" width="12" height="8"></rect>
-              </svg>
-              <span>Print Receipt</span>
-            </button>
+            )}
           </div>
         </div>
       </div>
-
-      <style>{`@media print { body * { visibility: hidden; } #sentrina-receipt, #sentrina-receipt * { visibility: visible; } #sentrina-receipt { position: absolute; left: 0; top: 0; width: 100%; border: none !important; padding: 0 !important; } .no-print { display: none !important; } }`}</style>
     </>
   );
 }
@@ -865,7 +779,7 @@ export default function UnifiedViewModal({
 
   return (
     <div className="vbm-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="vbm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: (type === 'payment' || type === 'bill') ? '460px' : '640px', borderRadius: (type === 'payment' || type === 'bill') ? '0px' : undefined }}>
+      <div className="vbm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '640px' }}>
         
         {/* Universal Rotating Close Button */}
         {/* Close button is integrated directly in header flex container beside title */}
