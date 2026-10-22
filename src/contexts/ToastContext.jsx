@@ -7,6 +7,7 @@ const ToastContext = createContext(null)
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const timers = useRef({})
+  const recentToasts = useRef(new Map())
 
   const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id))
@@ -29,10 +30,25 @@ export function ToastProvider({ children }) {
 
   const showToast = useCallback((type, message, options = {}) => {
     const { title = '', duration = 4000, key } = options
+    
+    // Deduplication key: prevent identical toasts within 1000ms
+    const dedupKey = `${type}:${title}:${message}`
+    const now = Date.now()
+    if (recentToasts.current.has(dedupKey) && (now - recentToasts.current.get(dedupKey)) < 1000) {
+      return null
+    }
+    recentToasts.current.set(dedupKey, now)
+
+    // Cleanup old keys after 2 seconds
+    setTimeout(() => {
+      recentToasts.current.delete(dedupKey)
+    }, 2000)
+
     const id = key || `toast-${Date.now()}-${Math.random().toString(36).slice(2)}`
 
     setToasts((prev) => {
-      const filtered = key ? prev.filter((t) => t.key !== key) : prev
+      // Remove any existing toast with same key or exact same message to avoid duplicates
+      const filtered = prev.filter((t) => (key ? t.key !== key : true) && !(t.type === type && t.message === message))
       return [...filtered, { id, key, type, title, message, duration }]
     })
 

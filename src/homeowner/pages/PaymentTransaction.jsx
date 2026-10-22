@@ -30,14 +30,20 @@ function PaymentTransaction({ user }) {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
+  const hasNotifiedRef = React.useRef(false);
+
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    if (params.get('payment_success') === 'true') {
-      showToast('success', 'Payment successful! Your transaction has been recorded.');
-      navigate('/payment-history', { replace: true });
-    } else if (params.get('payment_error') === 'true') {
-      showToast('error', 'Payment could not be confirmed. Please check your account or contact admin.');
-      navigate('/payment-history', { replace: true });
+    if (!hasNotifiedRef.current) {
+      if (params.get('payment_success') === 'true') {
+        hasNotifiedRef.current = true;
+        showToast('success', 'Payment successful! Your transaction has been recorded.');
+        navigate('/payment-history', { replace: true });
+      } else if (params.get('payment_error') === 'true') {
+        hasNotifiedRef.current = true;
+        showToast('error', 'Payment could not be confirmed. Please check your account or contact admin.');
+        navigate('/payment-history', { replace: true });
+      }
     }
   }, [location.search, navigate, showToast]);
   const [payments, setPayments] = useState([]);
