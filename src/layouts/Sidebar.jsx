@@ -36,7 +36,6 @@ const roleConfig = {
     tagline: 'Homeowners Panel',
     menuItems: [
       { label: 'DASHBOARD', path: '/dashboard', icon: <DashboardIcon /> },
-      { label: 'HOUSE INFO', path: '/house', icon: <HomeIcon /> },
       { label: 'BILLS', path: '/bills', icon: <BillingIcon /> },
       { label: 'VIOLATIONS', path: '/violations', icon: <ViolationsIcon /> },
       { label: 'EMERGENCY', path: '/emergency', icon: <NotificationIcon /> },

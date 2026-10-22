@@ -33,8 +33,7 @@ router.get('/house/:id', async (req, res) => {
               property_ownership_type, street, emergency_contact, emergency_relationship,
               emergency_phone, emergency_address, profile_image
        FROM homeowners WHERE id = $1`,
-      [parsedId]
-    );
+      [parsedId]);
 
     if (homeownerResult.rows.length === 0) {
       return res.status(404).json({ error: 'Homeowner not found' });
@@ -48,8 +47,7 @@ router.get('/house/:id', async (req, res) => {
        FROM household_members
        WHERE homeowner_id = $1 AND deleted_at IS NULL
        ORDER BY id`,
-      [parsedId]
-    );
+      [parsedId]);
 
     // Build combined response
     const houseInfo = {
@@ -92,7 +90,10 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
     emergencyRelationship,
     emergencyPhone,
     emergency_address,
-    householdMembers
+    householdMembers,
+    totalMembers,
+    seniorCount,
+    pwdCount
   } = req.validatedBody;
 
   // Authorization check: verify user can only update their own house info
@@ -110,8 +111,7 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
     // Get current homeowner data for defaults
     const homeownerResult = await pool.query(
       `SELECT block, lot_number FROM homeowners WHERE id = $1`,
-      [parsedId]
-    );
+      [parsedId]);
     const homeowner = homeownerResult.rows[0] || { block: '', lot_number: '' };
 
     // Update homeowner house profile fields (only update provided fields, preserve existing ones)
@@ -127,29 +127,43 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
            emergency_address = COALESCE($8, emergency_address),
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $9`,
-      [propertyOwnershipType, block, lot, street, emergencyContact, emergencyRelationship, emergencyPhone, emergency_address, parsedId]
-    );
+      [propertyOwnershipType, block, lot, street, emergencyContact, emergencyRelationship, emergencyPhone, emergency_address, parsedId]);
 
-    // Update household members (upsert - delete old, insert new)
-    if (householdMembers !== undefined) {
+    // Update household members (numerical census or legacy array)
+    if (totalMembers !== undefined || seniorCount !== undefined || pwdCount !== undefined) {
+      const total = Math.max(0, parseInt(totalMembers) || 0);
+      const seniors = Math.min(total, Math.max(0, parseInt(seniorCount) || 0));
+      const pwds = Math.min(total, Math.max(0, parseInt(pwdCount) || 0));
+
+      await pool.query(
+        'UPDATE household_members SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE homeowner_id = $1 AND deleted_at IS NULL',
+        [parsedId]
+      );
+
+      for (let i = 1; i <= total; i++) {
+        const isSenior = i <= seniors;
+        const isPwd = i <= pwds;
+        const relation = isSenior ? 'Senior' : 'Resident';
+        const age = isSenior ? 60 : 30;
+        await pool.query(
+          'INSERT INTO household_members (homeowner_id, name, gender, age, relation, is_pwd) VALUES ($1, $2, $3, $4, $5, $6)',
+          [parsedId, 'Occupant ' + i, 'Undisclosed', age, relation, isPwd]
+        );
+      }
+    } else if (householdMembers !== undefined) {
       // Soft delete existing members
       await pool.query(
         `UPDATE household_members SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
          WHERE homeowner_id = $1 AND deleted_at IS NULL`,
-        [parsedId]
-      );
+      [parsedId]);
 
       // Insert new members
       for (const member of householdMembers) {
-        if (member.name && member.name.trim()) {
-          await pool.query(
-            `INSERT INTO household_members (homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-            [parsedId, member.name, member.gender || null, member.age || null, member.relation || null,
-             member.contact || null, member.is_pwd || false, member.civil_status || null,
-             member.occupation || null]
-          );
-        }
+        const memberName = member.name && member.name.trim() ? member.name.trim() : (member.relation ? member.relation : 'Resident');
+        await pool.query(
+          `INSERT INTO household_members (homeowner_id, name, gender, age, relation, contact, is_pwd, civil_status, occupation)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [parsedId, memberName, member.gender || null, member.age || null, member.relation || null, member.contact || null, member.is_pwd || false, member.civil_status || null, member.occupation || null]);
       }
     }
 
@@ -166,8 +180,7 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
               property_ownership_type, street, emergency_contact, emergency_relationship,
               emergency_phone, emergency_address, profile_image
        FROM homeowners WHERE id = $1`,
-      [parsedId]
-    );
+      [parsedId]);
 
     const updatedHomeowner = updatedHomeownerResult.rows[0];
 
@@ -176,8 +189,7 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
        FROM household_members
        WHERE homeowner_id = $1 AND deleted_at IS NULL
        ORDER BY id`,
-      [parsedId]
-    );
+      [parsedId]);
 
     const updatedHouseInfo = {
       property_ownership_type: updatedHomeowner.property_ownership_type,
@@ -304,8 +316,7 @@ router.put('/:id/:role/password', validate(passwordChangeSchema), async (req, re
     // Fetch current password hash
     const userResult = await pool.query(
       `SELECT ${passwordColumn} FROM ${tableName} WHERE ${idColumn} = $1`,
-      [id]
-    );
+      [id]);
 
     if (userResult.rows.length === 0) {
       return res.status(404).json({ error: 'User not found' });
@@ -323,8 +334,7 @@ router.put('/:id/:role/password', validate(passwordChangeSchema), async (req, re
     // Update password
     await pool.query(
       `UPDATE ${tableName} SET ${passwordColumn} = $1, updated_at = CURRENT_TIMESTAMP WHERE ${idColumn} = $2`,
-      [hashedPassword, id]
-    );
+      [hashedPassword, id]);
 
     // Log the password change action
     const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
@@ -340,10 +350,32 @@ router.put('/:id/:role/password', validate(passwordChangeSchema), async (req, re
   }
 });
 
+// ============ UPDATE PROFILE (ROLE-AWARE) ============
+router.put('/:id/:role', async (req, res, next) => {
+  const { role } = req.params;
+  if (role === 'homeowner') {
+    return router.handle({ ...req, url: `/homeowner/${req.params.id}` }, res, next);
+  } else if (role === 'admin') {
+    return router.handle({ ...req, url: `/admin/${req.params.id}` }, res, next);
+  } else if (role === 'staff') {
+    return router.handle({ ...req, url: `/staff/${req.params.id}` }, res, next);
+  }
+  next();
+});
+
 // ============ UPDATE HOMEOWNER PROFILE ============
 router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req, res) => {
   const { id } = req.params;
-  const { username, first_name, last_name, email, phone, alt_phone, profile_image, lot_number, block } = req.validatedBody;
+  const body = req.validatedBody;
+  const username = body.username;
+  const first_name = body.first_name || body.firstName;
+  const last_name = body.last_name || body.lastName;
+  const email = body.email;
+  const phone = body.phone;
+  const alt_phone = body.alt_phone;
+  const profile_image = body.profile_image;
+  const lot_number = body.lot_number || body.lotNumber;
+  const block = body.block;
 
    // Authorization check: verify user can only update their own profile
    const authUser = req.jwtUser;
@@ -370,8 +402,7 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
          UNION SELECT email FROM staffs WHERE email = $1 AND id != $2
          UNION SELECT email FROM homeowners WHERE email = $1 AND id != $2
          UNION SELECT email FROM signed_accounts WHERE email = $1`,
-        [email, parsedId]
-      );
+      [email, parsedId]);
       if (checkEmail.rows.length > 0) {
         return res.status(400).json({ error: 'Email is already registered' });
       }
@@ -381,8 +412,7 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
     if (block && lot_number) {
       const checkDup = await pool.query(
         'SELECT id FROM homeowners WHERE block = $1 AND lot_number = $2 AND status = $3 AND id != $4',
-        [block, lot_number, 'active', parsedId]
-      );
+      [block, lot_number, 'active', parsedId]);
       if (checkDup.rows.length > 0) {
         return res.status(400).json({ error: `Block ${block}, Lot ${lot_number} already has an active homeowner` });
       }
@@ -393,9 +423,7 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
       const result = await pool.query(
         `UPDATE homeowners SET username = $1, first_name = $2, last_name = $3, full_name = $4, email = $5, phone = $6, alt_phone = $7, profile_image = $8, lot_number = $9, block = $10, updated_at = CURRENT_TIMESTAMP
          WHERE id = $11 RETURNING id, username, first_name, last_name, full_name, lot_number, block, email, phone, alt_phone, profile_image`,
-        [username, first_name, last_name, full_name_computed, email, phone, alt_phone || null, profile_image, lot_number || null, block || null, parsedId]
-      );
-
+      [username, first_name, last_name, full_name_computed, email, phone, alt_phone || null, profile_image, lot_number || null, block || null, parsedId]);
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Homeowner not found' });
     }
@@ -460,9 +488,7 @@ router.put('/homeowner-lot/:id', validate(lotUpdateSchema), async (req, res) => 
        SET lot_number = $1, block = $2, updated_at = CURRENT_TIMESTAMP
        WHERE id = $3
        RETURNING id, username, full_name, lot_number, block, email, phone`,
-      [lot_number, block, parsedId]
-    );
-    
+      [lot_number, block, parsedId]);
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Homeowner not found' });
     }
@@ -516,8 +542,7 @@ router.put('/admin/:id', validate(profileUpdateSchema), async (req, res) => {
          UNION SELECT email FROM staffs WHERE email = $1 AND id != $2
          UNION SELECT email FROM homeowners WHERE email = $1
          UNION SELECT email FROM signed_accounts WHERE email = $1`,
-        [email, parsedId]
-      );
+      [email, parsedId]);
       if (checkEmail.rows.length > 0) {
         return res.status(400).json({ error: 'Email is already registered' });
       }
@@ -526,9 +551,7 @@ router.put('/admin/:id', validate(profileUpdateSchema), async (req, res) => {
     const result = await pool.query(
       `UPDATE admins SET username = $1, first_name = $2, last_name = $3, email = $4, phone = $5, profile_image = $6, updated_at = CURRENT_TIMESTAMP
        WHERE id = $7 RETURNING id, username, first_name, last_name, email, phone, profile_image`,
-      [username, first_name, last_name, email, phone, profile_image, parsedId]
-    );
-    
+      [username, first_name, last_name, email, phone, profile_image, parsedId]);
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Admin not found' });
     }
@@ -581,8 +604,7 @@ router.put('/staff/:id', validate(profileUpdateSchema), async (req, res) => {
          UNION SELECT email FROM staffs WHERE email = $1 AND id != $2
          UNION SELECT email FROM homeowners WHERE email = $1
          UNION SELECT email FROM signed_accounts WHERE email = $1`,
-        [email, parsedId]
-      );
+      [email, parsedId]);
       if (checkEmail.rows.length > 0) {
         return res.status(400).json({ error: 'Email is already registered' });
       }
@@ -591,9 +613,7 @@ router.put('/staff/:id', validate(profileUpdateSchema), async (req, res) => {
     const result = await pool.query(
       `UPDATE staffs SET username = $1, first_name = $2, last_name = $3, email = $4, phone = $5, profile_image = $6, updated_at = CURRENT_TIMESTAMP
        WHERE id = $7 RETURNING id, username, first_name, last_name, email, phone, position, profile_image`,
-      [username, first_name, last_name, email, phone, profile_image, parsedId]
-    );
-    
+      [username, first_name, last_name, email, phone, profile_image, parsedId]);
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Staff not found' });
     }

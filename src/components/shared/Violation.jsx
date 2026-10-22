@@ -440,7 +440,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
           title="Violations"
           subtitle="Manage and monitor community policy infractions and reports"
           actions={
-            <Button onClick={() => setShowAddModal(true)} icon="plus">Create Violation</Button>
+            <Button onClick={() => setShowAddModal(true)}>Create Violation</Button>
           }
         />
       )}

@@ -33,7 +33,7 @@ function User({ user, onLogout }) {
           <Routes>
             <Route index element={renderPage("Dashboard", <Dashboard user={user} />)} />
             <Route path="/dashboard" element={renderPage("Dashboard", <Dashboard user={user} />)} />
-            <Route path="/house" element={renderPage("House Information", <HouseDetails user={user} />)} />
+            <Route path="/house" element={renderPage("Profile", <Profile user={user} />)} />
             <Route path="/history" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
             <Route path="/payment-history" element={renderPage("Payment History", <PaymentHistory user={user} />)} />
             <Route path="/paymenthistory" element={renderPage("Payment History", <PaymentHistory user={user} />)} />

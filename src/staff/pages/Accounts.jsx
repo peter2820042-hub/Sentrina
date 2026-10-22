@@ -394,7 +394,7 @@ function Accounts() {
         subtitle="Manage subdivision homeowners and registrations"
         actions={
           accountTab === 'homeowners' ? (
-            <Button onClick={() => setShowModal(true)} icon="plus">Create Homeowner</Button>
+            <Button onClick={() => setShowModal(true)}>Create Homeowner</Button>
           ) : null
         }
       />

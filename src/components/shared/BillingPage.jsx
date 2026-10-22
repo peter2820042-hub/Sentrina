@@ -477,7 +477,7 @@ function BillingPage({ user, role }) {
                 >
                   Accept Advance Payment
                 </Button>
-                <Button onClick={openGenerateModal} icon="plus" style={{ marginLeft: 8 }}>
+                <Button onClick={openGenerateModal} style={{ marginLeft: 8 }}>
                   Generate Monthly Dues
                 </Button>
               </>

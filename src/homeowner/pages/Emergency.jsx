@@ -169,7 +169,7 @@ function Emergency({ user }) {
         title="Emergency Reports"
         subtitle="Report urgent incidents and track dispatch status from security personnel"
         actions={
-          <Button variant="primary" icon="plus" onClick={() => setShowForm(true)}>Report Emergency</Button>
+          <Button variant="primary" onClick={() => setShowForm(true)}>Report Emergency</Button>
         }
       />
 

@@ -168,11 +168,7 @@ function Dashboard({ user }) {
         emergencyContact: formData.emergency_contact,
         emergencyRelationship: formData.emergency_relationship,
         emergencyPhone: formData.emergency_phone,
-        emergency_address: formData.emergency_address,
-        vehicles: (formData.vehicles || []).map(v => ({
-          ...v,
-          makeModelColor: v.make_model_color
-        }))
+        emergency_address: formData.emergency_address
       };
 
       const response = await fetch(`/api/profile/house/${userId}`, {

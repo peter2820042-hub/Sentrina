@@ -7,7 +7,9 @@ import { useToast } from '../../contexts/ToastContext';
 // =============================================================
 function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = false, user = null, isRequired = false }) {
   const [formData, setFormData] = useState({
-    householdMembers: [],
+    totalMembers: 1,
+    seniorCount: 0,
+    pwdCount: 0,
     emergency_contact: '',
     emergency_relationship: '',
     emergency_phone: '',
@@ -17,8 +19,19 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
 
   useEffect(() => {
     if (houseInfo) {
+      const members = houseInfo.householdMembers || [];
+      const total = houseInfo.totalMembers !== undefined ? houseInfo.totalMembers : (members.length > 0 ? members.length : 1);
+      const seniors = houseInfo.seniorCount !== undefined 
+        ? houseInfo.seniorCount 
+        : members.filter(m => (m.age && parseInt(m.age) >= 60) || m.relation === 'Senior').length;
+      const pwds = houseInfo.pwdCount !== undefined 
+        ? houseInfo.pwdCount 
+        : members.filter(m => Boolean(m.is_pwd === true || m.is_pwd === 'yes' || m.is_pwd === 'true' || m.is_pwd === 1)).length;
+
       setFormData({
-        householdMembers: houseInfo.householdMembers || [],
+        totalMembers: total,
+        seniorCount: seniors,
+        pwdCount: pwds,
         emergency_contact: houseInfo.emergency_contact || '',
         emergency_relationship: houseInfo.emergency_relationship || '',
         emergency_phone: houseInfo.emergency_phone || '',
@@ -27,13 +40,6 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
       });
     }
   }, [houseInfo]);
-
-  const removeMember = (indexToRemove) => {
-    setFormData(prev => ({
-      ...prev,
-      householdMembers: prev.householdMembers.filter((_, i) => i !== indexToRemove)
-    }));
-  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -58,8 +64,9 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
           </div>
           {!isRequired && (
             <button type="button" className="ahm-close-btn" onClick={onClose} aria-label="Close modal">
-              <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2.5" fill="none">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
               </svg>
             </button>
           )}
@@ -186,147 +193,78 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
               </div>
             </div>
 
-            {/* Household Members */}
-            {!isRequired && (
-              <div className="ahm-form-section">
-                <div className="ahm-section-header-row">
-                  <div className="ahm-section-header">
-                    <span className="ahm-section-badge">3</span>
-                    <div>
-                      <h4>Household Members</h4>
-                      <p>Individuals currently living in this household ({formData.householdMembers.length})</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="ahm-add-btn"
-                    onClick={() => setFormData(prev => ({
-                      ...prev,
-                      householdMembers: [...prev.householdMembers, { id: Date.now(), name: '', relation: '', contact: '', age: '', is_pwd: false }]
-                    }))}
-                  >
-                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Add Member
-                  </button>
+            {/* Household Members (Numerical Census for User Privacy) */}
+            <div className="ahm-form-section">
+              <div className="ahm-section-header">
+                <span className="ahm-section-badge">3</span>
+                <div>
+                  <h4>Household Headcount & Demographics</h4>
+                  <p>Number of occupants living in this property (Strictly numbers only for privacy)</p>
+                </div>
+              </div>
+
+              <div className="census-inputs-grid">
+                <div className="census-input-card">
+                  <label className="census-card-label" htmlFor="totalMembers">Total Occupants *</label>
+                  <span className="census-card-desc">Total number of persons living in the house (including owner)</span>
+                  <input
+                    id="totalMembers"
+                    type="number"
+                    min="1"
+                    max="50"
+                    className="census-number-input"
+                    value={formData.totalMembers}
+                    onChange={(e) => {
+                      const val = Math.max(1, parseInt(e.target.value) || 1);
+                      setFormData(prev => ({
+                        ...prev,
+                        totalMembers: val,
+                        seniorCount: Math.min(prev.seniorCount, val),
+                        pwdCount: Math.min(prev.pwdCount, val)
+                      }));
+                    }}
+                    required
+                  />
                 </div>
 
-                {formData.householdMembers.length === 0 ? (
-                  <div className="ahm-empty-list">
-                    <p>No household members added yet.</p>
-                  </div>
-                ) : (
-                  <div className="ahm-items-container">
-                    {formData.householdMembers.map((member, index) => (
-                      <div key={member.id || index} className="ahm-item-card">
-                        <div className="ahm-item-card-header">
-                          <span className="ahm-item-card-title">Member #{index + 1}</span>
-                          <button
-                            type="button"
-                            className="ahm-remove-btn"
-                            onClick={() => removeMember(index)}
-                            title="Remove member"
-                          >
-                            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                            Remove
-                          </button>
-                        </div>
-                        <div className="ahm-member-grid">
-                          <div className="ahm-form-group">
-                            <label>Full Name</label>
-                            <input
-                              type="text"
-                              placeholder="Full Name"
-                              value={member.name || ''}
-                              onChange={(e) => {
-                                const newMembers = [...formData.householdMembers];
-                                newMembers[index].name = e.target.value.replace(/[0-9]/g, '');
-                                setFormData({ ...formData, householdMembers: newMembers });
-                              }}
-                            />
-                          </div>
-                          <div className="ahm-form-group">
-                            <label>Relation</label>
-                            <select
-                              value={member.relation || ''}
-                              onChange={(e) => {
-                                const newMembers = [...formData.householdMembers];
-                                newMembers[index].relation = e.target.value;
-                                setFormData({ ...formData, householdMembers: newMembers });
-                              }}
-                            >
-                              <option value="">Select Relation</option>
-                              <option value="Homeowner">Homeowner</option>
-                              <option value="Spouse">Spouse</option>
-                              <option value="Son">Son</option>
-                              <option value="Daughter">Daughter</option>
-                              <option value="Father">Father</option>
-                              <option value="Mother">Mother</option>
-                              <option value="Brother">Brother</option>
-                              <option value="Sister">Sister</option>
-                              <option value="Relative">Relative</option>
-                              <option value="Helper">Helper</option>
-                              <option value="Driver">Driver</option>
-                              <option value="Renter">Renter</option>
-                              <option value="Other">Other</option>
-                            </select>
-                          </div>
-                          <div className="ahm-form-group">
-                            <label>Contact Number</label>
-                            <input
-                              type="text"
-                              placeholder="Phone number"
-                              value={member.contact || ''}
-                              onChange={(e) => {
-                                const newMembers = [...formData.householdMembers];
-                                newMembers[index].contact = e.target.value;
-                                setFormData({ ...formData, householdMembers: newMembers });
-                              }}
-                            />
-                          </div>
-                          <div className="ahm-form-group">
-                            <label>Age</label>
-                            <input
-                              type="number"
-                              placeholder="Age"
-                              min="0"
-                              max="120"
-                              value={member.age || ''}
-                              onChange={(e) => {
-                                const newMembers = [...formData.householdMembers];
-                                newMembers[index].age = e.target.value;
-                                setFormData({ ...formData, householdMembers: newMembers });
-                              }}
-                            />
-                          </div>
-                          <div className="ahm-form-group" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: '8px' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#475569', userSelect: 'none' }}>
-                              <input
-                                type="checkbox"
-                                style={{ width: '16px', height: '16px', accentColor: '#2563eb', cursor: 'pointer' }}
-                                checked={Boolean(member.is_pwd === true || member.is_pwd === 'yes' || member.is_pwd === 'true' || member.is_pwd === 1)}
-                                onChange={(e) => {
-                                  const newMembers = [...formData.householdMembers];
-                                  newMembers[index].is_pwd = e.target.checked;
-                                  setFormData({ ...formData, householdMembers: newMembers });
-                                }}
-                              />
-                              PWD
-                            </label>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div className="census-input-card">
+                  <label className="census-card-label" htmlFor="seniorCount">Senior Citizens (60+)</label>
+                  <span className="census-card-desc">Occupants aged 60 and above eligible for priority assistance</span>
+                  <input
+                    id="seniorCount"
+                    type="number"
+                    min="0"
+                    max={formData.totalMembers || 50}
+                    className="census-number-input"
+                    value={formData.seniorCount}
+                    onChange={(e) => {
+                      const val = Math.max(0, parseInt(e.target.value) || 0);
+                      setFormData(prev => ({ ...prev, seniorCount: Math.min(val, prev.totalMembers) }));
+                    }}
+                  />
+                </div>
+
+                <div className="census-input-card">
+                  <label className="census-card-label" htmlFor="pwdCount">PWD Occupants</label>
+                  <span className="census-card-desc">Persons with Disabilities needing specialized emergency evacuation</span>
+                  <input
+                    id="pwdCount"
+                    type="number"
+                    min="0"
+                    max={formData.totalMembers || 50}
+                    className="census-number-input"
+                    value={formData.pwdCount}
+                    onChange={(e) => {
+                      const val = Math.max(0, parseInt(e.target.value) || 0);
+                      setFormData(prev => ({ ...prev, pwdCount: Math.min(val, prev.totalMembers) }));
+                    }}
+                  />
+                </div>
               </div>
-            )}
+            </div>
           </div>
 
-          <div className="ahm-modal-actions">
+          <div className="ahm-modal-actions" style={{ justifyContent: isRequired ? 'flex-end' : 'center' }}>
             {!isRequired && (
               <button type="button" className="ahm-cancel-btn" onClick={onClose} disabled={saving}>
                 Cancel
@@ -339,7 +277,7 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                   Saving...
                 </span>
               ) : (
-                'Save'
+                isRequired ? 'Save and Proceed' : 'Save Changes'
               )}
             </button>
           </div>
@@ -537,7 +475,7 @@ function ChangeCredentialsModal({
                   Updating...
                 </span>
               ) : (
-                'Save'
+                'Save Changes'
               )}
             </button>
           </div>
@@ -707,7 +645,7 @@ function ChangePasswordModal({
             )}
           </div>
 
-          <div className="ap-modal-actions">
+          <div className="ap-modal-actions" style={{ justifyContent: "center" }}>
             <button type="button" className="ap-cancel-btn" onClick={onClose} disabled={passwordSaving}>
               Cancel
             </button>
@@ -722,7 +660,7 @@ function ChangePasswordModal({
                   Saving...
                 </span>
               ) : (
-                'Save'
+                'Save Changes'
               )}
             </button>
           </div>
@@ -862,7 +800,7 @@ function ChangeProfileModal({
             ))}
           </div>
 
-          <div className="ap-modal-actions">
+          <div className="ap-modal-actions" style={{ justifyContent: "center" }}>
             <button type="button" className="ap-cancel-btn" onClick={onClose} disabled={saving}>
               Cancel
             </button>
@@ -873,7 +811,7 @@ function ChangeProfileModal({
                   Saving...
                 </span>
               ) : (
-                'Save'
+                'Save Changes'
               )}
             </button>
           </div>
@@ -982,7 +920,7 @@ function ChangeStaffModal({
                   Saving...
                 </span>
               ) : (
-                'Save'
+              'Save Changes'
               )}
             </button>
           </div>
@@ -1263,7 +1201,7 @@ function ChangePaymentModal({
               Cancel
             </button>
             <button type="submit" className="apm-submit-btn" disabled={loading}>
-              {loading ? 'Saving...' : 'Save'}
+              'Save Changes'
             </button>
           </div>
         </form>

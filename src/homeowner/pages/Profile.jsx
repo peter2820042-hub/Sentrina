@@ -1,17 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import './Profile.css';
-import { ChangeProfileModal } from '../../components/modals/UnifiedChangeModal';
-import { ChangePasswordModal } from '../../components/modals/UnifiedChangeModal';
+import '../../components/table/Table.css';
+import { ChangeProfileModal, ChangePasswordModal, ChangeHouseModal } from '../../components/modals/UnifiedChangeModal';
 import Button from '../../components/buttons/Button';
 import { useToast } from '../../contexts/ToastContext';
 import sentrinaBanner from '../../auth/assets/background.webp';
 
 const Profile = ({ user }) => {
   const { showToast } = useToast();
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [isEditingHouse, setIsEditingHouse] = useState(false);
+
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingHouse, setSavingHouse] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
+
+  // Profile data state
   const [profileData, setProfileData] = useState({
     username: user?.username || '',
     firstName: user?.firstName || user?.first_name || '',
@@ -22,49 +27,152 @@ const Profile = ({ user }) => {
     block: user?.block || ''
   });
 
+  // House information state
+  const [houseInfo, setHouseInfo] = useState({
+    emergency_contact: '',
+    emergency_relationship: '',
+    emergency_phone: '',
+    emergency_address: '',
+    householdMembers: [],
+    property_ownership_type: ''
+  });
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      if (!user?.id || !user?.role) return;
+  const fetchProfileAndHouse = async () => {
+    if (!user?.id) return;
 
-      try {
-        const response = await fetch(`/api/profile/${user.id}/${user.role}`);
-        if (response.ok) {
-          const data = await response.json();
-          setProfileData({
-            username: data.username || '',
-            firstName: data.firstName || data.first_name || '',
-            lastName: data.lastName || data.last_name || '',
-            email: data.email || '',
-            phone: data.phone || '',
-            lotNumber: data.lotNumber || data.lot_number || '',
-            block: data.block || ''
+    try {
+      // Parallel fetch for profile and house details
+      const [profRes, houseRes] = await Promise.all([
+        fetch(`/api/profile/${user.id}/${user.role || 'homeowner'}`),
+        fetch(`/api/profile/house/${user.id}?t=${Date.now()}`, {
+          headers: { 'Cache-Control': 'no-cache' }
+        })
+      ]);
+
+      if (profRes.ok) {
+        const pData = await profRes.json();
+        setProfileData({
+          username: pData.username || '',
+          firstName: pData.firstName || pData.first_name || '',
+          lastName: pData.lastName || pData.last_name || '',
+          email: pData.email || '',
+          phone: pData.phone || '',
+          lotNumber: pData.lotNumber || pData.lot_number || user?.lotNumber || '',
+          block: pData.block || user?.block || ''
+        });
+      }
+
+      if (houseRes.ok) {
+        const hData = await houseRes.json();
+        if (hData.houseInfo) {
+          setHouseInfo({
+            emergency_contact: hData.houseInfo.emergency_contact || '',
+            emergency_relationship: hData.houseInfo.emergency_relationship || '',
+            emergency_phone: hData.houseInfo.emergency_phone || '',
+            emergency_address: hData.houseInfo.emergency_address || '',
+            householdMembers: hData.houseInfo.householdMembers || [],
+            property_ownership_type: hData.houseInfo.property_ownership_type || ''
           });
         }
-      } catch (error) {
-        console.error('Error fetching profile:', error);
       }
-    };
+    } catch (error) {
+      console.error('Error fetching unified profile data:', error);
+    }
+  };
 
-    fetchProfile();
+  useEffect(() => {
+    fetchProfileAndHouse();
   }, [user?.id, user?.role]);
 
-  const handleChange = (e) => {
+  // Handle personal profile input changes
+  const handleProfileFieldChange = (e) => {
     const { name, value } = e.target;
-    setProfileData({
-      ...profileData,
+    setProfileData(prev => ({
+      ...prev,
       [name]: value
-    });
+    }));
   };
 
-  const handleProfileInfo = () => {
-    setIsEditing(true);
+  // Save Personal Profile Info
+  const handleProfileSubmit = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    setSavingProfile(true);
+    try {
+      const response = await fetch(`/api/profile/${user.id}/${user.role || 'homeowner'}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profileData)
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setProfileData(prev => ({
+          ...prev,
+          firstName: data.user?.firstName || prev.firstName,
+          lastName: data.user?.lastName || prev.lastName,
+          email: data.user?.email || prev.email,
+          phone: data.user?.phone || prev.phone
+        }));
+        showToast('success', 'Personal info updated successfully!');
+        setIsEditingProfile(false);
+      } else {
+        const error = await response.json().catch(() => ({}));
+        showToast('error', error.error || 'Failed to update personal info');
+      }
+    } catch (e) {
+      console.error('Error updating profile:', e);
+      showToast('error', 'Error updating personal info');
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
-  const handleChangePassword = () => {
-    setIsChangingPassword(true);
+  // Save House / Property details
+  const handleSaveHouseInfo = async (formData) => {
+    setSavingHouse(true);
+    try {
+      const payload = {
+        ...formData,
+        propertyOwnershipType: formData.property_ownership_type,
+        emergencyContact: formData.emergency_contact,
+        emergencyRelationship: formData.emergency_relationship,
+        emergencyPhone: formData.emergency_phone,
+        emergency_address: formData.emergency_address
+      };
+
+      const response = await fetch(`/api/profile/house/${user.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result.houseInfo) {
+          setHouseInfo({
+            emergency_contact: result.houseInfo.emergency_contact || '',
+            emergency_relationship: result.houseInfo.emergency_relationship || '',
+            emergency_phone: result.houseInfo.emergency_phone || '',
+            emergency_address: result.houseInfo.emergency_address || '',
+            householdMembers: result.houseInfo.householdMembers || [],
+            property_ownership_type: result.houseInfo.property_ownership_type || ''
+          });
+        }
+        setIsEditingHouse(false);
+        showToast('success', 'Property & household details updated successfully!');
+      } else {
+        const err = await response.json().catch(() => ({}));
+        showToast('error', err.error || 'Failed to update property details');
+      }
+    } catch (e) {
+      console.error('Error saving house info:', e);
+      showToast('error', 'Failed to save property information');
+    } finally {
+      setSavingHouse(false);
+    }
   };
 
+  // Handle Password Change
   const handlePasswordSubmit = async ({ currentPassword, newPassword, confirmPassword }) => {
     if (!currentPassword || !newPassword || !confirmPassword) {
       showToast('error', 'All password fields are required');
@@ -78,132 +186,57 @@ const Profile = ({ user }) => {
       showToast('error', 'New passwords do not match');
       return;
     }
-    if (currentPassword === newPassword) {
-      showToast('error', 'New password must be different from current password');
-      return;
-    }
 
     setPasswordLoading(true);
     try {
-      const response = await fetch(`/api/profile/${user.id}/${user.role}/password`, {
+      const response = await fetch(`/api/profile/${user.id}/${user.role || 'homeowner'}/password`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           current_password: currentPassword,
           new_password: newPassword
         })
       });
 
-      const text = await response.text();
-      let data = null;
-      try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
-
       if (response.ok) {
-        showToast('success', data.message || 'Password changed successfully');
+        showToast('success', 'Password updated successfully!');
         setIsChangingPassword(false);
       } else {
-        showToast('error', data.error || `Failed to change password (${response.status})`);
+        const err = await response.json().catch(() => ({}));
+        showToast('error', err.error || 'Failed to change password');
       }
-    } catch (err) {
-      showToast('error', err?.message || 'An error occurred while changing password');
+    } catch (e) {
+      console.error('Error updating password:', e);
+      showToast('error', 'Error updating password');
     } finally {
       setPasswordLoading(false);
     }
   };
 
-  const handleSave = async (e) => {
-    e.preventDefault();
-    if (!user?.id || !user?.role) {
-      showToast('error', 'User not found. Please log in again.');
-      return;
-    }
-
-    setSaving(true);
-
-    try {
-      const payload = {
-        username: profileData.username,
-        first_name: profileData.firstName,
-        last_name: profileData.lastName,
-        email: profileData.email,
-        phone: profileData.phone,
-        lot_number: profileData.lotNumber,
-        block: profileData.block,
-        ...(user?.profile_image ? { profile_image: user.profile_image } : {})
-      };
-
-      Object.keys(payload).forEach((key) => {
-        if (payload[key] === '') {
-          payload[key] = null;
-        }
-      });
-
-      const response = await fetch(`/api/profile/${user.role}/${user.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (response.ok) {
-        const text = await response.text();
-        if (!text) {
-          showToast('error', 'Empty response from server. Please try again.');
-          return;
-        }
-        const data = JSON.parse(text);
-        setProfileData({
-          username: data.user.username || '',
-          firstName: data.user.firstName || '',
-          lastName: data.user.lastName || '',
-          lotNumber: data.user.lotNumber || '',
-          block: data.user.block || '',
-          email: data.user.email || '',
-          phone: data.user.phone || ''
-        });
-        const storedUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-        sessionStorage.setItem('user', JSON.stringify({ ...storedUser, ...data.user }));
-        showToast('success', 'Profile updated successfully!');
-        setIsEditing(false);
-      } else {
-        const text = await response.text();
-        if (!text) {
-          showToast('error', `Server error (${response.status}). Please try again.`);
-          return;
-        }
-        const error = JSON.parse(text);
-        showToast('error', error.error || 'Failed to update profile');
-      }
-    } catch (error) {
-      console.error('Error saving profile:', error);
-      showToast('error', error?.message || 'An error occurred while saving. Please try again.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleCancel = () => {
-    setProfileData({
-      username: user?.username || '',
-      firstName: user?.firstName || user?.first_name || '',
-      lastName: user?.lastName || user?.last_name || '',
-      lotNumber: user?.lotNumber || user?.lot_number || '',
-      block: user?.block || '',
-      email: user?.email || '',
-      phone: user?.phone || ''
-    });
-    setIsEditing(false);
-  };
+  // Helper Stats (Headcount Census)
+  const members = houseInfo.householdMembers || [];
+  const totalOccupants = houseInfo.totalMembers !== undefined 
+    ? houseInfo.totalMembers 
+    : (members.length > 0 ? members.length : 1);
+  const seniorCount = houseInfo.seniorCount !== undefined 
+    ? houseInfo.seniorCount 
+    : members.filter(m => parseInt(m.age, 10) >= 60 || m.relation === 'Senior').length;
+  const pwdCount = houseInfo.pwdCount !== undefined 
+    ? houseInfo.pwdCount 
+    : members.filter(m => m.is_pwd === true || m.is_pwd === 'yes' || m.is_pwd === 1 || m.is_pwd === 'true').length;
 
   return (
     <div className="adm-reports-container">
       <div className="profile-wrapper">
-        {/* Profile Header Container */}
+        
+        {/* Profile Modern Card Header */}
         <div className="profile-card-modern">
-          <div className="profile-banner" style={{ backgroundImage: `linear-gradient(135deg, rgba(11, 34, 57, 0.75) 0%, rgba(11, 34, 57, 0.65) 50%, rgba(15, 23, 42, 0.8) 100%), url(${sentrinaBanner})` }}>
+          <div
+            className="profile-banner"
+            style={{
+              backgroundImage: `linear-gradient(135deg, rgba(11, 34, 57, 0.75) 0%, rgba(11, 34, 57, 0.65) 50%, rgba(15, 23, 42, 0.8) 100%), url(${sentrinaBanner})`
+            }}
+          >
             <div className="profile-banner-overlay"></div>
           </div>
 
@@ -211,7 +244,9 @@ const Profile = ({ user }) => {
             <div className="profile-avatar-wrapper">
               <div className="profile-avatar-container">
                 <div className="profile-avatar">
-                  {profileData.firstName || profileData.lastName ? (profileData.firstName || profileData.lastName).charAt(0).toUpperCase() : 'H'}
+                  {profileData.firstName || profileData.lastName 
+                    ? (profileData.firstName || profileData.lastName).charAt(0).toUpperCase() 
+                    : 'H'}
                 </div>
               </div>
             </div>
@@ -221,150 +256,223 @@ const Profile = ({ user }) => {
                 <div className="sh-wrapper">
                   <div className="sh-main">
                     <div className="sh-title-group">
-                      <h3 className="sh-title">{(profileData.firstName || profileData.lastName) ? `${profileData.firstName || ''} ${profileData.lastName || ''}`.trim() : (user?.fullName || 'Homeowner')}</h3>
-                      <p className="sh-subtitle">{profileData.email || 'No email provided'}</p>
+                      <h3 className="sh-title">
+                        {(profileData.firstName || profileData.lastName) 
+                          ? `${profileData.firstName || ''} ${profileData.lastName || ''}`.trim() 
+                          : (user?.fullName || 'Homeowner')}
+                      </h3>
+                      <p className="sh-subtitle">{profileData.email || "No email provided"}</p>
                     </div>
                   </div>
                 </div>
               </div>
 
-               <div className="profile-card-header-actions">
-                  <Button onClick={handleProfileInfo} icon={null} variant="primary" style={{ marginRight: '8px' }}>
-                    Profile Info
-                  </Button>
-                  <Button onClick={handleChangePassword} icon={null} variant="primary">
-                    Change Password
-                  </Button>
-                </div>
+              <div className="profile-card-header-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <Button onClick={() => setIsEditingProfile(true)} variant="primary">
+                  Edit Personal Info
+                </Button>
+                <Button onClick={() => setIsEditingHouse(true)} variant="primary">
+                  Edit Property &amp; Household
+                </Button>
+                <Button onClick={() => setIsChangingPassword(true)} variant="secondary">
+                  Change Password
+                </Button>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Account Info Section */}
+        {/* SECTION 1: Personal & Account Details */}
         <div className="profile-details-section">
           <div className="section-header">
-            <h4>Account Info</h4>
-            <p>Manage your account details and contact information.</p>
+            <h4>Personal &amp; Account Information</h4>
+            <p>Your login credentials and personal contact channels.</p>
           </div>
 
           <div className="profile-info-grid">
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
               <div className="info-content">
                 <label>First Name</label>
-                <span className="info-value">{profileData.firstName || user?.first_name || '-'}</span>
+                <span className="info-value">{profileData.firstName || '-'}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
               <div className="info-content">
                 <label>Last Name</label>
-                <span className="info-value">{profileData.lastName || user?.last_name || '-'}</span>
+                <span className="info-value">{profileData.lastName || '-'}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
               <div className="info-content">
                 <label>Username</label>
-                <span className="info-value">{profileData.username || user?.username || 'Not provided'}</span>
+                <span className="info-value">{profileData.username || '-'}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-              </div>
               <div className="info-content">
                 <label>Email Address</label>
-                <span className="info-value">{profileData.email || 'Not provided'}</span>
+                <span className="info-value">{profileData.email || '-'}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                </svg>
-              </div>
               <div className="info-content">
-                <label>Phone Number</label>
-                <span className="info-value">{profileData.phone || 'Not provided'}</span>
+                <label>Contact Phone</label>
+                <span className="info-value">{profileData.phone || '-'}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                </svg>
-              </div>
-              <div className="info-content">
-                <label>Block</label>
-                <span className="info-value">{profileData.block ? `Block ${profileData.block}` : 'Not assigned'}</span>
-              </div>
-            </div>
-
-            <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
-              </div>
-              <div className="info-content">
-                <label>Lot Number</label>
-                <span className="info-value">{profileData.lotNumber ? `Lot ${profileData.lotNumber}` : 'Not assigned'}</span>
-              </div>
-            </div>
-
-            <div className="info-card">
-              <div className="info-icon-wrapper">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-              </div>
               <div className="info-content">
                 <label>Account Role</label>
-                <span className="info-value role-text">Homeowner</span>
+                <span className="info-value">Verified Homeowner</span>
               </div>
             </div>
           </div>
         </div>
+
+        {/* SECTION 3: Household Members Census (Numerical Only for Privacy) */}
+        <div className="profile-details-section">
+          <div className="section-header">
+            <div>
+              <h4>Household Headcount & Demographics</h4>
+              <p>Strictly numerical census for emergency assistance and community planning. No personal names or phone numbers are collected for privacy.</p>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginTop: '8px' }}>
+            {/* Total Occupants Card */}
+            <div style={{ background: '#ffffff', border: '1.5px solid #e2e8f0', borderRadius: '14px', padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 1px 3px rgba(11, 34, 57, 0.04)' }}>
+              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb', flexShrink: 0 }}>
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+              </div>
+              <div>
+                <span style={{ fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>Total Occupants</span>
+                <div style={{ fontSize: '28px', fontWeight: '800', color: '#0B2239', lineHeight: 1.1, marginTop: '2px' }}>{totalOccupants}</div>
+                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Living in this property</span>
+              </div>
+            </div>
+
+            {/* Seniors Card */}
+            <div style={{ background: '#ffffff', border: '1.5px solid #e2e8f0', borderRadius: '14px', padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 1px 3px rgba(11, 34, 57, 0.04)' }}>
+              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d97706', flexShrink: 0 }}>
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div>
+                <span style={{ fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>Senior Citizens</span>
+                <div style={{ fontSize: '28px', fontWeight: '800', color: '#b45309', lineHeight: 1.1, marginTop: '2px' }}>{seniorCount}</div>
+                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Aged 60+ (Priority Care)</span>
+              </div>
+            </div>
+
+            {/* PWDs Card */}
+            <div style={{ background: '#ffffff', border: '1.5px solid #e2e8f0', borderRadius: '14px', padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 1px 3px rgba(11, 34, 57, 0.04)' }}>
+              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#ede9fe', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7c3aed', flexShrink: 0 }}>
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+              </div>
+              <div>
+                <span style={{ fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>PWD Residents</span>
+                <div style={{ fontSize: '28px', fontWeight: '800', color: '#6d28d9', lineHeight: 1.1, marginTop: '2px' }}>{pwdCount}</div>
+                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Specialized Evacuation</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* SECTION 2: Property & Emergency Details */}
+        <div className="profile-details-section">
+          <div className="section-header">
+            <h4>Property &amp; Emergency Details</h4>
+            <p>Subdivision assigned address and designated emergency responder information.</p>
+          </div>
+
+          <div className="profile-info-grid">
+            <div className="info-card">
+              <div className="info-content">
+                <label>Assigned Location</label>
+                <span className="info-value">Block {profileData.block || user?.block || '-'}, Lot {profileData.lotNumber || user?.lotNumber || '-'}</span>
+              </div>
+            </div>
+
+            <div className="info-card">
+              <div className="info-content">
+                <label>Property Ownership</label>
+                <span className="info-value" style={{ textTransform: 'capitalize' }}>
+                  {houseInfo.property_ownership_type || 'Homeowner'}
+                </span>
+              </div>
+            </div>
+
+            <div className="info-card">
+              <div className="info-content">
+                <label>Emergency Contact Person</label>
+                <span className="info-value">{houseInfo.emergency_contact || '-'}</span>
+              </div>
+            </div>
+
+            <div className="info-card">
+              <div className="info-content">
+                <label>Relationship</label>
+                <span className="info-value">{houseInfo.emergency_relationship || '-'}</span>
+              </div>
+            </div>
+
+            <div className="info-card">
+              <div className="info-content">
+                <label>Emergency Phone</label>
+                <span className="info-value">{houseInfo.emergency_phone || '-'}</span>
+              </div>
+            </div>
+
+            <div className="info-card">
+              <div className="info-content">
+                <label>Alternative Address</label>
+                <span className="info-value">{houseInfo.emergency_address || '-'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
 
+      {/* Edit Personal Info Modal */}
       <ChangeProfileModal
-        show={isEditing}
+        show={isEditingProfile}
         formData={profileData}
-        onClose={handleCancel}
-        onSubmit={handleSave}
-        onFieldChange={handleChange}
-        saving={saving}
+        onClose={() => setIsEditingProfile(false)}
+        onSubmit={handleProfileSubmit}
+        onFieldChange={handleProfileFieldChange}
+        saving={savingProfile}
+        modalTitle="Edit Personal Information"
         fields={[
-          { name: 'username', label: 'Username', type: 'text', placeholder: 'Enter username', required: true, description: 'Unique sign-in username' },
           { name: 'firstName', label: 'First Name', type: 'text', placeholder: 'Enter first name', required: true, description: 'Given legal first name' },
           { name: 'lastName', label: 'Last Name', type: 'text', placeholder: 'Enter last name', required: true, description: 'Family or surname' },
-          { name: 'email', label: 'Email', type: 'email', placeholder: 'Enter email', required: true, description: 'Primary email for notices and HOA bills' },
-          { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: 'Enter phone number', description: 'Active mobile number for SMS/emergency' },
-          { name: 'block', label: 'Block', type: 'text', placeholder: 'Enter block', description: 'Subdivision block assignment' },
-          { name: 'lotNumber', label: 'Lot', type: 'text', placeholder: 'Enter lot number', description: 'Assigned lot number' }
+          { name: 'email', label: 'Email Address', type: 'email', placeholder: 'Enter email address', required: true, description: 'Primary contact email for alerts and notices' },
+          { name: 'phone', label: 'Contact Phone', type: 'tel', placeholder: 'Enter mobile number', description: 'Active reachable phone/mobile number' }
         ]}
       />
 
+      {/* Edit Property & Household Modal */}
+      <ChangeHouseModal
+        show={isEditingHouse}
+        houseInfo={houseInfo}
+        onClose={() => setIsEditingHouse(false)}
+        onSave={handleSaveHouseInfo}
+        saving={savingHouse}
+        user={user}
+        isRequired={false}
+      />
+
+      {/* Change Password Modal */}
       <ChangePasswordModal
         show={isChangingPassword}
         onClose={() => setIsChangingPassword(false)}
@@ -376,3 +484,4 @@ const Profile = ({ user }) => {
 };
 
 export default Profile;
+

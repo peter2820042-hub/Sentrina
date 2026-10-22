@@ -370,10 +370,10 @@ function Accounts() {
         actions={
           <>
             {accountTab === 'homeowners' && (
-              <Button onClick={() => setShowModal(true)} icon="plus">Create Homeowner</Button>
+              <Button onClick={() => setShowModal(true)}>Create Homeowner</Button>
             )}
             {accountTab === 'staff' && (
-              <Button onClick={handleAddStaffClick} icon="plus">Create Staff Member</Button>
+              <Button onClick={handleAddStaffClick}>Create Staff Member</Button>
             )}
 
           </>

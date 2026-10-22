@@ -189,7 +189,7 @@ function Violations({ user }) {
         title="My Violations"
         subtitle="Review community notices, penalties, and submit incident concerns"
         actions={
-          <Button variant="primary" icon="plus" onClick={() => setShowReportModal(true)}>Report a Violation</Button>
+          <Button variant="primary" onClick={() => setShowReportModal(true)}>Report a Violation</Button>
         }
       />
 

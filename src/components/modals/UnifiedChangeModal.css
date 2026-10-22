@@ -1029,3 +1029,108 @@
     width: 100%;
   }
 }
+
+
+/* User requested: Clean white header & left-aligned modal actions */
+.clean-white-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  padding: 24px 28px 18px !important;
+}
+
+.clean-white-header .ahm-modal-title {
+  color: #0f172a !important;
+  font-size: 1.25rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.clean-white-header .ahm-modal-subtitle {
+  color: #64748b !important;
+  font-size: 0.875rem !important;
+  margin-top: 4px !important;
+}
+
+.clean-white-header .clean-close-btn {
+  background: transparent !important;
+  color: #64748b !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  padding: 6px !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+}
+
+.clean-white-header .clean-close-btn:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.ahm-actions-left {
+  justify-content: flex-start !important;
+  padding: 18px 28px !important;
+  background: #ffffff !important;
+  border-top: 1px solid #f1f5f9 !important;
+}
+
+/* Headcount counter summary cards */
+.census-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .census-inputs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.census-input-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.census-input-card:focus-within {
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.census-card-label {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 4px;
+}
+
+.census-card-desc {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-bottom: 12px;
+  line-height: 1.3;
+}
+
+.census-number-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.census-number-input:focus {
+  border-color: #2563eb;
+}
