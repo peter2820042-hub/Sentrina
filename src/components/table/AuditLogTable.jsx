@@ -24,6 +24,34 @@ const formatTimestamp = (timestamp) => {
 };
 
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 25, 50];
+const getActionTextColor = (action) => {
+  const a = (action || '').toLowerCase();
+  if (a.includes('login') || a.includes('sign in') || a.includes('create') || a.includes('add') || a.includes('approve') || a.includes('verify') || a.includes('pay') || a.includes('resolve')) {
+    return '#059669';
+  }
+  if (a.includes('logout') || a.includes('sign out') || a.includes('delete') || a.includes('remove') || a.includes('reject') || a.includes('fail') || a.includes('cancel')) {
+    return '#dc2626';
+  }
+  if (a.includes('update') || a.includes('edit') || a.includes('modify') || a.includes('change') || a.includes('notice')) {
+    return '#2563eb';
+  }
+  if (a.includes('view') || a.includes('export') || a.includes('audit')) {
+    return '#d97706';
+  }
+  return '#475569';
+};
+
+const getModuleTextColor = (module) => {
+  const m = (module || '').toLowerCase();
+  if (m.includes('bill')) return '#16a34a';
+  if (m.includes('pay')) return '#0284c7';
+  if (m.includes('violation')) return '#e11d48';
+  if (m.includes('account') || m.includes('resident') || m.includes('user')) return '#9333ea';
+  if (m.includes('emergency')) return '#ea580c';
+  if (m.includes('report') || m.includes('audit')) return '#d97706';
+  return '#2563eb';
+};
+
 
 const getPageNumbers = (currentPage, totalPages) => {
   const pages = [];
@@ -205,40 +233,14 @@ function AuditLogTable({
                         )}
                       </td>
                       <td className="vt-action-cell">
-                        {(() => {
-                          const style = getActionBadgeStyle(log.action);
-                          return (
-                            <span 
-                              className="vt-status-badge" 
-                              style={{ 
-                                backgroundColor: style.bg, 
-                                color: style.color, 
-                                border: style.border,
-                                textTransform: 'capitalize' 
-                              }}
-                            >
-                              {log.action}
-                            </span>
-                          );
-                        })()}
+                        <span style={{ color: getActionTextColor(log.action), fontWeight: 700, fontSize: '13px', textTransform: 'capitalize' }}>
+                          {log.action}
+                        </span>
                       </td>
                       <td className="vt-module-cell">
-                        {(() => {
-                          const style = getModuleBadgeStyle(log.module);
-                          return (
-                            <span 
-                              className="vt-status-badge" 
-                              style={{ 
-                                backgroundColor: style.bg, 
-                                color: style.color, 
-                                border: style.border,
-                                textTransform: 'capitalize' 
-                              }}
-                            >
-                              {log.module}
-                            </span>
-                          );
-                        })()}
+                        <span style={{ color: getModuleTextColor(log.module), fontWeight: 700, fontSize: '13px', textTransform: 'capitalize' }}>
+                          {log.module}
+                        </span>
                       </td>
                       <td className="vt-status-cell">
                         <span className={`vt-status-badge vt-status-${(log.status || 'default').toLowerCase()} ${(log.status || 'default').toLowerCase()}`}>
@@ -284,8 +286,8 @@ function AuditLogTable({
           ) : (
             paginatedLogs.map((log) => {
               const timestamp = formatTimestamp(log.timestamp);
-              const actStyle = getActionBadgeStyle(log.action);
-              const modStyle = getModuleBadgeStyle(log.module);
+              const actColor = getActionTextColor(log.action);
+              const modColor = getModuleTextColor(log.module);
               return (
                 <div key={`mob-al-${log.id}`} className="vt-mobile-card">
                   <div className="vt-card-header">
@@ -308,33 +310,13 @@ function AuditLogTable({
                     <div className="vt-card-item">
                       <span className="vt-card-label">Action</span>
                       <span className="vt-card-val">
-                        <span
-                          className="vt-status-badge"
-                          style={{
-                            backgroundColor: actStyle.bg,
-                            color: actStyle.color,
-                            border: actStyle.border,
-                            textTransform: 'capitalize'
-                          }}
-                        >
-                          {log.action}
-                        </span>
+                        <span style={{ color: actColor, fontWeight: 700, fontSize: '13px', textTransform: 'capitalize' }}>{log.action}</span>
                       </span>
                     </div>
                     <div className="vt-card-item">
                       <span className="vt-card-label">Module</span>
                       <span className="vt-card-val">
-                        <span
-                          className="vt-status-badge"
-                          style={{
-                            backgroundColor: modStyle.bg,
-                            color: modStyle.color,
-                            border: modStyle.border,
-                            textTransform: 'capitalize'
-                          }}
-                        >
-                          {log.module}
-                        </span>
+                        <span style={{ color: modColor, fontWeight: 700, fontSize: '13px', textTransform: 'capitalize' }}>{log.module}</span>
                       </span>
                     </div>
                   </div>

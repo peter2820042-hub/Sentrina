@@ -1,14 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { format, parseISO } from 'date-fns';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
 import './AuditLogs.css';
 import AuditLogTable from '../../components/table/AuditLogTable';
 import { ViewAuditLogsModal } from '../../components/modals/UnifiedViewModal';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
+import SearchFilter from '../../components/shared/SearchFilter';
 import { useToast } from '../../contexts/ToastContext';
-
 import { useAuditLogs } from '../../hooks/useAuditLogs';
 
 // ============================================================================
@@ -47,7 +45,6 @@ function AuditLogs() {
   const { showToast } = useToast();
   const [selectedLog, setSelectedLog] = useState(null);
   const [isExportingCSV, setIsExportingCSV] = useState(false);
-  const [isExportingPDF, setIsExportingPDF] = useState(false);
   
   const {
     logs,
@@ -55,6 +52,13 @@ function AuditLogs() {
     error,
     fetchAuditLogs
   } = useAuditLogs();
+
+  // Search & Filter State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterModule, setFilterModule] = useState('');
+  const [filterRole, setFilterRole] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [filterDate, setFilterDate] = useState('');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -64,22 +68,57 @@ function AuditLogs() {
     fetchAuditLogs();
   }, [fetchAuditLogs]);
 
-  const filteredLogs = logs;
+  // Reset to page 1 upon filter alteration
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, filterModule, filterRole, filterStatus, filterDate]);
 
-  // KPI Calculations
-  const stats = useMemo(() => {
-    const total = logs.length;
-    const todayStr = new Date().toISOString().split('T')[0];
-    const todayLogs = logs.filter(l => l.timestamp && l.timestamp.startsWith(todayStr)).length;
-    const securityAlerts = logs.filter(l => {
-      const s = (l.status || '').toLowerCase();
-      const a = (l.action || '').toLowerCase();
-      return s === 'failed' || s === 'error' || a.includes('failed') || a.includes('delete');
-    }).length;
-    const activeUsers = new Set(logs.map(l => l.user).filter(u => u && u !== 'System')).size;
+  // Comprehensive Client-side Filtering
+  const filteredLogs = useMemo(() => {
+    return logs.filter((log) => {
+      // Search matching across actor name, action, and description
+      if (searchQuery.trim()) {
+        const query = searchQuery.toLowerCase();
+        const matchesUser = (log.user || '').toLowerCase().includes(query);
+        const matchesAction = (log.action || '').toLowerCase().includes(query);
+        const matchesDesc = (log.description || '').toLowerCase().includes(query);
+        if (!matchesUser && !matchesAction && !matchesDesc) return false;
+      }
 
-    return { total, todayLogs, securityAlerts, activeUsers };
-  }, [logs]);
+      // Module Filter
+      if (filterModule && (log.module || '').toLowerCase() !== filterModule.toLowerCase()) {
+        return false;
+      }
+
+      // Role Filter
+      if (filterRole && (log.userRole || '').toLowerCase() !== filterRole.toLowerCase()) {
+        return false;
+      }
+
+      // Status Filter
+      if (filterStatus && (log.status || '').toLowerCase() !== filterStatus.toLowerCase()) {
+        return false;
+      }
+
+      // Date / Month Filter (YYYY-MM or YYYY-MM-DD)
+      if (filterDate && log.timestamp) {
+        if (!log.timestamp.startsWith(filterDate)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [logs, searchQuery, filterModule, filterRole, filterStatus, filterDate]);
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setFilterModule('');
+    setFilterRole('');
+    setFilterStatus('');
+    setFilterDate('');
+    setCurrentPage(1);
+  };
 
   const totalFiltered = filteredLogs.length;
   const totalPages = Math.ceil(totalFiltered / rowsPerPage) || 1;
@@ -88,104 +127,46 @@ function AuditLogs() {
     return filteredLogs.slice(start, start + rowsPerPage);
   }, [filteredLogs, currentPage, rowsPerPage]);
 
-  // Export to CSV
+  // ============================================================================
+  // RFC-COMPLIANT CSV EXPORT WITH PROPER QUOTE-ESCAPING
+  // ============================================================================
   const exportToCSV = async () => {
     if (filteredLogs.length === 0) {
-      showToast('error', 'No audit logs to export');
+      showToast('error', 'No audit logs available for export');
       return;
     }
     setIsExportingCSV(true);
     
     try {
-      const headers = ['ID', 'Timestamp', 'User', 'Role', 'Action', 'Module', 'Status', 'Description'];
-      const csvContent = [
+      const headers = ['Audit ID', 'Timestamp', 'User / Actor', 'Role', 'Action', 'Module', 'Status', 'Description'];
+      const csvRows = [
         headers.join(','),
         ...filteredLogs.map(log => [
           log.id,
           `"${formatDateForExport(log.timestamp)}"`,
-          `"${log.user || ''}"`,
-          `"${log.userRole || ''}"`,
-          `"${log.action || ''}"`,
-          `"${log.module || ''}"`,
-          `"${log.status || ''}"`,
-          `"${(log.description || '').replace(/"/g, '""')}"`
+          `"${(log.user || 'System').replace(/"/g, '""')}"`,
+          `"${(log.userRole || 'N/A').toUpperCase()}"`,
+          `"${(log.action || '').replace(/"/g, '""')}"`,
+          `"${(log.module || '').replace(/"/g, '""')}"`,
+          `"${(log.status || 'success').toUpperCase()}"`,
+          `"${(log.description || '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`
         ].join(','))
-      ].join('\n');
+      ];
 
+      const csvContent = csvRows.join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = `audit-logs-${new Date().toISOString().split('T')[0]}.csv`;
+      link.download = `sentrina-audit-ledger-${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
       link.click();
-      showToast('success', 'Exported CSV successfully!');
+      document.body.removeChild(link);
+      showToast('success', 'Audit ledger exported to CSV successfully!');
     } catch (err) {
       console.error('CSV Export Error:', err);
-      showToast('error', 'Failed to export CSV');
+      showToast('error', 'Failed to export CSV file');
     } finally {
       setIsExportingCSV(false);
-    }
-  };
-
-  // Export to PDF using jsPDF + AutoTable
-  const exportToPDF = async () => {
-    if (filteredLogs.length === 0) {
-      showToast('error', 'No audit logs to export');
-      return;
-    }
-    setIsExportingPDF(true);
-
-    try {
-      const doc = new jsPDF({ orientation: 'landscape' });
-
-      // Header Brand
-      doc.setFontSize(16);
-      doc.setTextColor(11, 34, 57);
-      doc.text('Calamba Sentrina Homeowners Association', 14, 18);
-
-      doc.setFontSize(10);
-      doc.setTextColor(100, 116, 139);
-      doc.text('System Audit & Activity Tracking Ledger', 14, 25);
-
-      doc.setFontSize(9);
-      doc.text(`Generated on: ${new Date().toLocaleDateString('en-PH')} ${new Date().toLocaleTimeString('en-PH')}`, 14, 32);
-
-      const tableHeaders = [['Timestamp', 'User', 'Role', 'Action', 'Module', 'Status', 'Description']];
-      const tableRows = filteredLogs.map(log => [
-        formatTimestamp(log.timestamp),
-        log.user || 'System',
-        log.userRole || 'N/A',
-        log.action || '-',
-        log.module || '-',
-        (log.status || 'success').toUpperCase(),
-        log.description || '-'
-      ]);
-
-      doc.autoTable({
-        startY: 38,
-        head: tableHeaders,
-        body: tableRows,
-        theme: 'grid',
-        headStyles: { fillColor: [11, 34, 57], textColor: 255, fontSize: 8, fontStyle: 'bold' },
-        alternateRowStyles: { fillColor: [248, 250, 252] },
-        styles: { fontSize: 8, cellPadding: 3 },
-        columnStyles: {
-          0: { cellWidth: 38 },
-          1: { cellWidth: 32 },
-          2: { cellWidth: 24 },
-          3: { cellWidth: 30 },
-          4: { cellWidth: 28 },
-          5: { cellWidth: 22 },
-          6: { cellWidth: 'auto' }
-        }
-      });
-
-      doc.save(`audit-logs-${new Date().toISOString().split('T')[0]}.pdf`);
-      showToast('success', 'Exported PDF successfully!');
-    } catch (err) {
-      console.error('PDF Export Error:', err);
-      showToast('error', 'Failed to generate PDF');
-    } finally {
-      setIsExportingPDF(false);
     }
   };
 
@@ -199,6 +180,7 @@ function AuditLogs() {
 
   return (
     <div className="adm-reports-container">
+      {/* Header with Title and CSV Export */}
       <PageHeader
         icon={
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -213,13 +195,75 @@ function AuditLogs() {
         subtitle="Track, filter, and audit all system activities, modifications, and user access records"
         actions={
           <div className="rep-header-actions">
-            <Button variant="csv" onClick={exportToCSV} loading={isExportingCSV} disabled={filteredLogs.length === 0}>
+            <Button
+              variant="csv"
+              onClick={exportToCSV}
+              loading={isExportingCSV}
+              disabled={filteredLogs.length === 0}
+            >
               Export CSV
             </Button>
           </div>
         }
       />
 
+      {/* Unified Search and Filter Bar */}
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search audit logs by actor, action verb, or description..."
+        filters={[
+          {
+            label: 'Module',
+            type: 'select',
+            value: filterModule,
+            onChange: setFilterModule,
+            options: [
+              { label: 'All Modules', value: '' },
+              { label: 'Payments', value: 'Payments' },
+              { label: 'Billing', value: 'Billing' },
+              { label: 'Violations', value: 'Violations' },
+              { label: 'Accounts', value: 'Accounts' },
+              { label: 'Emergency', value: 'Emergency' },
+              { label: 'System', value: 'System' }
+            ]
+          },
+          {
+            label: 'Actor Role',
+            type: 'select',
+            value: filterRole,
+            onChange: setFilterRole,
+            options: [
+              { label: 'All Roles', value: '' },
+              { label: 'Admin', value: 'admin' },
+              { label: 'Staff', value: 'staff' },
+              { label: 'Homeowner', value: 'homeowner' },
+              { label: 'System Automated', value: 'system' }
+            ]
+          },
+          {
+            label: 'Status',
+            type: 'select',
+            value: filterStatus,
+            onChange: setFilterStatus,
+            options: [
+              { label: 'All Statuses', value: '' },
+              { label: 'Success', value: 'success' },
+              { label: 'Failed', value: 'failed' },
+              { label: 'Pending', value: 'pending' }
+            ]
+          },
+          {
+            label: 'Month & Year',
+            type: 'month',
+            value: filterDate,
+            onChange: setFilterDate
+          }
+        ]}
+        onClear={clearFilters}
+      />
+
+      {/* Unified Data Table with Desktop Grid and Mobile Cards */}
       <AuditLogTable
         logs={paginatedLogs}
         loading={loading}
@@ -237,6 +281,7 @@ function AuditLogs() {
         }}
       />
 
+      {/* Unified Modal Preview */}
       <ViewAuditLogsModal
         show={!!selectedLog}
         log={selectedLog}

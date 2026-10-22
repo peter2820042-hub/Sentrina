@@ -277,12 +277,10 @@ function Violations({ user }) {
         <>
         {!lotNumber ? (
         <section className="vt-table-section">
-          <div className="vt-empty-state-in-table" style={{ padding: '40px' }}>
-            <div className="vt-empty-check-icon">!</div>
-            <div className="vt-empty-text">
-              <p className="vt-empty-title">No Lot Assigned</p>
-              <p className="vt-empty-message">No property / lot number assigned to your account. Please consult the admin office.</p>
-            </div>
+          <div className="acc-empty-card-container">
+            <div className="acc-empty-check" style={{ color: '#d97706', background: '#fef3c7' }}>!</div>
+            <h4 className="acc-empty-title">No Lot Assigned</h4>
+            <p className="acc-empty-desc">No property / lot number assigned to your account. Please consult the admin office.</p>
           </div>
         </section>
       ) : loading ? (
@@ -294,12 +292,10 @@ function Violations({ user }) {
         </section>
       ) : violations.length === 0 ? (
         <section className="vt-table-section">
-          <div className="vt-empty-state-in-table" style={{ padding: '40px' }}>
-            <div className="vt-empty-check-icon">✓</div>
-            <div className="vt-empty-text">
-              <p className="vt-empty-title">Clean Community Record!</p>
-              <p className="vt-empty-message">No violation records found on your property. Thank you for following community guidelines.</p>
-            </div>
+          <div className="acc-empty-card-container">
+            <div className="acc-empty-check">✓</div>
+            <h4 className="acc-empty-title">Clean Community Record!</h4>
+            <p className="acc-empty-desc">No violation records found on your property. Thank you for following community guidelines.</p>
           </div>
         </section>
       ) : (

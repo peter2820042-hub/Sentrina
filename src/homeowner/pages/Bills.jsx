@@ -6,6 +6,7 @@ import '../../components/table/Table.css';
 import '../../admin/pages/Reports.css';
 import '../../components/cards/OperationsCards.css';
 import '../../components/cards/AccountsCards.css';
+import '../../components/buttons/NotifyUnpaidButton.css';
 import { useToast } from '../../contexts/ToastContext';
 import { getBillTypeColor } from '../../components/cards/OperationsCards';
 import BillCountdownBadge from '../../components/cards/BillCountdownBadge';
@@ -53,7 +54,10 @@ function Bills({ user }) {
         if (!res.ok) throw new Error('Failed to fetch bills');
         const data = await res.json();
         const activeBills = (Array.isArray(data) ? data : []).filter(
-          (b) => (b.status || '').toLowerCase() !== 'paid'
+          (b) => {
+            const s = (b.status || '').toLowerCase();
+            return s !== 'paid' && s !== 'pending';
+          }
         );
         setBills(activeBills);
       } catch (err) {
@@ -168,10 +172,10 @@ function Bills({ user }) {
           <button
             type="button"
             onClick={() => navigate('/payment-history')}
-            className="rep-btn rep-btn-print"
+            className="btn-notify-unpaid"
             title="View payment records and receipts"
           >
-            Payment History
+            <span>Payment History</span>
           </button>
         }
       />
@@ -200,8 +204,7 @@ function Bills({ user }) {
             options: [
               { label: 'All Statuses', value: '' },
               { label: 'Unpaid', value: 'unpaid' },
-              { label: 'Overdue', value: 'overdue' },
-              { label: 'Pending', value: 'pending' }
+              { label: 'Overdue', value: 'overdue' }
             ]
           },
           {
@@ -230,12 +233,10 @@ function Bills({ user }) {
         </section>
       ) : bills.length === 0 ? (
         <section className="vt-table-section">
-          <div className="vt-empty-state-in-table" style={{ padding: '40px' }}>
-            <div className="vt-empty-check-icon">✓</div>
-            <div className="vt-empty-text">
-              <p className="vt-empty-title">You're all caught up!</p>
-              <p className="vt-empty-message">No outstanding bills to pay at this time. Thank you for being a responsible resident.</p>
-            </div>
+          <div className="acc-empty-card-container">
+            <div className="acc-empty-check">✓</div>
+            <h4 className="acc-empty-title">You're all caught up!</h4>
+            <p className="acc-empty-desc">No outstanding bills to pay at this time. Thank you for being a responsible resident.</p>
           </div>
         </section>
       ) : (

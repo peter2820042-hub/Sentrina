@@ -309,6 +309,18 @@ router.get('/user/:lotNumber', async (req, res) => {
     const accessError = await assertHomeownerAccess(req, res, lotNumber);
     if (accessError) return accessError;
 
+    const authUser = req.jwtUser || req.authUser;
+    let queryWhere = '';
+    let queryParams = [];
+
+    if (authUser && authUser.role === 'homeowner') {
+      queryWhere = 'b.homeowner_id = $1';
+      queryParams = [authUser.id];
+    } else {
+      queryWhere = '(h.lot_number = $1 OR h.lot_number = ltrim($1, \'0\') OR ltrim(h.lot_number, \'0\') = $1 OR b.homeowner_id::text = $1 OR CAST(h.id AS text) = $1)';
+      queryParams = [lotNumber];
+    }
+
     const result = await pool.query(
       `SELECT b.*, h.lot_number, h.block, h.full_name, h.credit_balance,
               p.id as payment_id, p.amount as payment_amount, p.payment_method as p_payment_method, p.payment_date,
@@ -326,16 +338,10 @@ router.get('/user/:lotNumber', async (req, res) => {
          ORDER BY p.id DESC
          LIMIT 1
        ) p ON true
-       WHERE (
-         h.lot_number = $1 
-         OR h.lot_number = ltrim($1, '0') 
-         OR ltrim(h.lot_number, '0') = $1
-         OR b.homeowner_id::text = $1
-         OR CAST(h.id AS text) = $1
-       )
+       WHERE ${queryWhere}
          AND b.deleted_at IS NULL
        ORDER BY b.due_date DESC`,
-       [lotNumber]
+       queryParams
      );
     const mapped = result.rows.map(b => ({
       id: b.id,
@@ -390,15 +396,27 @@ router.get('/user/:lotNumber/unpaid', async (req, res) => {
     const accessError = await assertHomeownerAccess(req, res, lotNumber);
     if (accessError) return accessError;
 
-     const result = await pool.query(
-       `SELECT b.*, h.lot_number, h.block, h.full_name
-        FROM bills b
-        JOIN homeowners h ON b.homeowner_id = h.id
-        WHERE h.lot_number = $1 AND b.status IN ('unpaid', 'overdue') AND b.deleted_at IS NULL
-          AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
-        ORDER BY b.due_date ASC`,
-       [lotNumber]
-     );
+    const authUser = req.jwtUser || req.authUser;
+    let queryWhere = '';
+    let queryParams = [];
+
+    if (authUser && authUser.role === 'homeowner') {
+      queryWhere = 'b.homeowner_id = $1';
+      queryParams = [authUser.id];
+    } else {
+      queryWhere = 'h.lot_number = $1';
+      queryParams = [lotNumber];
+    }
+
+    const result = await pool.query(
+      `SELECT b.*, h.lot_number, h.block, h.full_name
+       FROM bills b
+       JOIN homeowners h ON b.homeowner_id = h.id
+       WHERE ${queryWhere} AND b.status IN ('unpaid', 'overdue') AND b.deleted_at IS NULL
+         AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
+       ORDER BY b.due_date ASC`,
+      queryParams
+    );
     const mapped = result.rows.map(b => ({
       id: b.id,
       billNumber: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
