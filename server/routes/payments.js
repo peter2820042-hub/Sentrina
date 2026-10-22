@@ -678,6 +678,12 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
                  quantity: 1
                }));
                
+                const host = req.get('host') || ('localhost:' + (process.env.PORT || 3001));
+                const protocol = req.protocol || 'http';
+                const backendUrl = process.env.BACKEND_URL || (protocol + '://' + host);
+                const rawOrigin = req.headers.origin || (req.headers.referer ? new URL(req.headers.referer).origin : null) || process.env.FRONTEND_URL || 'http://localhost:5173';
+                const frontendBaseUrl = rawOrigin.replace(/\/+$/, '');
+                const encodedFrontend = encodeURIComponent(frontendBaseUrl);
                const response = await fetch('https://api.paymongo.com/v1/checkout_sessions', {
                  method: 'POST',
                  headers: {
@@ -692,9 +698,9 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
                        show_description: true,
                        show_line_items: true,
                        line_items: lineItems,
-                       payment_method_types: ['gcash'],
-                       success_url: `${(req.headers.origin || process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '')}/payment-history?payment_success=true&payment_id=${paymentId}`,
-                       cancel_url: `${(req.headers.origin || process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '')}/bills?payment_cancelled=true`,
+                        payment_method_types: ['gcash'],
+                        success_url: `${backendUrl}/api/payments/paymongo-success/${paymentId}?origin=${encodedFrontend}`,
+                        cancel_url: `${frontendBaseUrl}/bills?payment_cancelled=true`,
                        description: `Payment for ${items.map(i => i.billType || i.billNumber || 'Bill').join(', ')}`,
                        reference_number: paymentId.toString()
                      }
@@ -1028,7 +1034,16 @@ router.post('/paymongo/webhook', async (req, res) => {
 router.get('/paymongo-success/:paymentId', async (req, res) => {
   try {
     const { paymentId } = req.params;
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const origin = req.headers.origin || req.headers.referer;
+    let frontendUrl = req.query.origin ? decodeURIComponent(req.query.origin) : (process.env.FRONTEND_URL || 'http://localhost:5173');
+    if (origin) {
+      try {
+        const parsed = new URL(origin);
+        frontendUrl = `${parsed.protocol}//${parsed.host}`;
+      } catch (e) {
+        // use default frontendUrl
+      }
+    }
     
     const paymentResult = await pool.query('SELECT * FROM payments WHERE id = $1', [paymentId]);
     

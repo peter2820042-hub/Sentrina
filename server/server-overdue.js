@@ -89,7 +89,7 @@ export const runPendingToUnpaidMarking = async (db) => {
          SET status = 'unpaid', updated_at = CURRENT_TIMESTAMP
        WHERE status = 'pending'
          AND COALESCE(penalty, 0) > 0
-         AND created_at <= NOW() - INTERVAL '1 minute'
+         AND created_at <= NOW() - INTERVAL '30 seconds'
          AND deleted_at IS NULL
        RETURNING id, homeowner_id, violation_type, penalty, reference_number`
     ),
@@ -97,7 +97,7 @@ export const runPendingToUnpaidMarking = async (db) => {
       `UPDATE bills
          SET status = 'unpaid', updated_at = CURRENT_TIMESTAMP
        WHERE status = 'pending'
-         AND created_at <= NOW() - INTERVAL '1 minute'
+         AND created_at <= NOW() - INTERVAL '30 seconds'
          AND deleted_at IS NULL
        RETURNING id, homeowner_id, bill_type, amount, due_date, bill_reference`
     )

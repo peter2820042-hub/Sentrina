@@ -280,6 +280,21 @@ const startServer = async () => {
     startBillingReminderCron();
     startViolationOverdueCron();
 
+    // ---- Pending to Unpaid automation: runs every 30 seconds ----
+    const { runPendingToUnpaidMarking } = await import('./server-overdue.js');
+    setInterval(async () => {
+      try {
+        const r = await runPendingToUnpaidMarking(db);
+        if (r.violationsUpdated > 0 || r.billsUpdated > 0) {
+          console.log(`[Timer] Pending to Unpaid automation marked ${r.violationsUpdated} violation(s) and ${r.billsUpdated} bill(s) as unpaid`);
+          io.emit('dashboard_update');
+        }
+      } catch (err) {
+        console.error('[Timer] Pending to Unpaid automation error:', err.message);
+      }
+    }, 30000);
+    console.log('[Timer] Pending to Unpaid automation scheduled every 30 seconds');
+
     const gracefulShutdown = async (signal) => {
       console.log(`\n${signal} received, shutting down gracefully...`);
       server.close(async () => {
