@@ -105,18 +105,6 @@ const Dashboard = ({ user }) => {
         </div>
       </div>
 
-      <div style={{ marginBottom: '14px', paddingLeft: '4px' }}>
-        <span style={{ 
-          fontSize: '13px', 
-          fontWeight: '700', 
-          color: '#2563eb', 
-          textTransform: 'uppercase', 
-          letterSpacing: '0.8px' 
-        }}>
-          Financial &amp; Governance Overview
-        </span>
-      </div>
-
       <div className="adm-kpi-section">
         <KpiCards kpis={{ ...kpis, formatCurrency }} type="dashboard" />
       </div>
