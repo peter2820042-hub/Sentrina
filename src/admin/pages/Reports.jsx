@@ -7,6 +7,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
+import Button from '../../components/buttons/Button';
 import '../../components/table/Table.css';
 import './Reports.css';
 
@@ -183,7 +184,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
       <head>
         <title>Receipt - ${payment.receiptNo}</title>
         <style>
-          body { font-family: 'Courier New', monospace; padding: 30px; color: #111; }
+          body { font-family: 'Roboto Mono', monospace; padding: 30px; color: #111; }
           .header { text-align: center; border-bottom: 2px dashed #333; padding-bottom: 15px; margin-bottom: 20px; }
           .title { font-size: 20px; font-weight: bold; }
           .sub { font-size: 13px; color: #555; }
@@ -477,19 +478,15 @@ export default function ReportsPage({ role = 'admin', user = null }) {
         title="Reports & Financial Ledgers"
         subtitle="Accounting data grids, audit logs, and reconciliation registries for Sentrina Subdivision"
         actions={
-          <button
-            type="button"
-            className="rp-btn-export"
-            onClick={handleExportCSV}
-            title="Export Current Tab Data to CSV / Excel"
-          >
-            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            Export to Excel / CSV
-          </button>
+          <div className="rep-header-actions">
+            <Button
+              variant="csv"
+              onClick={handleExportCSV}
+              title="Export Current Tab Data to CSV / Excel"
+            >
+              Export CSV
+            </Button>
+          </div>
         }
       />
 

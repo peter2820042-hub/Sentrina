@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&family=Roboto+Mono:wght@400;500;600&display=swap');
 
 /* ============================================================
    UnifiedCreateModal.css - Enterprise UI/UX Design System
@@ -97,7 +97,7 @@
   font-weight: 800;
   color: #ffffff;
   letter-spacing: -0.02em;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Roboto', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -330,7 +330,7 @@
   border-color: #e2e8f0 !important;
   cursor: default;
   font-weight: 600;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Roboto Mono', monospace;
   font-size: 0.85rem;
 }
 
@@ -365,7 +365,7 @@
   font-size: 1.05rem;
   font-weight: 800;
   color: #065f46;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Roboto Mono', monospace;
   width: 100%;
   box-sizing: border-box;
 }
