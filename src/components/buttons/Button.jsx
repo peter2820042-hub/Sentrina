@@ -236,36 +236,21 @@ export function ViewModeToggle({
   rightActions = null,
 }) {
   return (
-    <div className="acc-view-toggle-bar">
-      <div className="acc-view-mode-btns">
-        <Button
-          active={viewMode === 'grid'}
-          variant={viewMode === 'grid' ? 'primary' : 'secondary'}
-          onClick={() => onViewModeChange('grid')}
-        >
-          Cards
-        </Button>
-        <Button
-          active={viewMode === 'table'}
-          variant={viewMode === 'table' ? 'primary' : 'secondary'}
-          onClick={() => onViewModeChange('table')}
-        >
-          Table
-        </Button>
-        {showArchive && onToggleArchive && (
-          <Button
-            active={isArchive}
-            variant={isArchive ? 'primary' : 'secondary'}
-            onClick={onToggleArchive}
-          >
-            {isArchive ? 'Back' : 'Archive'}
-          </Button>
-        )}
-      </div>
+    <div className="acc-view-toggle-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px' }}>
       {rightActions && (
-        <div className="acc-view-mode-btns" style={{ marginLeft: 'auto' }}>
+        <div className="acc-view-mode-btns" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {rightActions}
         </div>
+      )}
+      {showArchive && onToggleArchive && (
+        <Button
+          size="sm"
+          active={isArchive}
+          variant={isArchive ? 'primary' : 'secondary'}
+          onClick={onToggleArchive}
+        >
+          {isArchive ? 'Back' : 'Archive'}
+        </Button>
       )}
     </div>
   );

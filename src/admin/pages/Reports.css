@@ -181,7 +181,14 @@
 .rp-tabs-row {
   display: flex;
   align-items: center;
-  margin-bottom: 20px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0;
+  margin-bottom: 16px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  flex-wrap: wrap;
 }
 
 .rp-tabs-unified {

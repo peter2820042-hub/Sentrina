@@ -163,6 +163,11 @@ function Emergency({ user }) {
 
   return (
     <div className="em-container">
+      <div className="acc-view-toggle-bar" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
+        <Button variant="primary" onClick={() => setShowForm(true)}>
+          Report Emergency
+        </Button>
+      </div>
       {/* Search and Filters */}
       <SearchFilter
         searchQuery={searchTerm}
@@ -196,9 +201,7 @@ function Emergency({ user }) {
         }}
       />
 
-      <div className="account-tabs-row" style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
-        <Button variant="primary" onClick={() => setShowForm(true)}>Report Emergency</Button>
-      </div>
+
 
       {/* Reports Card Grid Section */}
       <section className="vt-table-section">

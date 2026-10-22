@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useToast } from '../../contexts/ToastContext';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
 import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
@@ -24,6 +26,20 @@ const formatDate = (dateString) => {
 };
 
 function PaymentTransaction({ user }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('payment_success') === 'true') {
+      showToast('success', 'Payment successful! Your transaction has been recorded.');
+      navigate('/payment-history', { replace: true });
+    } else if (params.get('payment_error') === 'true') {
+      showToast('error', 'Payment could not be confirmed. Please check your account or contact admin.');
+      navigate('/payment-history', { replace: true });
+    }
+  }, [location.search, navigate, showToast]);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');

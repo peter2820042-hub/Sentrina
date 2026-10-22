@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import './Payment.css';
-import PaymentTable from '../../components/table/PaymentTable';
+
 import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
 import PageHeader from '../../layouts/PageHeader';
-import Button, { ViewModeToggle } from '../../components/buttons/Button';
+import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
+import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { usePayments } from '../../hooks/usePayments';
-import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
+
 import { PaymentsIcon } from '../../assets/Icons';
 import '../../components/cards/AccountsCards.css';
 
@@ -163,31 +164,13 @@ function StaffPayment() {
         onClear={clearFilters}
       />
 
-      {/* Toggle View: Visual Cards vs Table */}
-      <ViewModeToggle
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
+      <PaymentsCardGrid
+        payments={payments}
+        loading={loading}
+        formatCurrency={formatCurrency}
+        formatDate={formatDate}
+        onView={handleView}
       />
-
-      {viewMode === 'grid' ? (
-        <PaymentsCardGrid
-          payments={payments}
-          loading={loading}
-          formatCurrency={formatCurrency}
-          formatDate={formatDate}
-          onView={handleView}
-        />
-      ) : (
-        <PaymentTable
-          payments={payments}
-          loading={loading}
-          error={error}
-          formatCurrency={formatCurrency}
-          formatDate={formatDate}
-          onView={handleView}
-          title="Payments List"
-        />
-      )}
 
       {totalPages > 1 && (
         <div className="vt-pagination">

@@ -8,7 +8,12 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
-  padding: 0 4px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .acc-view-stats {

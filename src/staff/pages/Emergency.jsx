@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import EmergencyAlertTable from '../../components/table/EmergencyAlertTable';
+
 import '../../components/table/Table.css';
 import PageHeader from '../../layouts/PageHeader';
 import { EmergencyCardGrid } from '../../components/cards/OperationsCards';
@@ -9,7 +9,7 @@ import { NotificationIcon } from '../../assets/Icons';
 import { ViewEmergencyModal } from '../../components/modals/UnifiedViewModal';
 import { ReviewEmergencyModal } from '../../components/modals/UnifiedReviewModal';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
-import Button, { ViewModeToggle } from '../../components/buttons/Button';
+import Button from '../../components/buttons/Button';
 import { useToast } from '../../contexts/ToastContext';
 
 const PRIORITY_OPTIONS = [
@@ -334,46 +334,16 @@ function Emergency({ user }) {
         }}
       />
 
-      {/* View Toggle: Visual Cards vs Table */}
-      <ViewModeToggle
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        showArchive={true}
-        isArchive={isArchiveMode}
-        onToggleArchive={() => {
-          setIsArchiveMode(prev => !prev);
-          setCurrentPage(1);
-        }}
+      <EmergencyCardGrid
+        alerts={paginatedAlerts}
+        loading={loading}
+        formatDateTime={formatDateTime}
+        onReview={(alert) => setSelectedAlertForReview(alert)}
+        onView={(alert) => setSelectedAlertForView(alert)}
+        onDelete={handleDeleteAlert}
+        onRestore={handleRestoreAlert}
+        showRestore={isArchiveMode}
       />
-
-      {viewMode === 'grid' ? (
-        <EmergencyCardGrid
-          alerts={paginatedAlerts}
-          loading={loading}
-          formatDateTime={formatDateTime}
-          onReview={(alert) => setSelectedAlertForReview(alert)}
-          onView={(alert) => setSelectedAlertForView(alert)}
-          onDelete={handleDeleteAlert}
-          onRestore={handleRestoreAlert}
-          showRestore={isArchiveMode}
-        />
-      ) : (
-        <div className="vw-table-section" style={{ marginTop: '16px' }}>
-          <EmergencyAlertTable
-            loading={loading}
-            alerts={paginatedAlerts}
-            formatDateTime={formatDateTime}
-            onReview={(alert) => setSelectedAlertForReview(alert)}
-            onView={(alert) => setSelectedAlertForView(alert)}
-            onDelete={handleDeleteAlert}
-            onRestore={handleRestoreAlert}
-            isArchiveMode={isArchiveMode}
-            statusMap={STATUS_MAP}
-            title={isArchiveMode ? "Archived Emergency Incidents" : "Emergency Incidents"}
-            recordCount={totalCount}
-          />
-        </div>
-      )}
 
       {/* View Emergency Details Modal */}
       {selectedAlertForView && (

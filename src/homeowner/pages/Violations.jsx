@@ -186,6 +186,34 @@ function Violations({ user }) {
     <div className="adm-reports-container">
 
       {/* Search and Filters */}
+      {/* Top Navigation Tabs: My Citations vs My Submitted Reports (Accounts Page Design) */}
+      <div className="account-tabs-row">
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <Button
+            active={activeTab === 'citations'}
+            variant={activeTab === 'citations' ? 'primary' : 'secondary'}
+            count={violations.length}
+            onClick={() => { setActiveTab('citations'); setCurrentPage(1); }}
+          >
+            My Unit Citations
+          </Button>
+
+          <Button
+            active={activeTab === 'myReports'}
+            variant={activeTab === 'myReports' ? 'primary' : 'secondary'}
+            count={myReports.length}
+            onClick={() => { setActiveTab('myReports'); setCurrentPage(1); }}
+          >
+            My Submitted Reports
+          </Button>
+        </div>
+        <div className="account-top-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+          <Button variant="primary" onClick={() => setShowReportModal(true)}>
+            Report a Violation
+          </Button>
+        </div>
+      </div>
+
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={(val) => { setSearchQuery(val); setCurrentPage(1); }}
@@ -225,35 +253,7 @@ function Violations({ user }) {
         }}
       />
 
-      {/* Top Navigation Tabs: My Citations vs My Submitted Reports (Accounts Page Design) */}
-      <div className="account-tabs-row">
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <Button
-            active={activeTab === 'citations'}
-            variant={activeTab === 'citations' ? 'primary' : 'secondary'}
-            count={violations.length}
-            onClick={() => { setActiveTab('citations'); setCurrentPage(1); }}
-          >
-            My Unit Citations
-          </Button>
-
-          <Button
-            active={activeTab === 'myReports'}
-            variant={activeTab === 'myReports' ? 'primary' : 'secondary'}
-            count={myReports.length}
-            onClick={() => { setActiveTab('myReports'); setCurrentPage(1); }}
-          >
-            My Submitted Reports
-          </Button>
-        </div>
-        <div className="account-top-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
-          <Button variant="primary" onClick={() => setShowReportModal(true)}>
-            Report a Violation
-          </Button>
-        </div>
-      </div>
-
-      {/* Main Content Area for Citations */}
+{/* Main Content Area for Citations */}
       {activeTab === 'citations' && (
         <>
         {!lotNumber ? (
@@ -282,7 +282,7 @@ function Violations({ user }) {
       ) : (
         <section className="vt-table-section">
           <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
-            <h3 className="vt-section-title">Violations & Reports</h3>
+            <h3 className="vt-section-title">My Unit Citations</h3>
           </div>
 
           {paginatedViolations.length === 0 ? (

@@ -428,6 +428,18 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
 
   return (
     <div className={`adm-reports-container ${isEmbedded ? 'vr-embedded' : ''}`}>
+      {/* Toggle View: Visual Cards vs Table */}
+      <ViewModeToggle
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        showArchive={false}
+        rightActions={
+          !isEmbedded ? (
+            <Button onClick={() => setShowAddModal(true)}>Create Violation</Button>
+          ) : null
+        }
+      />
+
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -473,21 +485,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         onClear={clearFilters}
       />
 
-      {/* Toggle View: Visual Cards vs Table */}
-      <ViewModeToggle
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        showArchive={true}
-        isArchive={activeArchiveMode}
-        onToggleArchive={handleToggleArchive}
-        rightActions={
-          !isEmbedded ? (
-            <Button onClick={() => setShowAddModal(true)}>Create Violation</Button>
-          ) : null
-        }
-      />
-
-      {viewMode === 'grid' ? (
+{viewMode === 'grid' ? (
         <ViolationsCardGrid
           violations={paginatedViolations}
           loading={isViolationsLoading || isReportsLoading}
@@ -495,6 +493,16 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
           onDelete={handleDeleteItem}
           onRestore={handleRestoreViolation}
           showRestore={activeArchiveMode}
+          headerRight={
+            <Button
+              size="sm"
+              active={activeArchiveMode}
+              variant={activeArchiveMode ? 'primary' : 'secondary'}
+              onClick={handleToggleArchive}
+            >
+              {activeArchiveMode ? 'Back' : 'Archive'}
+            </Button>
+          }
         />
       ) : (
         <ViolationTable
@@ -511,6 +519,16 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         title={activeArchiveMode ? "Archived Violations" : "Violations & Reports"}
         emptyTitle={activeArchiveMode ? "No Archived Violations" : "No Violations Found"}
         emptyMessage={activeArchiveMode ? "There are no archived violations." : "There are no violations or reports matching your filters."}
+        headerRight={
+          <Button
+            size="sm"
+            active={activeArchiveMode}
+            variant={activeArchiveMode ? 'primary' : 'secondary'}
+            onClick={handleToggleArchive}
+          >
+            {activeArchiveMode ? 'Back' : 'Archive'}
+          </Button>
+        }
       />
 
       )}

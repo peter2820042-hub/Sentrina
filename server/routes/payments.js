@@ -693,8 +693,8 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
                        show_line_items: true,
                        line_items: lineItems,
                        payment_method_types: ['gcash'],
-                       success_url: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/payment/verify/${paymentId}`,
-                       cancel_url: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/bills?payment_cancelled=true` : 'http://localhost:5173/bills?payment_cancelled=true',
+                       success_url: `${(req.headers.origin || process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '')}/payment-history?payment_success=true&payment_id=${paymentId}`,
+                       cancel_url: `${(req.headers.origin || process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '')}/bills?payment_cancelled=true`,
                        description: `Payment for ${items.map(i => i.billType || i.billNumber || 'Bill').join(', ')}`,
                        reference_number: paymentId.toString()
                      }
@@ -1033,22 +1033,22 @@ router.get('/paymongo-success/:paymentId', async (req, res) => {
     const paymentResult = await pool.query('SELECT * FROM payments WHERE id = $1', [paymentId]);
     
     if (paymentResult.rows.length === 0) {
-      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=error&message=not_found`);
+      return res.redirect(`${frontendUrl}/payment-history?payment_error=true`);
     }
     
     const payment = paymentResult.rows[0];
     
     if (payment.status === 'paid') {
-      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=success`);
+      return res.redirect(`${frontendUrl}/payment-history?payment_success=true&payment_id=${paymentId}`);
     }
     
     if (!payment.paymongo_checkout_session_id) {
-      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=error&message=no_session`);
+      return res.redirect(`${frontendUrl}/payment-history?payment_error=true`);
     }
     
     const paymongoSecret = process.env.PAYMONGO_SECRET_KEY;
     if (!paymongoSecret) {
-      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=error&message=no_secret`);
+      return res.redirect(`${frontendUrl}/payment-history?payment_error=true`);
     }
     
     const fetch = (await import('node-fetch')).default;
@@ -1062,7 +1062,7 @@ router.get('/paymongo-success/:paymentId', async (req, res) => {
     const pmData = await response.json();
     
     if (!response.ok || !pmData.data || !pmData.data.attributes) {
-      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=error&message=api_error`);
+      return res.redirect(`${frontendUrl}/payment-history?payment_error=true`);
     }
     
     const sessionStatus = pmData.data.attributes.status;
@@ -1142,10 +1142,10 @@ router.get('/paymongo-success/:paymentId', async (req, res) => {
         client.release();
       }
       
-      return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=success`);
+      return res.redirect(`${frontendUrl}/payment-history?payment_success=true&payment_id=${paymentId}`);
     }
     
-    return res.redirect(`${frontendUrl}/payment/verify/${paymentId}?status=error&message=not_paid`);
+    return res.redirect(`${frontendUrl}/payment-history?payment_error=true`);
   } catch (error) {
     console.error('PayMongo success handler error:', error);
     return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/payment?payment_success=false`);

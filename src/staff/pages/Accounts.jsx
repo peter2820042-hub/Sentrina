@@ -381,6 +381,50 @@ function Accounts() {
 
   return (
     <div className="adm-reports-container">
+      <div className="account-tabs-row">
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <Button
+            active={accountTab === 'homeowners'}
+            variant={accountTab === 'homeowners' ? 'primary' : 'secondary'}
+            count={residents.length}
+            onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); clearFilters(); }}
+          >
+            Homeowners
+          </Button>
+          <Button
+            active={accountTab === 'approvals'}
+            variant={accountTab === 'approvals' ? 'primary' : 'secondary'}
+            count={signedAccounts.length}
+            onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); clearFilters(); }}
+          >
+            Registrations & Approvals
+          </Button>
+        </div>
+
+        {accountTab === 'approvals' && selectedSignedAccount && (
+          <div className="account-actions">
+            <button
+              className="account-action-btn approve"
+              onClick={() => { handleApprove(selectedSignedAccount); setSelectedSignedAccount(null); }}
+            >
+              Approve Selected
+            </button>
+            <button
+              className="account-action-btn reject"
+              onClick={() => { handleReject(selectedSignedAccount); setSelectedSignedAccount(null); }}
+            >
+              Reject Selected
+            </button>
+          </div>
+        )}
+
+        <div className="account-top-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center', marginLeft: 'auto' }}>
+          <Button onClick={() => setShowModal(true)}>
+            Create Homeowner
+          </Button>
+        </div>
+      </div>
+
       <PageHeader
         icon={
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -430,50 +474,6 @@ function Accounts() {
         ]}
         onClear={clearFilters}
       />
-
-      <div className="account-tabs-row">
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <Button
-            active={accountTab === 'homeowners'}
-            variant={accountTab === 'homeowners' ? 'primary' : 'secondary'}
-            count={residents.length}
-            onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            Homeowners
-          </Button>
-          <Button
-            active={accountTab === 'approvals'}
-            variant={accountTab === 'approvals' ? 'primary' : 'secondary'}
-            count={signedAccounts.length}
-            onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            Registrations & Approvals
-          </Button>
-        </div>
-
-        {accountTab === 'approvals' && selectedSignedAccount && (
-          <div className="account-actions">
-            <button
-              className="account-action-btn approve"
-              onClick={() => { handleApprove(selectedSignedAccount); setSelectedSignedAccount(null); }}
-            >
-              Approve Selected
-            </button>
-            <button
-              className="account-action-btn reject"
-              onClick={() => { handleReject(selectedSignedAccount); setSelectedSignedAccount(null); }}
-            >
-              Reject Selected
-            </button>
-          </div>
-        )}
-
-        <div className="account-top-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center', marginLeft: 'auto' }}>
-          <Button onClick={() => setShowModal(true)}>
-            Create Homeowner
-          </Button>
-        </div>
-      </div>
 
       {accountTab === 'homeowners' && (
         viewMode === 'grid' ? (

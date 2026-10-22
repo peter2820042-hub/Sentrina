@@ -356,50 +356,6 @@ function Accounts() {
 
   return (
     <div className="adm-reports-container">
-
-      {/* Unified Search Filter with Dynamic Blocks & Lots */}
-      <SearchFilter
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder={
-          accountTab === 'homeowners'
-            ? 'Search homeowners by name, block, lot, phone...'
-            : accountTab === 'staff'
-            ? 'Search staff by name, username, position...'
-            : 'Search registrations by name, lot, phone...'
-        }
-        filters={
-          accountTab === 'staff'
-            ? []
-            : [
-                {
-                  label: 'Block',
-                  type: 'select',
-                  value: filterBlock,
-                  onChange: (val) => {
-                    setFilterBlock(val);
-                    setFilterLot('');
-                  },
-                  options: [
-                    { label: 'All Blocks', value: '' },
-                    ...availableBlocks.map(b => ({ label: `Block ${b}`, value: b }))
-                  ]
-                },
-                {
-                  label: 'Lot',
-                  type: 'select',
-                  value: filterLot,
-                  onChange: setFilterLot,
-                  options: [
-                    { label: 'All Lots', value: '' },
-                    ...availableLots.map(l => ({ label: `Lot ${l}`, value: l }))
-                  ]
-                }
-              ]
-        }
-        onClear={clearFilters}
-      />
-
       <div className="account-tabs-row">
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
           <Button
@@ -461,6 +417,50 @@ function Accounts() {
           </Button>
         </div>
       </div>
+
+
+      {/* Unified Search Filter with Dynamic Blocks & Lots */}
+      <SearchFilter
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder={
+          accountTab === 'homeowners'
+            ? 'Search homeowners by name, block, lot, phone...'
+            : accountTab === 'staff'
+            ? 'Search staff by name, username, position...'
+            : 'Search registrations by name, lot, phone...'
+        }
+        filters={
+          accountTab === 'staff'
+            ? []
+            : [
+                {
+                  label: 'Block',
+                  type: 'select',
+                  value: filterBlock,
+                  onChange: (val) => {
+                    setFilterBlock(val);
+                    setFilterLot('');
+                  },
+                  options: [
+                    { label: 'All Blocks', value: '' },
+                    ...availableBlocks.map(b => ({ label: `Block ${b}`, value: b }))
+                  ]
+                },
+                {
+                  label: 'Lot',
+                  type: 'select',
+                  value: filterLot,
+                  onChange: setFilterLot,
+                  options: [
+                    { label: 'All Lots', value: '' },
+                    ...availableLots.map(l => ({ label: `Lot ${l}`, value: l }))
+                  ]
+                }
+              ]
+        }
+        onClear={clearFilters}
+      />
 
       {accountTab === 'homeowners' && (
         viewMode === 'grid' ? (

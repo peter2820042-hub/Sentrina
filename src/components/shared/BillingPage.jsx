@@ -462,6 +462,31 @@ function BillingPage({ user, role }) {
         subtitle="Manage resident bills, payments, and financial records"
       />
 
+      {/* Toggle View: Visual Cards vs Table */}
+      <ViewModeToggle
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        showArchive={false}
+        rightActions={
+          <>
+            <NotifyUnpaidButton onCompleted={fetchBills} />
+            {(isAdmin || role === 'staff') && (
+              <>
+                <Button
+                  onClick={() => setShowAdvanceModal(true)}
+                  variant="success"
+                >
+                  Accept Advance Payment
+                </Button>
+                <Button onClick={openGenerateModal}>
+                  Generate Monthly Dues
+                </Button>
+              </>
+            )}
+          </>
+        }
+      />
+
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -529,34 +554,7 @@ function BillingPage({ user, role }) {
         }}
       />
 
-      {/* Toggle View: Visual Cards vs Table */}
-      <ViewModeToggle
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        showArchive={true}
-        isArchive={activeTab === 'archive'}
-        onToggleArchive={() => setActiveTab(activeTab === 'bills' ? 'archive' : 'bills')}
-        rightActions={
-          <>
-            <NotifyUnpaidButton onCompleted={fetchBills} />
-            {(isAdmin || role === 'staff') && (
-              <>
-                <Button
-                  onClick={() => setShowAdvanceModal(true)}
-                  variant="success"
-                >
-                  Accept Advance Payment
-                </Button>
-                <Button onClick={openGenerateModal}>
-                  Generate Monthly Dues
-                </Button>
-              </>
-            )}
-          </>
-        }
-      />
-
-      {viewMode === 'grid' ? (
+            {viewMode === 'grid' ? (
         <BillsCardGrid
           bills={bills}
           loading={loading}
@@ -566,6 +564,16 @@ function BillingPage({ user, role }) {
           onDelete={handleDeleteBill}
           onRestore={handleRestoreBill}
           showRestore={activeTab === 'archive'}
+          headerRight={
+            <Button
+              size="sm"
+              active={activeTab === 'archive'}
+              variant={activeTab === 'archive' ? 'primary' : 'secondary'}
+              onClick={() => setActiveTab(activeTab === 'bills' ? 'archive' : 'bills')}
+            >
+              {activeTab === 'archive' ? 'Back' : 'Archive'}
+            </Button>
+          }
         />
       ) : (
         <BillingTable
@@ -582,6 +590,16 @@ function BillingPage({ user, role }) {
         title={activeTab === 'archive' ? 'Archived Bills' : 'Bills'}
         emptyTitle={activeTab === 'archive' ? 'No Archived Bills' : 'No Bills Found'}
         emptyMessage={activeTab === 'archive' ? 'There are no archived bills.' : 'There are no bills matching your filters.'}
+        headerRight={
+          <Button
+            size="sm"
+            active={activeTab === 'archive'}
+            variant={activeTab === 'archive' ? 'primary' : 'secondary'}
+            onClick={() => setActiveTab(activeTab === 'bills' ? 'archive' : 'bills')}
+          >
+            {activeTab === 'archive' ? 'Back' : 'Archive'}
+          </Button>
+        }
       />
 
       )}
