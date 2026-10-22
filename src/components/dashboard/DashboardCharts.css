@@ -6,13 +6,6 @@
   margin-top: 24px;
 }
 
-@media (max-width: 1024px) {
-  .adm-charts-section {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-}
-
 .adm-chart-card {
   background: #ffffff;
   border-radius: 16px;
@@ -121,18 +114,33 @@
   display: flex;
   justify-content: center;
   gap: 16px;
-  margin-top: 16px;
+  margin-top: 12px;
   flex-wrap: wrap;
 }
 
 .adm-legend-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #334155;
-  font-weight: 500;
-  white-space: nowrap;
+  gap: 6px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.adm-legend-color {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.adm-legend-text {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.adm-legend-text strong {
+  color: #0f172a;
+  font-weight: 700;
 }
 
 .adm-legend-item strong {
@@ -150,20 +158,6 @@
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
-}
-
-@media (max-width: 640px) {
-  .adm-donut-body {
-    flex-direction: column;
-  }
-  .adm-donut-legend-right,
-  .adm-donut-legend-left {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    min-width: auto;
-    padding: 0;
-  }
 }
 
 .adm-no-data {
@@ -198,30 +192,6 @@
   padding-top: 8px;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .adm-charts-section {
-    gap: 16px;
-  }
-
-  .adm-chart-card {
-    padding: 16px;
-    border-radius: 14px;
-  }
-
-  .adm-pie-chart-container {
-    height: 180px;
-  }
-
-  .adm-line-chart-container,
-  .adm-bar-chart-container {
-    height: 180px;
-  }
-
-  .adm-donut-total {
-    font-size: 24px;
-  }
-}
 .adm-chart-card.dark-theme {
   background: linear-gradient(145deg, #0B2239, #061423);
   border: 1px solid rgba(225, 29, 72, 0.2);
