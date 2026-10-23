@@ -184,7 +184,7 @@ function ChangeCredentialsModal({
                   Updating...
                 </span>
               ) : (
-                'Save Changes'
+                'Save'
               )}
             </button>
           </div>

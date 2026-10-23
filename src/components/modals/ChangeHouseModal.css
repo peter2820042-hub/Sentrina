@@ -978,3 +978,247 @@
     display: none !important;
   }
 }
+
+
+/* ============================================================
+   Standardized Modal Actions Footer (Left text, Right buttons)
+   ============================================================ */
+.cbm-modal-actions,
+.ah-modal-actions,
+.crvm-modal-actions,
+.as-modal-actions,
+.av-modal-actions,
+.cc-modal-actions,
+.ahm-modal-actions,
+.ap-modal-actions,
+.apm-modal-actions,
+.chm-modal-actions,
+.cpm-modal-actions,
+.ccm-modal-actions,
+.cpw-modal-actions,
+.csm-modal-actions,
+.cvm-modal-actions,
+.cpay-modal-actions,
+.pbm-modal-actions,
+.pvm-modal-actions {
+  display: flex !important;
+  align-items: center !important;
+  padding: 14px 22px !important;
+  background: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+  flex-shrink: 0 !important;
+  gap: 10px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+}
+
+.cbm-modal-actions::before,
+.ah-modal-actions::before,
+.crvm-modal-actions::before,
+.as-modal-actions::before,
+.av-modal-actions::before,
+.cc-modal-actions::before,
+.ahm-modal-actions::before,
+.ap-modal-actions::before,
+.apm-modal-actions::before,
+.chm-modal-actions::before,
+.cpm-modal-actions::before,
+.ccm-modal-actions::before,
+.cpw-modal-actions::before,
+.csm-modal-actions::before,
+.cvm-modal-actions::before,
+.cpay-modal-actions::before,
+.pbm-modal-actions::before,
+.pvm-modal-actions::before {
+  content: 'Please verify details before saving' !important;
+  font-size: 11px !important;
+  color: #64748b !important;
+  font-weight: 500 !important;
+  margin-right: auto !important;
+  white-space: nowrap !important;
+}
+
+/* Push first button after ::before to the right */
+.cbm-modal-actions > button:first-of-type,
+.ah-modal-actions > button:first-of-type,
+.crvm-modal-actions > button:first-of-type,
+.as-modal-actions > button:first-of-type,
+.av-modal-actions > button:first-of-type,
+.cc-modal-actions > button:first-of-type,
+.ahm-modal-actions > button:first-of-type,
+.ap-modal-actions > button:first-of-type,
+.apm-modal-actions > button:first-of-type,
+.chm-modal-actions > button:first-of-type,
+.cpm-modal-actions > button:first-of-type,
+.ccm-modal-actions > button:first-of-type,
+.cpw-modal-actions > button:first-of-type,
+.csm-modal-actions > button:first-of-type,
+.cvm-modal-actions > button:first-of-type,
+.cpay-modal-actions > button:first-of-type,
+.pbm-modal-actions > button:first-of-type,
+.pvm-modal-actions > button:first-of-type {
+  margin-left: auto !important;
+}
+
+/* Standardized Cancel Buttons */
+.cbm-cancel-btn,
+.ah-cancel-btn,
+.crvm-cancel-btn,
+.as-cancel-btn,
+.av-cancel-btn,
+.cc-cancel-btn,
+.ahm-cancel-btn,
+.ap-cancel-btn,
+.apm-cancel-btn,
+.chm-cancel-btn,
+.cpm-cancel-btn,
+.ccm-cancel-btn,
+.cpw-cancel-btn,
+.csm-cancel-btn,
+.cvm-cancel-btn,
+.cpay-cancel-btn,
+.pbm-btn-cancel,
+.pvm-btn-cancel {
+  height: 36px !important;
+  padding: 0 16px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 4px !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: none !important;
+}
+
+.cbm-cancel-btn:hover,
+.ah-cancel-btn:hover,
+.crvm-cancel-btn:hover,
+.as-cancel-btn:hover,
+.av-cancel-btn:hover,
+.cc-cancel-btn:hover,
+.ahm-cancel-btn:hover,
+.ap-cancel-btn:hover,
+.apm-cancel-btn:hover,
+.chm-cancel-btn:hover,
+.cpm-cancel-btn:hover,
+.ccm-cancel-btn:hover,
+.cpw-cancel-btn:hover,
+.csm-cancel-btn:hover,
+.cvm-cancel-btn:hover,
+.cpay-cancel-btn:hover,
+.pbm-btn-cancel:hover,
+.pvm-btn-cancel:hover {
+  background: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* Standardized Submit / Action Buttons */
+.cbm-submit-btn,
+.ah-submit-btn,
+.crvm-submit-btn,
+.as-submit-btn,
+.av-submit-btn,
+.cc-submit-btn,
+.ahm-submit-btn,
+.ap-submit-btn,
+.apm-submit-btn,
+.chm-submit-btn,
+.cpm-submit-btn,
+.ccm-submit-btn,
+.cpw-submit-btn,
+.csm-submit-btn,
+.cvm-submit-btn,
+.cpay-submit-btn,
+.pbm-btn-pay,
+.pvm-btn-pay {
+  height: 36px !important;
+  padding: 0 20px !important;
+  border: 1px solid #2563eb !important;
+  border-radius: 4px !important;
+  background: #2563eb !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  flex: none !important;
+}
+
+.cbm-submit-btn:hover,
+.ah-submit-btn:hover,
+.crvm-submit-btn:hover,
+.as-submit-btn:hover,
+.av-submit-btn:hover,
+.cc-submit-btn:hover,
+.ahm-submit-btn:hover,
+.ap-submit-btn:hover,
+.apm-submit-btn:hover,
+.chm-submit-btn:hover,
+.cpm-submit-btn:hover,
+.ccm-submit-btn:hover,
+.cpw-submit-btn:hover,
+.csm-submit-btn:hover,
+.cvm-submit-btn:hover,
+.cpay-submit-btn:hover,
+.pbm-btn-pay:hover,
+.pvm-btn-pay:hover {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+}
+
+.cbm-submit-btn:disabled,
+.ah-submit-btn:disabled,
+.crvm-submit-btn:disabled,
+.as-submit-btn:disabled,
+.av-submit-btn:disabled,
+.cc-submit-btn:disabled,
+.ahm-submit-btn:disabled,
+.ap-submit-btn:disabled,
+.apm-submit-btn:disabled,
+.chm-submit-btn:disabled,
+.cpm-submit-btn:disabled,
+.ccm-submit-btn:disabled,
+.cpw-submit-btn:disabled,
+.csm-submit-btn:disabled,
+.cvm-submit-btn:disabled,
+.cpay-submit-btn:disabled,
+.pbm-btn-pay:disabled,
+.pvm-btn-pay:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+  background: #94a3b8 !important;
+  border-color: #94a3b8 !important;
+}
+
+@media (max-width: 520px) {
+  .cbm-modal-actions::before,
+  .ah-modal-actions::before,
+  .crvm-modal-actions::before,
+  .as-modal-actions::before,
+  .av-modal-actions::before,
+  .cc-modal-actions::before,
+  .ahm-modal-actions::before,
+  .ap-modal-actions::before,
+  .apm-modal-actions::before,
+  .chm-modal-actions::before,
+  .cpm-modal-actions::before,
+  .ccm-modal-actions::before,
+  .cpw-modal-actions::before,
+  .csm-modal-actions::before,
+  .cvm-modal-actions::before,
+  .cpay-modal-actions::before,
+  .pbm-modal-actions::before,
+  .pvm-modal-actions::before {
+    display: none !important;
+  }
+}

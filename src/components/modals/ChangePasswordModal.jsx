@@ -157,7 +157,7 @@ function ChangePasswordModal({
             )}
           </div>
 
-          <div className="ap-modal-actions" style={{ justifyContent: "center" }}>
+          <div className="ap-modal-actions">
             <button type="button" className="ap-cancel-btn" onClick={onClose} disabled={passwordSaving}>
               Cancel
             </button>
@@ -172,7 +172,7 @@ function ChangePasswordModal({
                   Saving...
                 </span>
               ) : (
-                'Save Changes'
+                'Save'
               )}
             </button>
           </div>

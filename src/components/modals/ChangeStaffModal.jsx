@@ -97,7 +97,7 @@ function ChangeStaffModal({
                   Saving...
                 </span>
               ) : (
-              'Save Changes'
+              'Save'
               )}
             </button>
           </div>

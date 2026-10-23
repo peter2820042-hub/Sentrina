@@ -145,7 +145,7 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
                 }}
                 onClick={() => onMarkAsPaid(bill)}
               >
-                Pay Cash
+                Pay
               </button>
             ) : (
               <button

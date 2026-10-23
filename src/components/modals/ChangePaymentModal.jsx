@@ -100,7 +100,7 @@ function ChangePaymentModal({
               Cancel
             </button>
             <button type="submit" className="apm-submit-btn" disabled={loading}>
-              'Save Changes'
+              'Save'
             </button>
           </div>
         </form>

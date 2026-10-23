@@ -253,7 +253,7 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
             </div>
           </div>
 
-          <div className="ahm-modal-actions" style={{ justifyContent: isRequired ? 'flex-end' : 'center' }}>
+          <div className="ahm-modal-actions">
             {!isRequired && (
               <button type="button" className="ahm-cancel-btn" onClick={onClose} disabled={saving}>
                 Cancel
@@ -266,7 +266,7 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                   Saving...
                 </span>
               ) : (
-                isRequired ? 'Save and Proceed' : 'Save Changes'
+                isRequired ? 'Save' : 'Save'
               )}
             </button>
           </div>

@@ -205,7 +205,7 @@ export default function AppealModal({ isOpen, onClose, violation, onAppealSucces
                 boxShadow: '0 2px 4px rgba(11, 34, 57, 0.2)'
               }}
             >
-              {submitting ? 'Submitting...' : 'Submit Appeal to Admin'}
+              {submitting ? 'Submitting...' : 'Submit'}
             </button>
           </div>
         </form>

@@ -139,7 +139,7 @@ function ChangeProfileModal({
                   Saving...
                 </span>
               ) : (
-                'Save Changes'
+                'Save'
               )}
             </button>
           </div>
