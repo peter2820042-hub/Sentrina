@@ -74,7 +74,6 @@ function CreateBillModal({
                           <option key={type} value={type}>{type}</option>
                         ))}
                       </select>
-                      <span className="cbm-field-hint">Classification of assessment to issue</span>
                     </div>
 
                     <div className="cbm-form-group">
@@ -86,7 +85,6 @@ function CreateBillModal({
                           ₱{parseFloat(formData.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </div>
-                      <span className="cbm-field-hint">Fixed monthly HOA dues assessment rate</span>
                     </div>
                   </div>
 
@@ -101,7 +99,6 @@ function CreateBillModal({
                         readOnly
                         className="cbm-input ez-readonly"
                       />
-                      <span className="cbm-field-hint">Target calendar month for invoice</span>
                     </div>
 
                     <div className="cbm-form-group">
@@ -135,7 +132,6 @@ function CreateBillModal({
                           <span>Cut-off: <strong>{formData.dueDate ? new Date(formData.dueDate + 'T23:59:59').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : 'End of Month'} at 11:59 PM</strong></span>
                         </div>
                       </div>
-                      <span className="cbm-field-hint">End of the month deadline (11:59 PM) before late penalty applies</span>
                     </div>
                   </div>
                 </>
@@ -150,7 +146,6 @@ function CreateBillModal({
                     <option key={block} value={block}>{block}</option>
                   ))}
                 </select>
-                <span className="cbm-field-hint">Select resident's subdivision block</span>
               </div>
 
               <div className="cbm-form-group">
@@ -163,7 +158,6 @@ function CreateBillModal({
                       </option>
                     ))}
                   </select>
-                  <span className="cbm-field-hint">Select specific homeowner lot</span>
               </div>
             </div>
 
@@ -181,7 +175,6 @@ function CreateBillModal({
                   placeholder=""
                   className="cbm-input ez-readonly"
                 />
-                <span className="cbm-field-hint">Auto-detected resident for the lot</span>
               </div>
 
               <div className="cbm-form-group">
@@ -194,7 +187,6 @@ function CreateBillModal({
                   readOnly
                   className="cbm-input ez-readonly"
                 />
-                <span className="cbm-field-hint">Billing cycle period</span>
               </div>
             </div>
 
@@ -208,7 +200,6 @@ function CreateBillModal({
                     <option key={type} value={type}>{type}</option>
                   ))}
                 </select>
-                <span className="cbm-field-hint">Category of HOA charge</span>
               </div>
 
               <div className="cbm-form-group">
@@ -220,7 +211,6 @@ function CreateBillModal({
                     ₱{parseFloat(formData.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
-                <span className="cbm-field-hint">Standard assessment fee in PHP</span>
               </div>
             </div>
 
@@ -236,7 +226,6 @@ function CreateBillModal({
                    onChange={onInputChange}
                    required
                  />
-                 <span className="cbm-field-hint">Date statement is posted</span>
                </div>
 
                <div className="cbm-form-group">
@@ -249,7 +238,6 @@ function CreateBillModal({
                    onChange={onInputChange} 
                    required 
                  />
-                 <span className="cbm-field-hint">Payment deadline for resident</span>
                </div>
              </div>
 
@@ -410,6 +398,25 @@ function CreateViolationModal({
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
           </button>
+        </div>
+
+        {/* Conflict-Prevention Privacy Notice */}
+        <div style={{
+          background: '#eff6ff',
+          borderLeft: '4px solid #2563eb',
+          padding: '10px 16px',
+          margin: '0 20px 10px',
+          borderRadius: '6px',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '10px'
+        }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" style={{ flexShrink: 0, marginTop: '2px' }}>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          <div style={{ fontSize: '11.5px', color: '#1e3a8a', lineHeight: '1.4' }}>
+            <strong>Confidential &amp; Verified Reporting:</strong> Your identity is 100% hidden from neighbors. Security guards will neutrally verify the scene on-site before any notice is served to preserve community harmony.
+          </div>
         </div>
 
         {/* Form Body */}
@@ -715,7 +722,6 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   placeholder="e.g. 1"
                   required
                 />
-                <span className="crvm-field-hint">Block number of the incident</span>
               </div>
 
               <div className="crvm-form-group">
@@ -729,7 +735,6 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   placeholder="e.g. 5"
                   required
                 />
-                <span className="crvm-field-hint">Lot number where violation occurred</span>
               </div>
             </div>
 
@@ -749,7 +754,6 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                     <option key={t} value={t}>{t}</option>
                   ))}
                 </select>
-                <span className="crvm-field-hint">Nature or category of policy infraction</span>
               </div>
 
               <div className="crvm-form-group">
@@ -762,7 +766,6 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   onChange={handleChange}
                   required
                 />
-                <span className="crvm-field-hint">Calendar date incident took place</span>
               </div>
             </div>
 
@@ -804,7 +807,6 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   </div>
                 </div>
               )}
-              <span className="crvm-field-hint">Clear photo supporting your violation report</span>
             </div>
 
             {/* Description Textarea - Row 4 */}
@@ -819,7 +821,6 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                 placeholder="Enter details or notes regarding the violation..."
                 required
               />
-              <span className="crvm-field-hint">Detailed narrative explaining the violation</span>
             </div>
 
           </div>
@@ -927,7 +928,6 @@ function CreateHomeownerModal({
                   placeholder="e.g. Juan"
                   required
                 />
-                <span className="ah-field-hint">Primary given legal name</span>
               </div>
               <div className="ah-form-group">
                 <label htmlFor="last_name">Last Name <span className="required">*</span></label>
@@ -940,7 +940,6 @@ function CreateHomeownerModal({
                   placeholder="e.g. Dela Cruz"
                   required
                 />
-                <span className="ah-field-hint">Family or legal surname</span>
               </div>
             </div>
 
@@ -957,7 +956,6 @@ function CreateHomeownerModal({
                   className="ah-input-readonly"
                   placeholder="Fill in first and last name"
                 />
-                <span className="ah-field-hint">System generated login identifier</span>
               </div>
               <div className="ah-form-group">
                 <label htmlFor="generated_password">Password <span className="ah-badge">Auto-generated</span></label>
@@ -969,7 +967,6 @@ function CreateHomeownerModal({
                   tabIndex={-1}
                   className="ah-input-readonly"
                 />
-                <span className="ah-field-hint">Default temporary access password</span>
               </div>
             </div>
 
@@ -986,7 +983,6 @@ function CreateHomeownerModal({
                   placeholder="juan@example.com"
                   required
                 />
-                <span className="ah-field-hint">Used for official HOA billing and updates</span>
               </div>
               <div className="ah-form-group">
                 <label htmlFor="phone">Phone Number <span className="required">*</span></label>
@@ -999,7 +995,6 @@ function CreateHomeownerModal({
                   placeholder="0912 345 6789"
                   required
                 />
-                <span className="ah-field-hint">Active contact number for security notices</span>
               </div>
             </div>
 
@@ -1017,7 +1012,6 @@ function CreateHomeownerModal({
                   min="1"
                   required
                 />
-                <span className="ah-field-hint">Subdivision block location</span>
               </div>
               <div className="ah-form-group">
                 <label htmlFor="lot_number">Lot <span className="required">*</span></label>
@@ -1031,7 +1025,6 @@ function CreateHomeownerModal({
                   min="1"
                   required
                 />
-                <span className="ah-field-hint">Homeowner assigned lot number</span>
               </div>
             </div>
 
@@ -1098,14 +1091,14 @@ function CreateStaffModal({
   if (!show) return null;
 
   return (
-    <div className="as-modal-overlay" onClick={onClose}>
-      <div className="as-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="as-modal-header">
-          <div className="as-header-title-wrap">
-            <h3 className="as-modal-title">Create New Staff</h3>
+    <div className="cbm-modal-overlay" onClick={onClose}>
+      <div className="cbm-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="cbm-modal-header">
+          <div className="cbm-header-title-wrap">
+            <h3 className="cbm-modal-title">Create New Staff</h3>
 
           </div>
-          <button type="button" className="as-close-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="cbm-close-btn" onClick={onClose} aria-label="Close">
             <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1113,11 +1106,11 @@ function CreateStaffModal({
           </button>
         </div>
 
-        <form className="as-modal-form" onSubmit={onSubmit}>
-          <div className="as-form-body">
-            <div className="as-form-row">
-              <div className="as-form-group">
-                <label htmlFor="username">Username <span className="as-badge">Auto-generated</span></label>
+        <form className="cbm-modal-form" onSubmit={onSubmit}>
+          <div className="cbm-form-body">
+            <div className="cbm-form-row">
+              <div className="cbm-form-group">
+                <label htmlFor="username">Username <span className="ah-badge">Auto-generated</span></label>
                 <input
                   id="username"
                   type="text"
@@ -1125,26 +1118,24 @@ function CreateStaffModal({
                   value={formData.username || ''}
                   readOnly
                   tabIndex={-1}
-                  className="as-input-readonly"
+                  className="cbm-input ez-readonly"
                 />
-                <span className="as-field-hint">Auto-assigned sequential staff ID</span>
               </div>
-              <div className="as-form-group">
-                <label htmlFor="generated_password">Password <span className="as-badge">Auto-generated</span></label>
+              <div className="cbm-form-group">
+                <label htmlFor="generated_password">Password <span className="ah-badge">Auto-generated</span></label>
                 <input
                   id="generated_password"
                   type="text"
                   value={generatedPassword}
                   readOnly
                   tabIndex={-1}
-                  className="as-input-readonly"
+                  className="cbm-input ez-readonly"
                 />
-                <span className="as-field-hint">Initial default access password</span>
               </div>
             </div>
 
-            <div className="as-form-row">
-              <div className="as-form-group">
+            <div className="cbm-form-row">
+              <div className="cbm-form-group">
                 <label htmlFor="email">Email <span className="required">*</span></label>
                 <input
                   id="email"
@@ -1155,9 +1146,8 @@ function CreateStaffModal({
                   placeholder="juan@example.com"
                   required
                 />
-                <span className="as-field-hint">Official staff contact and notification email</span>
               </div>
-              <div className="as-form-group">
+              <div className="cbm-form-group">
                 <label htmlFor="phone">Phone <span className="required">*</span></label>
                 <input
                   id="phone"
@@ -1168,19 +1158,18 @@ function CreateStaffModal({
                   placeholder="0912 345 6789"
                   required
                 />
-                <span className="as-field-hint">Mobile contact number for operations</span>
               </div>
             </div>
           </div>
 
-          <div className="as-modal-actions">
-            <button type="button" className="as-cancel-btn" onClick={onClose} disabled={loading}>
+          <div className="cbm-modal-actions">
+            <button type="button" className="cbm-cancel-btn" onClick={onClose} disabled={loading}>
               Cancel
             </button>
-            <button type="submit" className="as-submit-btn" disabled={loading}>
+            <button type="submit" className="cbm-submit-btn" disabled={loading}>
               {loading ? (
-                <span className="as-spinner-container">
-                  <span className="as-spinner"></span>
+                <span className="cbm-spinner-container">
+                  <span className="cbm-spinner"></span>
                   Creating...
                 </span>
               ) : (

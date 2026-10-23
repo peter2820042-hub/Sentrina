@@ -92,7 +92,6 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                     disabled
                     className="ahm-input-disabled"
                   />
-                  <span className="ahm-field-hint">Assigned property block</span>
                 </div>
                 <div className="ahm-form-group">
                   <label>Lot Number</label>
@@ -102,7 +101,6 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                     disabled
                     className="ahm-input-disabled"
                   />
-                  <span className="ahm-field-hint">Assigned property lot</span>
                 </div>
               </div>
               <div className="ahm-form-row">
@@ -119,7 +117,6 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                     <option value="Family Member">Authorized Family Resident</option>
                     <option value="Caretaker">Designated Caretaker</option>
                   </select>
-                  <span className="ahm-field-hint">Legal residential status for this property</span>
                 </div>
               </div>
             </div>
@@ -144,7 +141,6 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                     onChange={(e) => setFormData(prev => ({ ...prev, emergency_contact: e.target.value }))}
                     required
                   />
-                  <span className="ahm-field-hint">Full legal name of the emergency contact</span>
                 </div>
                 <div className="ahm-form-group">
                   <label htmlFor="emergency_relationship">Relationship <span className="ahm-req">*</span></label>
@@ -162,7 +158,6 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                     <option value="Relative">Relative</option>
                     <option value="Other">Other</option>
                   </select>
-                  <span className="ahm-field-hint">Family or personal relation to contact</span>
                 </div>
               </div>
               <div className="ahm-form-row">
@@ -176,7 +171,6 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                     onChange={(e) => setFormData(prev => ({ ...prev, emergency_phone: e.target.value }))}
                     required
                   />
-                  <span className="ahm-field-hint">Direct reachable phone/mobile number</span>
                 </div>
                 <div className="ahm-form-group">
                   <label htmlFor="emergency_address">Alternative Address <span className="ahm-req">*</span></label>
@@ -188,7 +182,6 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
                     onChange={(e) => setFormData(prev => ({ ...prev, emergency_address: e.target.value }))}
                     required
                   />
-                  <span className="ahm-field-hint">Backup residence or provincial location</span>
                 </div>
               </div>
             </div>
@@ -413,7 +406,6 @@ function ChangeCredentialsModal({
                   required
                 />
               </div>
-              <span className="cc-field-hint">Must be at least 3 characters and unique.</span>
             </div>
 
             <div className="cc-form-group">
@@ -460,7 +452,6 @@ function ChangeCredentialsModal({
                   )}
                 </button>
               </div>
-              <span className="cc-field-hint">Leave blank if you do not want to change the password.</span>
             </div>
           </div>
 
@@ -526,7 +517,7 @@ const PasswordField = ({ id, label, value, onChange, visible, setVisible, descri
         {visible ? <EyeClosedIcon /> : <EyeOpenIcon />}
       </button>
     </div>
-    {description && <span className="ap-field-hint">{description}</span>}
+    
   </div>
 );
 
@@ -790,9 +781,7 @@ function ChangeProfileModal({
                   {field.required && <span className="required">*</span>}
                 </label>
                 {renderField(field)}
-                {field.description && (
-                  <span className="ap-field-hint">{field.description}</span>
-                )}
+                
                 {errors[field.name] && (
                   <span className="ap-field-error">{errors[field.name]}</span>
                 )}
