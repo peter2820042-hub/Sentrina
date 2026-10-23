@@ -13,7 +13,6 @@ import {
   Legend
 } from 'recharts';
 import './Dashboard.css';
-import '../../components/dashboard/DashboardCharts.css';
 import KpiCards from '../../components/dashboard/KpiCards';
 import ChangeHouseModal from '../../components/modals/ChangeHouseModal';
 import { useToast } from '../../contexts/ToastContext';
@@ -290,12 +289,19 @@ function Dashboard({ user }) {
       {/* Dashboard Header */}
       <div className="use-dashboard-header">
         <div className="use-header-text">
+          <span className="use-dashboard-eyebrow">Homeowner dashboard</span>
           <h1 className="use-dashboard-title">Welcome back, {user?.fullName?.split(' ')[0] || user?.username || 'Resident'}!</h1>
           <p className="use-dashboard-subtitle">
             Calamba Sentrina Homeowner Portal Blk {user?.block || '-'}, Lot {user?.lotNumber || '-'}
           </p>
         </div>
         <div className="hd-datetime-section">
+          <span className="hd-date-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M16 3v4M8 3v4M3 10h18" />
+            </svg>
+          </span>
           <div className="hd-date-section">
             <span className="hd-current-date">
               {currentDate.toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
@@ -313,32 +319,29 @@ function Dashboard({ user }) {
       {/* Overview Grid */}
       <div className="hd-bottom-grid">
         {/* Payment Activity Trend (Matches Admin Charts) */}
-        <div className="adm-chart-card" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="adm-chart-header" style={{ marginBottom: '14px', alignItems: 'flex-start' }}>
+        <div className="hd-dashboard-panel">
+          <div className="hd-panel-header hd-panel-header-chart">
             <div>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a', letterSpacing: '-0.01em' }}>
-                Payment Activity Trend
-              </h3>
-              <span style={{ fontSize: '12px', color: '#64748b' }}>Monthly payments breakdown</span>
+              <h3>Payment Activity Trend</h3>
+              <span>Monthly payments breakdown</span>
             </div>
-            {/* Admin-matching interactive legend pills */}
-            <div style={{ display: 'flex', gap: '14px', fontSize: '12px', fontWeight: '500', alignItems: 'center', paddingTop: '2px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: 9, height: 9, borderRadius: '50%', backgroundColor: '#10b981' }}></span>
-                <span style={{ color: '#475569' }}>Paid</span>
+            <div className="hd-chart-legend">
+              <div className="hd-chart-legend-item">
+                <span className="hd-chart-legend-dot paid"></span>
+                <span>Paid</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: 9, height: 9, borderRadius: '50%', backgroundColor: '#f59e0b' }}></span>
-                <span style={{ color: '#475569' }}>Unpaid</span>
+              <div className="hd-chart-legend-item">
+                <span className="hd-chart-legend-dot unpaid"></span>
+                <span>Unpaid</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: 9, height: 9, borderRadius: '50%', backgroundColor: '#ef4444' }}></span>
-                <span style={{ color: '#475569' }}>Overdue</span>
+              <div className="hd-chart-legend-item">
+                <span className="hd-chart-legend-dot overdue"></span>
+                <span>Overdue</span>
               </div>
             </div>
           </div>
 
-          <div className="adm-bar-chart-container" style={{ width: '100%', height: 215, marginTop: 'auto' }}>
+          <div className="hd-payment-chart">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 8, right: 12, left: -10, bottom: 0 }}>
                 <defs>
@@ -427,29 +430,20 @@ function Dashboard({ user }) {
         </div>
 
         {/* Community & Account Notices Section */}
-        <div className="adm-chart-card" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="adm-chart-header" style={{ marginBottom: '14px', alignItems: 'center' }}>
+        <div className="hd-dashboard-panel">
+          <div className="hd-panel-header">
             <div>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a', letterSpacing: '-0.01em' }}>
-                Community &amp; Account Notices
-              </h3>
-              <span style={{ fontSize: '12px', color: '#64748b' }}>Official reminders, billing alerts, and HOA notices</span>
+              <h3>Community &amp; Account Notices</h3>
+              <span>Official reminders, billing alerts, and HOA notices</span>
             </div>
             {kpis.unreadAlerts > 0 && (
-              <span style={{
-                background: '#fee2e2',
-                color: '#dc2626',
-                fontSize: '11.5px',
-                fontWeight: '700',
-                padding: '3px 10px',
-                borderRadius: '12px'
-              }}>
+              <span className="hd-notice-count">
                 {kpis.unreadAlerts} New
               </span>
             )}
           </div>
 
-          <div className="alerts-list" style={{ maxHeight: '225px', overflowY: 'auto', paddingRight: '4px' }}>
+          <div className="alerts-list hd-notices-list">
             {notices.length === 0 ? (
               <div className="empty-widget-text">
                 No recent notices or announcements.

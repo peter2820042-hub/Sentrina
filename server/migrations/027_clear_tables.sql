@@ -15,7 +15,6 @@ BEGIN
       payments,
       bills,
       notifications,
-      emergency_alerts,
       expected_visitors,
       audit_logs,
       violation_reports
@@ -31,7 +30,6 @@ BEGIN
       payments,
       bills,
       notifications,
-      emergency_alerts,
       audit_logs,
       violation_reports
     RESTART IDENTITY CASCADE;

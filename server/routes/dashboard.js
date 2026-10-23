@@ -367,7 +367,6 @@ router.delete('/clear-all-data', requireAdmin, async (req, res) => {
           payments,
           bills,
           notifications,
-          emergency_alerts,
           expected_visitors,
           audit_logs,
           violation_reports

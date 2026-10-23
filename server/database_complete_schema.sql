@@ -71,29 +71,6 @@ CREATE TABLE IF NOT EXISTS public.bills (
 );
 
 -- --------------------------------------------------------------------------
--- Table: emergency_alerts
--- --------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.emergency_alerts (
-    id INTEGER NOT NULL DEFAULT nextval('emergency_alerts_id_seq'::regclass),
-    title VARCHAR(255) NOT NULL,
-    description TEXT NOT NULL,
-    priority VARCHAR(50) DEFAULT 'medium'::character varying,
-    location VARCHAR(255),
-    status VARCHAR(50) DEFAULT 'active'::character varying,
-    user_id INTEGER,
-    user_type VARCHAR(50) DEFAULT 'homeowner'::character varying,
-    alerted_by VARCHAR(255),
-    block VARCHAR(50),
-    lot_number VARCHAR(50),
-    acknowledged_at TIMESTAMP WITHOUT TIME ZONE,
-    resolved_at TIMESTAMP WITHOUT TIME ZONE,
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    deleted_at TIMESTAMP WITH TIME ZONE,
-    PRIMARY KEY (id)
-);
-
--- --------------------------------------------------------------------------
 -- Table: homeowners
 -- --------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.homeowners (
@@ -366,9 +343,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_bills_generation_key ON public.bills USING
 CREATE INDEX IF NOT EXISTS idx_bills_homeowner_id ON public.bills USING btree (homeowner_id);
 CREATE INDEX IF NOT EXISTS idx_bills_status ON public.bills USING btree (status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_bills_unique_period ON public.bills USING btree (homeowner_id, bill_type, billing_period) WHERE (deleted_at IS NULL);
-CREATE INDEX IF NOT EXISTS idx_emergency_alerts_created_at ON public.emergency_alerts USING btree (created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_emergency_alerts_priority ON public.emergency_alerts USING btree (priority);
-CREATE INDEX IF NOT EXISTS idx_emergency_alerts_status ON public.emergency_alerts USING btree (status);
 CREATE UNIQUE INDEX IF NOT EXISTS homeowners_username_key ON public.homeowners USING btree (username);
 CREATE INDEX IF NOT EXISTS idx_homeowners_block ON public.homeowners USING btree (block);
 CREATE INDEX IF NOT EXISTS idx_homeowners_block_lot ON public.homeowners USING btree (block, lot_number);
@@ -412,5 +386,4 @@ CREATE INDEX IF NOT EXISTS idx_violations_date_issued ON public.violations USING
 CREATE INDEX IF NOT EXISTS idx_violations_deleted_at ON public.violations USING btree (deleted_at);
 CREATE INDEX IF NOT EXISTS idx_violations_homeowner_id ON public.violations USING btree (homeowner_id);
 CREATE INDEX IF NOT EXISTS idx_violations_status ON public.violations USING btree (status);
-
 

@@ -39,10 +39,6 @@ CREATE INDEX IF NOT EXISTS idx_homeowners_status ON homeowners (status);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications (user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_status ON notifications (status);
 
--- Emergency alerts: frequently filtered by status and priority
-CREATE INDEX IF NOT EXISTS idx_emergency_alerts_status ON emergency_alerts (status);
-CREATE INDEX IF NOT EXISTS idx_emergency_alerts_priority ON emergency_alerts (priority);
-
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'expected_visitors') THEN

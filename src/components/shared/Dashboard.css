@@ -1,6 +1,6 @@
 /* Dashboard Container */
 .adm-dashboard-container {
-  padding: 24px;
+  padding: 28px;
   max-width: 1440px;
   margin: 0 auto;
   font-family: 'Roboto', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
@@ -9,44 +9,85 @@
 
 /* Dashboard Header */
 .adm-dashboard-header {
+  position: relative;
+  overflow: hidden;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
-  gap: 16px;
-  flex-wrap: nowrap;
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+  margin-bottom: 26px;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 28px 30px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 86% 8%, rgba(56, 189, 248, 0.23), transparent 28%),
+    linear-gradient(120deg, #0b2239 0%, #123b5a 58%, #155273 100%);
+  box-shadow: 0 14px 30px rgba(11, 34, 57, 0.14);
 }
 
 .adm-header-text {
   flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.adm-dashboard-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 5px 9px;
+  border: 1px solid rgba(191, 219, 254, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #bfdbfe;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .adm-dashboard-title {
-  font-size: 26px;
+  font-size: clamp(24px, 2.4vw, 32px);
   font-weight: 800;
-  color: #0B2239;
+  color: #ffffff;
   letter-spacing: -0.025em;
   margin: 0 0 4px 0;
 }
 
 .adm-dashboard-subtitle {
-  font-size: 13.5px;
-  color: #64748b;
+  font-size: 14px;
+  color: rgba(226, 240, 250, 0.78);
   margin: 0;
   font-weight: 450;
 }
 
 .adm-datetime-section {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 18px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(11, 34, 57, 0.04);
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+}
+
+.adm-date-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #d8efff;
+}
+
+.adm-date-icon svg {
+  width: 20px;
+  height: 20px;
 }
 
 .adm-date-section {
@@ -60,7 +101,7 @@
 .adm-current-date {
   font-size: 12px;
   font-weight: 600;
-  color: #475569;
+  color: rgba(226, 240, 250, 0.8);
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
@@ -68,13 +109,41 @@
 .adm-current-time {
   font-size: 14px;
   font-weight: 700;
-  color: #0B2239;
+  color: #ffffff;
   font-feature-settings: 'tnum';
 }
 
 /* KPI Cards Section */
 .adm-kpi-section {
-  margin-bottom: 28px;
+  margin-bottom: 30px;
+}
+
+.adm-dashboard-container .kpi-grid {
+  grid-auto-flow: unset;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.adm-dashboard-container .kpi-card {
+  min-height: 112px;
+  padding: 18px;
+  border-radius: 17px;
+  box-shadow: 0 4px 14px rgba(11, 34, 57, 0.045);
+}
+
+.adm-dashboard-container .kpi-card:hover {
+  border-color: #b8cde0;
+  box-shadow: 0 12px 24px rgba(11, 34, 57, 0.09);
+}
+
+.adm-dashboard-container .kpi-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+
+.adm-dashboard-container .kpi-desc {
+  line-height: 1.35;
 }
 
 /* Chart Sections Grid */
@@ -90,6 +159,10 @@
 }
 
 @media (max-width: 1024px) {
+  .adm-dashboard-container .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .adm-charts-section {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -323,39 +396,74 @@
 
 @media (max-width: 768px) {
   .adm-dashboard-container {
-    padding: 10px 8px;
+    padding: 16px 12px;
   }
 
   .adm-dashboard-header {
-    margin-bottom: 14px;
-    gap: 8px;
-    padding-bottom: 12px;
+    margin-bottom: 18px;
+    gap: 16px;
+    padding: 22px 20px;
+    border-radius: 18px;
   }
 
   .adm-dashboard-title {
-    font-size: 19px;
+    font-size: 23px;
   }
 
   .adm-dashboard-subtitle {
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .adm-datetime-section {
-    padding: 6px 10px;
-    gap: 8px;
+    padding: 9px 12px;
+    gap: 9px;
   }
 
   .adm-current-date {
-    font-size: 10.5px;
+    font-size: 10px;
   }
 
   .adm-current-time {
-    font-size: 11px;
+    font-size: 12px;
+  }
+
+  .adm-dashboard-container .kpi-grid {
+    gap: 11px;
+    margin-bottom: 20px;
+  }
+
+  .adm-dashboard-container .kpi-card {
+    min-height: 96px;
+    padding: 14px;
+    gap: 11px;
   }
 
   .adm-chart-card {
     padding: 14px;
     border-radius: 14px;
+  }
+
+  @media (max-width: 420px) {
+    .adm-dashboard-header {
+      padding: 18px 16px;
+    }
+
+    .adm-dashboard-container .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .adm-dashboard-container .kpi-card {
+      align-items: flex-start;
+      flex-direction: column;
+      min-height: 120px;
+      gap: 8px;
+    }
+
+    .adm-dashboard-container .kpi-value {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      font-size: 16px;
+    }
   }
 
   .adm-chart-header h3 {

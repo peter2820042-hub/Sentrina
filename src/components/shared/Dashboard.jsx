@@ -90,10 +90,17 @@ const Dashboard = ({ user }) => {
     <div className="adm-dashboard-container">
       <div className="adm-dashboard-header">
         <div className="adm-header-text">
+          <span className="adm-dashboard-eyebrow">Community overview</span>
           <h1 className="adm-dashboard-title">Welcome back, {displayName}!</h1>
-          <p className="adm-dashboard-subtitle">Community Fiscal Operations, Resident Governance, &amp; Security Overview</p>
+          <p className="adm-dashboard-subtitle">A clear view of your community's operations and activity.</p>
         </div>
         <div className="adm-datetime-section">
+          <span className="adm-date-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M16 3v4M8 3v4M3 10h18" />
+            </svg>
+          </span>
           <div className="adm-date-section">
             <span className="adm-current-date">
               {currentDate.toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}

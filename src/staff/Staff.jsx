@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from '../layouts/Sidebar';
 import Header from '../layouts/Header';
 import Dashboard from '../components/shared/Dashboard';
@@ -10,7 +10,6 @@ import Profile from '../components/shared/Profile';
 import Payments from './pages/Payments';
 import Billing from './pages/Billing';
 import Accounts from './pages/Accounts';
-import Emergency from './pages/Emergency';
 import PageTransition from '../layouts/PageTransition';
 import useSidebar from '../hooks/useSidebar';
 
@@ -23,7 +22,6 @@ const pageMetaMap = {
   '/violations': { title: 'Violations', subtitle: 'Monitor community infractions and security policies' },
   '/violation-reports': { title: 'Violation Reports', subtitle: 'Review and manage reported violations' },
   '/reports': { title: 'Reports', subtitle: 'Community registries and financial reports' },
-  '/emergency': { title: 'Emergency', subtitle: 'Incident alerts and security dispatch records' },
   '/profile': { title: 'Profile', subtitle: 'Staff account credentials and personal details' },
 };
 
@@ -70,7 +68,7 @@ function Staff({ user, onLogout }) {
               <Route path="/profile" element={<Profile user={user} />} />
               <Route path="/payments" element={<Payments />} />
               <Route path="/billing" element={<Billing user={user} />} />
-              <Route path="/emergency" element={<Emergency user={user} />} />
+              <Route path="/emergency" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </PageTransition>
         </main>

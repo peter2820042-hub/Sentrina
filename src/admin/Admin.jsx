@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from '../layouts/Sidebar';
 import Header from '../layouts/Header';
 import Dashboard from '../components/shared/Dashboard';
@@ -11,7 +11,6 @@ import Reports from './pages/Reports';
 import AuditLogs from './pages/AuditLogs';
 import Profile from '../components/shared/Profile';
 import ViolationReports from '../components/shared/Violation';
-import Emergency from '../staff/pages/Emergency';
 import PageTransition from '../layouts/PageTransition';
 import useSidebar from '../hooks/useSidebar';
 
@@ -25,7 +24,6 @@ const pageMetaMap = {
   '/violation-reports': { title: 'Violation Reports', subtitle: 'Review and manage violations reported by homeowners' },
   '/reports': { title: 'Reports', subtitle: 'Accounting data grids, audit logs, and reconciliation registries' },
   '/audit-logs': { title: 'Audit Logs', subtitle: 'Track, filter, and audit all system activities and user access records' },
-  '/emergency': { title: 'Emergency', subtitle: 'Monitor urgent community incidents and safety dispatch logs' },
   '/profile': { title: 'Profile', subtitle: 'Manage administrator account credentials and personal settings' },
 };
 
@@ -72,7 +70,7 @@ function Admin({ user, onLogout }) {
               <Route path="/violation-reports" element={<ViolationReports role="admin" />} />
               <Route path="/reports" element={<Reports role="admin" user={user} />} />
               <Route path="/audit-logs" element={<AuditLogs />} />
-              <Route path="/emergency" element={<Emergency user={user} />} />
+              <Route path="/emergency" element={<Navigate to="/dashboard" replace />} />
               <Route path="/profile" element={<Profile user={user} />} />
             </Routes>
           </PageTransition>

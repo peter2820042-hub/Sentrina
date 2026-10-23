@@ -286,6 +286,9 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
               className="header-icon-btn notification-toggle"
               onClick={toggleNotificationDropdown}
               title="Notifications"
+              aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+              aria-expanded={isNotificationOpen}
+              aria-haspopup="true"
               type="button"
             >
               <span className="icon-wrapper">
@@ -300,25 +303,38 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
             {isNotificationOpen && (
               <div className="notification-dropdown-menu open">
                 <div className="notification-dropdown-header">
-                  <h3>Notifications</h3>
+                  <div className="notification-heading">
+                    <div className="notification-heading-title">
+                      <h3>Notifications</h3>
+                      {unreadCount > 0 && (
+                        <span className="notification-count">{unreadCount} new</span>
+                      )}
+                    </div>
+                    <p>Updates and activity for your account</p>
+                  </div>
                   {unreadCount > 0 && (
-                    <button className="mark-all-read-btn" onClick={handleMarkAllRead}>
-                      Mark all as read
+                    <button className="mark-all-read-btn" onClick={handleMarkAllRead} type="button">
+                      Mark all read
                     </button>
                   )}
                 </div>
                 <div className="notification-dropdown-body">
                   {notifications.length === 0 ? (
                     <div className="notification-empty">
-                      <p>No notifications</p>
+                      <div className="notification-empty-icon">
+                        <NotificationIcon width={23} height={23} />
+                      </div>
+                      <strong>You're all caught up</strong>
+                      <p>New updates will appear here.</p>
                     </div>
                   ) : (
                     <>
                       {notifications.map(notification => (
-                        <div
+                        <button
                           key={notification.id}
-                          className={`notification-item ${notification.status === 'unread' ? 'unread' : ''}`}
+                          className={`notification-item ${(notification.status || '').toLowerCase() === 'unread' ? 'unread' : ''}`}
                           onClick={() => handleNotificationClick(notification)}
+                          type="button"
                         >
                           <div className="notification-icon">
                             {getNotificationIcon(notification.type)}
@@ -332,44 +348,55 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
                               {formatDate(notification.created_at)} • {formatTime(notification.created_at)}
                             </div>
                           </div>
-                        </div>
+                          {(notification.status || '').toLowerCase() === 'unread' && (
+                            <span className="notification-unread-dot" aria-label="Unread" />
+                          )}
+                        </button>
                       ))}
-                      {notificationTotalPages > 1 && (
-                        <div className="notification-dropdown-pagination">
-                          <button
-                            className="notification-page-btn"
-                            onClick={() => setNotificationPage(1)}
-                            disabled={notificationPage === 1}
-                          >
-                            «
-                          </button>
-                          <button
-                            className="notification-page-btn"
-                            onClick={() => setNotificationPage(p => p - 1)}
-                            disabled={notificationPage === 1}
-                          >
-                            ‹
-                          </button>
-                          <span className="notification-page-info">Page {notificationPage} / {notificationTotalPages}</span>
-                          <button
-                            className="notification-page-btn"
-                            onClick={() => setNotificationPage(p => p + 1)}
-                            disabled={notificationPage === notificationTotalPages}
-                          >
-                            ›
-                          </button>
-                          <button
-                            className="notification-page-btn"
-                            onClick={() => setNotificationPage(notificationTotalPages)}
-                            disabled={notificationPage === notificationTotalPages}
-                          >
-                            »
-                          </button>
-                        </div>
-                      )}
                     </>
                   )}
                 </div>
+                {notificationTotalPages > 1 && notifications.length > 0 && (
+                  <div className="notification-dropdown-pagination">
+                    <button
+                      className="notification-page-btn"
+                      onClick={() => setNotificationPage(1)}
+                      disabled={notificationPage === 1}
+                      aria-label="First page"
+                      type="button"
+                    >
+                      «
+                    </button>
+                    <button
+                      className="notification-page-btn"
+                      onClick={() => setNotificationPage(p => p - 1)}
+                      disabled={notificationPage === 1}
+                      aria-label="Previous page"
+                      type="button"
+                    >
+                      ‹
+                    </button>
+                    <span className="notification-page-info">Page {notificationPage} of {notificationTotalPages}</span>
+                    <button
+                      className="notification-page-btn"
+                      onClick={() => setNotificationPage(p => p + 1)}
+                      disabled={notificationPage === notificationTotalPages}
+                      aria-label="Next page"
+                      type="button"
+                    >
+                      ›
+                    </button>
+                    <button
+                      className="notification-page-btn"
+                      onClick={() => setNotificationPage(notificationTotalPages)}
+                      disabled={notificationPage === notificationTotalPages}
+                      aria-label="Last page"
+                      type="button"
+                    >
+                      »
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>

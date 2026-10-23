@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
 import logo from '../assets/logo.png';
-import { DashboardIcon, BillingIcon, PaymentsIcon, ViolationsIcon, ReportsIcon, AuditLogsIcon, ProfileIcon, UsersIcon, ResidentIcon, HomeIcon, NotificationIcon } from '../assets/Icons';
+import { DashboardIcon, BillingIcon, PaymentsIcon, ViolationsIcon, ReportsIcon, AuditLogsIcon, ProfileIcon, UsersIcon, ResidentIcon, HomeIcon } from '../assets/Icons';
 
 const roleConfig = {
   admin: {
@@ -13,7 +13,6 @@ const roleConfig = {
       { label: "PAYMENTS", path: "/payments", icon: <PaymentsIcon /> },
       { label: "BILLING", path: "/billing", icon: <BillingIcon /> },
       { label: "VIOLATIONS", path: "/violations", icon: <ViolationsIcon /> },
-      { label: "EMERGENCY", path: "/emergency", icon: <NotificationIcon /> },
       { label: "REPORTS", path: "/reports", icon: <ReportsIcon /> },
       { label: "AUDIT LOGS", path: "/audit-logs", icon: <AuditLogsIcon /> },
       { label: "PROFILE", path: "/profile", icon: <ProfileIcon /> },
@@ -27,7 +26,6 @@ const roleConfig = {
       { label: "PAYMENTS", path: "/payments", icon: <PaymentsIcon /> },
       { label: "BILLING", path: "/billing", icon: <BillingIcon /> },
       { label: "VIOLATIONS", path: "/violations", icon: <ViolationsIcon /> },
-      { label: "EMERGENCY", path: "/emergency", icon: <ViolationsIcon /> },
       { label: "REPORTS", path: "/reports", icon: <ReportsIcon /> },
       { label: "PROFILE", path: "/profile", icon: <ProfileIcon /> },
     ]
@@ -39,7 +37,6 @@ const roleConfig = {
       { label: 'BILLS', path: '/bills', icon: <BillingIcon /> },
       { label: 'PAYMENT TRANSACTIONS', path: '/payment-transaction', icon: <PaymentsIcon /> },
       { label: 'VIOLATIONS', path: '/violations', icon: <ViolationsIcon /> },
-      { label: 'EMERGENCY', path: '/emergency', icon: <NotificationIcon /> },
       { label: 'PROFILE', path: '/profile', icon: <ProfileIcon /> },
     ]
   }

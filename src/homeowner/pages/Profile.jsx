@@ -363,46 +363,46 @@ const Profile = ({ user }) => {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginTop: '8px' }}>
+          <div className="household-stats-grid">
             {/* Total Occupants Card */}
-            <div style={{ background: '#ffffff', border: '1.5px solid #e2e8f0', borderRadius: '14px', padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 1px 3px rgba(11, 34, 57, 0.04)' }}>
-              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb', flexShrink: 0 }}>
+            <div className="household-stat-card occupants">
+              <div className="household-stat-icon">
                 <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                 </svg>
               </div>
-              <div>
-                <span style={{ fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>Total Occupants</span>
-                <div style={{ fontSize: '28px', fontWeight: '800', color: '#0B2239', lineHeight: 1.1, marginTop: '2px' }}>{totalOccupants}</div>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Living in this property</span>
+              <div className="household-stat-info">
+                <span className="household-stat-label">Total Occupants</span>
+                <div className="household-stat-value">{totalOccupants}</div>
+                <span className="household-stat-caption">Living in this property</span>
               </div>
             </div>
 
             {/* Seniors Card */}
-            <div style={{ background: '#ffffff', border: '1.5px solid #e2e8f0', borderRadius: '14px', padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 1px 3px rgba(11, 34, 57, 0.04)' }}>
-              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d97706', flexShrink: 0 }}>
+            <div className="household-stat-card seniors">
+              <div className="household-stat-icon">
                 <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <div>
-                <span style={{ fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>Senior Citizens</span>
-                <div style={{ fontSize: '28px', fontWeight: '800', color: '#b45309', lineHeight: 1.1, marginTop: '2px' }}>{seniorCount}</div>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Aged 60+ (Priority Care)</span>
+              <div className="household-stat-info">
+                <span className="household-stat-label">Senior Citizens</span>
+                <div className="household-stat-value">{seniorCount}</div>
+                <span className="household-stat-caption">Aged 60+ (Priority Care)</span>
               </div>
             </div>
 
             {/* PWDs Card */}
-            <div style={{ background: '#ffffff', border: '1.5px solid #e2e8f0', borderRadius: '14px', padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 1px 3px rgba(11, 34, 57, 0.04)' }}>
-              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#ede9fe', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7c3aed', flexShrink: 0 }}>
+            <div className="household-stat-card pwd">
+              <div className="household-stat-icon">
                 <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
               </div>
-              <div>
-                <span style={{ fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>PWD Residents</span>
-                <div style={{ fontSize: '28px', fontWeight: '800', color: '#6d28d9', lineHeight: 1.1, marginTop: '2px' }}>{pwdCount}</div>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Specialized Evacuation</span>
+              <div className="household-stat-info">
+                <span className="household-stat-label">PWD Residents</span>
+                <div className="household-stat-value">{pwdCount}</div>
+                <span className="household-stat-caption">Specialized Evacuation</span>
               </div>
             </div>
           </div>
@@ -504,4 +504,3 @@ const Profile = ({ user }) => {
 };
 
 export default Profile;
-

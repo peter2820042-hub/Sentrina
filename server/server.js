@@ -31,7 +31,6 @@ import dashboardRoutes from './routes/dashboard.js';
 import passwordResetRoutes from './routes/password-reset.js';
 import reportsRoutes from './routes/reports.js';
 import householdRoutes from './routes/household.js';
-import emergencyRoutes from './routes/emergencies.js';
 
 
 // ============ MIDDLEWARE ===
@@ -193,7 +192,6 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api', householdRoutes);
-app.use('/api/emergencies', emergencyRoutes);
 app.use('/api/password-reset', passwordResetRoutes);
 
 app.get('/api/dashboard-stats', (req, res) => {
@@ -336,4 +334,3 @@ app.post('/api/run-overdue', requireAdminOrStaff, async (req, res) => {
 });
 
 startServer();
-

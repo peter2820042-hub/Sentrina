@@ -179,21 +179,6 @@ export const visitorWalkInSchema = z.object({
   plate_number: z.string().optional(),
 });
 
-export const emergencyCreateSchema = z.object({
-  title: nonEmptyString,
-  description: nonEmptyString,
-  priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-  location: z.string().optional(),
-  block: z.string().optional(),
-  lotNumber: z.string().optional(),
-  userType: z.string().optional(),
-  alertedBy: z.string().optional(),
-});
-
-export const emergencyStatusSchema = z.object({
-  status: z.enum(['active', 'acknowledged', 'resolved', 'pending'], { required_error: 'Status is required' }),
-});
-
 export const sendNoticeSchema = z.object({
   lot_number: z.string().optional(),
   block: z.string().optional(),
