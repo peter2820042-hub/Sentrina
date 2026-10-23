@@ -109,24 +109,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
           </button>
         </div>
 
-                {/* Conflict-Prevention Privacy Notice */}
-        <div style={{
-          background: '#eff6ff',
-          borderLeft: '4px solid #2563eb',
-          padding: '12px 16px',
-          margin: '0 20px 10px',
-          borderRadius: '6px',
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '10px'
-        }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" style={{ flexShrink: 0, marginTop: '2px' }}>
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          </svg>
-          <div style={{ fontSize: '12px', color: '#1e3a8a', lineHeight: '1.4' }}>
-            <strong>Confidential &amp; Verified Reporting:</strong> Your identity is 100% hidden from neighbors. Security guards will neutrally verify the scene on-site before any notice is served to preserve community harmony.
-          </div>
-        </div>
+                
 
         {/* Form Body */}
         <form className="crvm-modal-form" onSubmit={handleSubmit}>

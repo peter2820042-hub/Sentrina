@@ -640,7 +640,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         filteredResidents={filteredResidents}
         violationTypes={violationTypes}
         autoPenalty={autoPenalty}
-        submitText="Create Violation"
+        submitText="Create"
       />
 
       <ConfirmDialog
