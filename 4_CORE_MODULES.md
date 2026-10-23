@@ -67,6 +67,9 @@ Ang buong sistema ay mahigpit na nagpapatupad ng opisyal na **Block at Lot Maste
 #### 1.1 Account Lifecycle, Verification & Security
 - **Master Block & Lot Dependent Sign-Up:** Pagpaparehistro ng bagong residente gamit ang dependent Block (1–16, kung saan naka-disable ang Block 5 Amenities) at Lot dropdowns na may real-time availability check (`GET /api/check-block-lot`).
 - **Proof of Residency & Ownership Classification:** Pagpili ng Residency Type (*Homeowner*, *Tenant*, *Family Member*, o *Caretaker*) at pag-upload ng **Proof of Residency** (ID, Lease Contract, o SOA image/PDF) sa `signed_accounts` na maaaring i-preview o i-download ng Admin/Staff sa `ViewSignedAccountModal.jsx`.
+- **Interactive Registration Cards & Status Filter Pills (`AccountsCards.jsx`):**
+  - May one-click status filter pills (`All`, `Pending`, `Approved`, `Rejected`) na may live counts sa `SignedAccountsCardGrid`.
+  - Nagpapakita ng **Applied On** date, color-coded **Residency Badge**, at malinaw na pulang **Rejection Reason Callout Box** kapag na-reject ang aplikasyon.
 - **Administrative Approval & Rejection Workflow:**
   - **Approval (`POST /api/signed-accounts/:id/approve`):** Awtomatikong gumagawa ng active `homeowners` record na may collision-safe username (hal. `juandelacruz_b1l12` kung may kapangalan), nagpapadala ng login credentials sa email via Nodemailer, at nagtatakda ng `must_change_password = TRUE`.
   - **Rejection with Reason (`POST /api/signed-accounts/:id/reject`):** Nagbibigay-daan sa Admin/Staff na maglagay ng opisyal na dahilan ng pag-reject (`rejection_reason`) na awtomatikong ipinapadala sa email ng nag-apply.
@@ -82,6 +85,12 @@ Ang buong sistema ay mahigpit na nagpapatupad ng opisyal na **Block at Lot Maste
   2. **Registered Population:** Kabuuang bilang ng mga nakatira sa lahat ng active households
   3. **Senior Citizens (60+):** Kabuuang bilang ng seniors para sa priority assistance
   4. **PWD Occupants:** Kabuuang bilang ng Persons with Disability para sa emergency evacuation registry
+- **Vulnerability, Priority & Residency Filters:** Mabilisang pag-filter ng resident directory ayon sa **Ownership Type** (*Homeowner*, *Tenant*, *Family Member*, *Caretaker*) at **Census & Priority** (*With Senior Citizens 60+*, *With PWD Occupants*, *Missing Emergency Contact*, *Active Residents Only*, *Moved Out / Inactive*).
+- **Minimalist Census & Emergency Status Pills on Homeowner Cards (`AccountsCards.jsx`):** Bawat Homeowner Card ay may malinis na pills para sa bilang ng occupants (`X Occupants`), priority badges (`X Senior`, `X PWD`), at indicator kung may naka-record na emergency contact (`Emergency Contact` vs `No Emergency Info`), kasama ang totoong profile photo avatar at color-coded ownership pill.
+- **Compact Resident Details Modal & Admin/Staff Direct Governance (`ViewHomeownersDetailsModal.jsx`):**
+  - **Compact 800px Layout:** May slim segmented tab bar (`Overview & Census`, `Bills & Ledger`, `Violations`), 3-column census strip, 2-column key-value property & emergency cards, `Prev / Next` resident navigation sa header, at filter pills sa loob ng Bills at Violations tabs.
+  - **Admin/Staff Direct Edit of House & Census (`PUT /api/profile/house/:id`):** Maaaring i-update nang direkta ng Admin o Staff ang Ownership Type, Emergency Contact, at Household Census counts (`Total Occupants`, `Senior Citizens`, `PWD Occupants`) ng residente.
+  - **Move-Out / Account Status Toggle (`PUT /api/homeowners/:id/status`):** Maaaring markahan bilang **Moved Out / Inactive** o **Reactivate Account** (may confirmation dialog, unpaid bills warning, at active lot occupancy check bago i-reactivate).
 - **Locked Property Assignment:** Tanging Admin at Staff lamang ang maaaring magbago ng nakatalagang Block at Lot ng isang homeowner (`profiles.js`), upang maiwasan ang hindi awtorisadong paglipat ng unit.
 - **Preserved Household Census & Named Members:** Sine-save ang `total_members`, `senior_count`, at `pwd_count` nang direkta sa `homeowners` table nang hindi binubura ang mga pinangalanang miyembro sa `household_members`.
 - **Financial & Violation Clearance Guard on Deletion:** Bago payagang mabura ang isang homeowner account (`DELETE /api/homeowners/:id`), awtomatikong chine-check ng sistema kung may natitirang **unpaid/overdue bills** o **unresolved violations** ang nasabing lote.

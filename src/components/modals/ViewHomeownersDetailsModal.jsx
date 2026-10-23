@@ -226,7 +226,7 @@ function ViewHomeownersDetailsModal({
   return (
     <div className="vhm-overlay" onClick={onClose}>
       <div className="vhm-modal" onClick={(e) => e.stopPropagation()}>
-        {/* Modal Top Header */}
+        {/* #4 Clean Dark Top Header */}
         <div className="vhm-header">
           <div className="vhm-header-left">
             <div className="vhm-avatar">
@@ -249,12 +249,13 @@ function ViewHomeownersDetailsModal({
                     border: `1px solid ${isInactive ? '#cbd5e1' : '#a7f3d0'}`
                   }}
                 >
-                  {isInactive ? 'Moved Out / Inactive' : 'Active Resident'}
+                  {isInactive ? 'Moved Out' : 'Active'}
                 </span>
               </div>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {canNavigate && (
               <div
                 style={{
@@ -264,8 +265,7 @@ function ViewHomeownersDetailsModal({
                   background: 'rgba(255, 255, 255, 0.08)',
                   border: '1px solid rgba(255, 255, 255, 0.14)',
                   borderRadius: '8px',
-                  padding: '3px 6px',
-                  marginRight: '4px'
+                  padding: '3px 6px'
                 }}
               >
                 <button
@@ -307,52 +307,6 @@ function ViewHomeownersDetailsModal({
                 </button>
               </div>
             )}
-            <button
-              type="button"
-              onClick={() => setShowEditHouseModal(true)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '7px 12px',
-                borderRadius: '8px',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                background: '#eff6ff',
-                color: '#1d4ed8',
-                border: '1px solid #bfdbfe',
-                cursor: 'pointer'
-              }}
-              title="Edit House Profile, Emergency Contact & Household Census"
-            >
-              Edit House &amp; Census
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowStatusConfirm(true)}
-              disabled={togglingStatus}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '7px 12px',
-                borderRadius: '8px',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                background: isInactive ? '#ecfdf5' : '#fff1f2',
-                color: isInactive ? '#059669' : '#e11d48',
-                border: `1px solid ${isInactive ? '#a7f3d0' : '#fecdd3'}`,
-                cursor: togglingStatus ? 'not-allowed' : 'pointer',
-                opacity: togglingStatus ? 0.65 : 1
-              }}
-              title={isInactive ? 'Reactivate this homeowner account' : 'Mark resident as Moved Out / Inactive'}
-            >
-              {togglingStatus
-                ? 'Updating...'
-                : isInactive
-                ? 'Reactivate Account'
-                : 'Mark Moved Out'}
-            </button>
             <button type="button" className="vhm-close-btn" onClick={onClose} aria-label="Close modal">
               <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2.5" fill="none">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -362,44 +316,40 @@ function ViewHomeownersDetailsModal({
           </div>
         </div>
 
+        {/* #2 Slim Segmented Tab Bar */}
+        <div className="vhm-tabbar">
+          <button
+            type="button"
+            className={`vhm-tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
+            onClick={() => setActiveTab('overview')}
+          >
+            Overview &amp; Census
+            <span className="vhm-tab-count">{totalOccupants}</span>
+          </button>
+          <button
+            type="button"
+            className={`vhm-tab-btn ${activeTab === 'bills' ? 'active' : ''}`}
+            onClick={() => setActiveTab('bills')}
+          >
+            Bills &amp; Ledger
+            <span className={`vhm-tab-count ${activeBills.length > 0 ? 'warn' : ''}`}>
+              {loadingDetails ? '...' : activeBills.length > 0 ? `${activeBills.length} Unpaid (${formatCurrency(totalActiveBillsAmt)})` : `${bills.length} Total`}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`vhm-tab-btn ${activeTab === 'violations' ? 'active' : ''}`}
+            onClick={() => setActiveTab('violations')}
+          >
+            Violations
+            <span className={`vhm-tab-count ${activeViolations.length > 0 ? 'warn' : ''}`}>
+              {loadingDetails ? '...' : activeViolations.length}
+            </span>
+          </button>
+        </div>
+
         {/* Modal Scrollable Body */}
         <div className="vhm-body">
-
-          {/* KPI Navigation Cards (Minimalist - No Icons) */}
-          <div className="kpi-grid">
-            <div
-              className={`kpi-card clickable-kpi ${activeTab === 'overview' ? 'kpi-active' : ''}`}
-              onClick={() => setActiveTab('overview')}
-              title="Click to view Overview"
-            >
-              <div className="kpi-content">
-                <span className="kpi-value">{totalOccupants}</span>
-                <span className="kpi-label">Overview &amp; Occupants</span>
-              </div>
-            </div>
-
-            <div
-              className={`kpi-card clickable-kpi ${activeTab === 'bills' ? 'kpi-active' : ''}`}
-              onClick={() => setActiveTab('bills')}
-              title="Click to view Billing Statements"
-            >
-              <div className="kpi-content">
-                <span className="kpi-value">{loadingDetails ? '...' : formatCurrency(totalActiveBillsAmt)}</span>
-                <span className="kpi-label">Outstanding Bills ({loadingDetails ? '...' : activeBills.length})</span>
-              </div>
-            </div>
-
-            <div
-              className={`kpi-card clickable-kpi ${activeTab === 'violations' ? 'kpi-active' : ''}`}
-              onClick={() => setActiveTab('violations')}
-              title="Click to view Violations & Penalties"
-            >
-              <div className="kpi-content">
-                <span className="kpi-value">{loadingDetails ? '...' : activeViolations.length}</span>
-                <span className="kpi-label">Active Violations</span>
-              </div>
-            </div>
-          </div>
 
           {loadingDetails && (
             <div
@@ -407,9 +357,9 @@ function ViewHomeownersDetailsModal({
                 background: '#eff6ff',
                 border: '1px solid #bfdbfe',
                 color: '#1e40af',
-                borderRadius: '10px',
-                padding: '10px 14px',
-                fontSize: '12.5px',
+                borderRadius: '8px',
+                padding: '8px 12px',
+                fontSize: '12px',
                 fontWeight: 600
               }}
             >
@@ -417,84 +367,87 @@ function ViewHomeownersDetailsModal({
             </div>
           )}
 
-          {/* TAB: OVERVIEW (Layout: 1 full-width at top, 1v1 side-by-side below) */}
+          {/* TAB: OVERVIEW (Compact Strip + 2-Column Compact Cards) */}
           {activeTab === 'overview' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              {/* TOP (1): Household Occupants Census Card (Full Width - Clean Minimalist) */}
-              <div className="vhm-info-card" style={{ width: '100%' }}>
-                <h4 className="vhm-card-title">Household Occupants Census</h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginTop: '12px' }}>
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px 16px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>Total Occupants</span>
-                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#0B2239', lineHeight: 1.15, marginTop: '4px' }}>{totalOccupants}</div>
-                    <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>Living in property</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {/* #3 Compact 3-Column Census Summary Strip */}
+              <div className="vhm-census-strip">
+                <div className="vhm-census-item">
+                  <div>
+                    <span className="vhm-census-label">Total Occupants</span>
+                    <span className="vhm-census-sub">Living in property</span>
                   </div>
+                  <span className="vhm-census-val">{totalOccupants}</span>
+                </div>
 
-                  <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '10px', padding: '14px 16px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#92400e' }}>Senior Citizens</span>
-                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#b45309', lineHeight: 1.15, marginTop: '4px' }}>{seniorCount}</div>
-                    <span style={{ fontSize: '11.5px', color: '#b45309' }}>Aged 60+ (Priority)</span>
+                <div className="vhm-census-item senior">
+                  <div>
+                    <span className="vhm-census-label">Senior Citizens</span>
+                    <span className="vhm-census-sub">Aged 60+ (Priority)</span>
                   </div>
+                  <span className="vhm-census-val">{seniorCount}</span>
+                </div>
 
-                  <div style={{ background: '#f5f3ff', border: '1px solid #ddd6fe', borderRadius: '10px', padding: '14px 16px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#5b21b6' }}>PWD Residents</span>
-                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#6d28d9', lineHeight: 1.15, marginTop: '4px' }}>{pwdCount}</div>
-                    <span style={{ fontSize: '11.5px', color: '#6d28d9' }}>Assistance Priority</span>
+                <div className="vhm-census-item pwd">
+                  <div>
+                    <span className="vhm-census-label">PWD Residents</span>
+                    <span className="vhm-census-sub">Assistance Priority</span>
                   </div>
+                  <span className="vhm-census-val">{pwdCount}</span>
                 </div>
               </div>
 
-              {/* STRICT 1v1 CONTAINER (2 Equal Columns) */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px' }}>
-                {/* BOTTOM LEFT (1 of 1v1): Property Information Card */}
+              {/* #5 Compact 2-Column Grid for Property & Emergency Details */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                {/* LEFT: Property Information Card */}
                 <div className="vhm-info-card">
-                  <h4 className="vhm-card-title">Property Information</h4>
-                  <div className="vhm-card-rows">
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Username</span>
-                      <span className="vhm-row-value">@{resident.username || '-'}</span>
+                  <h4 className="vhm-card-title">Property &amp; Account Info</h4>
+                  <div className="vhm-compact-kv-grid">
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Block &amp; Lot</span>
+                      <span className="vhm-kv-val">Blk {blockNum}, Lot {lotNum}</span>
                     </div>
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Block &amp; Lot</span>
-                      <span className="vhm-row-value">Block {blockNum}, Lot {lotNum}</span>
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Ownership Type</span>
+                      <span className="vhm-kv-val">{ownershipType}</span>
                     </div>
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Ownership Type</span>
-                      <span className="vhm-row-value">{ownershipType}</span>
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Username</span>
+                      <span className="vhm-kv-val">@{resident.username || '-'}</span>
                     </div>
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Account Status</span>
-                      <span className="vhm-row-value">
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Date Registered</span>
+                      <span className="vhm-kv-val">{formatDate(resident.dateRegistered || resident.created_at)}</span>
+                    </div>
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Account Status</span>
+                      <span className="vhm-kv-val">
                         <span className={`vt-status-badge ${isInactive ? 'warning' : 'active'}`}>{statusStr}</span>
                       </span>
                     </div>
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Financial Standing</span>
-                      <span className="vhm-row-value">
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Financial Standing</span>
+                      <span className="vhm-kv-val">
                         <span className={`vt-status-badge ${activeBills.length > 0 ? 'warning' : 'active'}`}>
                           {activeBills.length > 0 ? `With Dues (${activeBills.length})` : 'Good Standing'}
                         </span>
                       </span>
                     </div>
                     {creditBalance > 0 && (
-                      <div className="vhm-card-row">
-                        <span className="vhm-row-label">Advance / Credit Balance</span>
-                        <span className="vhm-row-value" style={{ color: '#059669', fontWeight: 800 }}>
+                      <div className="vhm-kv-cell full">
+                        <span className="vhm-kv-label">Advance / Credit Balance</span>
+                        <span className="vhm-kv-val" style={{ color: '#059669' }}>
                           {formatCurrency(creditBalance)}
                         </span>
                       </div>
                     )}
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Date Registered</span>
-                      <span className="vhm-row-value">{formatDate(resident.dateRegistered || resident.created_at)}</span>
-                    </div>
                   </div>
                 </div>
 
-                {/* BOTTOM RIGHT (1 of 1v1): Emergency & Contact Details Card */}
+                {/* RIGHT: Emergency & Contact Details Card */}
                 <div className="vhm-info-card">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                    <h4 className="vhm-card-title" style={{ margin: 0 }}>Emergency &amp; Contact Details</h4>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', paddingBottom: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                    <h4 className="vhm-card-title" style={{ margin: 0, padding: 0, border: 'none' }}>Emergency &amp; Contact Details</h4>
                     {!loadingDetails && !hasEmergencyInfo && (
                       <button
                         type="button"
@@ -514,32 +467,32 @@ function ViewHomeownersDetailsModal({
                       </button>
                     )}
                   </div>
-                  <div className="vhm-card-rows">
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Emergency Contact</span>
-                      <span className="vhm-row-value" style={{ color: emergencyContactVal ? undefined : '#e11d48' }}>
+                  <div className="vhm-compact-kv-grid">
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Emergency Contact</span>
+                      <span className="vhm-kv-val" style={{ color: emergencyContactVal ? undefined : '#e11d48' }}>
                         {emergencyContactVal || 'Not Set'}
                       </span>
                     </div>
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Relationship</span>
-                      <span className="vhm-row-value">{emergencyRelationshipVal || '-'}</span>
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Relationship</span>
+                      <span className="vhm-kv-val">{emergencyRelationshipVal || '-'}</span>
                     </div>
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Emergency Phone</span>
-                      <span className="vhm-row-value">{emergencyPhoneVal || '-'}</span>
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Emergency Phone</span>
+                      <span className="vhm-kv-val">{emergencyPhoneVal || '-'}</span>
                     </div>
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Emergency Address</span>
-                      <span className="vhm-row-value">{emergencyAddressVal || '-'}</span>
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Resident Phone</span>
+                      <span className="vhm-kv-val">{resident.phone || resident.contactNumber || '-'}</span>
                     </div>
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Resident Email</span>
-                      <span className="vhm-row-value">{resident.email || '-'}</span>
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Resident Email</span>
+                      <span className="vhm-kv-val">{resident.email || '-'}</span>
                     </div>
-                    <div className="vhm-card-row">
-                      <span className="vhm-row-label">Resident Phone</span>
-                      <span className="vhm-row-value">{resident.phone || resident.contactNumber || '-'}</span>
+                    <div className="vhm-kv-cell">
+                      <span className="vhm-kv-label">Emergency Address</span>
+                      <span className="vhm-kv-val">{emergencyAddressVal || '-'}</span>
                     </div>
                   </div>
                 </div>
@@ -814,6 +767,27 @@ function ViewHomeownersDetailsModal({
             </div>
           )}
 
+        </div>
+
+        {/* #4 Sticky Bottom Action Bar */}
+        <div className="vhm-footer">
+          <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+            Block {blockNum}, Lot {lotNum} · {ownershipType}
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Button
+              item={resident}
+              showEdit={true}
+              showDelete={!isInactive}
+              showRestore={isInactive}
+              editLabel="Edit House & Census"
+              deleteLabel={togglingStatus ? 'Updating...' : 'Mark Moved Out'}
+              restoreLabel={togglingStatus ? 'Updating...' : 'Reactivate Account'}
+              onEdit={() => setShowEditHouseModal(true)}
+              onDelete={() => !togglingStatus && setShowStatusConfirm(true)}
+              onRestore={() => !togglingStatus && setShowStatusConfirm(true)}
+            />
+          </div>
         </div>
       </div>
 
