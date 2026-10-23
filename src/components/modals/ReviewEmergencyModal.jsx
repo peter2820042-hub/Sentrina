@@ -167,7 +167,7 @@ function ReviewEmergencyContent({ alert, onClose, onAcknowledge, onResolve }) {
 // =============================================================
 
 export default function ReviewEmergencyModal(props) {
-  const { show, ...rest } = props;
+  const { show, onClose, ...rest } = props;
   if (!show) return null;
   return (
     <div className="vbm-overlay" onClick={onClose} role="dialog" aria-modal="true">

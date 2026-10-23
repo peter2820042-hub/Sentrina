@@ -182,15 +182,41 @@ Ang buong sistema ay mahigpit na nagpapatupad ng opisyal na **Block at Lot Maste
 ### MODULE 4: Emergency Response, Analytics & Security Audit Module
 *Tumatayong monitoring, operasyon, kaligtasan, at transparency hub ng buong administrasyon.*
 
-#### 4.1 Real-Time Emergency SOS & Security Dispatch
-- **One-Tap Emergency Alert:** Mabilisang pag-trigger ng residente ng emergency alert (Medical, Sunog, Krimen/Seguridad) kasama ang kanyang lokasyon at priority level (`low`, `medium`, `high`, `critical`).
-- **Instant Socket.IO Broadcast:** Agarang tunog at visual banner sa mga dashboard ng naka-duty na Admin at Staff.
-- **Incident Lifecycle Handling:** Malinaw na workflow mula `pending` ➔ `acknowledged` (may pangalan ng staff at timestamp) ➔ `resolved`.
+#### 4.1 Real-Time Emergency SOS & Security Dispatch (`Homeowner/Emergency.jsx`, `Staff/Emergency.jsx` & `emergencies.js`)
+- **One-Tap Quick SOS & Incident Presets:**
+  - May 4 instant one-click presets para sa mga kritikal na sitwasyon: **Medical Emergency**, **Fire Alert**, **Security / Intruder**, at **Utility / Road Hazard**.
+  - Awtomatikong nagse-set ng angkop na priority (`critical` o `high`) at incident classification upang makapagsumite agad ang residente nang walang pagkaantala habang may krisis.
+- **Auto-Pinning ng Residente sa Emergency Incident:**
+  - Awtomatikong naka-pin at naka-default ang rehistradong Block at Lot (`Block ${user.block} Lot ${user.lotNumber}`) ng tumatawag na homeowner sa `location` field upang maalis ang peligro ng maling responde ng security patrol o ambulansya.
+- **Instant Socket.IO Siren & Live Broadcast:**
+  - Real-time broadcast sa lahat ng naka-duty na Admin at Security Staff dashboards kasabay ng visual alert notification at audio siren banner.
+- **Mean Time to Acknowledge (MTTA) & Resolve (MTTR) Lifecycle:**
+  - May tumpak na timestamp tracking mula `alerted_at` (oras ng pagpindot ng SOS) patungong `acknowledged_at` (oras ng pagtanggap ng guard) at `resolved_at` (oras ng pagtapos ng operasyon kasama ang responding officer notes).
 
-#### 4.2 Executive Analytics & Business Intelligence
-- **Interactive KPI Cards:** Real-time visibility sa kabuuang nakolektang pondo, porsyento ng collection efficiency, kabuuang delinquency, at bukas na emergency alerts.
-- **Visual Statistical Charts:** Recharts graphing para sa *Top Violations by Type*, *Hotspot Blocks*, at *Payment Status Distribution* para sa paggawa ng polisiya ng Board of Directors.
+#### 4.2 Staff/Admin Operational Dispatch & Incident Slip (`Staff/Emergency.jsx` & `ViewEmergencyModal.jsx`)
+- **4-Card Operational Emergency KPI Strip:**
+  - **Active Critical Alerts** (Red): Mga kritikal na sitwasyon na nangangailangan ng agarang security deployment.
+  - **Pending Response** (Amber): Mga papasok na tawag na naghihintay ng acknowledgement mula sa roving patrol.
+  - **Under Response** (Blue): Mga insidenteng kasalukuyang nirerespondehan sa site ng mga naka-deploy na guwardiya.
+  - **Incidents Resolved** (Green): Kabuuang bilang ng mga matagumpay na na-clear at na-verify na insidente.
+- **Master Block & Lot Operational Filter:**
+  - May drop-down filter para sa **Priority**, **Status**, **Block (1–16)**, at dynamic **Lot** mula sa `subdivisionLots.js` para sa maagap na pag-isolate ng mga insidente sa partikular na street o cluster.
+- **Official Incident Dispatch Slip (`ViewEmergencyModal.jsx`):**
+  - May **"Print Dispatch Slip"** action na naglilikha ng malinis at opisyal na report na naglalaman ng Incident Reference # (`EMG-XX`), exact Block & Lot, contact number, responding staff, dispatch timeline, at situational narrative para sa turnover sa PNP, BFP, o Barangay Peacekeeping Action Team (BPAT).
 
-#### 4.3 Dual-Layer Immutable Audit Trail & Transparency
-- **General Audit Trail (`audit_logs`):** Non-blocking logging ng lahat ng karaniwang transaksyon (logins, failed login attempts, logouts, approvals, rejections, homeowner creation/deletion, profile edits, at IP addresses).
-- **Governance Audit Trail (`system_audit_logs`):** Masusing pagtatala na may `JSONB` data structure ng mga maselang desisyon (pag-apruba ng violations, desisyon sa appeal, OTC adjustments, at fine modifications) para sa accounting at legal auditing.
+#### 4.3 Executive Analytics & Business Intelligence (`Dashboard.jsx` & `DashboardCharts.jsx`)
+- **Interactive Financial & Operational KPI Cards:**
+  - Real-time visibility sa kabuuang nakolektang pondo, collection efficiency rate, kabuuang delinquency, at bukas na emergency alerts.
+- **Visual Statistical Charts & Security Hotspots:**
+  - Recharts visual graphing para sa:
+    - *Revenue Collection vs. Billed Assessment Trends*
+    - *Top Violation Types by Frequency*
+    - *Hotspot Blocks by Resident Count & Infractions*
+    - *Payment Method Distribution (PayMongo Online vs. OTC Cash vs. Advance Credit)*
+
+#### 4.4 Dual-Layer Immutable Audit Trail & Transparency (`AuditLogs.jsx` & `audit.js`)
+- **Dual-Tier Audit Categorization (`Audit Tier Filter`):**
+  - **High-Risk Governance Actions:** Masusing pag-filter sa mga maselang desisyon ng pamunuan tulad ng *Violation Fine Waivers*, *Appeal Grant/Denial*, *Promissory Note Extensions*, *Community Service Conversions*, *Over-the-Counter Cash Fine Payments*, at *Account Status Overrides / Deactivations*.
+  - **Routine Operational Events:** Araw-araw na regular na transaksyon tulad ng *Logins*, *Failed Login Attempts*, *Session Checks*, *Bill Creation*, at *Profile Updates*.
+- **RFC-Compliant CSV Export with Tamper-Evident Logging:**
+  - Pag-export ng buong audit dataset na may complete timestamp, user role, action verb, affected module, IP address, at narrative details para sa regular na accounting at legal review ng Board of Directors.

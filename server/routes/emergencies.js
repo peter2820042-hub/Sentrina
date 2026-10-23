@@ -239,11 +239,13 @@ router.put('/:id/status', validate(emergencyStatusSchema), async (req, res) => {
     let params = [];
 
     if (status === 'acknowledged') {
+      const staffName = authUser?.fullName || authUser?.username || 'Staff on duty';
       query = `UPDATE emergency_alerts 
                SET status = $1, acknowledged_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP 
                WHERE id = $2 RETURNING *`;
       params = [status, id];
     } else if (status === 'resolved') {
+      const staffName = authUser?.fullName || authUser?.username || 'Staff on duty';
       query = `UPDATE emergency_alerts 
                SET status = $1, resolved_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP 
                WHERE id = $2 RETURNING *`;

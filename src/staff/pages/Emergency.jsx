@@ -11,6 +11,7 @@ import ReviewEmergencyModal from '../../components/modals/ReviewEmergencyModal';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import Button from '../../components/buttons/Button';
 import { useToast } from '../../contexts/ToastContext';
+import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
 
 const PRIORITY_OPTIONS = [
   { value: 'critical', label: 'Critical', badgeClass: 'vt-status-rejected' },
@@ -36,6 +37,8 @@ function Emergency({ user }) {
   const [priorityFilter, setPriorityFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterDate, setFilterDate] = useState('');
+  const [filterBlock, setFilterBlock] = useState('');
+  const [filterLot, setFilterLot] = useState('');
   const [isArchiveMode, setIsArchiveMode] = useState(false);
   const [viewMode, setViewMode] = useState('grid');
 
@@ -202,6 +205,26 @@ function Emergency({ user }) {
     });
   };
 
+  // Operational KPI metrics
+  const emergencyMetrics = useMemo(() => {
+    const criticalCount = alerts.filter(a => (a.priority || '').toLowerCase() === 'critical' && (a.status || '').toLowerCase() !== 'resolved').length;
+    const pendingCount = alerts.filter(a => ['pending', 'active'].includes((a.status || '').toLowerCase())).length;
+    const acknowledgedCount = alerts.filter(a => (a.status || '').toLowerCase() === 'acknowledged').length;
+    const resolvedCount = alerts.filter(a => (a.status || '').toLowerCase() === 'resolved').length;
+
+    return {
+      criticalCount,
+      pendingCount,
+      acknowledgedCount,
+      resolvedCount
+    };
+  }, [alerts]);
+
+  const lotsForSelectedFilterBlock = useMemo(() => {
+    if (!filterBlock) return [];
+    return getLotsForBlock(filterBlock);
+  }, [filterBlock]);
+
   // Filtered Alerts
   const filteredAlerts = useMemo(() => {
     return alerts.filter((a) => {
@@ -221,6 +244,9 @@ function Emergency({ user }) {
       const matchStatus =
         !statusFilter || rawStatus === statusFilter.toLowerCase();
 
+      const matchBlock = !filterBlock || String(a.block) === String(filterBlock);
+      const matchLot = !filterLot || String(a.lotNumber) === String(filterLot);
+
       const matchDate = !filterDate || (() => {
         const dateToCheck = a.alertedAt || a.createdAt || a.date;
         if (!dateToCheck) return false;
@@ -230,9 +256,9 @@ function Emergency({ user }) {
         return yearMonth === filterDate;
       })();
 
-      return matchSearch && matchPriority && matchStatus && matchDate;
+      return matchSearch && matchPriority && matchStatus && matchBlock && matchLot && matchDate;
     });
-  }, [alerts, searchTerm, priorityFilter, statusFilter, filterDate]);
+  }, [alerts, searchTerm, priorityFilter, statusFilter, filterBlock, filterLot, filterDate]);
 
   // Pagination Logic
   const totalCount = filteredAlerts.length;
@@ -274,6 +300,46 @@ function Emergency({ user }) {
 
   return (
     <div className="adm-reports-container">
+      {/* Module 4: Operational Emergency KPI Banner */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+        gap: '12px',
+        marginBottom: '16px'
+      }}>
+        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#dc2626', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Active Critical Alerts</span>
+          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: emergencyMetrics.criticalCount > 0 ? '#dc2626' : '#1e293b', marginTop: '4px' }}>
+            {emergencyMetrics.criticalCount}
+          </span>
+          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Requires immediate patrol dispatch</span>
+        </div>
+
+        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#d97706', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Pending Response</span>
+          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: emergencyMetrics.pendingCount > 0 ? '#d97706' : '#1e293b', marginTop: '4px' }}>
+            {emergencyMetrics.pendingCount}
+          </span>
+          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Awaiting patrol acknowledgment</span>
+        </div>
+
+        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Under Response</span>
+          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
+            {emergencyMetrics.acknowledgedCount}
+          </span>
+          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Responders deployed on site</span>
+        </div>
+
+        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Incidents Resolved</span>
+          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#059669', marginTop: '4px' }}>
+            {emergencyMetrics.resolvedCount}
+          </span>
+          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Cleared &amp; verified incidents</span>
+        </div>
+      </div>
+
       {/* Search and Filters */}
       <SearchFilter
         searchQuery={searchTerm}
@@ -316,6 +382,34 @@ function Emergency({ user }) {
             ]
           },
           {
+            type: 'select',
+            label: 'Block',
+            value: filterBlock,
+            onChange: (val) => {
+              setFilterBlock(val);
+              setFilterLot('');
+              setCurrentPage(1);
+            },
+            options: [
+              { label: 'All Blocks', value: '' },
+              ...RESIDENTIAL_BLOCKS.map(b => ({ label: `Block ${b.block}`, value: b.block }))
+            ]
+          },
+          {
+            type: 'select',
+            label: 'Lot',
+            value: filterLot,
+            disabled: !filterBlock,
+            onChange: (val) => {
+              setFilterLot(val);
+              setCurrentPage(1);
+            },
+            options: [
+              { label: 'All Lots', value: '' },
+              ...lotsForSelectedFilterBlock.map(lot => ({ label: `Lot ${lot}`, value: String(lot) }))
+            ]
+          },
+          {
             label: 'Month & Year',
             type: 'month',
             value: filterDate,
@@ -329,6 +423,8 @@ function Emergency({ user }) {
           setSearchTerm('');
           setPriorityFilter('');
           setStatusFilter('');
+          setFilterBlock('');
+          setFilterLot('');
           setFilterDate('');
           setCurrentPage(1);
         }}

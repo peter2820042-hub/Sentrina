@@ -58,6 +58,7 @@ function AuditLogs() {
   const [filterModule, setFilterModule] = useState('');
   const [filterRole, setFilterRole] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [filterGovernanceTier, setFilterGovernanceTier] = useState('all'); // 'all' | 'governance' | 'operational'
   const [filterDate, setFilterDate] = useState('');
 
   // Pagination
@@ -100,6 +101,35 @@ function AuditLogs() {
         return false;
       }
 
+      // Governance Tier Filter (High-Risk Governance vs Routine Operational)
+      if (filterGovernanceTier === 'governance') {
+        const actionStr = (log.action || '').toUpperCase();
+        const descStr = (log.description || '').toUpperCase();
+        const isGovernanceAction = 
+          actionStr.includes('WAIVE') || 
+          actionStr.includes('APPEAL') || 
+          actionStr.includes('PROMISSORY') || 
+          actionStr.includes('COMMUNITY_SERVICE') || 
+          actionStr.includes('OTC') || 
+          actionStr.includes('DELETE') || 
+          actionStr.includes('DEACTIVATE') || 
+          actionStr.includes('STATUS') ||
+          descStr.includes('WAIVE') ||
+          descStr.includes('APPEAL');
+        if (!isGovernanceAction) return false;
+      } else if (filterGovernanceTier === 'operational') {
+        const actionStr = (log.action || '').toUpperCase();
+        const isGovernanceAction = 
+          actionStr.includes('WAIVE') || 
+          actionStr.includes('APPEAL') || 
+          actionStr.includes('PROMISSORY') || 
+          actionStr.includes('COMMUNITY_SERVICE') || 
+          actionStr.includes('OTC') || 
+          actionStr.includes('DELETE') || 
+          actionStr.includes('DEACTIVATE');
+        if (isGovernanceAction) return false;
+      }
+
       // Date / Month Filter (YYYY-MM or YYYY-MM-DD)
       if (filterDate && log.timestamp) {
         if (!log.timestamp.startsWith(filterDate)) {
@@ -116,6 +146,7 @@ function AuditLogs() {
     setFilterModule('');
     setFilterRole('');
     setFilterStatus('');
+    setFilterGovernanceTier('all');
     setFilterDate('');
     setCurrentPage(1);
   };
@@ -186,6 +217,17 @@ function AuditLogs() {
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search audit logs by actor, action verb, or description..."
         filters={[
+          {
+            label: 'Audit Tier',
+            type: 'select',
+            value: filterGovernanceTier,
+            onChange: setFilterGovernanceTier,
+            options: [
+              { label: 'All Audit Records', value: 'all' },
+              { label: 'High-Risk Governance Actions', value: 'governance' },
+              { label: 'Routine Operational Events', value: 'operational' }
+            ]
+          },
           {
             label: 'Module',
             type: 'select',
