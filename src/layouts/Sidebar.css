@@ -22,6 +22,7 @@
   left: 0;
   bottom: 0;
   height: 100vh;
+  height: 100dvh;
   z-index: 1000;
   box-shadow: none;
   border: none !important;
@@ -29,7 +30,7 @@
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
   will-change: transform, opacity;
   transform: translateX(-100%);
-  width: 240px !important;
+  width: min(240px, 86vw) !important;
   opacity: 0;
   pointer-events: none;
 }
@@ -43,6 +44,7 @@
 
 .sidebar {
   height: 100vh;
+  height: 100dvh;
   width: 240px;
   border-right: none !important;
 }
@@ -276,4 +278,15 @@
 .dropdown-item.active {
   background: #0B2239;
   color: #fff;
+}
+
+@media (max-width: 768px) {
+  .sidebar-wrapper {
+    width: min(280px, 86vw) !important;
+  }
+
+  .sidebar {
+    width: 100%;
+    max-width: 100%;
+  }
 }

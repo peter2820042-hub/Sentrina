@@ -251,6 +251,7 @@ function PaymentTransaction({ user }) {
         formatCurrency={formatCurrency}
         formatDate={formatDate}
         onView={handleView}
+        title="Payment"
       />
 
       {/* Pagination */}
@@ -326,4 +327,3 @@ function PaymentTransaction({ user }) {
 }
 
 export default PaymentTransaction;
-

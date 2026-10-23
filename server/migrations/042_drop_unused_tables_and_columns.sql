@@ -15,18 +15,17 @@ ALTER TABLE payments DROP COLUMN IF EXISTS violation_ids;
 ALTER TABLE payments DROP COLUMN IF EXISTS block;
 
 -- 3. Drop unused foreign key and redundant columns from household_members
-ALTER TABLE household_members DROP COLUMN IF EXISTS gender_id;
-ALTER TABLE household_members DROP COLUMN IF EXISTS relation_id;
-ALTER TABLE household_members DROP COLUMN IF EXISTS block;
-ALTER TABLE household_members DROP COLUMN IF EXISTS lot;
+ALTER TABLE IF EXISTS household_members DROP COLUMN IF EXISTS gender_id;
+ALTER TABLE IF EXISTS household_members DROP COLUMN IF EXISTS relation_id;
+ALTER TABLE IF EXISTS household_members DROP COLUMN IF EXISTS block;
+ALTER TABLE IF EXISTS household_members DROP COLUMN IF EXISTS lot;
 
 -- 4. Drop unused foreign key columns from vehicles
-ALTER TABLE vehicles DROP COLUMN IF EXISTS type_id;
-ALTER TABLE vehicles DROP COLUMN IF EXISTS color_id;
+ALTER TABLE IF EXISTS vehicles DROP COLUMN IF EXISTS type_id;
+ALTER TABLE IF EXISTS vehicles DROP COLUMN IF EXISTS color_id;
 
 -- 5. Drop unused middle_name from admins and staffs
-ALTER TABLE admins DROP COLUMN IF EXISTS middle_name;
-ALTER TABLE staffs DROP COLUMN IF EXISTS middle_name;
+ALTER TABLE IF EXISTS admins DROP COLUMN IF EXISTS middle_name;
+ALTER TABLE IF EXISTS staffs DROP COLUMN IF EXISTS middle_name;
 
 COMMIT;
-

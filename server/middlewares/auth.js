@@ -43,10 +43,32 @@ export const assertHomeownerAccess = async (req, res, lotNumber) => {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
+  if (!['admin', 'staff', 'homeowner'].includes(user.role)) {
+    return res.status(403).json({ error: 'Forbidden: Unsupported account role' });
+  }
+
   if (user.role === 'homeowner') {
     if (!lotNumber || user.lotNumber !== lotNumber) {
       return res.status(403).json({ error: 'Forbidden: You can only access your own account' });
     }
+  }
+
+  req.authUser = user;
+  return null;
+};
+
+export const assertHomeownerIdAccess = (req, res, homeownerId) => {
+  const user = getAuthUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  if (user.role === 'homeowner' && String(user.id) !== String(homeownerId)) {
+    return res.status(403).json({ error: 'Forbidden: You can only access your own account' });
+  }
+
+  if (!['admin', 'staff', 'homeowner'].includes(user.role)) {
+    return res.status(403).json({ error: 'Forbidden: Unsupported account role' });
   }
 
   req.authUser = user;

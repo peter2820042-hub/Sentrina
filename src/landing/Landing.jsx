@@ -31,7 +31,7 @@ const Landing = () => {
         <div className="hero-content">
           <h1 className="title">Community living, simplified.</h1>
           <p className="description">
-            Pay your HOA dues online, receive community notices, and send emergency alerts — all in one place for residents of Calamba Sentrina.
+            Manage your HOA dues, stay up to date with community notices, and access your resident account in one secure place.
           </p>
           <div className="cta-group">
             <Link to="/login" className="btn-primary">Log In</Link>

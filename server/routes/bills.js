@@ -245,6 +245,13 @@ router.get('/', async (req, res) => {
     const conditions = [isArchived ? 'b.deleted_at IS NOT NULL' : 'b.deleted_at IS NULL'];
     const values = [];
     let idx = 1;
+    const authUser = req.jwtUser || req.authUser;
+    if (authUser?.role === 'homeowner') {
+      conditions.push(`b.homeowner_id = $${idx++}`);
+      values.push(authUser.id);
+    } else if (!['admin', 'staff'].includes(authUser?.role)) {
+      return res.status(403).json({ error: 'Not authorized to view bills' });
+    }
 
     if (req.query.block) {
       conditions.push(`h.block = $${idx++}`);
@@ -492,7 +499,7 @@ router.get('/user/:lotNumber/unpaid', async (req, res) => {
 });
 
 // ============ CHECK DUPLICATE BILL ============
-router.get('/check-duplicate', async (req, res) => {
+router.get('/check-duplicate', requireAdminOrStaff, async (req, res) => {
   try {
     const { lotNumber, block, billType, billingPeriod } = req.query;
     if (!billType || !billingPeriod) {
@@ -1228,4 +1235,3 @@ router.post('/notify-all-unpaid', requireAdminOrStaff, async (req, res) => {
 });
 
 export default router;
-

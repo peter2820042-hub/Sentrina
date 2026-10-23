@@ -60,10 +60,11 @@ router.get('/user/:lotNumber', requireAnyAuthenticated, async (req, res) => {
     const { lotNumber } = req.params;
     const authUser = req.authUser;
 
-    if (authUser.role === 'homeowner' && authUser.lotNumber !== lotNumber) {
+    if (authUser.role === 'homeowner' && String(authUser.lotNumber) !== String(lotNumber)) {
       return res.status(403).json({ error: 'Unauthorized: You can only view your own violations' });
     }
 
+    const homeownerId = authUser.role === 'homeowner' ? authUser.id : null;
     const result = await pool.query(
       `SELECT v.*, h.lot_number, h.block, h.full_name,
               p.id as payment_id, p.amount as payment_amount, p.payment_method, p.payment_date,
@@ -79,9 +80,9 @@ router.get('/user/:lotNumber', requireAnyAuthenticated, async (req, res) => {
          ORDER BY p.id DESC
          LIMIT 1
        ) p ON true
-       WHERE h.lot_number = $1 AND v.deleted_at IS NULL
+       WHERE ${homeownerId ? 'v.homeowner_id = $1' : 'h.lot_number = $1'} AND v.deleted_at IS NULL
        ORDER BY v.id DESC`,
-      [lotNumber]
+      [homeownerId || lotNumber]
     );
     const mapped = result.rows.map(mapViolation);
     res.json(mapped);
@@ -92,7 +93,7 @@ router.get('/user/:lotNumber', requireAnyAuthenticated, async (req, res) => {
 });
 
 // ============ GET VIOLATION STATISTICS ============
-router.get('/statistics', async (req, res) => {
+router.get('/statistics', requireAdminOrStaff, async (req, res) => {
   try {
     const { period } = req.query;
     const now = new Date();

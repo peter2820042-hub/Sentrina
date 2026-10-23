@@ -8,9 +8,19 @@ import { createNotification, broadcastToAdminsAndStaff } from './notifications.j
 import { io } from '../socket.js';
 import { getHomeownerByLotBlock } from '../utils/helpers.js';
 import { paymentCreateSchema, paymentUpdateSchema, paymentMultiSchema, validate } from '../utils/validate.js';
-import { assertHomeownerAccess } from '../middlewares/auth.js';
+import { assertHomeownerAccess, requireAdminOrStaff } from '../middlewares/auth.js';
 
 const router = express.Router();
+
+const authorizePaymentAccess = (req, res, payment) => {
+  const authUser = req.jwtUser || req.authUser;
+  if (!authUser) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  if (['admin', 'staff'].includes(authUser.role)) return null;
+  if (authUser.role === 'homeowner' && String(authUser.id) === String(payment.homeowner_id)) return null;
+  return res.status(403).json({ error: 'You are not authorized to access this payment' });
+};
 
 // ============ GET PAYMENT BY BILL ID ============
 router.get('/bill/:billId', async (req, res) => {
@@ -27,6 +37,8 @@ router.get('/bill/:billId', async (req, res) => {
       return res.json(null);
     }
     const p = result.rows[0];
+    const accessError = authorizePaymentAccess(req, res, p);
+    if (accessError) return;
     res.json({
        id: p.id,
        amount: parseFloat(p.amount),
@@ -109,7 +121,10 @@ router.get('/', async (req, res) => {
     let idx = 1;
 
     const authUser = req.jwtUser || req.authUser;
-    if (authUser && authUser.role === 'homeowner') {
+    if (!authUser || !['admin', 'staff', 'homeowner'].includes(authUser.role)) {
+      return res.status(403).json({ error: 'Not authorized to view payments' });
+    }
+    if (authUser.role === 'homeowner') {
       conditions.push(`p.homeowner_id = $${idx++}`);
       values.push(authUser.id);
     }
@@ -297,13 +312,14 @@ router.get('/user/:lotNumber', async (req, res) => {
     const accessError = await assertHomeownerAccess(req, res, lotNumber);
     if (accessError) return accessError;
 
+    const authUser = req.jwtUser || req.authUser;
     const result = await pool.query(
       `SELECT p.*, h.lot_number, h.block, h.full_name AS resident_name
        FROM payments p
        JOIN homeowners h ON p.homeowner_id = h.id
-       WHERE h.lot_number = $1 AND p.status != 'pending'
+       WHERE ${authUser?.role === 'homeowner' ? 'p.homeowner_id = $1' : 'h.lot_number = $1'} AND p.status != 'pending'
        ORDER BY p.payment_date DESC`,
-      [lotNumber]
+      [authUser?.role === 'homeowner' ? authUser.id : lotNumber]
     );
     const mapped = result.rows.map(p => ({
       id: p.id,
@@ -333,7 +349,7 @@ router.get('/user/:lotNumber', async (req, res) => {
 });
 
 // ============ CREATE PAYMENT ============
-router.post('/', validate(paymentCreateSchema), async (req, res) => {
+router.post('/', requireAdminOrStaff, validate(paymentCreateSchema), async (req, res) => {
   const { lot_number, resident_name, bill_reference, amount, payment_date, payment_method, status } = req.validatedBody;
 
   try {
@@ -368,7 +384,7 @@ router.post('/', validate(paymentCreateSchema), async (req, res) => {
 });
 
 // ============ UPDATE PAYMENT (Approve/Reject) ============
-router.put('/:id', validate(paymentUpdateSchema), async (req, res) => {
+router.put('/:id', requireAdminOrStaff, validate(paymentUpdateSchema), async (req, res) => {
   const { lot_number, resident_name, bill_reference, amount, payment_date, payment_method, status, approved_date } = req.validatedBody;
   
   try {
@@ -423,7 +439,7 @@ router.put('/:id', validate(paymentUpdateSchema), async (req, res) => {
 
 // ============ DELETE PAYMENT ============
 // Supports deleting entire payment or individual item by itemReference
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAdminOrStaff, async (req, res) => {
   try {
     const { itemReference } = req.query;
     const paymentId = parseInt(req.params.id);
@@ -491,7 +507,10 @@ router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
     const accessError = await assertHomeownerAccess(req, res, lotNumber);
     if (accessError) return accessError;
 
-    const homeowner = await getHomeownerByLotBlock(lotNumber, null, null);
+    const authUser = req.jwtUser || req.authUser;
+    const homeowner = authUser?.role === 'homeowner'
+      ? (await pool.query('SELECT id, lot_number, block, full_name FROM homeowners WHERE id = $1', [authUser.id])).rows[0]
+      : await getHomeownerByLotBlock(lotNumber, null, null);
     if (!homeowner) {
       return res.json({ bills: [], totalUnpaid: 0 });
     }
@@ -643,48 +662,107 @@ router.get('/user/:lotNumber/unpaid-items', async (req, res) => {
 router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
    try {
      const { lot_number, resident_name, amount, payment_method, items } = req.validatedBody;
+     const authUser = req.jwtUser || req.authUser;
      
      if (!lot_number || !amount || !items || !Array.isArray(items) || items.length === 0) {
        return res.status(400).json({ error: 'Missing required fields: lot_number, amount, and items' });
      }
 
-     const ref = await getHomeownerRef(lot_number);
-     const paymentDate = new Date().toISOString().split('T')[0];
-     // Never trust client-sent amounts for bills: recompute base + penalty from the DB
-     for (const item of items) {
-       if (item.type === 'bill' && item.billId && !isNaN(parseInt(item.billId))) {
-         const billRow = await pool.query('SELECT amount, penalty_amount FROM bills WHERE id = $1', [parseInt(item.billId)]);
-         if (billRow.rows.length > 0) {
-           const b = billRow.rows[0];
-           item.amount = parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0);
-         }
+     if (!authUser || !['admin', 'staff', 'homeowner'].includes(authUser.role)) {
+       return res.status(403).json({ error: 'Not authorized to submit payments' });
+     }
+
+     let ref;
+     if (authUser.role === 'homeowner') {
+       const homeownerResult = await pool.query(
+         'SELECT id, block, lot_number FROM homeowners WHERE id = $1 AND status = $2',
+         [authUser.id, 'active']
+       );
+       const homeowner = homeownerResult.rows[0];
+       if (!homeowner || String(homeowner.lot_number) !== String(lot_number)) {
+         return res.status(403).json({ error: 'You can only pay for your own account' });
        }
+       ref = { homeownerId: homeowner.id, block: homeowner.block };
+     } else {
+       ref = await getHomeownerRef(lot_number);
+     }
+     if (!ref.homeownerId) {
+       return res.status(404).json({ error: 'Homeowner account not found' });
+     }
+
+     const paymentDate = new Date().toISOString().split('T')[0];
+     // Resolve every item against the selected homeowner; never trust client amounts.
+     const selectedItems = new Set();
+     for (const item of items) {
+       if (!['bill', 'violation'].includes(item.type) || !item.billId || !Number.isInteger(Number(item.billId))) {
+         return res.status(400).json({ error: 'Each payment item must reference a valid bill or violation' });
+       }
+       const itemKey = `${item.type}:${Number(item.billId)}`;
+       if (selectedItems.has(itemKey)) {
+         return res.status(400).json({ error: 'Duplicate payment items are not allowed' });
+       }
+       selectedItems.add(itemKey);
+       const itemResult = item.type === 'bill'
+         ? await pool.query(
+             `SELECT amount, penalty_amount AS additional_amount FROM bills
+              WHERE id = $1 AND homeowner_id = $2 AND deleted_at IS NULL
+                AND LOWER(status) IN ('pending', 'unpaid', 'overdue', 'partially_paid')`,
+             [Number(item.billId), ref.homeownerId]
+           )
+         : await pool.query(
+             `SELECT penalty AS amount, 0 AS additional_amount FROM violations
+              WHERE id = $1 AND homeowner_id = $2 AND deleted_at IS NULL
+                AND LOWER(status) NOT IN ('paid', 'resolved')`,
+             [Number(item.billId), ref.homeownerId]
+           );
+       if (itemResult.rows.length === 0) {
+         return res.status(400).json({ error: `Selected ${item.type} is unavailable or does not belong to this homeowner` });
+       }
+       item.amount = parseFloat(itemResult.rows[0].amount || 0) + parseFloat(itemResult.rows[0].additional_amount || 0);
      }
      const totalAmount = items.reduce((sum, i) => sum + parseFloat(i.amount), 0);
+     if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+       return res.status(400).json({ error: 'Payment amount must be greater than zero' });
+     }
 
-       // Prevent duplicate pending payments for the same bills
-       const billIds = items.filter(i => i.type === 'bill' || i.type === 'violation').map(i => parseInt(i.billId)).filter(id => !isNaN(id));
-       if (billIds.length > 0) {
-         try {
-           await pool.query(
-             `UPDATE payments SET status = 'cancelled' 
-              WHERE status = 'pending' AND id IN (
-                SELECT payment_id FROM payment_items WHERE item_id = ANY($1) AND item_type IN ('bill', 'violation')
-              )`,
-             [billIds]
-           );
-         } catch (err) {
-           console.error('Error cancelling duplicate pending payments:', err);
-         }
+     const billIds = items.filter(item => item.type === 'bill').map(item => Number(item.billId));
+     const violationIds = items.filter(item => item.type === 'violation').map(item => Number(item.billId));
+     const client = await pool.connect();
+     let payment;
+     try {
+       await client.query('BEGIN');
+       await client.query(
+         `UPDATE payments SET status = 'cancelled'
+          WHERE homeowner_id = $1 AND status = 'pending' AND id IN (
+            SELECT payment_id FROM payment_items
+            WHERE (item_type = 'bill' AND item_id = ANY($2))
+               OR (item_type = 'violation' AND item_id = ANY($3))
+          )`,
+         [ref.homeownerId, billIds, violationIds]
+       );
+
+       const result = await client.query(
+         `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type)
+          VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+         [ref.homeownerId, totalAmount, paymentDate, payment_method || 'Cash', 'pending', 'multi_payment']
+       );
+       payment = result.rows[0];
+
+       for (const item of items) {
+         await client.query(
+           'INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, $2, $3, $4)',
+           [payment.id, item.type, Number(item.billId), item.amount]
+         );
        }
+       await client.query('COMMIT');
+     } catch (error) {
+       await client.query('ROLLBACK');
+       throw error;
+     } finally {
+       client.release();
+     }
 
-     const result = await pool.query(
-       `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type)
-        VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-       [ref.homeownerId, totalAmount, paymentDate, payment_method || 'Cash', 'pending', 'multi_payment']
-     );
-      
-        const paymentId = result.rows[0].id;
+     const paymentId = payment.id;
 
         // PAYMONGO INTEGRATION
         if (payment_method === 'GCash' || payment_method === 'Paymongo') {
@@ -741,60 +819,30 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
                   
                   await pool.query('UPDATE payments SET paymongo_checkout_session_id = $1 WHERE id = $2', [sessionId, paymentId]);
                   
-                   const paymentItemPromises = [];
-                   for (const item of items) {
-                     if ((item.type === 'bill' || item.type === 'violation') && item.billId) {
-                       const billIdInt = parseInt(item.billId);
-                       if (!isNaN(billIdInt)) {
-                         paymentItemPromises.push(
-                           pool.query(
-                             'INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, $2, $3, $4)',
-                             [paymentId, item.type, billIdInt, parseFloat(item.amount)]
-                           )
-                         );
-                       }
-                     }
-                   }
-                   await Promise.allSettled(paymentItemPromises);
-                  
                   return res.json({
                     success: true,
-                    payment: result.rows[0],
+                    payment,
                     message: 'Redirecting to Paymongo...',
                     checkoutUrl: checkoutUrl
                   });
                } else {
                   console.error("Paymongo Error:", pmData);
+                  await pool.query("UPDATE payments SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP WHERE id = $1", [paymentId]);
                   return res.status(502).json({
                     error: pmData?.errors?.[0]?.detail || 'Failed to initialize PayMongo checkout gateway.'
                   });
                }
              } else {
+               await pool.query("UPDATE payments SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP WHERE id = $1", [paymentId]);
                return res.status(500).json({ error: 'PAYMONGO_SECRET_KEY is not configured on the server.' });
              }
            } catch (err) {
               console.error("Paymongo fetch error:", err);
+              await pool.query("UPDATE payments SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP WHERE id = $1", [paymentId]);
               return res.status(500).json({ error: 'Payment gateway communication error: ' + err.message });
            }
         }
 
-        const paymentItemPromises = [];
-        for (const item of items) {
-          if ((item.type === 'bill' || item.type === 'violation') && item.billId) {
-            const billIdInt = parseInt(item.billId);
-            if (!isNaN(billIdInt)) {
-              paymentItemPromises.push(
-                pool.query(
-                  'INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, $2, $3, $4)',
-                  [paymentId, item.type, billIdInt, parseFloat(item.amount)]
-                )
-              );
-            }
-          }
-        }
-        await Promise.allSettled(paymentItemPromises);
-       
-         const authUser = req.jwtUser;
          await broadcastToAdminsAndStaff(pool, {
            type: 'new_payment',
            title: 'New Multi-Item Payment',
@@ -807,7 +855,7 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
      if (io) io.emit('dashboard_update');
      res.json({
        success: true,
-       payment: result.rows[0],
+       payment,
        message: 'Payment submitted successfully! Awaiting verification.'
      });
   } catch (error) {
@@ -827,6 +875,8 @@ router.post('/:id/verify-paymongo', async (req, res) => {
     }
     
     const payment = result.rows[0];
+    const accessError = authorizePaymentAccess(req, res, payment);
+    if (accessError) return;
     
     if (payment.status === 'paid') {
       const itemCountResult = await pool.query(
@@ -1389,7 +1439,7 @@ router.post('/:id/reject', async (req, res) => {
 });
 
 // ============ GET PENDING PAYMENTS ============
-router.get('/pending', async (req, res) => {
+router.get('/pending', requireAdminOrStaff, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT p.id, p.homeowner_id, p.amount, p.payment_date,
@@ -1464,7 +1514,10 @@ router.get('/outstanding/:lotNumber', async (req, res) => {
     const accessError = await assertHomeownerAccess(req, res, lotNumber);
     if (accessError) return accessError;
 
-    const homeowner = await getHomeownerByLotBlock(lotNumber, null, null);
+    const authUser = req.jwtUser || req.authUser;
+    const homeowner = authUser?.role === 'homeowner'
+      ? (await pool.query('SELECT id, lot_number FROM homeowners WHERE id = $1', [authUser.id])).rows[0]
+      : await getHomeownerByLotBlock(lotNumber, null, null);
     if (!homeowner) {
       return res.json({
         lotNumber,
@@ -1524,6 +1577,8 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Payment not found' });
     }
     const p = result.rows[0];
+    const accessError = authorizePaymentAccess(req, res, p);
+    if (accessError) return;
     const itemCountResult = await pool.query(
       'SELECT COUNT(*) as count FROM payment_items WHERE payment_id = $1',
       [id]

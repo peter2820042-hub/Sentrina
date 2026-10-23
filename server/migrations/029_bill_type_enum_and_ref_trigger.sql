@@ -18,23 +18,22 @@ BEGIN
   END IF;
 END $$;
 
--- 2. Backfill bill_type text values that are NOT yet in the enum.
---    Empty strings or unrecognized values are mapped to 'Other' so the ALTER TABLE never fails.
+-- 2. Clear values not supported by the enum before converting the column.
 UPDATE bills
-SET bill_type = 'Other'
+SET bill_type = NULL
 WHERE bill_type IS NULL
-   OR bill_type = ''
-   OR bill_type <> ALL (ARRAY[
+   OR bill_type::text = ''
+   OR bill_type::text <> ALL (ARRAY[
     'Monthly Dues','Water Bill','Electricity Bill','Maintenance Fee',
     'Security Fee','Association Fee','Other'
-  ]);
+  ]::text[]);
 
 -- 3. Alter column to enum using a safe cast path
 ALTER TABLE bills
   ALTER COLUMN bill_type TYPE bill_type
   USING (
     CASE 
-      WHEN bill_type IS NULL OR bill_type = '' THEN 'Other'::bill_type
+      WHEN bill_type IS NULL OR bill_type::text = '' THEN NULL
       ELSE bill_type::text::bill_type
     END
   );

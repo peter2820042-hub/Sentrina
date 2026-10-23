@@ -328,7 +328,7 @@ router.get('/', requireAdminOrStaff, async (req, res) => {
 
 // ============ SEARCH HOMEOWNERS ============
 // Search homeowners by full_name, block, and/or lot (filters combined with AND)
-router.get('/search', async (req, res) => {
+router.get('/search', requireAdminOrStaff, async (req, res) => {
   try {
     const { full_name, block, lot } = req.query;
     
@@ -395,7 +395,7 @@ router.get('/search', async (req, res) => {
 });
 
 // ============ GET SINGLE HOMEOWNER ============
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAdminOrStaff, async (req, res) => {
   try {
       const result = await pool.query(
         'SELECT id, username, first_name, last_name, full_name, lot_number, block, email, phone, role, status, date_registered FROM homeowners WHERE id = $1',

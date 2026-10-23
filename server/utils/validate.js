@@ -243,13 +243,6 @@ export const houseUpdateSchema = z.object({
     block: z.string().nullable().optional(),
     lot: z.string().nullable().optional(),
   })).optional(),
-  vehicles: z.array(z.object({
-    makeModelColor: z.string().optional(),
-    type: z.string(),
-    color: z.string().optional(),
-    plate: z.string().optional(),
-    cs_number: z.string().optional(),
-  })).optional(),
 });
 
 export const lotUpdateSchema = z.object({
@@ -282,25 +275,6 @@ export const householdMemberUpdateSchema = z.object({
   occupation: z.string().nullable().optional(),
   block: z.string().nullable().optional(),
   lot: z.string().nullable().optional(),
-});
-
-export const vehicleCreateSchema = z.object({
-  homeowner_id: nonEmptyString,
-  model: z.string().min(1, 'Model is required'),
-  type: z.string().min(1, 'Type is required'),
-  color: z.string().nullable().optional(),
-  plate_number: z.string().nullable().optional(),
-  make_model_color: z.string().nullable().optional(),
-  cs_number: z.string().nullable().optional(),
-});
-
-export const vehicleUpdateSchema = z.object({
-  model: z.string().min(1, 'Model is required'),
-  type: z.string().min(1, 'Type is required'),
-  color: z.string().nullable().optional(),
-  plate_number: z.string().nullable().optional(),
-  make_model_color: z.string().nullable().optional(),
-  cs_number: z.string().nullable().optional(),
 });
 
 export function validate(schema) {

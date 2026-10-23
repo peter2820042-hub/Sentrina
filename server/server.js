@@ -144,8 +144,17 @@ app.use("/api", rateLimit(1000, 60000));
 
 // Global JWT Validation Middleware for /api/* routes
 app.use('/api', (req, res, next) => {
-  const openRoutes = ['/login', '/register', '/check-block-lot', '/password-reset', '/payments/paymongo-success', '/payments/paymongo/webhook', '/dashboard'];
-  const isOpenRoute = openRoutes.some(route => req.path.startsWith(route));
+  const publicRoutes = new Set([
+    'POST /login',
+    'POST /register',
+    'GET /check-block-lot',
+    'POST /password-reset/forgot-password',
+    'POST /password-reset/reset-password',
+    'POST /payments/paymongo/webhook'
+  ]);
+  const routeKey = `${req.method} ${req.path}`;
+  const isPayMongoReturn = req.method === 'GET' && /^\/payments\/paymongo-success\/[^/]+$/.test(req.path);
+  const isOpenRoute = publicRoutes.has(routeKey) || isPayMongoReturn;
   
   if (isOpenRoute) {
     return next();
@@ -194,7 +203,7 @@ app.use('/api/reports', reportsRoutes);
 app.use('/api', householdRoutes);
 app.use('/api/password-reset', passwordResetRoutes);
 
-app.get('/api/dashboard-stats', (req, res) => {
+app.get('/api/dashboard-stats', requireAdminOrStaff, (req, res) => {
   req.url = '/stats';
   dashboardRoutes(req, res, () => {});
 });
@@ -237,6 +246,7 @@ const runMigrations = async () => {
     await runMigrationFiles();
   } catch (e) {
     console.error('Migration error:', e.message);
+    throw e;
   }
 };
 

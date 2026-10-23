@@ -82,8 +82,7 @@ router.get('/house/:id', async (req, res) => {
       totalMembers: computedTotal,
       seniorCount: computedSeniors,
       pwdCount: computedPwds,
-      householdMembers: members,
-      vehicles: []
+      householdMembers: members
     };
 
     res.json({ houseInfo });
@@ -236,8 +235,7 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
       totalMembers: updatedHomeowner.total_members ?? updatedMembersResult.rows.length,
       seniorCount: updatedHomeowner.senior_count ?? 0,
       pwdCount: updatedHomeowner.pwd_count ?? 0,
-      householdMembers: updatedMembersResult.rows,
-      vehicles: []
+      householdMembers: updatedMembersResult.rows
     };
 
     res.json({ success: true, houseInfo: updatedHouseInfo });
@@ -250,6 +248,17 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
 // ============ GET PROFILE (general route) ============
 router.get('/:id/:role', async (req, res) => {
   const { id, role } = req.params;
+  const authUser = req.jwtUser;
+  if (!authUser) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  if (!['admin', 'staff', 'homeowner'].includes(role)) {
+    return res.status(400).json({ error: 'Invalid role' });
+  }
+  const isAdminOrStaff = ['admin', 'staff'].includes(authUser.role);
+  if (!isAdminOrStaff && (authUser.role !== role || String(authUser.id) !== String(parseInt(id, 10)))) {
+    return res.status(403).json({ error: 'Not authorized to access this profile' });
+  }
 
   try {
     let result;
@@ -314,6 +323,9 @@ router.put('/:id/:role/password', validate(passwordChangeSchema), async (req, re
   const { id, role } = req.params;
   const { current_password, new_password } = req.validatedBody;
   const authUser = req.jwtUser;
+  if (!authUser || authUser.role !== role || String(authUser.id) !== String(parseInt(id, 10))) {
+    return res.status(403).json({ error: 'You can only change your own password' });
+  }
 
   // Determine the table name based on role
   let tableName;

@@ -129,116 +129,76 @@ input {
 
 /* Mobile Layout Optimizations */
 @media (max-width: 768px) {
-  html, body {
-    font-size: 13px !important;
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  .user-container,
+  .admin-container,
+  .staff-container {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    max-height: none;
+    overflow: hidden;
+  }
+
+  .app-viewport-wrapper {
+    height: 100vh;
+    height: 100dvh;
+    min-width: 0;
   }
 
   .main-content,
   .admin-content,
-  .staff-content {
-    padding: 0 8px 20px;
+  .staff-content,
+  .app-scroll-content {
+    padding: 12px 14px calc(20px + env(safe-area-inset-bottom));
     width: 100%;
-    max-width: 100vw;
-  }
-
-  /* Compact button sizes on mobile */
-  button:not(.sidebar-toggle):not(.header-btn):not(.notification-btn):not(.profile-btn) {
-    font-size: 11px !important;
-  }
-
-  h1, .h1 {
-    font-size: 17px !important;
-  }
-
-  h2, .h2 {
-    font-size: 15px !important;
-  }
-
-  h3, .h3 {
-    font-size: 13.5px !important;
-  }
-
-  h4, .h4 {
-    font-size: 12px !important;
-  }
-
-  p, span, label, td, th {
-    font-size: 11px;
-  }
-
-  .page-container h1,
-  .page-title {
-    font-size: 16px !important;
-    margin-bottom: 12px !important;
-  }
-
-  /* Universal Mobile Modal Optimizations */
-  [class*="-modal-overlay"],
-  .modal-overlay {
-    padding: 10px !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-
-  [class*="-modal-overlay"] > div:not([class*="-backdrop"]),
-  [class*="-modal"],
-  .modal-content,
-  .modal-container {
-    width: 95vw !important;
-    max-width: 95vw !important;
-    max-height: 88vh !important;
-    border-radius: 12px !important;
-    margin: 0 auto !important;
-    overflow-y: auto !important;
+    max-width: 100%;
+    min-width: 0;
     -webkit-overflow-scrolling: touch;
   }
 
-  [class*="-modal-header"],
-  .modal-header {
-    padding: 10px 14px !important;
+  .page-layout-container,
+  .adm-reports-container,
+  .admin-page-container,
+  .page-container {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
-  [class*="-modal-title"],
-  .modal-title {
-    font-size: 14px !important;
+  .adm-reports-container,
+  .adm-dashboard-container {
+    min-height: 0;
   }
 
-  [class*="-modal-body"],
-  [class*="-body"],
-  .modal-body {
-    padding: 12px 14px !important;
-    font-size: 12px !important;
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .main-content,
+  .admin-content,
+  .staff-content,
+  .app-scroll-content {
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
-  [class*="-modal-footer"],
-  [class*="-modal-actions"],
-  .modal-footer {
-    padding: 10px 14px !important;
-    gap: 8px !important;
-  }
-
-  [class*="-modal-footer"] button,
-  [class*="-modal-actions"] button,
-  .modal-footer button {
-    padding: 6px 12px !important;
-    font-size: 11.5px !important;
-    height: auto !important;
-  }
-
-  [class*="-form-group"] label,
-  .form-group label {
-    font-size: 11px !important;
-    margin-bottom: 3px !important;
-  }
-
-  [class*="-form-group"] input,
-  [class*="-form-group"] select,
-  [class*="-form-group"] textarea,
-  .form-group input,
-  .form-group select,
-  .form-group textarea {
-    font-size: 12px !important;
-    padding: 6px 8px !important;
+  .page-container h1 {
+    font-size: clamp(1.35rem, 5vw, 1.75rem);
+    margin-bottom: 16px;
   }
 }
 
@@ -278,4 +238,3 @@ input {
     padding: 0.75rem 0.25rem !important;
   }
 }
-

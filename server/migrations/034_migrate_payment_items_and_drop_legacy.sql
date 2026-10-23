@@ -10,10 +10,13 @@ SELECT
   b.id,
   COALESCE(b.amount, 0)
 FROM payments p
-CROSS JOIN LATERAL jsonb_array_elements_text(p.bill_ids) AS bill_id_text
+CROSS JOIN LATERAL jsonb_array_elements_text(
+  CASE
+    WHEN jsonb_typeof(to_jsonb(p)->'bill_ids') = 'array' THEN to_jsonb(p)->'bill_ids'
+    ELSE '[]'::jsonb
+  END
+) AS bill_id_text
 JOIN bills b ON b.id = CAST(bill_id_text AS INTEGER)
-WHERE p.bill_ids IS NOT NULL
-  AND jsonb_typeof(p.bill_ids) = 'array'
 ON CONFLICT DO NOTHING;
 
 -- Migrate violation_ids (JSONB) to payment_items
@@ -24,10 +27,13 @@ SELECT
   v.id,
   COALESCE(v.penalty, 0)
 FROM payments p
-CROSS JOIN LATERAL jsonb_array_elements_text(p.violation_ids) AS viol_id_text
+CROSS JOIN LATERAL jsonb_array_elements_text(
+  CASE
+    WHEN jsonb_typeof(to_jsonb(p)->'violation_ids') = 'array' THEN to_jsonb(p)->'violation_ids'
+    ELSE '[]'::jsonb
+  END
+) AS viol_id_text
 JOIN violations v ON v.id = CAST(viol_id_text AS INTEGER)
-WHERE p.violation_ids IS NOT NULL
-  AND jsonb_typeof(p.violation_ids) = 'array'
 ON CONFLICT DO NOTHING;
 
 -- Migrate bill_reference (CSV) for any remaining references not already in payment_items
@@ -39,7 +45,7 @@ SELECT DISTINCT
   CASE WHEN ref LIKE 'V -%' THEN v.id ELSE b.id END,
   COALESCE(CASE WHEN ref LIKE 'V -%' THEN v.penalty ELSE b.amount END, 0)
 FROM payments p
-CROSS JOIN LATERAL regexp_split_to_table(COALESCE(p.bill_reference, ''), '\s*,\s*') AS ref
+CROSS JOIN LATERAL regexp_split_to_table(COALESCE(to_jsonb(p)->>'bill_reference', ''), '\s*,\s*') AS ref
 LEFT JOIN bills b ON b.bill_reference = ref
 LEFT JOIN violations v ON v.reference_number = ref
 WHERE ref <> ''

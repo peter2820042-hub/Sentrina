@@ -3,7 +3,7 @@
 
 import express from 'express';
 import pool from '../config/db.js';
-import { requireAdmin } from '../middlewares/auth.js';
+import { requireAdmin, requireAdminOrStaff } from '../middlewares/auth.js';
 
 const router = express.Router();
 
@@ -44,7 +44,7 @@ const getDashboardStats = async () => {
 };
 
 // ============ GET DASHBOARD STATS ============
-router.get('/stats', async (req, res) => {
+router.get('/stats', requireAdminOrStaff, async (req, res) => {
   try {
     res.json(await getDashboardStats());
   } catch (error) {
@@ -55,7 +55,7 @@ router.get('/stats', async (req, res) => {
 
 // ============ GET AGGREGATED DASHBOARD DATA ============
 // Single endpoint for all dashboard chart/KPI data to reduce API calls
-router.get('/data', async (req, res) => {
+router.get('/data', requireAdminOrStaff, async (req, res) => {
   try {
     const [stats, bills, payments, violations, residents, payerRankings, residentsByBlockRes, residentAgeGroupsRes] = await Promise.all([
       getDashboardStats(),
@@ -362,7 +362,6 @@ router.delete('/clear-all-data', requireAdmin, async (req, res) => {
           password_reset_tokens,
           staffs,
           household_members,
-          vehicles,
           violations,
           payments,
           bills,
@@ -390,7 +389,7 @@ router.delete('/clear-all-data', requireAdmin, async (req, res) => {
 
 // ============ GET PA CENTER FINANCIAL SUMMARY ============
 // Combined financial summary from bills and payments (for both staff and admin)
-router.get('/pa-center', async (req, res) => {
+router.get('/pa-center', requireAdminOrStaff, async (req, res) => {
   try {
     // Get total billed from bills table
     const billedResult = await pool.query('SELECT COALESCE(SUM(amount), 0) as total FROM bills');

@@ -242,24 +242,6 @@ CREATE TABLE IF NOT EXISTS public.staffs (
 );
 
 -- --------------------------------------------------------------------------
--- Table: vehicles
--- --------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.vehicles (
-    id INTEGER NOT NULL DEFAULT nextval('vehicles_id_seq'::regclass),
-    homeowner_id INTEGER NOT NULL,
-    model VARCHAR(255),
-    plate_number VARCHAR(50),
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    deleted_at TIMESTAMP WITHOUT TIME ZONE,
-    make_model_color VARCHAR(255),
-    cs_number VARCHAR(50),
-    type VARCHAR(100),
-    color VARCHAR(100),
-    PRIMARY KEY (id)
-);
-
--- --------------------------------------------------------------------------
 -- Table: violation_reports
 -- --------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.violation_reports (
@@ -319,9 +301,6 @@ DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_payments_homeowner') THEN
         ALTER TABLE public.payments ADD CONSTRAINT fk_payments_homeowner FOREIGN KEY (homeowner_id) REFERENCES public.homeowners (id) ON DELETE CASCADE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_vehicles_homeowner') THEN
-        ALTER TABLE public.vehicles ADD CONSTRAINT fk_vehicles_homeowner FOREIGN KEY (homeowner_id) REFERENCES public.homeowners (id) ON DELETE CASCADE;
-    END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_violations_homeowner') THEN
         ALTER TABLE public.violations ADD CONSTRAINT fk_violations_homeowner FOREIGN KEY (homeowner_id) REFERENCES public.homeowners (id) ON DELETE CASCADE;
     END IF;
@@ -376,9 +355,6 @@ CREATE INDEX IF NOT EXISTS idx_staffs_phone ON public.staffs USING btree (phone)
 CREATE INDEX IF NOT EXISTS idx_staffs_position ON public.staffs USING btree ("position");
 CREATE INDEX IF NOT EXISTS idx_staffs_status ON public.staffs USING btree (status);
 CREATE UNIQUE INDEX IF NOT EXISTS staffs_username_key ON public.staffs USING btree (username);
-CREATE INDEX IF NOT EXISTS idx_vehicles_deleted ON public.vehicles USING btree (deleted_at) WHERE (deleted_at IS NULL);
-CREATE INDEX IF NOT EXISTS idx_vehicles_homeowner ON public.vehicles USING btree (homeowner_id);
-CREATE UNIQUE INDEX IF NOT EXISTS uk_vehicles_plate_number ON public.vehicles USING btree (plate_number);
 CREATE INDEX IF NOT EXISTS idx_violation_reports_created_at ON public.violation_reports USING btree (created_at);
 CREATE INDEX IF NOT EXISTS idx_violation_reports_lot_block ON public.violation_reports USING btree (lot_number, block);
 CREATE INDEX IF NOT EXISTS idx_violation_reports_status ON public.violation_reports USING btree (status);
@@ -386,4 +362,3 @@ CREATE INDEX IF NOT EXISTS idx_violations_date_issued ON public.violations USING
 CREATE INDEX IF NOT EXISTS idx_violations_deleted_at ON public.violations USING btree (deleted_at);
 CREATE INDEX IF NOT EXISTS idx_violations_homeowner_id ON public.violations USING btree (homeowner_id);
 CREATE INDEX IF NOT EXISTS idx_violations_status ON public.violations USING btree (status);
-

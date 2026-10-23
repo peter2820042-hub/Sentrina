@@ -2,11 +2,13 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import './Payment.css';
 
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
+import AdvancePaymentModal from '../../components/modals/AdvancePaymentModal';
 import PageHeader from '../../layouts/PageHeader';
 import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { usePayments } from '../../hooks/usePayments';
+import { useBilling } from '../../hooks/useBilling';
 
 import { PaymentsIcon } from '../../assets/Icons';
 import '../../components/cards/AccountsCards.css';
@@ -30,10 +32,13 @@ const formatDate = (dateString) => {
 
 function StaffPayment() {
   const { payments, loading, error, totalPages, totalCount, fetchPayments } = usePayments();
+  const { residents, fetchResidents } = useBilling();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [viewMode, setViewMode] = useState('grid');
+  const [exporting, setExporting] = useState(false);
+  const [showAdvanceModal, setShowAdvanceModal] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMethod, setFilterMethod] = useState('');
@@ -44,6 +49,10 @@ function StaffPayment() {
 
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
+
+  useEffect(() => {
+    fetchResidents();
+  }, [fetchResidents]);
 
   useEffect(() => {
     const loadPayments = () => fetchPayments({
@@ -80,6 +89,70 @@ function StaffPayment() {
     setShowViewModal(true);
   };
 
+  const exportToCSV = () => {
+    setExporting(true);
+    try {
+      const headers = [
+        'Payment ID', 'Block / Lot', 'Resident', 'Bill Reference',
+        'Gross Amount', 'Payment Method', 'Fee', 'Net Amount',
+        'PayMongo Transaction ID', 'Payment Date', 'Status', 'Approved Date'
+      ];
+      const escapeCsv = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+      const rows = payments.map((payment) => {
+        const gross = Number(payment.grossAmount || payment.totalAmount || payment.amount || 0);
+        const fee = Number(payment.feeAmount || payment.paymongoFeeAmount || 0);
+        const blockLot = payment.block && payment.lotNumber
+          ? `Blk ${payment.block} Lot ${payment.lotNumber}`
+          : payment.lotNumber || '';
+        return [
+          `PAY-${payment.paymentId || payment.id}`,
+          blockLot,
+          payment.residentName || '',
+          payment.billReference || '',
+          gross,
+          payment.paymentMethod || '',
+          fee,
+          payment.netAmount ?? gross - fee,
+          payment.paymongoPaymentId || payment.paymongoCheckoutSessionId || '',
+          payment.paymentDate || '',
+          payment.status || '',
+          payment.approvedDate || ''
+        ].map(escapeCsv).join(',');
+      });
+      const blob = new Blob([[headers.map(escapeCsv).join(','), ...rows].join('\n')], {
+        type: 'text/csv;charset=utf-8;'
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `payments-${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const stats = useMemo(() => {
+    const paidPayments = payments.filter((payment) => {
+      const status = payment.status?.toLowerCase();
+      return status === 'paid' || status === 'approved';
+    });
+    const getAmount = (payment) => parseFloat(payment.amount) || 0;
+    const totalCollections = paidPayments.reduce((sum, payment) => sum + getAmount(payment), 0);
+    const totalCash = paidPayments
+      .filter((payment) => {
+        const method = (payment.paymentMethod || '').toLowerCase();
+        return !method.includes('gcash') && (method.includes('cash') || method === 'cash');
+      })
+      .reduce((sum, payment) => sum + getAmount(payment), 0);
+    const totalOnline = paidPayments
+      .filter((payment) => (payment.paymentMethod || '').toLowerCase().includes('gcash'))
+      .reduce((sum, payment) => sum + getAmount(payment), 0);
+
+    return { totalCollections, totalCash, totalOnline, totalTransactions: totalCount };
+  }, [payments, totalCount]);
+
   const getPageNumbers = (currentPage, totalPages) => {
     const pages = [];
     const showEllipsis = totalPages > 7;
@@ -109,6 +182,43 @@ function StaffPayment() {
 
   return (
     <div className="adm-reports-container">
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+        gap: '12px',
+        marginBottom: '16px'
+      }}>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Collections</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>{formatCurrency(stats.totalCollections)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Verified page receipts</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Cash Payments (OTC)</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(stats.totalCash)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Over-the-counter settlements</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Online / GCash (PayMongo)</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>{formatCurrency(stats.totalOnline)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Digital gateway transactions</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Transactions</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{stats.totalTransactions}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Recorded payment entries</div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px', gap: '8px' }}>
+        <Button variant="secondary" onClick={exportToCSV} disabled={exporting || payments.length === 0}>
+          {exporting ? 'Exporting...' : 'Export CSV'}
+        </Button>
+        <Button variant="success" onClick={() => setShowAdvanceModal(true)}>
+          Advance Payment
+        </Button>
+      </div>
+
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -237,6 +347,15 @@ function StaffPayment() {
         formatCurrency={formatCurrency}
         formatDate={formatDate}
         onClose={() => setShowViewModal(false)}
+      />
+      <AdvancePaymentModal
+        show={showAdvanceModal}
+        onClose={() => setShowAdvanceModal(false)}
+        residents={residents}
+        onSuccess={() => {
+          fetchResidents();
+          window.dispatchEvent(new Event('dashboard_update'));
+        }}
       />
     </div>
   );

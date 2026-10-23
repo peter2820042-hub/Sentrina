@@ -306,7 +306,7 @@ body {
     font-size: 18px;
   }
   .nav-links > a.nav-link:first-child {
-    display: none; /* hide redundant HOME link */
+    display: none;
   }
   .nav-links {
     gap: 12px;
