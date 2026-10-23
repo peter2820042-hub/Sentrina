@@ -2,15 +2,15 @@ import React, { useState, useEffect, useMemo } from 'react';
 
 import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import './Violations.css';
-import { CreateViolationModal } from '../../components/modals/UnifiedCreateModal';
+import CreateViolationModal from '../../components/modals/CreateViolationModal';
 import ViolationTable from '../../components/table/ViolationTable';
 import SearchFilter from '../../components/shared/SearchFilter';
-import { ViewViolationsModal } from '../../components/modals/UnifiedViewModal';
+import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
 import PayViolationModal from '../../components/modals/PayViolationModal';
 import PageHeader from '../../layouts/PageHeader';
 import ConfirmDialog from './ConfirmDialog';
-import { ReviewViolationReportModal } from '../modals/UnifiedReviewModal';
-import { ViewReportedViolationModal } from '../modals/UnifiedViewModal';
+import ReviewViolationReportModal from '../modals/ReviewViolationReportModal';
+import ViewReportedViolationModal from '../modals/ViewReportedViolationModal';
 import { ViolationsCardGrid } from '../cards/OperationsCards';
 import '../cards/AccountsCards.css';
 

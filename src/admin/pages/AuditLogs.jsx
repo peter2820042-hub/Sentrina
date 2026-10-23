@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { format, parseISO } from 'date-fns';
 import './AuditLogs.css';
 import AuditLogTable from '../../components/table/AuditLogTable';
-import { ViewAuditLogsModal } from '../../components/modals/UnifiedViewModal';
+import ViewAuditLogsModal from '../../components/modals/ViewAuditLogsModal';
 import PageHeader from '../../layouts/PageHeader';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';

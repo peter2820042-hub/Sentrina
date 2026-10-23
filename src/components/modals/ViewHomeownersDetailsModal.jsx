@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import './ViewHomeownersDetailsModal.css';
 import Button from '../buttons/Button';
-import { ViewBillsModal, ViewPaymentModal } from './UnifiedViewModal';
+import ViewBillsModal from './ViewBillsModal';
+import ViewPaymentModal from './ViewPaymentModal';
 import PayBillModal from './PayBillModal';
 import { useBilling } from '../../hooks/useBilling';
 

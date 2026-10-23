@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import UnifiedTable from '../../components/table/UnifiedTable';
-import '../../components/modals/UnifiedCreateModal.css';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import './Emergency.css';
 import PageHeader from '../../layouts/PageHeader';
-import { ViewEmergencyModal } from '../../components/modals/UnifiedViewModal';
+import ViewEmergencyModal from '../../components/modals/ViewEmergencyModal';
 import '../../components/cards/OperationsCards.css';
 import { EmergencyIcon, AlertBellIcon } from '../../assets/Icons';
 import { useToast } from '../../contexts/ToastContext';

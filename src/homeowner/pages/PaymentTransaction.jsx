@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
 import SearchFilter from '../../components/shared/SearchFilter';
-import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
+import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
 import '../../components/table/Table.css';
 import '../../components/cards/OperationsCards.css';

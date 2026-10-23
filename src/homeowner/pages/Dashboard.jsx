@@ -15,7 +15,7 @@ import {
 import './Dashboard.css';
 import '../../components/dashboard/DashboardCharts.css';
 import KpiCards from '../../components/dashboard/KpiCards';
-import { ChangeHouseModal } from '../../components/modals/UnifiedChangeModal';
+import ChangeHouseModal from '../../components/modals/ChangeHouseModal';
 import { useToast } from '../../contexts/ToastContext';
 
 function Dashboard({ user }) {

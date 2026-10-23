@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import './Payment.css';
 
-import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
+import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PageHeader from '../../layouts/PageHeader';
 import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
 import Button from '../../components/buttons/Button';

@@ -2,11 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 
 import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import NotifyUnpaidButton from '../buttons/NotifyUnpaidButton';
-import { CreateBillModal } from '../../components/modals/UnifiedCreateModal';
+import CreateBillModal from '../../components/modals/CreateBillModal';
 import BillingTable from '../../components/table/BillingTable';
 import SearchFilter from '../../components/shared/SearchFilter';
-import { ViewBillsModal } from '../../components/modals/UnifiedViewModal';
-import { ViewPaymentModal } from '../../components/modals/UnifiedViewModal';
+import ViewBillsModal from '../../components/modals/ViewBillsModal';
+import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PayBillModal from '../../components/modals/PayBillModal';
 import AdvancePaymentModal from '../../components/modals/AdvancePaymentModal';
 import { BillsCardGrid } from '../cards/OperationsCards';

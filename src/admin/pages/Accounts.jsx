@@ -1,14 +1,14 @@
 import React, { useState, useMemo } from 'react';
 
 import './Accounts.css';
-import { CreateHomeownerModal } from '../../components/modals/UnifiedCreateModal';
+import CreateHomeownerModal from '../../components/modals/CreateHomeownerModal';
 import HomeownerTable from '../../components/table/HomeownerTable';
 import ViewHomeownersDetailsModal from '../../components/modals/ViewHomeownersDetailsModal';
-import { ViewSignedAccountModal } from '../../components/modals/UnifiedViewModal';
-import { ChangeCredentialsModal } from '../../components/modals/UnifiedChangeModal';
+import ViewSignedAccountModal from '../../components/modals/ViewSignedAccountModal';
+import ChangeCredentialsModal from '../../components/modals/ChangeCredentialsModal';
 import StaffTable from '../../components/table/StaffTable';
 import SignedAccountsTable from '../../components/table/SignedAccountsTable';
-import { CreateStaffModal } from '../../components/modals/UnifiedCreateModal';
+import CreateStaffModal from '../../components/modals/CreateStaffModal';
 import Button from '../../components/buttons/Button';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';

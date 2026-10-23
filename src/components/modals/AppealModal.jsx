@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import './UnifiedCreateModal.css';
-import './UnifiedViewModal.css';
+import './AppealModal.css';
+
 
 export default function AppealModal({ isOpen, onClose, violation, onAppealSuccess }) {
   const [reason, setReason] = useState('');
