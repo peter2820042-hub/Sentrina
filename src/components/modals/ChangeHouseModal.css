@@ -698,3 +698,283 @@
     justify-content: flex-end;
   }
 }
+
+/* ------------------------------------------------------------
+   ChangeHouseModal Specific Layout Styles
+   ------------------------------------------------------------ */
+.ahm-modal {
+  max-width: 560px !important;
+}
+
+.ahm-form-body {
+  padding: 16px 20px !important;
+  gap: 16px !important;
+}
+
+.ahm-form-section {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ahm-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 8px;
+}
+
+.ahm-section-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-weight: 800;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #bfdbfe;
+  flex-shrink: 0;
+}
+
+.ahm-section-header h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.ahm-section-header p {
+  display: none;
+}
+
+.ahm-input-disabled {
+  background: #f8fafc !important;
+  color: #64748b !important;
+  border-color: #e2e8f0 !important;
+  cursor: not-allowed;
+  font-family: monospace;
+}
+
+.ahm-req {
+  color: #dc2626;
+  font-weight: 800;
+}
+
+/* Headcount Demographics Grid */
+.census-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.census-input-card {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.census-input-card:focus-within {
+  background: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.census-card-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.census-card-desc {
+  display: none;
+}
+
+.census-number-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  outline: none;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.census-number-input:focus {
+  border-color: #2563eb;
+}
+
+@media (max-width: 520px) {
+  .census-inputs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------------------------------------
+   Modal Container & Explicit Vertical Scroll Fix
+   ------------------------------------------------------------ */
+.ahm-modal {
+  max-width: 580px !important;
+  max-height: 85vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.ahm-modal-header {
+  flex-shrink: 0 !important;
+}
+
+.ahm-modal-form {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.ahm-form-body {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  min-height: 0 !important;
+  padding: 18px 22px !important;
+  gap: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.ahm-modal-actions {
+  flex-shrink: 0 !important;
+  background: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+  padding: 14px 22px !important;
+}
+
+/* ------------------------------------------------------------
+   Standardized Buttons: Close (X), Cancel, & Save Changes
+   ------------------------------------------------------------ */
+.ahm-close-btn {
+  background: transparent !important;
+  border: none !important;
+  color: #94a3b8 !important;
+  cursor: pointer !important;
+  padding: 4px !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 4px !important;
+  transition: all 0.15s ease !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.ahm-close-btn:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.ahm-modal-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+}
+
+.ahm-cancel-btn {
+  height: 36px !important;
+  padding: 0 16px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 4px !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.ahm-cancel-btn:hover {
+  background: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+.ahm-submit-btn {
+  height: 36px !important;
+  padding: 0 20px !important;
+  border: 1px solid #2563eb !important;
+  border-radius: 4px !important;
+  background: #2563eb !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+
+.ahm-submit-btn:hover {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+}
+
+.ahm-submit-btn:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+  background: #94a3b8 !important;
+  border-color: #94a3b8 !important;
+}
+
+/* ------------------------------------------------------------
+   Left-Aligned Verify Text & Right-Aligned Buttons
+   ------------------------------------------------------------ */
+.ahm-modal-actions {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 14px 22px !important;
+}
+
+.ahm-modal-actions::before {
+  content: 'Please verify details before saving' !important;
+  display: block !important;
+  font-size: 11px !important;
+  color: #64748b !important;
+  font-weight: 500 !important;
+}
+
+@media (max-width: 520px) {
+  .ahm-modal-actions::before {
+    display: none !important;
+  }
+}
