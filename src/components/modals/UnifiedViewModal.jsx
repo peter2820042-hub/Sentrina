@@ -135,7 +135,7 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
             <span style={{ fontSize: '11px', color: '#64748b' }}>Statement options</span>
           </div>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            {isUnpaid && onMarkAsPaid && (
+            {isUnpaid && onMarkAsPaid ? (
               <button
                 type="button"
                 style={{
@@ -152,31 +152,32 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
               >
                 Pay Cash
               </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{
+                  padding: '8px 16px',
+                  background: '#ffffff',
+                  color: '#0f172a',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '0px',
+                  fontWeight: 600,
+                  fontSize: '12px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="13" height="13">
+                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                  <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+                <span>Print</span>
+              </button>
             )}
-            <button
-              type="button"
-              onClick={() => window.print()}
-              style={{
-                padding: '8px 16px',
-                background: '#ffffff',
-                color: '#0f172a',
-                border: '1px solid #cbd5e1',
-                borderRadius: '0px',
-                fontWeight: 600,
-                fontSize: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="13" height="13">
-                <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                <rect x="6" y="14" width="12" height="8"></rect>
-              </svg>
-              <span>Print</span>
-            </button>
           </div>
         </div>
       </div>
@@ -340,11 +341,11 @@ function PaymentViewContent({ data: payment, peso, formatDateFn, onClose }) {
               onClick={() => window.print()}
               style={{
                 padding: '8px 16px',
-                background: '#0B2239',
-                color: '#ffffff',
-                border: 'none',
+                background: '#ffffff',
+                color: '#0f172a',
+                border: '1px solid #cbd5e1',
                 borderRadius: '0px',
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: '12px',
                 cursor: 'pointer',
                 display: 'inline-flex',
