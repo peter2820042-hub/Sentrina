@@ -215,6 +215,7 @@
 .cpay-modal-body,
 .cc-form-body,
 .ap-modal-body,
+.ap-form-body,
 .as-modal-body {
   padding: 18px 22px;
   overflow-y: auto;
@@ -448,6 +449,97 @@
   font-family: monospace;
   font-size: 12.5px;
   cursor: not-allowed;
+}
+
+/* ------------------------------------------------------------
+   5b. Password Input Wrapper & Generate Password Button Styles
+   ------------------------------------------------------------ */
+.cc-label-row,
+.ap-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.cc-gen-btn {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+  line-height: 1;
+}
+
+.cc-gen-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.cc-gen-btn:active {
+  transform: scale(0.98);
+}
+
+.cc-gen-btn svg {
+  color: #2563eb;
+  transition: transform 0.25s ease;
+}
+
+.cc-gen-btn:hover svg {
+  transform: rotate(90deg);
+}
+
+.cc-password-input-wrapper,
+.ap-password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.cc-password-input-wrapper input,
+.ap-password-input-wrapper input {
+  padding-right: 36px !important;
+}
+
+.cc-toggle-pwd,
+.ap-password-toggle-icon {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+  z-index: 2;
+}
+
+.cc-toggle-pwd:hover,
+.ap-password-toggle-icon:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.cc-toggle-pwd svg,
+.ap-password-toggle-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 /* Badges */

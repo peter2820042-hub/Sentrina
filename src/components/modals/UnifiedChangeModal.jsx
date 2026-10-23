@@ -64,7 +64,7 @@ function ChangeHouseModal({ show, houseInfo = null, onClose, onSave, saving = fa
           </div>
           {!isRequired && (
             <button type="button" className="ahm-close-btn" onClick={onClose} aria-label="Close modal">
-              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2.5" fill="none">
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2.5" fill="none">
                 <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />
               </svg>
@@ -371,7 +371,7 @@ function ChangeCredentialsModal({
             <span className="cc-target-subtitle">{displayName} ({displayRole})</span>
           </div>
           <button type="button" className="cc-close-btn" onClick={onClose} aria-label="Close">
-            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -480,14 +480,14 @@ function ChangeCredentialsModal({
 // ChangePasswordModal
 // =============================================================
 const EyeOpenIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
     <circle cx="12" cy="12" r="3" />
   </svg>
 );
 
 const EyeClosedIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
     <line x1="1" y1="1" x2="23" y2="23" />
   </svg>
@@ -592,7 +592,7 @@ function ChangePasswordModal({
             onClick={onClose}
             aria-label="Close modal"
           >
-            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2.5" fill="none">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2.5" fill="none">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -765,7 +765,7 @@ function ChangeProfileModal({
             onClick={onClose}
             aria-label="Close modal"
           >
-            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2.5" fill="none">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2.5" fill="none">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -774,6 +774,7 @@ function ChangeProfileModal({
 
         <form className="ap-modal-form" onSubmit={onSubmit}>
           <div className="ap-form-body">
+            <div className="ap-form-row">
             {fields.map((field) => (
               <div className="ap-form-group" key={field.name}>
                 <label htmlFor={field.name}>
@@ -787,9 +788,10 @@ function ChangeProfileModal({
                 )}
               </div>
             ))}
+            </div>
           </div>
 
-          <div className="ap-modal-actions" style={{ justifyContent: "center" }}>
+          <div className="ap-modal-actions">
             <button type="button" className="ap-cancel-btn" onClick={onClose} disabled={saving}>
               Cancel
             </button>
@@ -835,7 +837,7 @@ function ChangeStaffModal({
             <span className="as-target-subtitle">Update staff contact and account details</span>
           </div>
           <button type="button" className="as-close-btn" onClick={onClose} aria-label="Close modal">
-            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2.5" fill="none">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2.5" fill="none">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
