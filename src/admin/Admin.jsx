@@ -50,7 +50,7 @@ function Admin({ user, onLogout }) {
         />
       )}
       <div ref={sidebarRef} className={sidebarOpen ? 'sidebar-wrapper open' : 'sidebar-wrapper'}>
-        <Sidebar role="admin" />
+        <Sidebar role="admin" onClose={toggleSidebar} />
       </div>
       <div className="app-viewport-wrapper">
         <Header 

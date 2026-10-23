@@ -53,7 +53,7 @@ export default function NotifyUnpaidButton({ onCompleted, className = '' }) {
             <span>Broadcasting...</span>
           </>
         ) : (
-          <span>Notify All Unpaid</span>
+          <span>Notify All</span>
         )}
       </button>
 

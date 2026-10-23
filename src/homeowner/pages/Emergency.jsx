@@ -26,11 +26,12 @@ const STATUS_MAP = {
 function Emergency({ user }) {
   const { showToast } = useToast();
   const [showForm, setShowForm] = useState(false);
+  const defaultLocation = user?.block && user?.lotNumber ? `Block ${user.block} Lot ${user.lotNumber}` : '';
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    priority: 'medium',
-    location: '',
+    priority: 'high',
+    location: defaultLocation,
   });
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +61,8 @@ function Emergency({ user }) {
 
   useEffect(() => {
     fetchReports();
+    window.addEventListener('dashboard_update', fetchReports);
+    return () => window.removeEventListener('dashboard_update', fetchReports);
   }, [user]);
 
   const handleEscape = useCallback(
@@ -105,7 +108,7 @@ function Emergency({ user }) {
       });
 
       if (res.ok) {
-        setFormData({ title: '', description: '', priority: 'medium', location: '' });
+        setFormData({ title: '', description: '', priority: 'high', location: defaultLocation });
         setShowForm(false);
         showToast('success', 'Emergency report submitted successfully. Security and Admin have been alerted.');
         fetchReports();
@@ -349,17 +352,17 @@ function Emergency({ user }) {
                     }}
                   >
                     {[
-                      { label: 'Medical Emergency', val: 'Medical Assistance' },
-                      { label: 'Fire Incident', val: 'Fire Alert' },
-                      { label: 'Security / Intruder', val: 'Security Threat' },
-                      { label: 'Utility / Road Hazard', val: 'Hazard & Obstruction' }
+                      { label: 'Medical Emergency', val: 'Medical Assistance', prio: 'critical' },
+                      { label: 'Fire Incident', val: 'Fire Alert', prio: 'critical' },
+                      { label: 'Security / Intruder', val: 'Security Threat', prio: 'high' },
+                      { label: 'Utility / Road Hazard', val: 'Hazard & Obstruction', prio: 'medium' }
                     ].map((preset) => {
                       const isActive = formData.title === preset.val;
                       return (
                         <button
                           type="button"
                           key={preset.val}
-                          onClick={() => setFormData((prev) => ({ ...prev, title: preset.val }))}
+                          onClick={() => setFormData((prev) => ({ ...prev, title: preset.val, priority: preset.prio }))}
                           style={{
                             padding: '11px 8px',
                             borderRadius: '8px',
@@ -392,18 +395,34 @@ function Emergency({ user }) {
                   />
                 </div>
 
-                {/* Location / Property Details */}
-                <div className="crvm-form-group" style={{ marginBottom: '14px' }}>
-                  <label htmlFor="location">Incident Location <span className="required">*</span></label>
-                  <input
-                    id="location"
-                    type="text"
-                    name="location"
-                    placeholder={`e.g. Block ${user?.block || 1} Lot ${user?.lotNumber || 1}, or Clubhouse Area`}
-                    value={formData.location || (user?.block && user?.lotNumber ? `Block ${user.block} Lot ${user.lotNumber}` : '')}
-                    onChange={handleChange}
-                    required
-                  />
+                {/* Location & Priority Row */}
+                <div className="crvm-form-row" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '12px', marginBottom: '14px' }}>
+                  <div className="crvm-form-group" style={{ marginBottom: 0 }}>
+                    <label htmlFor="location">Incident Location <span className="required">*</span></label>
+                    <input
+                      id="location"
+                      type="text"
+                      name="location"
+                      placeholder={`e.g. Block ${user?.block || 1} Lot ${user?.lotNumber || 1}, or Clubhouse Area`}
+                      value={formData.location}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                  <div className="crvm-form-group" style={{ marginBottom: 0 }}>
+                    <label htmlFor="priority">Severity / Priority <span className="required">*</span></label>
+                    <select
+                      id="priority"
+                      name="priority"
+                      value={formData.priority}
+                      onChange={handleChange}
+                      required
+                    >
+                      {PRIORITY_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 {/* Description */}

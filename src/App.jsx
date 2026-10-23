@@ -55,15 +55,11 @@ function App() {
 
   useEffect(() => {
     if (currentUser) {
-      sessionStorage.setItem('lastPath', location.pathname);
-    }
-  }, [location.pathname, currentUser]);
-
-  useEffect(() => {
-    if (currentUser) {
       const returningFromPayMongo = sessionStorage.getItem('paymongoReturn');
-      if (returningFromPayMongo) {
+      const hasPaymentQuery = location.search.includes('payment_success') || location.search.includes('payment_cancelled') || location.search.includes('payment_error');
+      if (returningFromPayMongo || hasPaymentQuery) {
         sessionStorage.removeItem('paymongoReturn');
+        sessionStorage.setItem('lastPath', location.pathname);
         return;
       }
       const lastPath = sessionStorage.getItem('lastPath');
@@ -80,7 +76,7 @@ function App() {
         navigate(lastPath, { replace: true });
       }
     }
-  }, [currentUser, location.pathname, navigate]);
+  }, [currentUser]);
 
   useEffect(() => {
     if (currentUser) {

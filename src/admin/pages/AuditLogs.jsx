@@ -72,7 +72,7 @@ function AuditLogs() {
   // Reset to page 1 upon filter alteration
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, filterModule, filterRole, filterStatus, filterDate]);
+  }, [searchQuery, filterModule, filterRole, filterStatus, filterGovernanceTier, filterDate]);
 
   // Comprehensive Client-side Filtering
   const filteredLogs = useMemo(() => {
@@ -139,7 +139,7 @@ function AuditLogs() {
 
       return true;
     });
-  }, [logs, searchQuery, filterModule, filterRole, filterStatus, filterDate]);
+  }, [logs, searchQuery, filterModule, filterRole, filterStatus, filterGovernanceTier, filterDate]);
 
   const clearFilters = () => {
     setSearchQuery('');
@@ -285,6 +285,16 @@ function AuditLogs() {
         error={error}
         onView={viewLogDetails}
         title="Audit Logs Ledger"
+        headerRight={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={exportToCSV}
+            disabled={isExportingCSV || filteredLogs.length === 0}
+          >
+            {isExportingCSV ? 'Exporting...' : 'Export CSV'}
+          </Button>
+        }
         currentPage={currentPage}
         totalPages={totalPages}
         rowsPerPage={rowsPerPage}

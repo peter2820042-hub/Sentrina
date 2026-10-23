@@ -110,6 +110,7 @@ function Violations({ user }) {
         showToast('success', data.message || 'Violation report submitted successfully!');
         setShowReportModal(false);
         fetchViolations();
+        fetchMyReports();
       } else {
         showToast('error', data.error || 'Failed to submit report');
       }
@@ -171,6 +172,40 @@ function Violations({ user }) {
       return matchSearch && matchType && matchStatus && matchDate;
     });
   }, [violations, searchQuery, filterType, filterStatus, filterDate]);
+
+  // Filtered My Submitted Reports
+  const filteredMyReports = useMemo(() => {
+    return myReports.filter((r) => {
+      const q = searchQuery.toLowerCase().trim();
+      const matchSearch =
+        !q ||
+        (r.reference_number && r.reference_number.toLowerCase().includes(q)) ||
+        (r.violation_type && r.violation_type.toLowerCase().includes(q)) ||
+        (r.description && r.description.toLowerCase().includes(q)) ||
+        (r.block && String(r.block).toLowerCase().includes(q)) ||
+        (r.lot_number && String(r.lot_number).toLowerCase().includes(q));
+
+      const matchType = !filterType || (r.violation_type || '').toLowerCase() === filterType.toLowerCase();
+
+      const rawSt = (r.status || 'pending').toLowerCase();
+      const isApproved = rawSt.includes('verified') || rawSt.includes('actioned') || rawSt === 'approved';
+      const matchStatus =
+        !filterStatus ||
+        (filterStatus === 'pending' && !isApproved) ||
+        (filterStatus === 'paid' && isApproved);
+
+      const matchDate = !filterDate || (() => {
+        const dateToCheck = r.incident_date || r.created_at;
+        if (!dateToCheck) return false;
+        const d = new Date(dateToCheck);
+        if (isNaN(d.getTime())) return false;
+        const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return yearMonth === filterDate;
+      })();
+
+      return matchSearch && matchType && matchStatus && matchDate;
+    });
+  }, [myReports, searchQuery, filterType, filterStatus, filterDate]);
 
   const totalItems = filteredViolations.length;
   const totalPages = Math.ceil(totalItems / rowsPerPage) || 1;
@@ -584,15 +619,19 @@ function Violations({ user }) {
               <div className="vt-spinner"></div>
               <span>Fetching your filed reports...</span>
             </div>
-          ) : myReports.length === 0 ? (
+          ) : filteredMyReports.length === 0 ? (
             <div className="acc-empty-card-container">
               <div className="acc-empty-check">✓</div>
-              <h4 className="acc-empty-title">No Filed Reports</h4>
-              <p className="acc-empty-desc">You have not submitted any community violation reports yet.</p>
+              <h4 className="acc-empty-title">{myReports.length === 0 ? 'No Filed Reports' : 'No Matching Reports'}</h4>
+              <p className="acc-empty-desc">
+                {myReports.length === 0
+                  ? 'You have not submitted any community violation reports yet.'
+                  : 'Try clearing your search query or filters.'}
+              </p>
             </div>
           ) : (
             <div className="bv-cards-grid">
-              {myReports.map((report) => {
+              {filteredMyReports.map((report) => {
                 const rawStatus = (report.status || 'pending').toLowerCase();
                 const isApproved = rawStatus.includes('verified') || rawStatus.includes('actioned') || rawStatus === 'approved';
                 const isRejected = rawStatus.includes('dismissed') || rawStatus.includes('rejected');
@@ -740,7 +779,7 @@ function Violations({ user }) {
           violation={appealViolation}
           onClose={() => setAppealViolation(null)}
           onAppealSuccess={() => {
-            showToast('Appeal filed successfully. Ticket is now Under Appeal review.', 'success');
+            showToast('success', 'Appeal filed successfully. Ticket is now Under Appeal review.');
             fetchViolations();
           }}
         />

@@ -45,7 +45,7 @@ const roleConfig = {
   }
 };
 
-const Sidebar = ({ role = 'admin', isDropdown = false }) => {
+const Sidebar = ({ role = 'admin', isDropdown = false, onClose }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
@@ -59,6 +59,7 @@ const Sidebar = ({ role = 'admin', isDropdown = false }) => {
     if (isDropdown) {
       setIsOpen(false);
     }
+    if (onClose) onClose();
   };
 
   const toggleDropdown = () => {
@@ -111,7 +112,7 @@ const Sidebar = ({ role = 'admin', isDropdown = false }) => {
           return (
             <button
               key={item.path}
-              onClick={() => navigate(item.path)}
+              onClick={() => handleItemClick(item.path)}
               className={`nav-item ${isActive ? 'active' : ''}`}
             >
               <span className="nav-icon">{item.icon}</span>

@@ -11,6 +11,7 @@ import KpiCards from '../../components/dashboard/KpiCards';
 
 import { PaymentsIcon } from '../../assets/Icons';
 import '../../components/cards/AccountsCards.css';
+import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('en-PH', {
@@ -155,8 +156,53 @@ function AdminPayments() {
   const startEntry = totalCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
   const endEntry = Math.min(currentPage * itemsPerPage, totalCount);
 
+  const lotOptions = useMemo(() => {
+    if (filterBlock) {
+      return getLotsForBlock(filterBlock).map(l => ({ label: `Lot ${l}`, value: String(l) }));
+    }
+    return Array.from({ length: 59 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }));
+  }, [filterBlock]);
+
   return (
     <div className="adm-reports-container">
+      {/* Financial Collections KPI Strip */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+        gap: '12px',
+        marginBottom: '16px'
+      }}>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Collections</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>{formatCurrency(stats.totalCollections)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Verified page receipts</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Cash Payments (OTC)</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(stats.totalCash)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Over-the-counter settlements</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Online / GCash (PayMongo)</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>{formatCurrency(stats.totalGCash)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Digital gateway transactions</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Transactions</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{stats.totalTransactions}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Recorded payment entries</div>
+        </div>
+      </div>
+
+       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px', gap: '8px' }}>
+         <Button variant="secondary" onClick={exportToCSV} disabled={exporting || payments.length === 0}>
+           {exporting ? 'Exporting...' : 'Export CSV'}
+         </Button>
+         <Button variant="success">
+           Advance Payment
+         </Button>
+       </div>
+
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -171,6 +217,7 @@ function AdminPayments() {
               { label: 'All Methods', value: '' },
               { label: 'Cash', value: 'cash' },
               { label: 'GCash', value: 'gcash' },
+              { label: 'Advance Credit', value: 'advance credit' },
             ]
           },
           {
@@ -190,13 +237,13 @@ function AdminPayments() {
             label: 'Block',
             type: 'select',
             value: filterBlock,
-            onChange: setFilterBlock,
+            onChange: (val) => {
+              setFilterBlock(val);
+              setFilterLot('');
+            },
             options: [
               { label: 'All Blocks', value: '' },
-              { label: 'Block 1', value: '1' },
-              { label: 'Block 2', value: '2' },
-              { label: 'Block 3', value: '3' },
-              { label: 'Block 4', value: '4' },
+              ...RESIDENTIAL_BLOCKS.map(b => ({ label: `Block ${b.block}`, value: String(b.block) }))
             ]
           },
           {
@@ -206,7 +253,7 @@ function AdminPayments() {
             onChange: setFilterLot,
             options: [
               { label: 'All Lots', value: '' },
-              ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+              ...lotOptions
             ]
           },
           {

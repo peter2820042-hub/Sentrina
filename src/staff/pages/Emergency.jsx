@@ -91,8 +91,13 @@ function Emergency({ user }) {
 
   useEffect(() => {
     fetchAlerts(isArchiveMode);
-    const interval = setInterval(() => fetchAlerts(isArchiveMode), 15000);
-    return () => clearInterval(interval);
+    const handleUpdate = () => fetchAlerts(isArchiveMode);
+    window.addEventListener('dashboard_update', handleUpdate);
+    const interval = setInterval(() => fetchAlerts(isArchiveMode), 30000);
+    return () => {
+      window.removeEventListener('dashboard_update', handleUpdate);
+      clearInterval(interval);
+    };
   }, [fetchAlerts, isArchiveMode]);
 
   const handleAcknowledge = async (id) => {
@@ -157,7 +162,6 @@ function Emergency({ user }) {
           });
           if (res.ok) {
             setAlerts((prev) => prev.filter((a) => a.id !== alert.id));
-            setTotalCount((prev) => Math.max(0, prev - 1));
             showToast('deleted', 'Incident removed successfully', { title: 'Removed' });
           } else {
             const errData = await res.json().catch(() => ({}));
@@ -189,7 +193,6 @@ function Emergency({ user }) {
           });
           if (res.ok) {
             setAlerts((prev) => prev.filter((a) => a.id !== alert.id));
-            setTotalCount((prev) => Math.max(0, prev - 1));
             showToast('success', 'Incident restored successfully');
           } else {
             const errData = await res.json().catch(() => ({}));
@@ -439,6 +442,19 @@ function Emergency({ user }) {
         onDelete={handleDeleteAlert}
         onRestore={handleRestoreAlert}
         showRestore={isArchiveMode}
+        headerRight={
+          <Button
+            size="sm"
+            active={isArchiveMode}
+            variant={isArchiveMode ? 'primary' : 'secondary'}
+            onClick={() => {
+              setIsArchiveMode((prev) => !prev);
+              setCurrentPage(1);
+            }}
+          >
+            {isArchiveMode ? 'Back' : 'Archive'}
+          </Button>
+        }
       />
 
       {/* View Emergency Details Modal */}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
-import Button from '../../components/buttons/Button';
+import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import './Accounts.css';
 import CreateHomeownerModal from '../../components/modals/CreateHomeownerModal';
 import HomeownerTable from '../../components/table/HomeownerTable';
@@ -40,7 +40,7 @@ function Accounts() {
   const [signedAccounts, setSignedAccounts] = useState([]);
   const [signedAccountsLoading, setSignedAccountsLoading] = useState(true);
   const [accountTab, setAccountTab] = useState('homeowners');
-  const [approvalSubTab, setApprovalSubTab] = useState('pending');
+  const [approvalSubTab, setApprovalSubTab] = useState('all');
   const [selectedSignedAccount, setSelectedSignedAccount] = useState(null);
   const [showViewSignedAccount, setShowViewSignedAccount] = useState(false);
   const [selectedSignedAccountForView, setSelectedSignedAccountForView] = useState(null);
@@ -58,6 +58,7 @@ function Accounts() {
     setFilterLot('');
     setFilterOwnership('');
     setFilterPriority('');
+    setApprovalSubTab('all');
   };
 
 // Staff directory is strictly Read-Only Gate Lookup
@@ -428,68 +429,12 @@ function Accounts() {
   }, [signedAccounts, searchQuery, filterBlock, filterLot]);
 
   const displayedSignedAccounts = useMemo(() => {
-    return filteredSignedAccounts;
-  }, [filteredSignedAccounts]);
+    if (!approvalSubTab || approvalSubTab === 'all') return filteredSignedAccounts;
+    return filteredSignedAccounts.filter(acc => (acc.status || 'pending').toLowerCase() === approvalSubTab.toLowerCase());
+  }, [filteredSignedAccounts, approvalSubTab]);
 
   return (
     <div className="adm-reports-container">
-      <div className="account-tabs-row">
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <Button
-            active={accountTab === 'homeowners'}
-            variant={accountTab === 'homeowners' ? 'primary' : 'secondary'}
-            count={residents.length}
-            onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            Homeowners
-          </Button>
-          <Button
-            active={accountTab === 'approvals'}
-            variant={accountTab === 'approvals' ? 'primary' : 'secondary'}
-            count={signedAccounts.length}
-            onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            Registrations & Approvals
-          </Button>
-        </div>
-
-        {accountTab === 'approvals' && selectedSignedAccount && (
-          <div className="account-actions">
-            <button
-              className="account-action-btn approve"
-              onClick={() => { handleApprove(selectedSignedAccount); setSelectedSignedAccount(null); }}
-            >
-              Approve Selected
-            </button>
-            <button
-              className="account-action-btn reject"
-              onClick={() => { handleReject(selectedSignedAccount); setSelectedSignedAccount(null); }}
-            >
-              Reject Selected
-            </button>
-          </div>
-        )}
-
-        <div className="account-top-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center', marginLeft: 'auto' }}>
-          <Button onClick={() => setShowModal(true)}>
-            Create Homeowner
-          </Button>
-        </div>
-      </div>
-
-      <PageHeader
-        icon={
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-        }
-        title="Accounts Management"
-        subtitle="Manage homeowner accounts and registration approvals"
-      />
-
       {/* #15 Subdivision Occupancy, Population & Vulnerability Census Summary */}
       {accountTab === 'homeowners' && (
         <div
@@ -555,6 +500,57 @@ function Accounts() {
         </div>
       )}
 
+      <div className="account-tabs-row">
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <Button
+            active={accountTab === 'homeowners'}
+            variant={accountTab === 'homeowners' ? 'primary' : 'secondary'}
+            count={residents.length}
+            onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); clearFilters(); }}
+          >
+            Homeowners
+          </Button>
+          <Button
+            active={accountTab === 'approvals'}
+            variant={accountTab === 'approvals' ? 'primary' : 'secondary'}
+            count={signedAccounts.length}
+            onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); clearFilters(); }}
+          >
+            Registrations & Approvals
+          </Button>
+        </div>
+
+        {accountTab === 'approvals' && selectedSignedAccount && (
+          <div className="account-actions">
+            <button
+              className="account-action-btn approve"
+              onClick={() => { handleApprove(selectedSignedAccount); setSelectedSignedAccount(null); }}
+            >
+              Approve Selected
+            </button>
+            <button
+              className="account-action-btn reject"
+              onClick={() => { handleReject(selectedSignedAccount); setSelectedSignedAccount(null); }}
+            >
+              Reject Selected
+            </button>
+          </div>
+        )}
+
+        <div className="account-top-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center', marginLeft: 'auto' }}>
+          <Button onClick={() => setShowModal(true)}>
+            Create Homeowner
+          </Button>
+        </div>
+      </div>
+
+      {/* View Mode Toggle Bar */}
+      <ViewModeToggle
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        showArchive={false}
+      />
+
       {/* Unified Search Filter with Dynamic Blocks & Lots */}
       <SearchFilter
         searchQuery={searchQuery}
@@ -588,6 +584,22 @@ function Accounts() {
               ...availableLots.map(l => ({ label: `Lot ${l}`, value: l }))
             ]
           },
+          ...(accountTab === 'approvals'
+            ? [
+                {
+                  label: 'Approval Status',
+                  type: 'select',
+                  value: approvalSubTab,
+                  onChange: setApprovalSubTab,
+                  options: [
+                    { label: `All Applications (${signedAccounts.length})`, value: 'all' },
+                    { label: `Pending Review (${pendingCount})`, value: 'pending' },
+                    { label: `Approved (${approvedCount})`, value: 'approved' },
+                    { label: `Rejected (${rejectedCount})`, value: 'rejected' }
+                  ]
+                }
+              ]
+            : []),
           ...(accountTab === 'homeowners'
             ? [
                 {

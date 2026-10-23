@@ -349,6 +349,41 @@ function BillingPage({ user, role }) {
     return () => { cancelled = true; };
   }, [showCreateModal, billMode, formData.billingPeriod, formData.amount, formData.billType, genBlock]);
 
+  useEffect(() => {
+    if (!showCreateModal || billMode !== 'single' || editingBill || !formData.block || !formData.lotNumber || !formData.billType || !formData.billingPeriod) {
+      setDuplicateExists(false);
+      setDuplicateBill(null);
+      return;
+    }
+    let cancelled = false;
+    const checkSingleDuplicate = async () => {
+      try {
+        setCheckingDuplicate(true);
+        const dupParams = new URLSearchParams({
+          block: formData.block,
+          lotNumber: formData.lotNumber,
+          billType: formData.billType,
+          billingPeriod: formData.billingPeriod
+        });
+        const res = await fetch(`/api/bills/check-duplicate?${dupParams.toString()}`);
+        const data = await res.json();
+        if (!cancelled && res.ok) {
+          setDuplicateExists(!!data.exists || (typeof data.count === 'number' && data.count > 0));
+          setDuplicateBill(data.bill || (data.exists || data.count > 0 ? { id: data.billId || 'Existing', billReference: data.billReference } : null));
+        }
+      } catch {
+        if (!cancelled) {
+          setDuplicateExists(false);
+          setDuplicateBill(null);
+        }
+      } finally {
+        if (!cancelled) setCheckingDuplicate(false);
+      }
+    };
+    checkSingleDuplicate();
+    return () => { cancelled = true; };
+  }, [showCreateModal, billMode, editingBill, formData.block, formData.lotNumber, formData.billType, formData.billingPeriod]);
+
   const handleGenerateDues = async () => {
     if (!formData.billingPeriod || !formData.dueDate || !formData.amount) return;
     setGenerating(true);
@@ -604,14 +639,6 @@ function BillingPage({ user, role }) {
 
   return (
     <div className="adm-reports-container">
-      <PageHeader
-        icon={
-          <BillingIcon />
-        }
-        title="Billing"
-        subtitle="Manage resident bills, payments, and financial records"
-      />
-
       {/* Minimalist Financial Summary Strip */}
       <div style={{
         display: 'grid',
@@ -648,30 +675,24 @@ function BillingPage({ user, role }) {
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         showArchive={false}
-        rightActions={
-          <>
-            <Button variant="secondary" onClick={handleExportCsv}>
-              Export CSV
-            </Button>
-            <NotifyUnpaidButton onCompleted={fetchBills} />
-            {(isAdmin || role === 'staff') && (
-              <>
-                <Button
-                  onClick={() => setShowAdvanceModal(true)}
-                  variant="success"
-                >
-                  Accept Advance Payment
-                </Button>
-                <Button variant="secondary" onClick={openAddBillModal}>
-                  Create Bill
-                </Button>
-                <Button onClick={openGenerateModal}>
-                  Generate Monthly Dues
-                </Button>
-              </>
-            )}
-          </>
-        }
+         rightActions={
+           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', background: 'transparent', padding: '8px 12px', borderRadius: '8px' }}>
+             <Button variant="secondary" onClick={handleExportCsv}>
+               Export CSV
+             </Button>
+             <NotifyUnpaidButton onCompleted={fetchBills} />
+             {(isAdmin || role === 'staff') && (
+               <>
+                 <Button variant="secondary" onClick={openAddBillModal}>
+                   Create Bill
+                 </Button>
+                 <Button onClick={openGenerateModal}>
+                   Generate Bills
+                 </Button>
+               </>
+             )}
+           </div>
+         }
       />
 
       <SearchFilter
@@ -769,6 +790,7 @@ function BillingPage({ user, role }) {
         formatCurrency={formatCurrency}
         formatDate={formatDate}
         onView={viewBillDetails}
+        onEdit={openEditModal}
         onDelete={handleDeleteBill}
         onRestore={handleRestoreBill}
         showDelete={true}
@@ -853,7 +875,7 @@ function BillingPage({ user, role }) {
       />
 
       <CreateBillModal
-        show={showCreateModal}
+        show={showCreateModal || showEditModal}
         formData={formData}
         onInputChange={handleInputChange}
         onBlockChange={handleBlockChange}
@@ -863,8 +885,9 @@ function BillingPage({ user, role }) {
         uniqueBlocks={uniqueBlocks}
         filteredResidents={filteredResidents}
         billTypes={billTypes}
-        submitText={billMode === 'batch' ? 'Generate' : 'Create'}
-        mode={billMode}
+        editingBill={editingBill}
+        submitText={editingBill ? 'Save Changes' : (billMode === 'batch' ? 'Generate' : 'Create')}
+        mode={editingBill ? 'single' : billMode}
         checkingDuplicate={checkingDuplicate}
         duplicateExists={duplicateExists}
         duplicateBill={duplicateBill}

@@ -17,6 +17,7 @@ import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivision
 
 import { useViolations } from '../../hooks/useViolations';
 import { useViolationReports } from '../../hooks/useViolationReports';
+import { useToast } from '../../contexts/ToastContext';
 
 const violationTypes = [
   'Illegal Parking',
@@ -29,6 +30,7 @@ const violationTypes = [
 ];
 
 function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArchive = null }) {
+  const { showToast } = useToast();
   const effectiveRole = role || (() => {
     try {
       const stored = sessionStorage.getItem('user');
@@ -279,11 +281,11 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     if (!formData.image) {
-      alert('Please attach photo evidence / proof');
+      showToast('error', 'Please attach photo evidence / proof');
       return;
     }
     if (!formData.description || !formData.description.trim()) {
-      alert('Description is required');
+      showToast('error', 'Description is required');
       return;
     }
     setSubmitting(true);
@@ -733,19 +735,24 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
       />
 
       <CreateViolationModal
-        show={showAddModal}
+        show={showAddModal || showEditModal}
         formData={formData}
         onInputChange={handleChange}
         onBlockChange={handleBlockChange}
         onLotChange={handleLotChange}
-        onSubmit={handleAddSubmit}
-        onClose={() => setShowAddModal(false)}
+        onSubmit={showEditModal ? handleUpdateSubmit : handleAddSubmit}
+        onClose={() => {
+          setShowAddModal(false);
+          setShowEditModal(false);
+          setSelectedViolation(null);
+        }}
         loading={submitting}
         uniqueBlocks={uniqueBlocks}
         filteredResidents={filteredResidents}
         violationTypes={violationTypes}
+        editingViolation={showEditModal ? selectedViolation : null}
         autoPenalty={autoPenalty}
-        submitText="Create"
+        submitText={showEditModal ? "Save Changes" : "Create"}
       />
 
       <ConfirmDialog

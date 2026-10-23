@@ -85,6 +85,8 @@ function Bills({ user }) {
 
   useEffect(() => {
     fetchData();
+    window.addEventListener('dashboard_update', fetchData);
+    return () => window.removeEventListener('dashboard_update', fetchData);
   }, [fetchData]);
 
   const creditBalance = useMemo(() => {

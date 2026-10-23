@@ -10,6 +10,7 @@ import { usePayments } from '../../hooks/usePayments';
 
 import { PaymentsIcon } from '../../assets/Icons';
 import '../../components/cards/AccountsCards.css';
+import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('en-PH', {
@@ -99,6 +100,13 @@ function StaffPayment() {
   const startEntry = totalCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
   const endEntry = Math.min(currentPage * itemsPerPage, totalCount);
 
+  const lotOptions = useMemo(() => {
+    if (filterBlock) {
+      return getLotsForBlock(filterBlock).map(l => ({ label: `Lot ${l}`, value: String(l) }));
+    }
+    return Array.from({ length: 59 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }));
+  }, [filterBlock]);
+
   return (
     <div className="adm-reports-container">
       <SearchFilter
@@ -135,13 +143,13 @@ function StaffPayment() {
             label: 'Block',
             type: 'select',
             value: filterBlock,
-            onChange: setFilterBlock,
+            onChange: (val) => {
+              setFilterBlock(val);
+              setFilterLot('');
+            },
             options: [
               { label: 'All Blocks', value: '' },
-              { label: 'Block 1', value: '1' },
-              { label: 'Block 2', value: '2' },
-              { label: 'Block 3', value: '3' },
-              { label: 'Block 4', value: '4' },
+              ...RESIDENTIAL_BLOCKS.map(b => ({ label: `Block ${b.block}`, value: String(b.block) }))
             ]
           },
           {
@@ -151,7 +159,7 @@ function StaffPayment() {
             onChange: setFilterLot,
             options: [
               { label: 'All Lots', value: '' },
-              ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+              ...lotOptions
             ]
           },
           {

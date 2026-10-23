@@ -48,7 +48,7 @@ function User({ user, onLogout }) {
         />
       )}
       <div ref={sidebarRef} className={sidebarOpen ? 'sidebar-wrapper open' : 'sidebar-wrapper'}>
-        <Sidebar role="homeowner" />
+        <Sidebar role="homeowner" onClose={toggleSidebar} />
       </div>
       <div className="app-viewport-wrapper">
         <Header 

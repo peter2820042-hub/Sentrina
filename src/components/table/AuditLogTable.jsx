@@ -122,6 +122,7 @@ function AuditLogTable({
   onView,
   title = 'Audit Logs',
   showHeader = true,
+  headerRight = null,
   currentPage = 1,
   totalPages = 1,
   rowsPerPage = 10,
@@ -165,8 +166,9 @@ function AuditLogTable({
 
   return (
     <section className="vt-table-section">
-      <div className="vt-section-header">
+      <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
         <h3 className="vt-section-title">{title}</h3>
+        {headerRight && <div className="vt-section-right">{headerRight}</div>}
       </div>
       <div className="vt-table-container vt-desktop-only">
         <table className="vt-table">
