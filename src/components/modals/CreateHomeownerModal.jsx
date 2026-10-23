@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import './CreateHomeownerModal.css';
+import { SENTRINA_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
 
 function CreateHomeownerModal({ 
   show, 
@@ -11,6 +12,9 @@ function CreateHomeownerModal({
   onUsernameGenerated, 
   onPasswordGenerated 
 }) {
+  const availableLots = useMemo(() => {
+    return getLotsForBlock(formData.block);
+  }, [formData.block]);
   const generatedUsername = useMemo(() => {
     const first = (formData.first_name || '').trim().replace(/\s+/g, '');
     const last = (formData.last_name || '').trim().replace(/\s+/g, '');
@@ -153,29 +157,61 @@ function CreateHomeownerModal({
             <div className="ah-form-row">
               <div className="ah-form-group">
                 <label htmlFor="block">Block Number <span className="required">*</span></label>
-                <input
+                <select
                   id="block"
-                  type="number"
                   name="block"
                   value={formData.block || ''}
-                  onChange={onInputChange}
-                  placeholder="e.g. 1"
-                  min="1"
+                  onChange={(e) => {
+                    onInputChange(e);
+                    if (formData.lot_number) {
+                      onInputChange({ target: { name: 'lot_number', value: '' } });
+                    }
+                  }}
                   required
-                />
+                >
+                  <option value="">Select Block (1–16)</option>
+                  {SENTRINA_BLOCKS.map((b) => (
+                    <option key={b.block} value={b.block} disabled={b.isAmenity}>
+                      {b.isAmenity ? `Block ${b.block} — Amenities` : `Block ${b.block} (1–${b.maxLots} Lots)`}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="ah-form-group">
                 <label htmlFor="lot_number">Lot <span className="required">*</span></label>
-                <input
+                <select
                   id="lot_number"
-                  type="number"
                   name="lot_number"
                   value={formData.lot_number || ''}
                   onChange={onInputChange}
-                  placeholder="e.g. 101"
-                  min="1"
+                  disabled={!formData.block || availableLots.length === 0}
                   required
-                />
+                >
+                  <option value="">{formData.block ? 'Select Lot' : 'Select Block first'}</option>
+                  {availableLots.map((lot) => (
+                    <option key={lot} value={lot}>
+                      Lot {lot}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Ownership Type (#1/#7) */}
+            <div className="ah-form-row">
+              <div className="ah-form-group" style={{ gridColumn: 'span 2' }}>
+                <label htmlFor="property_ownership_type">Residency / Ownership Type</label>
+                <select
+                  id="property_ownership_type"
+                  name="property_ownership_type"
+                  value={formData.property_ownership_type || 'Homeowner'}
+                  onChange={onInputChange}
+                >
+                  <option value="Homeowner">Homeowner (Property Owner)</option>
+                  <option value="Tenant">Tenant / Lessee</option>
+                  <option value="Family Member">Authorized Family Member</option>
+                  <option value="Caretaker">Designated Caretaker</option>
+                </select>
               </div>
             </div>
 

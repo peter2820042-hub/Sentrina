@@ -24,18 +24,16 @@ function Login({ onLogin }) {
       });
 
       const data = await response.json();
-      console.log('[Login] status=', response.status, 'data=', data);
 
       if (response.ok) {
         onLogin(data.user, data.token);
       } else {
-        showToast('error', data.error || 'Invalid username or password');
+        showToast('error', data.error || 'Username or password is incorrect. Try again or reset your password.');
       }
     } catch (err) {
-      console.log('[Login] catch error', err);
       showToast(
         'error',
-        'Cannot connect to server. Make sure the server is running.'
+        'We could not connect right now. Please check your internet and try again.'
       );
     } finally {
       setLoading(false);
@@ -52,14 +50,14 @@ function Login({ onLogin }) {
 
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="auth-field-group">
-            <label htmlFor="username">Username</label>
+            <label htmlFor="username">Username or Email</label>
             <div className="auth-input-wrapper">
               <input
                 type="text"
                 id="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter your username"
+                placeholder="Enter your username or email"
                 required
                 autoComplete="username"
                 disabled={loading}
@@ -89,7 +87,6 @@ function Login({ onLogin }) {
                 type="button"
                 className="auth-password-toggle"
                 onClick={() => setShowPassword(!showPassword)}
-                tabIndex="-1"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}

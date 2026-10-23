@@ -91,7 +91,7 @@ router.delete('/household-members/:id', async (req, res) => {
 
 // ============ VEHICLES ============
 
-// GET all vehicles for a homeowner (excludes soft-deleted)
+// GET all vehicles for a homeowner (excludes soft-deleted; safely returns [] if vehicles table was dropped)
 router.get('/vehicles/:homeowner_id', async (req, res) => {
   try {
     const result = await pool.query(
@@ -104,6 +104,9 @@ router.get('/vehicles/:homeowner_id', async (req, res) => {
     );
     res.json(result.rows);
   } catch (error) {
+    if (error.code === '42P01') {
+      return res.json([]);
+    }
     console.error('Error fetching vehicles:', error);
     res.status(500).json({ error: error.message });
   }

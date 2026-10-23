@@ -290,3 +290,39 @@ body {
 }
 
 
+
+
+/* UX audit: mobile viewport (375–414px) */
+.title {
+  font-size: clamp(2rem, 8vw, 3.5rem);
+}
+
+@media (max-width: 480px) {
+  .navbar-inner {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .landing-brand-text h1 {
+    font-size: 18px;
+  }
+  .nav-links > a.nav-link:first-child {
+    display: none; /* hide redundant HOME link */
+  }
+  .nav-links {
+    gap: 12px;
+  }
+  .description {
+    font-size: 1rem;
+  }
+  .cta-group {
+    flex-direction: column;
+    width: 100%;
+  }
+  .cta-group .btn-primary,
+  .cta-group .btn-secondary {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+    text-align: center;
+  }
+}

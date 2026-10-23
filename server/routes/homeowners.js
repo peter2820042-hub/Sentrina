@@ -6,8 +6,20 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import pool from '../config/db.js';
 import { createNotification, broadcastToAdminsAndStaff } from './notifications.js';
+import { requireAdmin, requireAdminOrStaff } from '../middlewares/auth.js';
+import { logAudit } from '../utils/helpers.js';
+import { validateSentrinaBlockLot } from '../utils/subdivisionLots.js';
 
 const router = express.Router();
+
+const generateRandomString = (len = 8) => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let out = '';
+  for (let i = 0; i < len; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+};
 
 const mapHomeowner = (r) => ({
   id: r.id,
@@ -17,12 +29,15 @@ const mapHomeowner = (r) => ({
   fullName: r.full_name,
   lotNumber: r.lot_number,
   block: r.block,
-  propertyOwnershipType: r.property_ownership_type,
+  propertyOwnershipType: r.property_ownership_type || 'Homeowner',
   email: r.email,
   phone: r.phone,
   role: r.role,
   status: r.status,
-  dateRegistered: r.date_registered
+  dateRegistered: r.date_registered,
+  totalOccupants: parseInt(r.total_occupants ?? r.total_members ?? 1, 10) || 1,
+  seniorCount: parseInt(r.senior_count_calc ?? r.senior_count ?? 0, 10) || 0,
+  pwdCount: parseInt(r.pwd_count_calc ?? r.pwd_count ?? 0, 10) || 0,
 });
 
 const generateUsername = (fullName) => {
@@ -32,8 +47,32 @@ const generateUsername = (fullName) => {
   return sanitized || 'user';
 };
 
+async function resolveUniqueHomeownerUsername(baseUsername, block, lotNumber) {
+  const cleanBase = (baseUsername || 'resident').trim();
+  const checkExists = async (candidate) => {
+    const r = await pool.query(
+      `SELECT 1 FROM homeowners WHERE LOWER(username) = LOWER($1)
+       UNION SELECT 1 FROM admins WHERE LOWER(username) = LOWER($1)
+       UNION SELECT 1 FROM staffs WHERE LOWER(username) = LOWER($1)`,
+      [candidate]
+    );
+    return r.rows.length > 0;
+  };
+
+  if (!(await checkExists(cleanBase))) return cleanBase;
+  if (block && lotNumber) {
+    const lotCandidate = `${cleanBase}_b${block}l${lotNumber}`;
+    if (!(await checkExists(lotCandidate))) return lotCandidate;
+  }
+  for (let i = 2; i <= 99; i++) {
+    const numCandidate = `${cleanBase}${i}`;
+    if (!(await checkExists(numCandidate))) return numCandidate;
+  }
+  return `${cleanBase}_${Date.now().toString().slice(-4)}`;
+}
+
 // ============ CLEAR ALL HOMEOWNERS ============
-router.delete('/clear-all', async (req, res) => {
+router.delete('/clear-all', requireAdmin, async (req, res) => {
   try {
     await pool.query('DELETE FROM homeowners');
     res.json({ success: true, message: 'All homeowners cleared' });
@@ -45,21 +84,31 @@ router.delete('/clear-all', async (req, res) => {
 
 // ============ REGISTER NEW HOMEOWNER (POST /api/homeowners) ============
 // This is the main endpoint used by the admin frontend to add new homeowners
-router.post('/', async (req, res) => {
-  const { username, password, full_name, first_name, last_name, lot_number, block, email, phone } = req.body;
+router.post('/', requireAdminOrStaff, async (req, res) => {
+  const { username, password, full_name, first_name, last_name, lot_number, block, email, phone, property_ownership_type } = req.body;
 
   try {
     if (!full_name || !full_name.trim()) {
       return res.status(400).json({ error: 'Full name is required' });
     }
 
-    const finalUsername = username || generateUsername(full_name);
-    const finalPassword = password || generateRandomString(12);
+    // #10 Master Block & Lot validation
+    if (block || lot_number) {
+      const lotValidation = validateSentrinaBlockLot(block, lot_number);
+      if (!lotValidation.valid) {
+        return res.status(400).json({ error: lotValidation.error });
+      }
+    }
+
+    const baseUsername = username || generateUsername(full_name);
+    const finalUsername = await resolveUniqueHomeownerUsername(baseUsername, block, lot_number);
+    const finalPassword = password || generateRandomString(8);
 
     const nameParts = (full_name || '').trim().split(/\s+/);
     const finalFirstName = first_name || nameParts[0] || null;
     const finalLastName = last_name || nameParts.slice(1).join(' ') || null;
     const finalFullName = full_name || `${finalFirstName || ''} ${finalLastName || ''}`.trim() || null;
+    const ownershipType = property_ownership_type || 'Homeowner';
 
     // Email format validation (if provided)
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -69,10 +118,10 @@ router.post('/', async (req, res) => {
     // Check for duplicate email (if provided)
     if (email) {
       const checkEmail = await pool.query(
-        `SELECT email FROM admins WHERE email = $1
-         UNION SELECT email FROM staffs WHERE email = $1
-         UNION SELECT email FROM homeowners WHERE email = $1
-         UNION SELECT email FROM signed_accounts WHERE email = $1`,
+        `SELECT email FROM admins WHERE LOWER(email) = LOWER($1)
+         UNION SELECT email FROM staffs WHERE LOWER(email) = LOWER($1)
+         UNION SELECT email FROM homeowners WHERE LOWER(email) = LOWER($1)
+         UNION SELECT email FROM signed_accounts WHERE LOWER(email) = LOWER($1) AND status != 'rejected'`,
         [email]
       );
       if (checkEmail.rows.length > 0) {
@@ -81,7 +130,8 @@ router.post('/', async (req, res) => {
     }
 
     // Phone format validation (if provided) - accepts Philippine format (09xxxxxxxxx)
-    if (phone && !/^09\d{9}$/.test(phone)) {
+    const cleanPhone = phone ? String(phone).replace(/\s+/g, '') : null;
+    if (cleanPhone && !/^09\d{9}$/.test(cleanPhone)) {
       return res.status(400).json({ error: 'Phone must be 11 digits starting with 09 (e.g., 09123456789)' });
     }
 
@@ -94,12 +144,6 @@ router.post('/', async (req, res) => {
       if (checkDup.rows.length > 0) {
         return res.status(400).json({ error: `Block ${block}, Lot ${lot_number} already has an active homeowner` });
       }
-    }
-
-    // Check for duplicate username
-    const checkUser = await pool.query('SELECT id FROM homeowners WHERE username = $1', [finalUsername]);
-    if (checkUser.rows.length > 0) {
-      return res.status(400).json({ error: 'Username already exists' });
     }
 
     // Send credentials email before hashing password
@@ -125,14 +169,15 @@ router.post('/', async (req, res) => {
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #16a34a;">Homeowner Account Created</h2>
               <p>Hello ${full_name},</p>
-              <p>Your <strong>HOMEOWNER</strong> account has been successfully created. Below are your login credentials:</p>
+              <p>Your <strong>HOMEOWNER</strong> account for <strong>Block ${block || '-'}, Lot ${lot_number || '-'}</strong> (${ownershipType}) has been successfully created. Below are your login credentials:</p>
               <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 20px; border-radius: 8px; margin: 20px 0;">
                 <p style="margin: 8px 0;"><strong>Role:</strong> <span style="background-color: #16a34a; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px;">HOMEOWNER</span></p>
                 <p style="margin: 8px 0;"><strong>Username:</strong> ${finalUsername}</p>
-                <p style="margin: 8px 0;"><strong>Password:</strong> ${finalPassword}</p>
+                <p style="margin: 8px 0;"><strong>Email Login:</strong> ${email}</p>
+                <p style="margin: 8px 0;"><strong>Temporary Password:</strong> ${finalPassword}</p>
               </div>
               <p>Please login at: <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}" style="color: #2563eb;">${process.env.FRONTEND_URL || 'http://localhost:5173'}</a></p>
-              <p style="color: #666; font-size: 14px;">For security reasons, we recommend changing your password after your first login.</p>
+              <p style="color: #666; font-size: 14px;">For security reasons, you will be prompted to change your temporary password on your first login.</p>
               <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;" />
               <p style="color: #999; font-size: 12px;">Sentrina Management System</p>
             </div>
@@ -148,14 +193,24 @@ router.post('/', async (req, res) => {
     const hashedPassword = await bcrypt.hash(finalPassword, 10);
 
     const result = await pool.query(
-      `INSERT INTO homeowners (username, password_hash, first_name, last_name, full_name, lot_number, block, email, phone, role, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'homeowner', 'active')
-       RETURNING id, username, first_name, last_name, full_name, lot_number, block, email, phone, status`,
-      [finalUsername.trim(), hashedPassword, finalFirstName, finalLastName, finalFullName, lot_number || null, block || null, email || null, phone || null]
+      `INSERT INTO homeowners (username, password_hash, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, must_change_password, role, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE, 'homeowner', 'active')
+       RETURNING id, username, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, status`,
+      [finalUsername.trim(), hashedPassword, finalFirstName, finalLastName, finalFullName, lot_number || null, block || null, email || null, cleanPhone || null, ownershipType]
     );
 
     const newResident = result.rows[0];
     const mappedResident = mapHomeowner(newResident);
+
+    const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+    await logAudit({
+      userName: req.jwtUser?.username || 'admin',
+      userRole: req.jwtUser?.role || 'admin',
+      action: 'Create Homeowner',
+      module: 'Accounts',
+      description: `Created homeowner account @${finalUsername} for ${finalFullName} (Block ${block}, Lot ${lot_number})`,
+      ipAddress: clientIp,
+    }).catch(() => {});
     
     // Create welcome notification for the new homeowner
     try {
@@ -201,7 +256,7 @@ router.post('/', async (req, res) => {
 });
 
 // ============ GET ALL HOMEOWNERS ============
-router.get('/', async (req, res) => {
+router.get('/', requireAdminOrStaff, async (req, res) => {
   try {
     const { status } = req.query;
     const conditions = [];
@@ -209,33 +264,61 @@ router.get('/', async (req, res) => {
     let paramIndex = 1;
 
     if (status && status.trim()) {
-      conditions.push(`status = $${paramIndex++}`);
+      conditions.push(`h.status = $${paramIndex++}`);
       values.push(status.trim());
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const result = await pool.query(
-      `SELECT id, username, first_name, last_name, full_name, lot_number, block, property_ownership_type, email, phone, role, status, date_registered, credit_balance
-       FROM homeowners
+      `SELECT h.id, h.username, h.first_name, h.last_name, h.full_name, h.lot_number, h.block,
+              h.property_ownership_type, h.email, h.phone, h.role, h.status, h.date_registered, h.credit_balance,
+              h.profile_image, h.emergency_contact, h.emergency_phone, h.emergency_relationship, h.emergency_address,
+              h.total_members, h.senior_count, h.pwd_count,
+              COALESCE(hm_stats.member_count, 0) AS hm_total,
+              COALESCE(hm_stats.senior_count, 0) AS hm_seniors,
+              COALESCE(hm_stats.pwd_count, 0) AS hm_pwds
+       FROM homeowners h
+       LEFT JOIN (
+         SELECT homeowner_id,
+                COUNT(*)::int AS member_count,
+                COUNT(*) FILTER (WHERE COALESCE(age, 0) >= 60 OR LOWER(COALESCE(relation, '')) = 'senior')::int AS senior_count,
+                COUNT(*) FILTER (WHERE is_pwd = TRUE)::int AS pwd_count
+         FROM household_members
+         WHERE deleted_at IS NULL
+         GROUP BY homeowner_id
+       ) hm_stats ON hm_stats.homeowner_id = h.id
        ${whereClause}
-       ORDER BY id`,
+       ORDER BY h.id`,
       values
     );
     // Map to frontend format (snake_case to camelCase)
-    const mapped = result.rows.map(r => ({
-      id: r.id,
-      username: r.username,
-      fullName: r.full_name,
-      lotNumber: r.lot_number,
-      block: r.block,
-      propertyOwnershipType: r.property_ownership_type,
-      email: r.email,
-      phone: r.phone,
-      role: r.role,
-      status: r.status,
-      dateRegistered: r.date_registered,
-      creditBalance: parseFloat(r.credit_balance || 0)
-    }));
+    const mapped = result.rows.map(r => {
+      const totalOccupants = Math.max(1, parseInt(r.total_members || 0, 10), parseInt(r.hm_total || 0, 10));
+      const seniorCount = Math.max(parseInt(r.senior_count || 0, 10), parseInt(r.hm_seniors || 0, 10));
+      const pwdCount = Math.max(parseInt(r.pwd_count || 0, 10), parseInt(r.hm_pwds || 0, 10));
+      return {
+        id: r.id,
+        username: r.username,
+        fullName: r.full_name,
+        lotNumber: r.lot_number,
+        block: r.block,
+        propertyOwnershipType: r.property_ownership_type || 'Homeowner',
+        email: r.email,
+        phone: r.phone,
+        role: r.role,
+        status: r.status || 'active',
+        dateRegistered: r.date_registered,
+        creditBalance: parseFloat(r.credit_balance || 0),
+        profileImage: r.profile_image || null,
+        emergencyContact: r.emergency_contact || '',
+        emergencyPhone: r.emergency_phone || '',
+        emergencyRelationship: r.emergency_relationship || '',
+        emergencyAddress: r.emergency_address || '',
+        totalOccupants,
+        seniorCount,
+        pwdCount
+      };
+    });
     res.json(mapped);
   } catch (error) {
     console.error('Error fetching homeowners:', error);
@@ -342,10 +425,17 @@ router.get('/:id', async (req, res) => {
 });
 
 // ============ UPDATE HOMEOWNER ============
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAdminOrStaff, async (req, res) => {
   const { full_name, lot_number, block, email, phone, role, status } = req.body;
   
   try {
+    if (block || lot_number) {
+      const lotValidation = validateSentrinaBlockLot(block, lot_number);
+      if (!lotValidation.valid) {
+        return res.status(400).json({ error: lotValidation.error });
+      }
+    }
+
     const result = await pool.query(
       `UPDATE homeowners
        SET full_name = $1, lot_number = $2, block = $3, email = $4, phone = $5, role = $6, status = $7, updated_at = CURRENT_TIMESTAMP
@@ -364,7 +454,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // ============ UPDATE HOMEOWNER BY USERNAME ============
-router.put('/by-username/:username', async (req, res) => {
+router.put('/by-username/:username', requireAdminOrStaff, async (req, res) => {
   const { username } = req.params;
   const { lot_number, block, full_name, email, phone, role, status } = req.body;
   
@@ -393,8 +483,69 @@ router.put('/by-username/:username', async (req, res) => {
   }
 });
 
+// ============ TOGGLE HOMEOWNER ACCOUNT STATUS (Active / Inactive Move-Out) ============
+router.put('/:id/status', requireAdminOrStaff, async (req, res) => {
+  const { status } = req.body;
+  const normalizedStatus = (status || '').toLowerCase().trim();
+  if (!['active', 'inactive'].includes(normalizedStatus)) {
+    return res.status(400).json({ error: 'Status must be active or inactive' });
+  }
+
+  try {
+    const existingRes = await pool.query('SELECT * FROM homeowners WHERE id = $1', [req.params.id]);
+    if (existingRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Homeowner not found' });
+    }
+    const homeowner = existingRes.rows[0];
+
+    // If reactivating, ensure no other active homeowner occupies the same Block & Lot
+    if (normalizedStatus === 'active' && homeowner.block && homeowner.lot_number) {
+      const conflictRes = await pool.query(
+        `SELECT id, full_name FROM homeowners
+         WHERE block = $1 AND lot_number = $2 AND status = 'active' AND id != $3`,
+        [homeowner.block, homeowner.lot_number, homeowner.id]
+      );
+      if (conflictRes.rows.length > 0) {
+        return res.status(400).json({
+          error: `Block ${homeowner.block}, Lot ${homeowner.lot_number} is currently occupied by another active account (${conflictRes.rows[0].full_name}).`
+        });
+      }
+    }
+
+    const result = await pool.query(
+      `UPDATE homeowners
+       SET status = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING *`,
+      [normalizedStatus, req.params.id]
+    );
+    const updated = result.rows[0];
+
+    const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+    await logAudit({
+      userName: req.jwtUser?.username || 'admin',
+      userRole: req.jwtUser?.role || 'admin',
+      action: normalizedStatus === 'active' ? 'Reactivate Homeowner' : 'Deactivate Homeowner (Move-Out)',
+      module: 'Accounts',
+      description: `Changed status of @${updated.username} (${updated.full_name}, Block ${updated.block || '-'}, Lot ${updated.lot_number || '-'}) to ${normalizedStatus}`,
+      ipAddress: clientIp,
+    }).catch(() => {});
+
+    res.json({
+      success: true,
+      message: normalizedStatus === 'active'
+        ? 'Homeowner account reactivated successfully.'
+        : 'Homeowner account marked as inactive (Moved Out).',
+      homeowner: mapHomeowner(updated)
+    });
+  } catch (error) {
+    console.error('Error toggling homeowner status:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // ============ UPDATE PASSWORD ============
-router.put('/:id/password', async (req, res) => {
+router.put('/:id/password', requireAdminOrStaff, async (req, res) => {
   const { password } = req.body;
   
   if (!password || password.length < 6) {
@@ -404,7 +555,7 @@ router.put('/:id/password', async (req, res) => {
   try {
     const hash = await bcrypt.hash(password, 10);
     const result = await pool.query(
-      `UPDATE homeowners SET password_hash = $1, updated_at = CURRENT_TIMESTAMP
+      `UPDATE homeowners SET password_hash = $1, must_change_password = FALSE, updated_at = CURRENT_TIMESTAMP
        WHERE id = $2 RETURNING id, username, full_name`,
       [hash, req.params.id]
     );
@@ -418,13 +569,56 @@ router.put('/:id/password', async (req, res) => {
   }
 });
 
-// ============ DELETE HOMEOWNER ============
-router.delete('/:id', async (req, res) => {
+// ============ DELETE HOMEOWNER (#7 Clearance Check + Audit Log) ============
+router.delete('/:id', requireAdmin, async (req, res) => {
   try {
-    const result = await pool.query('DELETE FROM homeowners WHERE id = $1 RETURNING *', [req.params.id]);
-    if (result.rows.length === 0) {
+    const existingRes = await pool.query('SELECT * FROM homeowners WHERE id = $1', [req.params.id]);
+    if (existingRes.rows.length === 0) {
       return res.status(404).json({ error: 'Homeowner not found' });
     }
+    const homeowner = existingRes.rows[0];
+
+    // #7 Check for unpaid bills or unresolved violations before deleting homeowner account
+    if (homeowner.lot_number) {
+      const unpaidBillsRes = await pool.query(
+        `SELECT COUNT(*)::int AS cnt
+         FROM bills
+         WHERE lot_number = $1 AND ($2::text IS NULL OR block = $2)
+           AND LOWER(COALESCE(status, '')) IN ('unpaid', 'overdue', 'pending')`,
+        [homeowner.lot_number, homeowner.block || null]
+      ).catch(() => ({ rows: [{ cnt: 0 }] }));
+
+      const unpaidViolationsRes = await pool.query(
+        `SELECT COUNT(*)::int AS cnt
+         FROM violations
+         WHERE lot_number = $1 AND ($2::text IS NULL OR block = $2)
+           AND LOWER(COALESCE(status, '')) IN ('unpaid', 'overdue', 'pending', 'issued')`,
+        [homeowner.lot_number, homeowner.block || null]
+      ).catch(() => ({ rows: [{ cnt: 0 }] }));
+
+      const unpaidBills = unpaidBillsRes.rows[0]?.cnt || 0;
+      const unpaidViolations = unpaidViolationsRes.rows[0]?.cnt || 0;
+
+      if ((unpaidBills > 0 || unpaidViolations > 0) && req.query.force !== 'true') {
+        return res.status(400).json({
+          error: `Cannot delete ${homeowner.full_name || homeowner.username} (Block ${homeowner.block || '-'}, Lot ${homeowner.lot_number}): ${unpaidBills} unpaid bill(s) and ${unpaidViolations} unresolved violation(s) must be settled first.`
+        });
+      }
+    }
+
+    const result = await pool.query('DELETE FROM homeowners WHERE id = $1 RETURNING *', [req.params.id]);
+    const deleted = result.rows[0];
+
+    const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+    await logAudit({
+      userName: req.jwtUser?.username || 'admin',
+      userRole: req.jwtUser?.role || 'admin',
+      action: 'Delete Homeowner',
+      module: 'Accounts',
+      description: `Deleted homeowner account @${deleted.username} (${deleted.full_name}, Block ${deleted.block || '-'}, Lot ${deleted.lot_number || '-'})`,
+      ipAddress: clientIp,
+    }).catch(() => {});
+
     res.json({ success: true, message: 'Homeowner deleted' });
   } catch (error) {
     console.error('Error deleting homeowner:', error);

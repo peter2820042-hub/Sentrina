@@ -407,7 +407,7 @@
 }
 
 .vt-pagination-btn:disabled {
-  color: #94a3b8;
+  color: #64748b;
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -448,7 +448,7 @@
 }
 
 .vt-pagination-ellipsis {
-  color: #94a3b8;
+  color: #64748b;
   padding: 0 4px;
 }
 
@@ -1058,7 +1058,7 @@ td.vt-resident-tbl-actions {
   color: #475569;
 }
 .vt-walk-in {
-  color: #94a3b8;
+  color: #64748b;
   font-size: 12px;
 }
 
@@ -1165,3 +1165,15 @@ td.vt-resident-tbl-actions {
   .vt-pagination-controls { flex-wrap: wrap; justify-content: center; gap: 6px; }
 }
 
+
+
+/* UX audit: minimum 44px touch targets on mobile (Fitts's Law) */
+@media (max-width: 768px) {
+  .vt-pagination-btn,
+  .vt-pagination-page,
+  .vt-pagination-select,
+  .table-action-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

@@ -13,8 +13,10 @@ import SearchFilter from '../../components/shared/SearchFilter';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import { HomeownerCardGrid, SignedAccountsCardGrid } from '../../components/cards/AccountsCards';
 import { useToast } from '../../contexts/ToastContext';
+import { RESIDENTIAL_BLOCKS, getLotsForBlock, TOTAL_RESIDENTIAL_LOTS } from '../../constants/subdivisionLots';
 
 function Accounts() {
+  const { showToast } = useToast();
   const [residents, setResidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -23,6 +25,7 @@ function Accounts() {
   const [selectedHouseInfo, setSelectedHouseInfo] = useState(null);
   const [selectedBills, setSelectedBills] = useState([]);
   const [selectedViolations, setSelectedViolations] = useState([]);
+  const [loadingResidentDetails, setLoadingResidentDetails] = useState(false);
   const [formData, setFormData] = useState({
     username: '',
     password: '',
@@ -45,12 +48,16 @@ function Accounts() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterBlock, setFilterBlock] = useState('');
   const [filterLot, setFilterLot] = useState('');
+  const [filterOwnership, setFilterOwnership] = useState('');
+  const [filterPriority, setFilterPriority] = useState('');
   const [viewMode, setViewMode] = useState('grid'); // 'grid' (cards) or 'table'
 
   const clearFilters = () => {
     setSearchQuery('');
     setFilterBlock('');
     setFilterLot('');
+    setFilterOwnership('');
+    setFilterPriority('');
   };
 
 // Staff directory is strictly Read-Only Gate Lookup
@@ -95,7 +102,8 @@ function Accounts() {
     show: false,
     item: null,
     type: 'homeowner', // 'homeowner' | 'signedAccount'
-    loading: false
+    loading: false,
+    reason: ''
   });
 
   const handleDeleteHomeowner = (resident) => {
@@ -103,7 +111,8 @@ function Accounts() {
       show: true,
       item: resident,
       type: 'homeowner',
-      loading: false
+      loading: false,
+      reason: ''
     });
   };
 
@@ -126,7 +135,8 @@ function Accounts() {
       } else if (confirmDelete.type === 'signedAccount') {
         const response = await fetch(`/api/signed-accounts/${confirmDelete.item.id}/reject`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' }
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: confirmDelete.reason || '' })
         });
         const data = await response.json();
         if (response.ok) {
@@ -136,7 +146,7 @@ function Accounts() {
           showToast('error', data.error || 'Failed to reject account');
         }
       }
-      setConfirmDelete({ show: false, item: null, type: 'homeowner', loading: false });
+      setConfirmDelete({ show: false, item: null, type: 'homeowner', loading: false, reason: '' });
     } catch (err) {
       console.error('Delete error:', err);
       showToast('error', 'An error occurred. Please try again.');
@@ -221,6 +231,7 @@ function Accounts() {
     setSelectedHouseInfo(null);
     setSelectedBills([]);
     setSelectedViolations([]);
+    setLoadingResidentDetails(true);
     setShowViewModal(true);
     try {
       const [billsRes, violationsRes, houseRes] = await Promise.all([
@@ -259,6 +270,8 @@ function Accounts() {
       }
     } catch (error) {
       console.error('Error fetching resident details:', error);
+    } finally {
+      setLoadingResidentDetails(false);
     }
   };
 
@@ -311,7 +324,8 @@ function Accounts() {
       show: true,
       item: account,
       type: 'signedAccount',
-      loading: false
+      loading: false,
+      reason: ''
     });
   };
 
@@ -320,34 +334,72 @@ function Accounts() {
     setShowViewSignedAccount(true);
   };
 
-  // Dynamic unique blocks and lots
+  // Master Calamba Sentrina blocks & lots (#10) + Demographic & Occupancy summary (#15)
   const availableBlocks = useMemo(() => {
-    const blocks = new Set();
-    residents.forEach(r => { if (r.block) blocks.add(String(r.block)); });
-    signedAccounts.forEach(a => { if (a.block) blocks.add(String(a.block)); });
-    return Array.from(blocks).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  }, [residents, signedAccounts]);
+    return RESIDENTIAL_BLOCKS.map(b => String(b.block));
+  }, []);
 
   const availableLots = useMemo(() => {
+    if (filterBlock) {
+      return getLotsForBlock(filterBlock);
+    }
     const lots = new Set();
-    const sourceList = filterBlock
-      ? [...residents.filter(r => String(r.block) === filterBlock), ...signedAccounts.filter(a => String(a.block) === filterBlock)]
-      : [...residents, ...signedAccounts];
-    sourceList.forEach(item => {
+    [...residents, ...signedAccounts].forEach(item => {
       const lot = item.lotNumber || item.lot_number;
       if (lot) lots.add(String(lot));
     });
     return Array.from(lots).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   }, [residents, signedAccounts, filterBlock]);
 
+  const subdivisionCensus = useMemo(() => {
+    const activeResidents = residents.filter(r => (r.status || 'active') === 'active');
+    const occupiedLotsSet = new Set();
+    let totalPopulation = 0;
+    let totalSeniors = 0;
+    let totalPwds = 0;
+
+    activeResidents.forEach(r => {
+      if (r.block && r.lotNumber) {
+        occupiedLotsSet.add(`${r.block}-${r.lotNumber}`);
+      }
+      totalPopulation += Math.max(1, parseInt(r.totalOccupants || 1, 10));
+      totalSeniors += Math.max(0, parseInt(r.seniorCount || 0, 10));
+      totalPwds += Math.max(0, parseInt(r.pwdCount || 0, 10));
+    });
+
+    return {
+      occupiedLots: occupiedLotsSet.size,
+      totalLots: TOTAL_RESIDENTIAL_LOTS,
+      occupancyRate: Math.round((occupiedLotsSet.size / TOTAL_RESIDENTIAL_LOTS) * 100),
+      totalPopulation,
+      totalSeniors,
+      totalPwds
+    };
+  }, [residents]);
+
   const filteredResidents = useMemo(() => {
     let result = residents;
     if (filterBlock) result = result.filter(r => String(r.block) === filterBlock);
     if (filterLot) result = result.filter(r => String(r.lotNumber) === filterLot);
+    if (filterOwnership) {
+      result = result.filter(r => (r.propertyOwnershipType || 'Homeowner').toLowerCase() === filterOwnership.toLowerCase());
+    }
+    if (filterPriority === 'senior') {
+      result = result.filter(r => parseInt(r.seniorCount || 0, 10) > 0);
+    } else if (filterPriority === 'pwd') {
+      result = result.filter(r => parseInt(r.pwdCount || 0, 10) > 0);
+    } else if (filterPriority === 'no_emergency') {
+      result = result.filter(r => !((r.emergencyContact || '').trim() || (r.emergencyPhone || '').trim()));
+    } else if (filterPriority === 'inactive') {
+      result = result.filter(r => (r.status || 'active').toLowerCase() === 'inactive');
+    } else if (filterPriority === 'active') {
+      result = result.filter(r => (r.status || 'active').toLowerCase() === 'active');
+    }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       result = result.filter(r =>
         (r.fullName || '').toLowerCase().includes(q) ||
+        (r.username || '').toLowerCase().includes(q) ||
         (r.block || '').toLowerCase().includes(q) ||
         (r.lotNumber || '').toLowerCase().includes(q) ||
         (r.email || '').toLowerCase().includes(q) ||
@@ -355,7 +407,7 @@ function Accounts() {
       );
     }
     return result;
-  }, [residents, searchQuery, filterBlock, filterLot]);
+  }, [residents, searchQuery, filterBlock, filterLot, filterOwnership, filterPriority]);
 
   const filteredSignedAccounts = useMemo(() => {
     let result = signedAccounts;
@@ -438,6 +490,71 @@ function Accounts() {
         subtitle="Manage homeowner accounts and registration approvals"
       />
 
+      {/* #15 Subdivision Occupancy, Population & Vulnerability Census Summary */}
+      {accountTab === 'homeowners' && (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '12px',
+            marginBottom: '16px'
+          }}
+        >
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
+            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Subdivision Lot Occupancy
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '4px' }}>
+              <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0B2239' }}>
+                {subdivisionCensus.occupiedLots} / {subdivisionCensus.totalLots}
+              </span>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: '#16a34a' }}>
+                ({subdivisionCensus.occupancyRate}% Occupied)
+              </span>
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
+              Blocks 1–16 (Block 5 Amenities Excluded)
+            </div>
+          </div>
+
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
+            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Registered Population
+            </div>
+            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0B2239', marginTop: '4px' }}>
+              {subdivisionCensus.totalPopulation} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Occupants</span>
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
+              Total headcount across active households
+            </div>
+          </div>
+
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
+            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Senior Citizens (60+)
+            </div>
+            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#d97706', marginTop: '4px' }}>
+              {subdivisionCensus.totalSeniors} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Seniors</span>
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
+              Priority emergency &amp; disaster assistance
+            </div>
+          </div>
+
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
+            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              PWD Occupants
+            </div>
+            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
+              {subdivisionCensus.totalPwds} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Persons w/ Disability</span>
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
+              Specialized evacuation &amp; response registry
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Unified Search Filter with Dynamic Blocks & Lots */}
       <SearchFilter
         searchQuery={searchQuery}
@@ -470,7 +587,38 @@ function Accounts() {
               { label: 'All Lots', value: '' },
               ...availableLots.map(l => ({ label: `Lot ${l}`, value: l }))
             ]
-          }
+          },
+          ...(accountTab === 'homeowners'
+            ? [
+                {
+                  label: 'Ownership Type',
+                  type: 'select',
+                  value: filterOwnership,
+                  onChange: setFilterOwnership,
+                  options: [
+                    { label: 'All Residency Types', value: '' },
+                    { label: 'Homeowner (Primary)', value: 'Homeowner' },
+                    { label: 'Tenant / Renting', value: 'Tenant' },
+                    { label: 'Family Member', value: 'Family Member' },
+                    { label: 'Caretaker', value: 'Caretaker' }
+                  ]
+                },
+                {
+                  label: 'Census & Priority',
+                  type: 'select',
+                  value: filterPriority,
+                  onChange: setFilterPriority,
+                  options: [
+                    { label: 'All Households', value: '' },
+                    { label: 'With Senior Citizens (60+)', value: 'senior' },
+                    { label: 'With PWD Occupants', value: 'pwd' },
+                    { label: 'Missing Emergency Contact', value: 'no_emergency' },
+                    { label: 'Active Residents Only', value: 'active' },
+                    { label: 'Moved Out / Inactive', value: 'inactive' }
+                  ]
+                }
+              ]
+            : [])
         ]}
         onClear={clearFilters}
       />
@@ -540,8 +688,16 @@ function Accounts() {
         houseInfo={selectedHouseInfo}
         bills={selectedBills}
         violations={selectedViolations}
+        loadingDetails={loadingResidentDetails}
+        totalResidentsCount={filteredResidents.length}
+        currentResidentIndex={filteredResidents.findIndex(r => r.id === selectedResident?.id)}
+        onNavigateResident={(idx) => {
+          const target = filteredResidents[idx];
+          if (target) handleView(target);
+        }}
         onClose={() => setShowViewModal(false)}
         onRefresh={() => {
+          fetchResidents();
           if (selectedResident) handleView(selectedResident);
         }}
       />
@@ -579,8 +735,33 @@ function Accounts() {
         confirmVariant="danger"
         loading={confirmDelete.loading}
         onConfirm={handleConfirmDelete}
-        onCancel={() => setConfirmDelete({ show: false, item: null, type: 'homeowner', loading: false })}
-      />
+        onCancel={() => setConfirmDelete({ show: false, item: null, type: 'homeowner', loading: false, reason: '' })}
+      >
+        {confirmDelete.type === 'signedAccount' && (
+          <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label htmlFor="staff_rejection_reason" style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>
+              Reason for Rejection (sent via email to applicant)
+            </label>
+            <textarea
+              id="staff_rejection_reason"
+              rows={3}
+              value={confirmDelete.reason}
+              onChange={(e) => setConfirmDelete(prev => ({ ...prev, reason: e.target.value }))}
+              placeholder="e.g. Uploaded ID does not match Block/Lot or lot is already occupied..."
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1.5px solid #cbd5e1',
+                fontSize: '13px',
+                fontFamily: 'inherit',
+                resize: 'vertical',
+                boxSizing: 'border-box'
+              }}
+            />
+          </div>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

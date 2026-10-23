@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import './ViewHomeownersDetailsModal.css';
 import Button from '../buttons/Button';
 import ViewBillsModal from './ViewBillsModal';
 import ViewPaymentModal from './ViewPaymentModal';
 import PayBillModal from './PayBillModal';
+import ChangeHouseModal from './ChangeHouseModal';
+import ConfirmDialog from '../shared/ConfirmDialog';
 import { useBilling } from '../../hooks/useBilling';
+import { useToast } from '../../contexts/ToastContext';
 
 function ViewHomeownersDetailsModal({
   show,
@@ -12,29 +15,48 @@ function ViewHomeownersDetailsModal({
   houseInfo,
   bills = [],
   violations = [],
+  loadingDetails = false,
   onClose,
   onRefresh,
+  onNavigateResident,
   totalResidentsCount = 0,
-  currentResidentIndex = 0
+  currentResidentIndex = -1
 }) {
+  const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'bills', 'violations'
+  const [billFilter, setBillFilter] = useState('all'); // 'all' | 'unpaid' | 'paid'
+  const [violationFilter, setViolationFilter] = useState('all'); // 'all' | 'active' | 'resolved'
   const [selectedBill, setSelectedBill] = useState(null);
   const [showViewBillModal, setShowViewBillModal] = useState(false);
   const [showPayBillModal, setShowPayBillModal] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
 
+  // Module 1.2 #7: Admin/Staff direct House & Census edit + Status toggle
+  const [showEditHouseModal, setShowEditHouseModal] = useState(false);
+  const [savingHouseInfo, setSavingHouseInfo] = useState(false);
+  const [togglingStatus, setTogglingStatus] = useState(false);
+  const [showStatusConfirm, setShowStatusConfirm] = useState(false);
+  const [localStatus, setLocalStatus] = useState(null);
+
   const { payCash, sendNotice } = useBilling(); // useBilling provides payCash and sendNotice
-  
+
+  useEffect(() => {
+    setLocalStatus(resident?.status || 'active');
+    setBillFilter('all');
+    setViolationFilter('all');
+  }, [resident]);
 
   const handleEscape = useCallback((e) => {
     if (e.key === 'Escape') {
-      if (showReceiptModal) setShowReceiptModal(false);
+      if (showStatusConfirm) setShowStatusConfirm(false);
+      else if (showEditHouseModal) setShowEditHouseModal(false);
+      else if (showReceiptModal) setShowReceiptModal(false);
       else if (showPayBillModal) setShowPayBillModal(false);
       else if (showViewBillModal) setShowViewBillModal(false);
       else onClose();
     }
-  }, [showReceiptModal, showPayBillModal, showViewBillModal, onClose]);
+  }, [showStatusConfirm, showEditHouseModal, showReceiptModal, showPayBillModal, showViewBillModal, onClose]);
 
   useEffect(() => {
     if (show) {
@@ -43,18 +65,46 @@ function ViewHomeownersDetailsModal({
     }
   }, [show, handleEscape]);
 
+  const filteredBillsList = useMemo(() => {
+    if (billFilter === 'unpaid') return bills.filter(b => (b.status || '').toLowerCase() !== 'paid');
+    if (billFilter === 'paid') return bills.filter(b => (b.status || '').toLowerCase() === 'paid');
+    return bills;
+  }, [bills, billFilter]);
+
+  const filteredViolationsList = useMemo(() => {
+    if (violationFilter === 'active') {
+      return violations.filter(v => {
+        const s = (v.status || '').toLowerCase();
+        return s !== 'resolved' && s !== 'paid';
+      });
+    }
+    if (violationFilter === 'resolved') {
+      return violations.filter(v => {
+        const s = (v.status || '').toLowerCase();
+        return s === 'resolved' || s === 'paid';
+      });
+    }
+    return violations;
+  }, [violations, violationFilter]);
+
   if (!show || !resident) return null;
 
   const hi = houseInfo || {};
   const members = hi.householdMembers || [];
-  const totalOccupants = hi.totalMembers !== undefined 
-    ? hi.totalMembers 
+  const totalOccupants = hi.totalMembers !== undefined
+    ? hi.totalMembers
+    : resident?.totalOccupants !== undefined
+    ? resident.totalOccupants
     : (members.length > 0 ? members.length : 1);
-  const seniorCount = hi.seniorCount !== undefined 
-    ? hi.seniorCount 
+  const seniorCount = hi.seniorCount !== undefined
+    ? hi.seniorCount
+    : resident?.seniorCount !== undefined
+    ? resident.seniorCount
     : members.filter(m => parseInt(m.age, 10) >= 60 || m.relation === 'Senior').length;
-  const pwdCount = hi.pwdCount !== undefined 
-    ? hi.pwdCount 
+  const pwdCount = hi.pwdCount !== undefined
+    ? hi.pwdCount
+    : resident?.pwdCount !== undefined
+    ? resident.pwdCount
     : members.filter(m => m.is_pwd === true || m.is_pwd === 'yes' || m.is_pwd === 1 || m.is_pwd === 'true').length;
 
   const formatCurrency = (amt) => {
@@ -71,16 +121,94 @@ function ViewHomeownersDetailsModal({
     });
   };
 
-  // Active / Unpaid Bills
+  // Active / Unpaid Bills & Violations
   const activeBills = bills.filter(b => b.status?.toLowerCase() !== 'paid');
+  const paidBillsCount = bills.filter(b => b.status?.toLowerCase() === 'paid').length;
   const totalActiveBillsAmt = activeBills.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
-  const activeViolations = violations.filter(v => v.status?.toLowerCase() !== 'resolved');
+
+  const activeViolations = violations.filter(v => {
+    const s = (v.status || '').toLowerCase();
+    return s !== 'resolved' && s !== 'paid';
+  });
+  const resolvedViolationsCount = violations.length - activeViolations.length;
 
   // Ownership string & status
-  const ownershipType = resident.property_ownership_type || resident.ownership || hi.property_ownership_type || 'Homeowner';
-  const statusStr = (resident.status || 'Active').toUpperCase();
+  const ownershipType = hi.property_ownership_type || resident.propertyOwnershipType || resident.property_ownership_type || resident.ownership || 'Homeowner';
+  const currentStatus = (localStatus || resident.status || 'active').toLowerCase();
+  const isInactive = currentStatus === 'inactive';
+  const statusStr = isInactive ? 'MOVED OUT (INACTIVE)' : 'ACTIVE';
   const lotNum = resident.lotNumber || resident.lot_number || resident.lot || '-';
   const blockNum = resident.block || '-';
+  const creditBalance = Number(resident.creditBalance ?? resident.credit_balance ?? 0);
+
+  const emergencyContactVal = hi.emergency_contact || resident.emergencyContact || '';
+  const emergencyRelationshipVal = hi.emergency_relationship || resident.emergencyRelationship || '';
+  const emergencyPhoneVal = hi.emergency_phone || resident.emergencyPhone || '';
+  const emergencyAddressVal = hi.emergency_address || resident.emergencyAddress || '';
+  const hasEmergencyInfo = Boolean(emergencyContactVal.trim() || emergencyPhoneVal.trim());
+
+  const canNavigate = typeof onNavigateResident === 'function' && totalResidentsCount > 1 && currentResidentIndex >= 0;
+  const hasPrevResident = canNavigate && currentResidentIndex > 0;
+  const hasNextResident = canNavigate && currentResidentIndex < totalResidentsCount - 1;
+
+  const handleSaveHouseInfo = async (updatedData) => {
+    if (!resident?.id) return;
+    setSavingHouseInfo(true);
+    try {
+      const response = await fetch(`/api/profile/house/${resident.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          propertyOwnershipType: updatedData.property_ownership_type,
+          emergencyContact: updatedData.emergency_contact,
+          emergencyRelationship: updatedData.emergency_relationship,
+          emergencyPhone: updatedData.emergency_phone,
+          emergency_address: updatedData.emergency_address,
+          totalMembers: updatedData.totalMembers,
+          seniorCount: updatedData.seniorCount,
+          pwdCount: updatedData.pwdCount
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        showToast('success', 'House & Census profile updated successfully!');
+        setShowEditHouseModal(false);
+        if (onRefresh) onRefresh();
+      } else {
+        showToast('error', data.error || 'Failed to update House & Census information');
+      }
+    } catch {
+      showToast('error', 'Failed to update House & Census information');
+    } finally {
+      setSavingHouseInfo(false);
+    }
+  };
+
+  const handleToggleAccountStatus = async () => {
+    if (!resident?.id || togglingStatus) return;
+    const nextStatus = isInactive ? 'active' : 'inactive';
+    setTogglingStatus(true);
+    try {
+      const response = await fetch(`/api/homeowners/${resident.id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        setLocalStatus(nextStatus);
+        setShowStatusConfirm(false);
+        showToast('success', data.message || `Account status updated to ${nextStatus}.`);
+        if (onRefresh) onRefresh();
+      } else {
+        showToast('error', data.error || 'Failed to update account status');
+      }
+    } catch {
+      showToast('error', 'Failed to update account status');
+    } finally {
+      setTogglingStatus(false);
+    }
+  };
 
   const getBillTypeColor = (type) => {
     switch ((type || '').toLowerCase()) {
@@ -111,37 +239,139 @@ function ViewHomeownersDetailsModal({
             <div className="vhm-user-info">
               <h2 className="vhm-title">{resident.fullName || resident.name || 'Resident Details'}</h2>
               <div className="vhm-badges-row">
-                <span className="vhm-tag role">Homeowner</span>
+                <span className="vhm-tag role">{ownershipType}</span>
                 <span className="vhm-tag location">Blk {blockNum}, Lot {lotNum}</span>
+                <span
+                  className="vhm-tag"
+                  style={{
+                    background: isInactive ? '#f1f5f9' : '#ecfdf5',
+                    color: isInactive ? '#64748b' : '#059669',
+                    border: `1px solid ${isInactive ? '#cbd5e1' : '#a7f3d0'}`
+                  }}
+                >
+                  {isInactive ? 'Moved Out / Inactive' : 'Active Resident'}
+                </span>
               </div>
             </div>
           </div>
-          <button type="button" className="vhm-close-btn" onClick={onClose} aria-label="Close modal">
-            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2.5" fill="none">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {canNavigate && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  borderRadius: '8px',
+                  padding: '3px 6px',
+                  marginRight: '4px'
+                }}
+              >
+                <button
+                  type="button"
+                  disabled={!hasPrevResident}
+                  onClick={() => hasPrevResident && onNavigateResident(currentResidentIndex - 1)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: hasPrevResident ? '#ffffff' : 'rgba(255,255,255,0.3)',
+                    cursor: hasPrevResident ? 'pointer' : 'not-allowed',
+                    padding: '4px 6px',
+                    fontSize: '12px',
+                    fontWeight: 700
+                  }}
+                  title="Previous Resident"
+                >
+                  Prev
+                </button>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#cbd5e1', padding: '0 4px' }}>
+                  {currentResidentIndex + 1} / {totalResidentsCount}
+                </span>
+                <button
+                  type="button"
+                  disabled={!hasNextResident}
+                  onClick={() => hasNextResident && onNavigateResident(currentResidentIndex + 1)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: hasNextResident ? '#ffffff' : 'rgba(255,255,255,0.3)',
+                    cursor: hasNextResident ? 'pointer' : 'not-allowed',
+                    padding: '4px 6px',
+                    fontSize: '12px',
+                    fontWeight: 700
+                  }}
+                  title="Next Resident"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowEditHouseModal(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 12px',
+                borderRadius: '8px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                background: '#eff6ff',
+                color: '#1d4ed8',
+                border: '1px solid #bfdbfe',
+                cursor: 'pointer'
+              }}
+              title="Edit House Profile, Emergency Contact & Household Census"
+            >
+              Edit House &amp; Census
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowStatusConfirm(true)}
+              disabled={togglingStatus}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 12px',
+                borderRadius: '8px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                background: isInactive ? '#ecfdf5' : '#fff1f2',
+                color: isInactive ? '#059669' : '#e11d48',
+                border: `1px solid ${isInactive ? '#a7f3d0' : '#fecdd3'}`,
+                cursor: togglingStatus ? 'not-allowed' : 'pointer',
+                opacity: togglingStatus ? 0.65 : 1
+              }}
+              title={isInactive ? 'Reactivate this homeowner account' : 'Mark resident as Moved Out / Inactive'}
+            >
+              {togglingStatus
+                ? 'Updating...'
+                : isInactive
+                ? 'Reactivate Account'
+                : 'Mark Moved Out'}
+            </button>
+            <button type="button" className="vhm-close-btn" onClick={onClose} aria-label="Close modal">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2.5" fill="none">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Modal Scrollable Body */}
         <div className="vhm-body">
 
-          {/* KPI Navigation Cards */}
+          {/* KPI Navigation Cards (Minimalist - No Icons) */}
           <div className="kpi-grid">
             <div
               className={`kpi-card clickable-kpi ${activeTab === 'overview' ? 'kpi-active' : ''}`}
               onClick={() => setActiveTab('overview')}
               title="Click to view Overview"
             >
-              <div className="kpi-icon residents">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </div>
               <div className="kpi-content">
                 <span className="kpi-value">{totalOccupants}</span>
                 <span className="kpi-label">Overview &amp; Occupants</span>
@@ -153,16 +383,9 @@ function ViewHomeownersDetailsModal({
               onClick={() => setActiveTab('bills')}
               title="Click to view Billing Statements"
             >
-              <div className="kpi-icon dues">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M7 21V4h6a5 5 0 0 1 0 10H7" />
-                  <line x1="5" y1="8" x2="16" y2="8" />
-                  <line x1="5" y1="12" x2="16" y2="12" />
-                </svg>
-              </div>
               <div className="kpi-content">
-                <span className="kpi-value">{formatCurrency(totalActiveBillsAmt)}</span>
-                <span className="kpi-label">Outstanding Bills ({activeBills.length})</span>
+                <span className="kpi-value">{loadingDetails ? '...' : formatCurrency(totalActiveBillsAmt)}</span>
+                <span className="kpi-label">Outstanding Bills ({loadingDetails ? '...' : activeBills.length})</span>
               </div>
             </div>
 
@@ -171,64 +394,52 @@ function ViewHomeownersDetailsModal({
               onClick={() => setActiveTab('violations')}
               title="Click to view Violations & Penalties"
             >
-              <div className="kpi-icon violations">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                  <line x1="12" y1="9" x2="12" y2="13" />
-                  <line x1="12" y1="17" x2="12.01" y2="17" />
-                </svg>
-              </div>
               <div className="kpi-content">
-                <span className="kpi-value">{activeViolations.length}</span>
+                <span className="kpi-value">{loadingDetails ? '...' : activeViolations.length}</span>
                 <span className="kpi-label">Active Violations</span>
               </div>
             </div>
           </div>
 
+          {loadingDetails && (
+            <div
+              style={{
+                background: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                color: '#1e40af',
+                borderRadius: '10px',
+                padding: '10px 14px',
+                fontSize: '12.5px',
+                fontWeight: 600
+              }}
+            >
+              Syncing latest house profile, billing statements, and violation records...
+            </div>
+          )}
+
           {/* TAB: OVERVIEW (Layout: 1 full-width at top, 1v1 side-by-side below) */}
           {activeTab === 'overview' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              {/* TOP (1): Household Occupants Census Card (Full Width) */}
+              {/* TOP (1): Household Occupants Census Card (Full Width - Clean Minimalist) */}
               <div className="vhm-info-card" style={{ width: '100%' }}>
                 <h4 className="vhm-card-title">Household Occupants Census</h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginTop: '12px' }}>
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb', flexShrink: 0 }}>
-                      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>Total Occupants</span>
-                      <div style={{ fontSize: '22px', fontWeight: '800', color: '#0B2239', lineHeight: 1.1, marginTop: '2px' }}>{totalOccupants}</div>
-                      <span style={{ fontSize: '11px', color: '#94a3b8' }}>Living in property</span>
-                    </div>
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px 16px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>Total Occupants</span>
+                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#0B2239', lineHeight: 1.15, marginTop: '4px' }}>{totalOccupants}</div>
+                    <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>Living in property</span>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d97706', flexShrink: 0 }}>
-                      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>Senior Citizens</span>
-                      <div style={{ fontSize: '22px', fontWeight: '800', color: '#b45309', lineHeight: 1.1, marginTop: '2px' }}>{seniorCount}</div>
-                      <span style={{ fontSize: '11px', color: '#94a3b8' }}>Aged 60+ (Priority)</span>
-                    </div>
+                  <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '10px', padding: '14px 16px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#92400e' }}>Senior Citizens</span>
+                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#b45309', lineHeight: 1.15, marginTop: '4px' }}>{seniorCount}</div>
+                    <span style={{ fontSize: '11.5px', color: '#b45309' }}>Aged 60+ (Priority)</span>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: '#ede9fe', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7c3aed', flexShrink: 0 }}>
-                      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>PWD Residents</span>
-                      <div style={{ fontSize: '22px', fontWeight: '800', color: '#6d28d9', lineHeight: 1.1, marginTop: '2px' }}>{pwdCount}</div>
-                      <span style={{ fontSize: '11px', color: '#94a3b8' }}>Assistance Priority</span>
-                    </div>
+                  <div style={{ background: '#f5f3ff', border: '1px solid #ddd6fe', borderRadius: '10px', padding: '14px 16px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#5b21b6' }}>PWD Residents</span>
+                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#6d28d9', lineHeight: 1.15, marginTop: '4px' }}>{pwdCount}</div>
+                    <span style={{ fontSize: '11.5px', color: '#6d28d9' }}>Assistance Priority</span>
                   </div>
                 </div>
               </div>
@@ -240,12 +451,12 @@ function ViewHomeownersDetailsModal({
                   <h4 className="vhm-card-title">Property Information</h4>
                   <div className="vhm-card-rows">
                     <div className="vhm-card-row">
-                      <span className="vhm-row-label">Block</span>
-                      <span className="vhm-row-value">{blockNum}</span>
+                      <span className="vhm-row-label">Username</span>
+                      <span className="vhm-row-value">@{resident.username || '-'}</span>
                     </div>
                     <div className="vhm-card-row">
-                      <span className="vhm-row-label">Lot</span>
-                      <span className="vhm-row-value">{lotNum}</span>
+                      <span className="vhm-row-label">Block &amp; Lot</span>
+                      <span className="vhm-row-value">Block {blockNum}, Lot {lotNum}</span>
                     </div>
                     <div className="vhm-card-row">
                       <span className="vhm-row-label">Ownership Type</span>
@@ -254,17 +465,25 @@ function ViewHomeownersDetailsModal({
                     <div className="vhm-card-row">
                       <span className="vhm-row-label">Account Status</span>
                       <span className="vhm-row-value">
-                        <span className="vt-status-badge active">{statusStr}</span>
+                        <span className={`vt-status-badge ${isInactive ? 'warning' : 'active'}`}>{statusStr}</span>
                       </span>
                     </div>
                     <div className="vhm-card-row">
                       <span className="vhm-row-label">Financial Standing</span>
                       <span className="vhm-row-value">
                         <span className={`vt-status-badge ${activeBills.length > 0 ? 'warning' : 'active'}`}>
-                          {activeBills.length > 0 ? 'With Dues' : 'Good Standing'}
+                          {activeBills.length > 0 ? `With Dues (${activeBills.length})` : 'Good Standing'}
                         </span>
                       </span>
                     </div>
+                    {creditBalance > 0 && (
+                      <div className="vhm-card-row">
+                        <span className="vhm-row-label">Advance / Credit Balance</span>
+                        <span className="vhm-row-value" style={{ color: '#059669', fontWeight: 800 }}>
+                          {formatCurrency(creditBalance)}
+                        </span>
+                      </div>
+                    )}
                     <div className="vhm-card-row">
                       <span className="vhm-row-label">Date Registered</span>
                       <span className="vhm-row-value">{formatDate(resident.dateRegistered || resident.created_at)}</span>
@@ -274,27 +493,53 @@ function ViewHomeownersDetailsModal({
 
                 {/* BOTTOM RIGHT (1 of 1v1): Emergency & Contact Details Card */}
                 <div className="vhm-info-card">
-                  <h4 className="vhm-card-title">Emergency &amp; Contact Details</h4>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <h4 className="vhm-card-title" style={{ margin: 0 }}>Emergency &amp; Contact Details</h4>
+                    {!loadingDetails && !hasEmergencyInfo && (
+                      <button
+                        type="button"
+                        onClick={() => setShowEditHouseModal(true)}
+                        style={{
+                          background: '#fff1f2',
+                          color: '#e11d48',
+                          border: '1px solid #fecdd3',
+                          borderRadius: '6px',
+                          padding: '2px 8px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Missing — Set Now
+                      </button>
+                    )}
+                  </div>
                   <div className="vhm-card-rows">
                     <div className="vhm-card-row">
                       <span className="vhm-row-label">Emergency Contact</span>
-                      <span className="vhm-row-value">{hi.emergency_contact || '-'}</span>
+                      <span className="vhm-row-value" style={{ color: emergencyContactVal ? undefined : '#e11d48' }}>
+                        {emergencyContactVal || 'Not Set'}
+                      </span>
                     </div>
                     <div className="vhm-card-row">
                       <span className="vhm-row-label">Relationship</span>
-                      <span className="vhm-row-value">{hi.emergency_relationship || '-'}</span>
+                      <span className="vhm-row-value">{emergencyRelationshipVal || '-'}</span>
                     </div>
                     <div className="vhm-card-row">
                       <span className="vhm-row-label">Emergency Phone</span>
-                      <span className="vhm-row-value">{hi.emergency_phone || '-'}</span>
+                      <span className="vhm-row-value">{emergencyPhoneVal || '-'}</span>
                     </div>
                     <div className="vhm-card-row">
-                      <span className="vhm-row-label">Email Address</span>
+                      <span className="vhm-row-label">Emergency Address</span>
+                      <span className="vhm-row-value">{emergencyAddressVal || '-'}</span>
+                    </div>
+                    <div className="vhm-card-row">
+                      <span className="vhm-row-label">Resident Email</span>
                       <span className="vhm-row-value">{resident.email || '-'}</span>
                     </div>
                     <div className="vhm-card-row">
-                      <span className="vhm-row-label">Contact Number</span>
-                      <span className="vhm-row-value">{resident.contactNumber || '-'}</span>
+                      <span className="vhm-row-label">Resident Phone</span>
+                      <span className="vhm-row-value">{resident.phone || resident.contactNumber || '-'}</span>
                     </div>
                   </div>
                 </div>
@@ -305,20 +550,73 @@ function ViewHomeownersDetailsModal({
           {/* TAB: BILLS & STATEMENTS (CARDS VIEW) */}
           {activeTab === 'bills' && (
             <div className="vhm-tab-pane">
-              <div className="vhm-section-top">
-                <h3 className="vhm-pane-title">Billing Ledger &amp; Statements ({bills.length})</h3>
+              <div className="vhm-section-top" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                <h3 className="vhm-pane-title">Billing Ledger &amp; Statements ({filteredBillsList.length})</h3>
+                <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => setBillFilter('all')}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: '999px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      border: `1px solid ${billFilter === 'all' ? '#0B2239' : '#e2e8f0'}`,
+                      background: billFilter === 'all' ? '#0B2239' : '#ffffff',
+                      color: billFilter === 'all' ? '#ffffff' : '#475569',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    All ({bills.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillFilter('unpaid')}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: '999px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      border: `1px solid ${billFilter === 'unpaid' ? '#0B2239' : '#e2e8f0'}`,
+                      background: billFilter === 'unpaid' ? '#0B2239' : '#ffffff',
+                      color: billFilter === 'unpaid' ? '#ffffff' : '#475569',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Unpaid / Overdue ({activeBills.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillFilter('paid')}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: '999px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      border: `1px solid ${billFilter === 'paid' ? '#0B2239' : '#e2e8f0'}`,
+                      background: billFilter === 'paid' ? '#0B2239' : '#ffffff',
+                      color: billFilter === 'paid' ? '#ffffff' : '#475569',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Paid ({paidBillsCount})
+                  </button>
+                </div>
               </div>
 
-              {bills.length === 0 ? (
+              {filteredBillsList.length === 0 ? (
                 <div className="vhm-empty-card">
                   <div className="vhm-empty-icon">✓</div>
-                  <p className="vhm-empty-title">All clear! No billing records found</p>
-                  <p className="vhm-empty-sub">There are no outstanding or past dues recorded for this account.</p>
+                  <p className="vhm-empty-title">No matching billing records found</p>
+                  <p className="vhm-empty-sub">There are no billing statements matching the selected filter.</p>
                 </div>
               ) : (
                 <div className="vhm-items-grid">
-                  {bills.map((b) => {
+                  {filteredBillsList.map((b) => {
                     const bStatus = (b.status || 'pending').toLowerCase();
+                    const isBillPaid = bStatus === 'paid';
+                    const paidDateVal = b.paidDate || b.datePaid || b.payment?.paymentDate || null;
+                    const paymentMethodVal = b.paymentMethod || b.payment?.paymentMethod || null;
                     const fullBill = {
                       ...b,
                       lotNumber: b.lotNumber || resident?.lotNumber || resident?.lot,
@@ -328,7 +626,6 @@ function ViewHomeownersDetailsModal({
                     };
 
                     const handleBillClick = () => {
-                      const isBillPaid = (b.status || '').toLowerCase() === 'paid';
                       if (isBillPaid) {
                         const receiptData = b.payment || {
                           id: b.id,
@@ -384,6 +681,15 @@ function ViewHomeownersDetailsModal({
                             <span className="vhm-detail-label">Due Date</span>
                             <span className="vhm-detail-val">{formatDate(b.dueDate)}</span>
                           </div>
+                          {isBillPaid && (paidDateVal || paymentMethodVal) && (
+                            <div className="vhm-detail-row">
+                              <span className="vhm-detail-label">Paid Info</span>
+                              <span className="vhm-detail-val" style={{ color: '#059669' }}>
+                                {paymentMethodVal ? `${paymentMethodVal}` : 'Paid'}
+                                {paidDateVal ? ` · ${formatDate(paidDateVal)}` : ''}
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         <div className="vhm-card-action-bar">
@@ -406,19 +712,69 @@ function ViewHomeownersDetailsModal({
           {/* TAB: VIOLATIONS & PENALTIES (CARDS VIEW) */}
           {activeTab === 'violations' && (
             <div className="vhm-tab-pane">
-              <div className="vhm-section-top">
-                <h3 className="vhm-pane-title">Violation Notices &amp; History ({violations.length})</h3>
+              <div className="vhm-section-top" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                <h3 className="vhm-pane-title">Violation Notices &amp; History ({filteredViolationsList.length})</h3>
+                <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => setViolationFilter('all')}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: '999px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      border: `1px solid ${violationFilter === 'all' ? '#0B2239' : '#e2e8f0'}`,
+                      background: violationFilter === 'all' ? '#0B2239' : '#ffffff',
+                      color: violationFilter === 'all' ? '#ffffff' : '#475569',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    All ({violations.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViolationFilter('active')}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: '999px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      border: `1px solid ${violationFilter === 'active' ? '#0B2239' : '#e2e8f0'}`,
+                      background: violationFilter === 'active' ? '#0B2239' : '#ffffff',
+                      color: violationFilter === 'active' ? '#ffffff' : '#475569',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Active / Unresolved ({activeViolations.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViolationFilter('resolved')}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: '999px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      border: `1px solid ${violationFilter === 'resolved' ? '#0B2239' : '#e2e8f0'}`,
+                      background: violationFilter === 'resolved' ? '#0B2239' : '#ffffff',
+                      color: violationFilter === 'resolved' ? '#ffffff' : '#475569',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Resolved ({resolvedViolationsCount})
+                  </button>
+                </div>
               </div>
 
-              {violations.length === 0 ? (
+              {filteredViolationsList.length === 0 ? (
                 <div className="vhm-empty-card">
                   <div className="vhm-empty-icon">✓</div>
                   <p className="vhm-empty-title">Clean record! No violations found</p>
-                  <p className="vhm-empty-sub">This resident has no violation records on file.</p>
+                  <p className="vhm-empty-sub">This resident has no violation records matching the selected filter.</p>
                 </div>
               ) : (
                 <div className="vhm-items-grid">
-                  {violations.map((v) => {
+                  {filteredViolationsList.map((v) => {
                     const vStatus = (v.status || 'pending').toLowerCase();
                     return (
                       <div key={v.id} className="vhm-data-card">
@@ -506,6 +862,43 @@ function ViewHomeownersDetailsModal({
           setShowReceiptModal(false);
           setSelectedReceipt(null);
         }}
+      />
+
+      <ChangeHouseModal
+        show={showEditHouseModal}
+        houseInfo={{
+          totalMembers: totalOccupants,
+          seniorCount,
+          pwdCount,
+          emergency_contact: emergencyContactVal,
+          emergency_relationship: emergencyRelationshipVal,
+          emergency_phone: emergencyPhoneVal,
+          emergency_address: emergencyAddressVal,
+          property_ownership_type: ownershipType
+        }}
+        user={{
+          block: blockNum,
+          lotNumber: lotNum
+        }}
+        saving={savingHouseInfo}
+        onClose={() => setShowEditHouseModal(false)}
+        onSave={handleSaveHouseInfo}
+      />
+
+      <ConfirmDialog
+        show={showStatusConfirm}
+        title={isInactive ? 'Reactivate Homeowner Account' : 'Mark Resident as Moved Out'}
+        message={
+          isInactive
+            ? `Are you sure you want to reactivate ${resident.fullName || resident.username} (Block ${blockNum}, Lot ${lotNum})?`
+            : `Are you sure you want to mark ${resident.fullName || resident.username} (Block ${blockNum}, Lot ${lotNum}) as Moved Out / Inactive?${activeBills.length > 0 ? ` Note: This resident still has ${activeBills.length} unpaid bill(s) (${formatCurrency(totalActiveBillsAmt)}).` : ''}`
+        }
+        confirmText={isInactive ? 'Reactivate Account' : 'Mark Moved Out'}
+        cancelText="Cancel"
+        confirmVariant={isInactive ? 'primary' : 'danger'}
+        loading={togglingStatus}
+        onConfirm={handleToggleAccountStatus}
+        onCancel={() => setShowStatusConfirm(false)}
       />
     </div>
   );

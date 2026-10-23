@@ -56,11 +56,12 @@ export function useSignedAccounts(onHomeownerAdded) {
     }
   };
 
-  const rejectAccount = async (account) => {
+  const rejectAccount = async (account, reason = '') => {
     try {
       const response = await fetch(`/api/signed-accounts/${account.id}/reject`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason })
       });
       const data = await response.json();
       if (response.ok) {

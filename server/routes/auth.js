@@ -8,23 +8,99 @@ import pool from '../config/db.js';
 import { loginSchema, registerSchema, updateAccountSchema, validate } from '../utils/validate.js';
 import { logAudit } from '../utils/helpers.js';
 import { requireAdmin, requireAdminOrStaff } from '../middlewares/auth.js';
+import { validateSentrinaBlockLot } from '../utils/subdivisionLots.js';
 
 const router = express.Router();
+
+// ============ BRUTE-FORCE LOGIN LOCKOUT (#16) ============
+const loginAttemptsStore = new Map();
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCKOUT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of loginAttemptsStore.entries()) {
+    if (now > entry.resetAt) {
+      loginAttemptsStore.delete(key);
+    }
+  }
+}, 60 * 1000);
+
+/**
+ * Ensure a username is unique across admins, staffs, homeowners, and signed_accounts.
+ * If taken, appends a block/lot suffix or sequential counter (#2).
+ */
+async function resolveUniqueUsername(baseUsername, block, lotNumber, targetTable = 'all') {
+  const cleanBase = (baseUsername || 'resident').trim();
+  const checkExists = async (candidate) => {
+    if (targetTable === 'signed_accounts') {
+      const r = await pool.query(
+        `SELECT 1 FROM signed_accounts WHERE LOWER(username) = LOWER($1)
+         UNION SELECT 1 FROM homeowners WHERE LOWER(username) = LOWER($1)
+         UNION SELECT 1 FROM admins WHERE LOWER(username) = LOWER($1)
+         UNION SELECT 1 FROM staffs WHERE LOWER(username) = LOWER($1)`,
+        [candidate]
+      );
+      return r.rows.length > 0;
+    }
+    const r = await pool.query(
+      `SELECT 1 FROM homeowners WHERE LOWER(username) = LOWER($1)
+       UNION SELECT 1 FROM admins WHERE LOWER(username) = LOWER($1)
+       UNION SELECT 1 FROM staffs WHERE LOWER(username) = LOWER($1)`,
+      [candidate]
+    );
+    return r.rows.length > 0;
+  };
+
+  if (!(await checkExists(cleanBase))) {
+    return cleanBase;
+  }
+
+  if (block && lotNumber) {
+    const lotCandidate = `${cleanBase}_b${block}l${lotNumber}`;
+    if (!(await checkExists(lotCandidate))) {
+      return lotCandidate;
+    }
+  }
+
+  for (let i = 2; i <= 99; i++) {
+    const numCandidate = `${cleanBase}${i}`;
+    if (!(await checkExists(numCandidate))) {
+      return numCandidate;
+    }
+  }
+
+  return `${cleanBase}_${Date.now().toString().slice(-4)}`;
+}
 
 // ============ LOGIN ============
 router.post('/login', validate(loginSchema), async (req, res) => {
   const { username, password } = req.validatedBody;
 
   try {
+    const normalizedIdentifier = username.trim();
+    const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+    const lockKey = `${normalizedIdentifier.toLowerCase()}|${clientIp}`;
+    const now = Date.now();
+
+    const attemptRecord = loginAttemptsStore.get(lockKey);
+    if (attemptRecord && attemptRecord.count >= MAX_LOGIN_ATTEMPTS && now < attemptRecord.resetAt) {
+      const minutesLeft = Math.max(1, Math.ceil((attemptRecord.resetAt - now) / 60000));
+      return res.status(429).json({
+        error: `Too many failed login attempts. Account is temporarily locked for ${minutesLeft} minute(s).`
+      });
+    }
+
     let user = null;
     let role = null;
     let passwordHash = null;
 
-    const normalizedUsername = username.trim();
-
+    // #2 Allow login via Username OR Email (case-insensitive)
     let result = await pool.query(
-      'SELECT id, username, password_hash, email, phone, profile_image FROM admins WHERE username = $1 AND status = $2',
-      [normalizedUsername, 'active']
+      `SELECT id, username, password_hash, email, phone, profile_image
+       FROM admins
+       WHERE (LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)) AND status = $2`,
+      [normalizedIdentifier, 'active']
     );
 
     if (result.rows.length > 0) {
@@ -33,8 +109,10 @@ router.post('/login', validate(loginSchema), async (req, res) => {
       passwordHash = user.password_hash;
     } else {
       result = await pool.query(
-        'SELECT id, username, password_hash, email, phone, profile_image, position FROM staffs WHERE username = $1 AND status = $2',
-        [normalizedUsername, 'active']
+        `SELECT id, username, password_hash, email, phone, profile_image, position
+         FROM staffs
+         WHERE (LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)) AND status = $2`,
+        [normalizedIdentifier, 'active']
       );
 
       if (result.rows.length > 0) {
@@ -43,8 +121,10 @@ router.post('/login', validate(loginSchema), async (req, res) => {
         passwordHash = user.password_hash;
       } else {
         result = await pool.query(
-          'SELECT id, username, password_hash, email, phone, profile_image, full_name, lot_number, block FROM homeowners WHERE username = $1 AND status = $2',
-          [normalizedUsername, 'active']
+          `SELECT id, username, password_hash, email, phone, profile_image, full_name, lot_number, block, must_change_password
+           FROM homeowners
+           WHERE (LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)) AND status = $2`,
+          [normalizedIdentifier, 'active']
         );
 
         if (result.rows.length > 0) {
@@ -56,12 +136,66 @@ router.post('/login', validate(loginSchema), async (req, res) => {
     }
 
     if (!user) {
-      return res.status(401).json({ error: 'Invalid username or password' });
+      // #9 Check if account is inactive in homeowners or pending/rejected in signed_accounts
+      const inactiveCheck = await pool.query(
+        `SELECT id, username, block, lot_number, status
+         FROM homeowners
+         WHERE (LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)) AND status != 'active'
+         LIMIT 1`,
+        [normalizedIdentifier]
+      );
+      if (inactiveCheck.rows.length > 0) {
+        return res.status(403).json({
+          error: 'Your homeowner account is currently inactive. Please contact the Sentrina HOA Office.'
+        });
+      }
+
+      const signedCheck = await pool.query(
+        `SELECT id, username, block, lot_number, status, rejection_reason
+         FROM signed_accounts
+         WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [normalizedIdentifier]
+      );
+      if (signedCheck.rows.length > 0) {
+        const app = signedCheck.rows[0];
+        if (app.status === 'pending') {
+          return res.status(403).json({
+            error: `Your application for Block ${app.block || '-'}, Lot ${app.lot_number || '-'} is still pending admin verification. You will receive an email once approved.`
+          });
+        }
+        if (app.status === 'rejected') {
+          const reasonMsg = app.rejection_reason ? ` Reason: ${app.rejection_reason}` : '';
+          return res.status(403).json({
+            error: `Your registration for Block ${app.block || '-'}, Lot ${app.lot_number || '-'} was not approved.${reasonMsg}`
+          });
+        }
+      }
+
+      // Record failed attempt & log audit (#16)
+      const prev = loginAttemptsStore.get(lockKey);
+      const nextCount = prev && now < prev.resetAt ? prev.count + 1 : 1;
+      loginAttemptsStore.set(lockKey, { count: nextCount, resetAt: now + LOCKOUT_WINDOW_MS });
+
+      await logAudit({
+        userName: normalizedIdentifier,
+        userRole: 'unknown',
+        action: 'Failed Login',
+        module: 'Authentication',
+        description: `Failed login attempt (${nextCount}/${MAX_LOGIN_ATTEMPTS}) — user not found`,
+        ipAddress: clientIp,
+        status: 'failed',
+      }).catch(() => {});
+
+      return res.status(401).json({ error: 'Invalid username/email or password' });
     }
 
     const validPassword = await bcrypt.compare(password, passwordHash);
 
     if (validPassword) {
+      loginAttemptsStore.delete(lockKey);
+
       if (role === 'admin') {
         await pool.query('UPDATE admins SET last_login = CURRENT_TIMESTAMP WHERE id = $1', [user.id]);
       } else if (role === 'staff') {
@@ -70,12 +204,13 @@ router.post('/login', validate(loginSchema), async (req, res) => {
         await pool.query('UPDATE homeowners SET last_login = CURRENT_TIMESTAMP WHERE id = $1', [user.id]);
       }
 
-      const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
       await logAudit({
         userName: user.username, userRole: role, action: 'Login',
         module: 'Authentication', description: 'Logged in', ipAddress: clientIp,
         profileImage: user.profile_image || null,
       });
+
+      const resolvedFullName = role === 'homeowner' ? (user.full_name || user.username) : user.username;
 
       const token = jwt.sign(
         {
@@ -85,7 +220,7 @@ router.post('/login', validate(loginSchema), async (req, res) => {
           role: role,
           lotNumber: user.lot_number || null,
           block: user.block || null,
-          fullName: role === 'homeowner' ? (user.full_name || user.username) : user.username,
+          fullName: resolvedFullName,
         },
         process.env.JWT_SECRET,
         { expiresIn: '24h' }
@@ -99,16 +234,32 @@ router.post('/login', validate(loginSchema), async (req, res) => {
           username: user.username,
           email: user.email || '',
           role: role,
-          fullName: user.username,
+          fullName: resolvedFullName,
           phone: user.phone || '',
           lotNumber: user.lot_number || '',
           block: user.block || '',
           position: user.position || '',
-          profileImage: user.profile_image || null
+          profileImage: user.profile_image || null,
+          mustChangePassword: Boolean(user.must_change_password)
         }
       });
     } else {
-      res.status(401).json({ error: 'Invalid username or password' });
+      // Record failed password attempt & log audit (#16)
+      const prev = loginAttemptsStore.get(lockKey);
+      const nextCount = prev && now < prev.resetAt ? prev.count + 1 : 1;
+      loginAttemptsStore.set(lockKey, { count: nextCount, resetAt: now + LOCKOUT_WINDOW_MS });
+
+      await logAudit({
+        userName: user.username,
+        userRole: role,
+        action: 'Failed Login',
+        module: 'Authentication',
+        description: `Failed login attempt (${nextCount}/${MAX_LOGIN_ATTEMPTS}) — invalid password`,
+        ipAddress: clientIp,
+        status: 'failed',
+      }).catch(() => {});
+
+      res.status(401).json({ error: 'Invalid username/email or password' });
     }
   } catch (error) {
     console.error('Login error:', error);
@@ -118,7 +269,21 @@ router.post('/login', validate(loginSchema), async (req, res) => {
 
 // ============ REGISTER ============
 router.post('/register', validate(registerSchema), async (req, res) => {
-  const { username, password, role, lot_number, block, email, phone, position, full_name, first_name, last_name } = req.validatedBody;
+  const {
+    username,
+    password,
+    role,
+    lot_number,
+    block,
+    email,
+    phone,
+    position,
+    full_name,
+    first_name,
+    last_name,
+    property_ownership_type,
+    proof_document
+  } = req.validatedBody;
    
   const normalizedRole = role.toString().trim();
 
@@ -222,6 +387,14 @@ router.post('/register', validate(registerSchema), async (req, res) => {
         }
       }
     } else {
+      // #10 Master Block & Lot Validation for Calamba Sentrina
+      if (block || lot_number) {
+        const lotValidation = validateSentrinaBlockLot(block, lot_number);
+        if (!lotValidation.valid) {
+          return res.status(400).json({ error: lotValidation.error });
+        }
+      }
+
       if (block && lot_number) {
         const checkDupSigned = await pool.query(
           'SELECT id FROM signed_accounts WHERE block = $1 AND lot_number = $2 AND status != $3',
@@ -240,10 +413,15 @@ router.post('/register', validate(registerSchema), async (req, res) => {
         }
       }
 
+      // #2 Auto-resolve username collisions so residents with same name never fail sign-up
+      const collisionSafeUsername = await resolveUniqueUsername(username, block, lot_number, 'signed_accounts');
+      const ownershipType = property_ownership_type || 'Homeowner';
+
       result = await pool.query(
-        `INSERT INTO signed_accounts (username, password_hash, full_name, lot_number, block, email, phone, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending') RETURNING id, username, full_name, lot_number, block, email, phone, status`,
-        [username, hashedPassword, full_name || username, lot_number || null, block || null, email || null, phone || null]
+        `INSERT INTO signed_accounts (username, password_hash, full_name, lot_number, block, email, phone, property_ownership_type, proof_document, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending')
+         RETURNING id, username, full_name, lot_number, block, email, phone, property_ownership_type, status`,
+        [collisionSafeUsername, hashedPassword, full_name || collisionSafeUsername, lot_number || null, block || null, email || null, phone || null, ownershipType, proof_document || null]
       );
     }
      
@@ -380,10 +558,13 @@ router.get('/accounts', async (req, res) => {
 });
 
 // ============ GET SIGNED ACCOUNTS ==========
-router.get('/signed-accounts', async (req, res) => {
+router.get('/signed-accounts', requireAdminOrStaff, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, username, full_name, lot_number, block, email, phone, status, created_at FROM signed_accounts ORDER BY created_at DESC'
+      `SELECT id, username, full_name, lot_number, block, email, phone,
+              property_ownership_type, proof_document, rejection_reason, status, created_at
+       FROM signed_accounts
+       ORDER BY created_at DESC`
     );
     const accounts = result.rows.map(acc => ({
       id: acc.id,
@@ -393,6 +574,9 @@ router.get('/signed-accounts', async (req, res) => {
       block: acc.block,
       email: acc.email,
       phone: acc.phone,
+      propertyOwnershipType: acc.property_ownership_type || 'Homeowner',
+      proofDocument: acc.proof_document || null,
+      rejectionReason: acc.rejection_reason || null,
       status: acc.status,
       createdAt: acc.created_at,
       role: 'homeowner'
@@ -405,7 +589,7 @@ router.get('/signed-accounts', async (req, res) => {
 });
 
 // ============ APPROVE SIGNED ACCOUNT ==========
-router.post('/signed-accounts/:id/approve', async (req, res) => {
+router.post('/signed-accounts/:id/approve', requireAdminOrStaff, async (req, res) => {
   try {
     const { id } = req.params;
     const signedAccount = await pool.query('SELECT * FROM signed_accounts WHERE id = $1', [id]);
@@ -415,6 +599,21 @@ router.post('/signed-accounts/:id/approve', async (req, res) => {
     }
 
     const acc = signedAccount.rows[0];
+
+    if (acc.block && acc.lot_number) {
+      const lotValidation = validateSentrinaBlockLot(acc.block, acc.lot_number);
+      if (!lotValidation.valid) {
+        return res.status(400).json({ error: lotValidation.error });
+      }
+
+      const checkActiveHomeowner = await pool.query(
+        'SELECT id FROM homeowners WHERE block = $1 AND lot_number = $2 AND status = $3',
+        [acc.block, acc.lot_number, 'active']
+      );
+      if (checkActiveHomeowner.rows.length > 0) {
+        return res.status(400).json({ error: `Block ${acc.block}, Lot ${acc.lot_number} already has an active homeowner account` });
+      }
+    }
 
     const generatePassword = () => {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
@@ -432,10 +631,14 @@ router.post('/signed-accounts/:id/approve', async (req, res) => {
     const accFirstName = nameParts[0] || null;
     const accLastName = nameParts.slice(1).join(' ') || null;
 
+    const finalUsername = await resolveUniqueUsername(acc.username, acc.block, acc.lot_number, 'homeowners');
+    const ownershipType = acc.property_ownership_type || 'Homeowner';
+
     const result = await pool.query(
-      `INSERT INTO homeowners (username, password_hash, first_name, last_name, full_name, lot_number, block, email, phone, role, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'homeowner', 'active') RETURNING id, username, first_name, last_name, full_name, lot_number, block, email, phone, status`,
-      [acc.username, hashedPassword, accFirstName, accLastName, acc.full_name, acc.lot_number, acc.block, acc.email, acc.phone]
+      `INSERT INTO homeowners (username, password_hash, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, must_change_password, role, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE, 'homeowner', 'active')
+       RETURNING id, username, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, status`,
+      [finalUsername, hashedPassword, accFirstName, accLastName, acc.full_name, acc.lot_number, acc.block, acc.email, acc.phone, ownershipType]
     );
 
     if (acc.email) {
@@ -459,14 +662,15 @@ router.post('/signed-accounts/:id/approve', async (req, res) => {
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #16a34a;">Account Approved!</h2>
               <p>Hello ${acc.full_name},</p>
-              <p>Your <strong>HOMEOWNER</strong> account has been approved. Below are your login credentials:</p>
+              <p>Your <strong>HOMEOWNER</strong> account for <strong>Block ${acc.block || '-'}, Lot ${acc.lot_number || '-'}</strong> (${ownershipType}) has been approved. Below are your login credentials:</p>
               <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 20px; border-radius: 8px; margin: 20px 0;">
                 <p style="margin: 8px 0;"><strong>Role:</strong> <span style="background-color: #16a34a; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px;">HOMEOWNER</span></p>
-                <p style="margin: 8px 0;"><strong>Username:</strong> ${acc.username}</p>
-                <p style="margin: 8px 0;"><strong>Password:</strong> ${newPassword}</p>
+                <p style="margin: 8px 0;"><strong>Username:</strong> ${finalUsername}</p>
+                <p style="margin: 8px 0;"><strong>Email Login:</strong> ${acc.email}</p>
+                <p style="margin: 8px 0;"><strong>Temporary Password:</strong> ${newPassword}</p>
               </div>
               <p>Please login at: <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}" style="color: #2563eb;">${process.env.FRONTEND_URL || 'http://localhost:5173'}</a></p>
-              <p style="color: #666; font-size: 14px;">For security reasons, we recommend changing your password after your first login.</p>
+              <p style="color: #666; font-size: 14px;">For security reasons, you will be prompted to change your temporary password on your first login.</p>
               <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;" />
               <p style="color: #999; font-size: 12px;">Sentrina Management System</p>
             </div>
@@ -479,7 +683,17 @@ router.post('/signed-accounts/:id/approve', async (req, res) => {
       }
     }
 
-    await pool.query('UPDATE signed_accounts SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', ['approved', id]);
+    await pool.query('UPDATE signed_accounts SET username = $1, status = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $3', [finalUsername, 'approved', id]);
+
+    const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+    await logAudit({
+      userName: req.jwtUser?.username || 'admin',
+      userRole: req.jwtUser?.role || 'admin',
+      action: 'Approve Registration',
+      module: 'Accounts',
+      description: `Approved homeowner registration for ${acc.full_name} (Block ${acc.block}, Lot ${acc.lot_number})`,
+      ipAddress: clientIp,
+    }).catch(() => {});
 
     res.json({ success: true, user: result.rows[0], message: 'Account approved successfully' });
   } catch (error) {
@@ -488,19 +702,73 @@ router.post('/signed-accounts/:id/approve', async (req, res) => {
   }
 });
 
-// ============ REJECT SIGNED ACCOUNT ==========
-router.post('/signed-accounts/:id/reject', async (req, res) => {
+// ============ REJECT SIGNED ACCOUNT (#3) ==========
+router.post('/signed-accounts/:id/reject', requireAdminOrStaff, async (req, res) => {
   try {
     const { id } = req.params;
+    const reason = (req.body?.reason || '').trim() || 'Application details or residency proof could not be verified by the HOA Office.';
     const signedAccount = await pool.query('SELECT * FROM signed_accounts WHERE id = $1', [id]);
     
     if (signedAccount.rows.length === 0) {
       return res.status(404).json({ error: 'Signed account not found' });
     }
 
-    await pool.query('UPDATE signed_accounts SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', ['rejected', id]);
+    const acc = signedAccount.rows[0];
 
-    res.json({ success: true, message: 'Account rejected successfully' });
+    await pool.query(
+      'UPDATE signed_accounts SET status = $1, rejection_reason = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $3',
+      ['rejected', reason, id]
+    );
+
+    if (acc.email) {
+      try {
+        const nodemailer = await import('nodemailer');
+        const transporter = nodemailer.createTransport({
+          host: process.env.EMAIL_HOST,
+          port: parseInt(process.env.EMAIL_PORT) || 587,
+          secure: process.env.EMAIL_SECURE === 'true',
+          auth: {
+            user: process.env.EMAIL_USER,
+            pass: process.env.EMAIL_PASS,
+          },
+        });
+
+        const mailOptions = {
+          from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+          to: acc.email,
+          subject: 'Update on Your Sentrina Registration Application',
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #dc2626;">Registration Application Update</h2>
+              <p>Hello ${acc.full_name},</p>
+              <p>We reviewed your resident registration request for <strong>Block ${acc.block || '-'}, Lot ${acc.lot_number || '-'}</strong>, and we were unable to approve it at this time.</p>
+              <div style="background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 16px 20px; border-radius: 8px; margin: 20px 0;">
+                <p style="margin: 0; color: #991b1b;"><strong>Reason:</strong> ${reason}</p>
+              </div>
+              <p style="color: #475569; font-size: 14px;">You may submit a new registration with the correct Block/Lot and residency proof at <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/signup" style="color: #2563eb;">Sentrina Resident Sign Up</a>, or visit the HOA Administration Office for assistance.</p>
+              <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;" />
+              <p style="color: #999; font-size: 12px;">Sentrina Management System</p>
+            </div>
+          `,
+        };
+
+        await transporter.sendMail(mailOptions);
+      } catch (emailError) {
+        console.error('Rejection email sending error:', emailError);
+      }
+    }
+
+    const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+    await logAudit({
+      userName: req.jwtUser?.username || 'admin',
+      userRole: req.jwtUser?.role || 'admin',
+      action: 'Reject Registration',
+      module: 'Accounts',
+      description: `Rejected registration for ${acc.full_name} (Block ${acc.block}, Lot ${acc.lot_number}). Reason: ${reason}`,
+      ipAddress: clientIp,
+    }).catch(() => {});
+
+    res.json({ success: true, message: 'Account rejected and applicant notified' });
   } catch (error) {
     console.error('Error rejecting account:', error);
     res.status(500).json({ error: error.message });
@@ -514,15 +782,24 @@ router.get('/check-block-lot', async (req, res) => {
     return res.status(400).json({ error: 'Block and lot number are required' });
   }
 
+  // #10 Master Block & Lot validation against official Calamba Sentrina subdivision map
+  const lotValidation = validateSentrinaBlockLot(block, lot_number);
+  if (!lotValidation.valid) {
+    return res.json({
+      available: false,
+      message: lotValidation.error
+    });
+  }
+
   try {
     const checkDupSigned = await pool.query(
       'SELECT id FROM signed_accounts WHERE block = $1 AND lot_number = $2 AND status != $3',
-      [block, lot_number, 'rejected']
+      [lotValidation.block, lotValidation.lot, 'rejected']
     );
 
     const checkDupHomeowner = await pool.query(
       'SELECT id FROM homeowners WHERE block = $1 AND lot_number = $2 AND status = $3',
-      [block, lot_number, 'active']
+      [lotValidation.block, lotValidation.lot, 'active']
     );
 
     const isTaken = checkDupSigned.rows.length > 0 || checkDupHomeowner.rows.length > 0;
@@ -530,7 +807,7 @@ router.get('/check-block-lot', async (req, res) => {
     res.json({
       available: !isTaken,
       message: isTaken
-        ? `Block ${block}, Lot ${lot_number} is already registered`
+        ? `Block ${lotValidation.block}, Lot ${lotValidation.lot} is already registered`
         : 'Available'
     });
   } catch (error) {

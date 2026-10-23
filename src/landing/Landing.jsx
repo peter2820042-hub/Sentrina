@@ -31,11 +31,11 @@ const Landing = () => {
         <div className="hero-content">
           <h1 className="title">Community living, simplified.</h1>
           <p className="description">
-            A seamless digital space connecting residents and administration for efficient neighborhood management.
+            Pay your HOA dues online, receive community notices, and send emergency alerts — all in one place for residents of Calamba Sentrina.
           </p>
           <div className="cta-group">
-            <Link to="/signup" className="btn-primary">Join Community</Link>
-            <Link to="/login" className="btn-secondary">Log In Now</Link>
+            <Link to="/login" className="btn-primary">Log In</Link>
+            <Link to="/signup" className="btn-secondary">New resident? Apply for an account</Link>
           </div>
         </div>
       </main>

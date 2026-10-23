@@ -73,7 +73,10 @@ const Profile = ({ user }) => {
             emergency_phone: hData.houseInfo.emergency_phone || '',
             emergency_address: hData.houseInfo.emergency_address || '',
             householdMembers: hData.houseInfo.householdMembers || [],
-            property_ownership_type: hData.houseInfo.property_ownership_type || ''
+            property_ownership_type: hData.houseInfo.property_ownership_type || '',
+            totalMembers: hData.houseInfo.totalMembers,
+            seniorCount: hData.houseInfo.seniorCount,
+            pwdCount: hData.houseInfo.pwdCount
           });
         }
       }
@@ -84,6 +87,10 @@ const Profile = ({ user }) => {
 
   useEffect(() => {
     fetchProfileAndHouse();
+    if (user?.mustChangePassword) {
+      setIsChangingPassword(true);
+      showToast('warning', 'For your security, please change your temporary password.', { key: 'force-pwd-change', duration: 6000 });
+    }
   }, [user?.id, user?.role]);
 
   // Handle personal profile input changes
@@ -157,7 +164,10 @@ const Profile = ({ user }) => {
             emergency_phone: result.houseInfo.emergency_phone || '',
             emergency_address: result.houseInfo.emergency_address || '',
             householdMembers: result.houseInfo.householdMembers || [],
-            property_ownership_type: result.houseInfo.property_ownership_type || ''
+            property_ownership_type: result.houseInfo.property_ownership_type || '',
+            totalMembers: result.houseInfo.totalMembers,
+            seniorCount: result.houseInfo.seniorCount,
+            pwdCount: result.houseInfo.pwdCount
           });
         }
         setIsEditingHouse(false);
@@ -203,6 +213,14 @@ const Profile = ({ user }) => {
       if (response.ok) {
         showToast('success', 'Password updated successfully!');
         setIsChangingPassword(false);
+        try {
+          const stored = localStorage.getItem('user');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            parsed.mustChangePassword = false;
+            localStorage.setItem('user', JSON.stringify(parsed));
+          }
+        } catch {}
       } else {
         const err = await response.json().catch(() => ({}));
         showToast('error', err.error || 'Failed to change password');

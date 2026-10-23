@@ -97,12 +97,71 @@ function SignedAccountViewContent({ data: account, formatDateFn , onClose}) {
                 <span className="vbm-value">Block {account.block || '-'}, Lot {account.lotNumber || '-'}</span>
               </div>
               <div className="vbm-data-row">
+                <span className="vbm-label">Ownership Type</span>
+                <span className="vbm-value">{account.propertyOwnershipType || 'Homeowner'}</span>
+              </div>
+              <div className="vbm-data-row">
                 <span className="vbm-label">Registered On</span>
                 <span className="vbm-value">{formatDateFn(account.createdAt)}</span>
               </div>
             </div>
           </div>
         </div>
+
+        {account.rejectionReason && status === 'rejected' && (
+          <div className="vbm-card" style={{ marginTop: '14px', borderColor: '#fecaca', background: '#fef2f2' }}>
+            <div className="vbm-card-header" style={{ color: '#b91c1c' }}>
+              <span>Rejection Reason</span>
+            </div>
+            <div className="vbm-card-body">
+              <p style={{ margin: 0, fontSize: '0.875rem', color: '#991b1b', lineHeight: 1.5 }}>
+                {account.rejectionReason}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {account.proofDocument && (
+          <div className="vbm-card" style={{ marginTop: '14px' }}>
+            <div className="vbm-card-header">
+              <span>Proof of Residency Document</span>
+            </div>
+            <div className="vbm-card-body" style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'flex-start' }}>
+              {String(account.proofDocument).startsWith('data:image/') ? (
+                <img
+                  src={account.proofDocument}
+                  alt="Proof of Residency"
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: '260px',
+                    objectFit: 'contain',
+                    borderRadius: '8px',
+                    border: '1px solid #e2e8f0'
+                  }}
+                />
+              ) : (
+                <a
+                  href={account.proofDocument}
+                  download={`Proof_Blk${account.block}_Lot${account.lotNumber}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    background: '#0B2239',
+                    color: '#ffffff',
+                    fontSize: '0.8125rem',
+                    fontWeight: 600,
+                    textDecoration: 'none'
+                  }}
+                >
+                  Download Attached Proof Document
+                </a>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

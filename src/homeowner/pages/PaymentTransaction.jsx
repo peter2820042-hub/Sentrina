@@ -41,7 +41,7 @@ function PaymentTransaction({ user }) {
         navigate('/payment-history', { replace: true });
       } else if (params.get('payment_error') === 'true') {
         hasNotifiedRef.current = true;
-        showToast('error', 'Payment could not be confirmed. Please check your account or contact admin.');
+        showToast('error', "We couldn't confirm your payment yet. Please don't pay again — check back in 5 minutes or contact the admin.", { duration: 8000 });
         navigate('/payment-history', { replace: true });
       }
     }
@@ -141,8 +141,12 @@ function PaymentTransaction({ user }) {
         (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (p.paymentMethod && p.paymentMethod.toLowerCase().includes(searchQuery.toLowerCase()));
 
+      const method = (p.paymentMethod || '').toLowerCase();
       const matchMethod =
-        !filterMethod || (p.paymentMethod && p.paymentMethod.toLowerCase().includes(filterMethod.toLowerCase()));
+        !filterMethod ||
+        (filterMethod === 'online'
+          ? method.includes('paymongo') || method.includes('gcash')
+          : method.includes(filterMethod.toLowerCase()));
 
       const matchStatus =
         !filterStatus || (p.status && p.status.toLowerCase() === filterStatus.toLowerCase());
@@ -168,7 +172,7 @@ function PaymentTransaction({ user }) {
   const getPageNumbers = (curr, tot) => {
     if (tot <= 7) return Array.from({ length: tot }, (_, i) => i + 1);
     if (curr <= 4) return [1, 2, 3, 4, 5, '...', tot];
-    if (curr >= tot - 3) return [1, '...', tot - 4, tot - 3, total - 2, tot - 1, tot];
+    if (curr >= tot - 3) return [1, '...', tot - 4, tot - 3, tot - 2, tot - 1, tot];
     return [1, '...', curr - 1, curr, curr + 1, '...', tot];
   };
 
@@ -198,8 +202,8 @@ function PaymentTransaction({ user }) {
             },
             options: [
               { label: 'All Methods', value: '' },
+              { label: 'PayMongo / GCash', value: 'online' },
               { label: 'Cash', value: 'cash' },
-              { label: 'GCash', value: 'gcash' },
             ]
           },
           {
@@ -213,7 +217,6 @@ function PaymentTransaction({ user }) {
             options: [
               { label: 'All Statuses', value: '' },
               { label: 'Paid', value: 'paid' },
-              { label: 'Pending', value: 'pending' },
               { label: 'Rejected', value: 'rejected' },
             ]
           },

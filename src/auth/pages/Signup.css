@@ -22,8 +22,29 @@
   font-size: 0.8rem;
 }
 
-.signup-page .auth-input-wrapper input {
+.signup-page .auth-input-wrapper input,
+.signup-page .auth-input-wrapper select {
   padding: 12px 14px;
+  width: 100%;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-size: 0.925rem;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.signup-page .auth-input-wrapper select:focus {
+  outline: none;
+  border-color: #16a34a;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+}
+
+.signup-page .auth-input-wrapper select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 @media (max-width: 640px) {

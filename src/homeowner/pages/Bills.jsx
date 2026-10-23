@@ -39,7 +39,25 @@ function Bills({ user }) {
     return new Date(dateString).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  const isOverdue = (dueDate) => dueDate && new Date(dueDate) < new Date();
+  // A bill is overdue only after the END of its due date (not from midnight of that day)
+  const isOverdue = (dueDate) => {
+    if (!dueDate) return false;
+    const end = new Date(dueDate);
+    if (isNaN(end.getTime())) return false;
+    end.setHours(23, 59, 59, 999);
+    return end < new Date();
+  };
+
+  // Total payable = base amount + late penalty (server provides grandTotal)
+  const getBillTotal = (bill) => {
+    const base = parseFloat(bill.amount || 0);
+    const penalty = parseFloat(bill.penaltyAmount || bill.penalty_amount || 0);
+    const grand = parseFloat(bill.grandTotal);
+    return !isNaN(grand) && grand > 0 ? grand : base + penalty;
+  };
+  const getBillPenalty = (bill) => parseFloat(bill.penaltyAmount || bill.penalty_amount || 0);
+
+  const STATUS_LABELS = { overdue: '⚠ Overdue', unpaid: 'Unpaid', processing: '⏳ Processing' };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -112,14 +130,30 @@ function Bills({ user }) {
 
   const [payingBillId, setPayingBillId] = useState(null);
 
+  // Reset the "connecting" state when the user comes back from the gateway via Back button (bfcache)
+  useEffect(() => {
+    const reset = () => setPayingBillId(null);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+
+  // Feedback when the user cancels on the PayMongo page
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('payment_cancelled') === 'true') {
+      showToast('info', 'Payment cancelled. You were not charged — you can try again anytime.');
+      navigate('/bills', { replace: true });
+    }
+  }, []);
+
   const handlePayBill = async (bill) => {
     if (payingBillId) return;
     try {
       setPayingBillId(bill.id);
-      showToast('info', 'Connecting to secure payment gateway...');
+      showToast('info', 'Preparing secure payment. You will be redirected to PayMongo to pay via GCash.');
 
       const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-      const billAmount = parseFloat(bill.amount);
+      const billAmount = getBillTotal(bill);
       const billNum = bill.billReference || ('BILL-' + bill.id);
 
       const res = await fetch('/api/payments/multi', {
@@ -164,7 +198,8 @@ function Bills({ user }) {
 
   return (
     <div className="adm-reports-container">
-      {/* Search and Filters identical in structure to Admin Billing */}
+      {/* Search and Filters — only shown when there are enough bills to need them (Hick's Law) */}
+      {bills.length > 5 && (
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={(val) => { setSearchQuery(val); setCurrentPage(1); }}
@@ -206,6 +241,7 @@ function Bills({ user }) {
           setCurrentPage(1);
         }}
       />
+      )}
 
       {/* Main Content Area */}
       {loading ? (
@@ -263,7 +299,7 @@ function Bills({ user }) {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <BillCountdownBadge dueDate={bill.dueDate} status={status} />
                           <span className={`bv-status-badge ${status}`}>
-                            {status}
+                            {STATUS_LABELS[status] || status}
                           </span>
                         </div>
                       </div>
@@ -271,7 +307,12 @@ function Bills({ user }) {
                       {/* Amount Due Box */}
                       <div className="bv-amount-box">
                         <span className="bv-amount-label">Amount Due</span>
-                        <span className="bv-amount-value">{formatCurrency(bill.amount)}</span>
+                        <span className="bv-amount-value">{formatCurrency(getBillTotal(bill))}</span>
+                        {getBillPenalty(bill) > 0 && (
+                          <span className="bv-amount-label" style={{ color: '#b91c1c', textTransform: 'none' }}>
+                            Includes {formatCurrency(getBillPenalty(bill))} late penalty
+                          </span>
+                        )}
                       </div>
 
                       {/* Details List */}
@@ -302,7 +343,7 @@ function Bills({ user }) {
                               const parts = String(p).split('-');
                               if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
                                 const date = new Date(parts[0], parseInt(parts[1], 10) - 1);
-                                return date.toLocaleDateString('en-US', { month: 'short' }) + ' , ' + parts[0];
+                                return date.toLocaleDateString('en-US', { month: 'short' }) + ' ' + parts[0];
                               }
                               return p;
                             })()}
@@ -326,11 +367,12 @@ function Bills({ user }) {
                         className="table-action-btn table-action-view-btn"
                         style={{
                           width: '100%',
+                          minHeight: '44px',
                           opacity: isCurrentPaying ? 0.6 : 1,
                           cursor: isCurrentPaying ? 'not-allowed' : 'pointer'
                         }}
                       >
-                        {isCurrentPaying ? 'Connecting Gateway...' : `Pay ${formatCurrency(bill.amount)}`}
+                        {isCurrentPaying ? 'Preparing secure payment...' : `Pay ${formatCurrency(getBillTotal(bill))}`}
                       </button>
                     </div>
                   </div>

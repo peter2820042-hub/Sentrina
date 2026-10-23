@@ -635,6 +635,16 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
 
      const ref = await getHomeownerRef(lot_number);
      const paymentDate = new Date().toISOString().split('T')[0];
+     // Never trust client-sent amounts for bills: recompute base + penalty from the DB
+     for (const item of items) {
+       if (item.type === 'bill' && item.billId && !isNaN(parseInt(item.billId))) {
+         const billRow = await pool.query('SELECT amount, penalty_amount FROM bills WHERE id = $1', [parseInt(item.billId)]);
+         if (billRow.rows.length > 0) {
+           const b = billRow.rows[0];
+           item.amount = parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0);
+         }
+       }
+     }
      const totalAmount = items.reduce((sum, i) => sum + parseFloat(i.amount), 0);
 
        // Prevent duplicate pending payments for the same bills

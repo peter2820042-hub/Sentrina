@@ -34,7 +34,7 @@ function PayBillModal({ show, bill, onClose, onSubmit, onSettledWithAdvance }) {
 
   const handlePayViaAdvanceCredit = async () => {
     if (!hasEnoughCredit) {
-      showToast(`Insufficient credit balance. Required: ₱${grandTotal.toFixed(2)}, Available: ₱${creditBalance.toFixed(2)}`, 'warning');
+      showToast('warning', `Insufficient credit balance. Required: ₱${grandTotal.toFixed(2)}, Available: ₱${creditBalance.toFixed(2)}`);
       return;
     }
 
@@ -51,14 +51,14 @@ function PayBillModal({ show, bill, onClose, onSubmit, onSettledWithAdvance }) {
       if (!res.ok) {
         throw new Error(data.error || 'Failed to settle bill via advance credit.');
       }
-      showToast('Bill settled successfully via Advance Credit!', 'success');
+      showToast('success', 'Bill settled successfully via Advance Credit!');
       if (onSettledWithAdvance) {
         onSettledWithAdvance();
       }
       onClose();
     } catch (err) {
       console.error(err);
-      showToast(err.message || 'Error settling bill.', 'error');
+      showToast('error', err.message || 'Error settling bill.');
     } finally {
       setIsAdvanceSubmitting(false);
     }
@@ -193,7 +193,7 @@ function PayBillModal({ show, bill, onClose, onSubmit, onSettledWithAdvance }) {
               className="pbm-submit-btn"
               disabled={!confirmedCheck || submitting}
             >
-              {submitting ? 'Recording...' : 'Confirm'}
+              {submitting ? 'Recording...' : `Record ${peso(grandTotal)} cash`}
             </button>
           </div>
         </form>

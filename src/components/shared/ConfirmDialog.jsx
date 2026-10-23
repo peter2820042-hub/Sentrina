@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 
-function ConfirmDialog({ show, title, message, confirmText, cancelText, onConfirm, onCancel, loading, confirmVariant = 'danger' }) {
+function ConfirmDialog({ show, title, message, confirmText, cancelText, onConfirm, onCancel, loading, confirmVariant = 'danger', children }) {
   useEffect(() => {
     const handleEscape = (e) => {
       if (e.key === 'Escape' && !loading) onCancel();
@@ -49,6 +49,7 @@ function ConfirmDialog({ show, title, message, confirmText, cancelText, onConfir
           <p style={{ margin: 0, color: '#475569', fontSize: '14px', lineHeight: 1.55 }}>
             {message}
           </p>
+          {children}
         </div>
 
         {/* Footer Actions */}

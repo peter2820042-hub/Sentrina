@@ -142,6 +142,8 @@ export const registerSchema = z.object({
   phone: z.string().regex(/^09\d{9}$/, 'Phone must be 11 digits starting with 09').optional().nullable(),
   position: z.string().optional().nullable(),
   full_name: z.string().optional().nullable(),
+  property_ownership_type: z.enum(['Homeowner', 'Tenant', 'Family Member', 'Caretaker']).optional().nullable(),
+  proof_document: z.string().max(6000000, 'Proof document is too large (max ~4.5MB)').optional().nullable(),
 });
 
 export const checkBlockLotSchema = z.object({

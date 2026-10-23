@@ -31,7 +31,8 @@ router.get('/house/:id', async (req, res) => {
     const homeownerResult = await pool.query(
       `SELECT id, username, full_name, lot_number, block, email, phone, alt_phone,
               property_ownership_type, street, emergency_contact, emergency_relationship,
-              emergency_phone, emergency_address, profile_image
+              emergency_phone, emergency_address, profile_image,
+              total_members, senior_count, pwd_count
        FROM homeowners WHERE id = $1`,
       [parsedId]);
 
@@ -48,6 +49,17 @@ router.get('/house/:id', async (req, res) => {
        WHERE homeowner_id = $1 AND deleted_at IS NULL
        ORDER BY id`,
       [parsedId]);
+
+    const members = membersResult.rows;
+    const computedTotal = homeowner.total_members !== null && homeowner.total_members !== undefined
+      ? homeowner.total_members
+      : (members.length > 0 ? members.length : 1);
+    const computedSeniors = homeowner.senior_count !== null && homeowner.senior_count !== undefined
+      ? homeowner.senior_count
+      : members.filter(m => (m.age && parseInt(m.age, 10) >= 60) || m.relation === 'Senior').length;
+    const computedPwds = homeowner.pwd_count !== null && homeowner.pwd_count !== undefined
+      ? homeowner.pwd_count
+      : members.filter(m => Boolean(m.is_pwd)).length;
 
     // Build combined response
     const houseInfo = {
@@ -66,8 +78,11 @@ router.get('/house/:id', async (req, res) => {
       email: homeowner.email,
       phone: homeowner.phone,
       alt_phone: homeowner.alt_phone,
-      // Related data
-      householdMembers: membersResult.rows,
+      // Census & Related data
+      totalMembers: computedTotal,
+      seniorCount: computedSeniors,
+      pwdCount: computedPwds,
+      householdMembers: members,
       vehicles: []
     };
 
@@ -98,7 +113,9 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
 
   // Authorization check: verify user can only update their own house info
   const authUser = req.jwtUser;
-  if (!authUser || String(authUser.id) !== String(parseInt(id))) {
+  const isOwner = authUser && String(authUser.id) === String(parseInt(id));
+  const isAdminOrStaff = authUser && ['admin', 'staff'].includes(authUser.role);
+  if (!isOwner && !isAdminOrStaff) {
     return res.status(403).json({ error: 'Not authorized to update this information' });
   }
 
@@ -108,47 +125,58 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
       return res.status(400).json({ error: 'Invalid ID' });
     }
 
-    // Get current homeowner data for defaults
+    // Get current homeowner data for defaults (#6 lock Block & Lot from self-service changes)
     const homeownerResult = await pool.query(
-      `SELECT block, lot_number FROM homeowners WHERE id = $1`,
+      `SELECT block, lot_number, total_members, senior_count, pwd_count FROM homeowners WHERE id = $1`,
       [parsedId]);
-    const homeowner = homeownerResult.rows[0] || { block: '', lot_number: '' };
+    const homeowner = homeownerResult.rows[0] || { block: '', lot_number: '', total_members: 1, senior_count: 0, pwd_count: 0 };
 
-    // Update homeowner house profile fields (only update provided fields, preserve existing ones)
+    const totalVal = totalMembers !== undefined ? Math.max(1, parseInt(totalMembers) || 1) : homeowner.total_members;
+    const seniorVal = seniorCount !== undefined ? Math.min(totalVal, Math.max(0, parseInt(seniorCount) || 0)) : homeowner.senior_count;
+    const pwdVal = pwdCount !== undefined ? Math.min(totalVal, Math.max(0, parseInt(pwdCount) || 0)) : homeowner.pwd_count;
+
+    // Update homeowner house profile fields (#6 keep existing block & lot_number; #8 store census counts directly)
     await pool.query(
       `UPDATE homeowners
        SET property_ownership_type = COALESCE($1, property_ownership_type),
-           block = COALESCE($2, block),
-           lot_number = COALESCE($3, lot_number),
-           street = COALESCE($4, street),
-           emergency_contact = COALESCE($5, emergency_contact),
-           emergency_relationship = COALESCE($6, emergency_relationship),
-           emergency_phone = COALESCE($7, emergency_phone),
-           emergency_address = COALESCE($8, emergency_address),
+           street = COALESCE($2, street),
+           emergency_contact = COALESCE($3, emergency_contact),
+           emergency_relationship = COALESCE($4, emergency_relationship),
+           emergency_phone = COALESCE($5, emergency_phone),
+           emergency_address = COALESCE($6, emergency_address),
+           total_members = COALESCE($7, total_members),
+           senior_count = COALESCE($8, senior_count),
+           pwd_count = COALESCE($9, pwd_count),
            updated_at = CURRENT_TIMESTAMP
-       WHERE id = $9`,
-      [propertyOwnershipType, block, lot, street, emergencyContact, emergencyRelationship, emergencyPhone, emergency_address, parsedId]);
+       WHERE id = $10`,
+      [propertyOwnershipType, street, emergencyContact, emergencyRelationship, emergencyPhone, emergency_address, totalVal, seniorVal, pwdVal, parsedId]);
 
-    // Update household members (numerical census or legacy array)
+    // Update household members (#8 preserve named members if they exist; only sync generic Occupant rows if no named members)
     if (totalMembers !== undefined || seniorCount !== undefined || pwdCount !== undefined) {
-      const total = Math.max(0, parseInt(totalMembers) || 0);
-      const seniors = Math.min(total, Math.max(0, parseInt(seniorCount) || 0));
-      const pwds = Math.min(total, Math.max(0, parseInt(pwdCount) || 0));
-
-      await pool.query(
-        'UPDATE household_members SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE homeowner_id = $1 AND deleted_at IS NULL',
+      const existingNamedRes = await pool.query(
+        `SELECT COUNT(*)::int AS cnt
+         FROM household_members
+         WHERE homeowner_id = $1 AND deleted_at IS NULL AND name NOT LIKE 'Occupant %'`,
         [parsedId]
       );
+      const hasNamedMembers = (existingNamedRes.rows[0]?.cnt || 0) > 0;
 
-      for (let i = 1; i <= total; i++) {
-        const isSenior = i <= seniors;
-        const isPwd = i <= pwds;
-        const relation = isSenior ? 'Senior' : 'Resident';
-        const age = isSenior ? 60 : 30;
+      if (!hasNamedMembers) {
         await pool.query(
-          'INSERT INTO household_members (homeowner_id, name, gender, age, relation, is_pwd) VALUES ($1, $2, $3, $4, $5, $6)',
-          [parsedId, 'Occupant ' + i, 'Undisclosed', age, relation, isPwd]
+          'UPDATE household_members SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE homeowner_id = $1 AND deleted_at IS NULL',
+          [parsedId]
         );
+
+        for (let i = 1; i <= totalVal; i++) {
+          const isSenior = i <= seniorVal;
+          const isPwd = i <= pwdVal;
+          const relation = isSenior ? 'Senior' : 'Resident';
+          const age = isSenior ? 60 : 30;
+          await pool.query(
+            'INSERT INTO household_members (homeowner_id, name, gender, age, relation, is_pwd) VALUES ($1, $2, $3, $4, $5, $6)',
+            [parsedId, 'Occupant ' + i, 'Undisclosed', age, relation, isPwd]
+          );
+        }
       }
     } else if (householdMembers !== undefined) {
       // Soft delete existing members
@@ -178,7 +206,8 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
     const updatedHomeownerResult = await pool.query(
       `SELECT id, username, full_name, lot_number, block, email, phone, alt_phone,
               property_ownership_type, street, emergency_contact, emergency_relationship,
-              emergency_phone, emergency_address, profile_image
+              emergency_phone, emergency_address, profile_image,
+              total_members, senior_count, pwd_count
        FROM homeowners WHERE id = $1`,
       [parsedId]);
 
@@ -204,6 +233,9 @@ router.put('/house/:id', validate(houseUpdateSchema), async (req, res) => {
       email: updatedHomeowner.email,
       phone: updatedHomeowner.phone,
       alt_phone: updatedHomeowner.alt_phone,
+      totalMembers: updatedHomeowner.total_members ?? updatedMembersResult.rows.length,
+      seniorCount: updatedHomeowner.senior_count ?? 0,
+      pwdCount: updatedHomeowner.pwd_count ?? 0,
       householdMembers: updatedMembersResult.rows,
       vehicles: []
     };
@@ -331,10 +363,18 @@ router.put('/:id/:role/password', validate(passwordChangeSchema), async (req, re
     // Hash new password
     const hashedPassword = await bcrypt.hash(new_password, 10);
 
-    // Update password
-    await pool.query(
-      `UPDATE ${tableName} SET ${passwordColumn} = $1, updated_at = CURRENT_TIMESTAMP WHERE ${idColumn} = $2`,
-      [hashedPassword, id]);
+    // Update password (#4 clear must_change_password for homeowners)
+    if (role === 'homeowner') {
+      await pool.query(
+        `UPDATE ${tableName} SET ${passwordColumn} = $1, must_change_password = FALSE, updated_at = CURRENT_TIMESTAMP WHERE ${idColumn} = $2`,
+        [hashedPassword, id]
+      );
+    } else {
+      await pool.query(
+        `UPDATE ${tableName} SET ${passwordColumn} = $1, updated_at = CURRENT_TIMESTAMP WHERE ${idColumn} = $2`,
+        [hashedPassword, id]
+      );
+    }
 
     // Log the password change action
     const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
@@ -377,9 +417,10 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
   const lot_number = body.lot_number || body.lotNumber;
   const block = body.block;
 
-   // Authorization check: verify user can only update their own profile
+   // Authorization check: verify user can only update their own profile (or Admin/Staff)
    const authUser = req.jwtUser;
-   if (!authUser || String(authUser.id) !== String(parseInt(id))) {
+   const isAdminOrStaff = authUser && ['admin', 'staff'].includes(authUser.role);
+   if (!authUser || (!isAdminOrStaff && String(authUser.id) !== String(parseInt(id)))) {
      return res.status(403).json({ error: 'Not authorized to update this profile' });
    }
 
@@ -389,6 +430,16 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
     if (isNaN(parsedId)) {
       return res.status(400).json({ error: 'Invalid ID' });
     }
+
+    const currentRes = await pool.query('SELECT block, lot_number FROM homeowners WHERE id = $1', [parsedId]);
+    if (currentRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Homeowner not found' });
+    }
+    const currentHomeowner = currentRes.rows[0];
+
+    // #6 Only Admin/Staff can reassign Block & Lot; homeowners keep their verified Block & Lot
+    const targetBlock = isAdminOrStaff && block ? block : currentHomeowner.block;
+    const targetLot = isAdminOrStaff && lot_number ? lot_number : currentHomeowner.lot_number;
 
     // Check if profile_image is valid - limit 5MB for base64 (~3.75MB actual image)
     if (profile_image && profile_image.length > 5000000) {
@@ -401,7 +452,7 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
         `SELECT email FROM admins WHERE email = $1 AND id != $2
          UNION SELECT email FROM staffs WHERE email = $1 AND id != $2
          UNION SELECT email FROM homeowners WHERE email = $1 AND id != $2
-         UNION SELECT email FROM signed_accounts WHERE email = $1`,
+         UNION SELECT email FROM signed_accounts WHERE email = $1 AND status != 'rejected'`,
       [email, parsedId]);
       if (checkEmail.rows.length > 0) {
         return res.status(400).json({ error: 'Email is already registered' });
@@ -409,21 +460,21 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
     }
 
     // Check for duplicate block + lot combination (only active homeowners, excluding current user)
-    if (block && lot_number) {
+    if (targetBlock && targetLot) {
       const checkDup = await pool.query(
         'SELECT id FROM homeowners WHERE block = $1 AND lot_number = $2 AND status = $3 AND id != $4',
-      [block, lot_number, 'active', parsedId]);
+      [targetBlock, targetLot, 'active', parsedId]);
       if (checkDup.rows.length > 0) {
-        return res.status(400).json({ error: `Block ${block}, Lot ${lot_number} already has an active homeowner` });
+        return res.status(400).json({ error: `Block ${targetBlock}, Lot ${targetLot} already has an active homeowner` });
       }
     }
 
     // Try update
     const full_name_computed = (first_name && last_name) ? (first_name + ' ' + last_name) : (first_name || last_name || null);
       const result = await pool.query(
-        `UPDATE homeowners SET username = $1, first_name = $2, last_name = $3, full_name = $4, email = $5, phone = $6, alt_phone = $7, profile_image = $8, lot_number = $9, block = $10, updated_at = CURRENT_TIMESTAMP
+        `UPDATE homeowners SET username = COALESCE($1, username), first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name), full_name = COALESCE($4, full_name), email = COALESCE($5, email), phone = COALESCE($6, phone), alt_phone = COALESCE($7, alt_phone), profile_image = COALESCE($8, profile_image), lot_number = $9, block = $10, updated_at = CURRENT_TIMESTAMP
          WHERE id = $11 RETURNING id, username, first_name, last_name, full_name, lot_number, block, email, phone, alt_phone, profile_image`,
-      [username, first_name, last_name, full_name_computed, email, phone, alt_phone || null, profile_image, lot_number || null, block || null, parsedId]);
+      [username || null, first_name || null, last_name || null, full_name_computed, email || null, phone || null, alt_phone || null, profile_image || null, targetLot || null, targetBlock || null, parsedId]);
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Homeowner not found' });
     }
@@ -459,15 +510,16 @@ router.put('/homeowner/:id', validate(homeownerProfileUpdateSchema), async (req,
   }
 });
 
-// ============ UPDATE HOMEOWNER LOT INFORMATION ============
+// ============ UPDATE HOMEOWNER LOT INFORMATION (#6 Restricted to Admin/Staff) ============
 router.put('/homeowner-lot/:id', validate(lotUpdateSchema), async (req, res) => {
   const { id } = req.params;
   const { lot_number, block } = req.validatedBody;
   
-  // Authorization check: verify user can only update their own lot info
+  // Authorization check: only Admin or Staff can directly change a homeowner's assigned Block & Lot
   const authUser = req.jwtUser;
-  if (!authUser || String(authUser.id) !== String(parseInt(id))) {
-    return res.status(403).json({ error: 'Not authorized to update this information' });
+  const isAdminOrStaff = authUser && ['admin', 'staff'].includes(authUser.role);
+  if (!isAdminOrStaff) {
+    return res.status(403).json({ error: 'Block and Lot reassignment requires HOA Admin or Staff authorization' });
   }
   
   try {
