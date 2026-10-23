@@ -41,7 +41,14 @@ export function BillsCardGrid({
       ) : (
         <div className="bv-cards-grid">
           {bills.map((bill) => {
-            const status = (bill.status || 'unpaid').toLowerCase();
+            const rawStatus = (bill.status || 'unpaid').toLowerCase();
+            const status = rawStatus === 'pending' ? 'unpaid' : rawStatus;
+            const isPaid = status === 'paid' || status === 'approved';
+            const displayName = bill.residentName || bill.recipientName || 'Resident';
+            const baseAmount = Number(bill.amount || 0);
+            const penaltyAmount = Number(bill.penaltyAmount || bill.penalty_amount || 0);
+            const grandTotal = bill.grandTotal !== undefined ? Number(bill.grandTotal) : (baseAmount + penaltyAmount);
+            const creditBalance = Number(bill.creditBalance || bill.credit_balance || 0);
             const lotInfo = bill.block && bill.lotNumber
               ? `Blk ${bill.block}, Lot ${bill.lotNumber}`
               : bill.block
@@ -53,10 +60,13 @@ export function BillsCardGrid({
                 <div>
                   <div className="bv-card-header">
                     <div className="bv-card-title-group">
-                      <h4 className="bv-card-primary-title" title={bill.recipientName || 'Resident'}>
-                        {bill.recipientName || 'Resident'}
+                      <h4 className="bv-card-primary-title" title={displayName}>
+                        {displayName}
                       </h4>
-                      <p className="bv-card-sub">{lotInfo}</p>
+                      <p className="bv-card-sub">
+                        {lotInfo}
+                        {bill.billReference ? ` • ${bill.billReference}` : ''}
+                      </p>
                     </div>
                     <span className={`bv-status-badge ${status}`}>
                       {status}
@@ -64,8 +74,22 @@ export function BillsCardGrid({
                   </div>
 
                   <div className="bv-amount-box">
-                    <span className="bv-amount-label">Amount Due</span>
-                    <span className="bv-amount-value">{formatCurrency ? formatCurrency(bill.amount) : `₱${Number(bill.amount || 0).toLocaleString()}`}</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span className="bv-amount-label">{isPaid ? 'Amount Paid' : 'Total Due'}</span>
+                      {penaltyAmount > 0 && !isPaid && (
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#dc2626' }}>
+                          Incl. +{formatCurrency ? formatCurrency(penaltyAmount) : `₱${penaltyAmount.toLocaleString()}`} penalty
+                        </span>
+                      )}
+                      {creditBalance >= grandTotal && !isPaid && (
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#059669' }}>
+                          Advance Credit Available
+                        </span>
+                      )}
+                    </div>
+                    <span className="bv-amount-value">
+                      {formatCurrency ? formatCurrency(grandTotal) : `₱${grandTotal.toLocaleString()}`}
+                    </span>
                   </div>
 
                   <div className="bv-details-list">
@@ -103,8 +127,16 @@ export function BillsCardGrid({
                     </div>
                     <div className="bv-detail-row">
                       <span className="bv-detail-lbl">Due Date:</span>
-                      <span className="bv-detail-val">{formatDate ? formatDate(bill.dueDate) : bill.dueDate}</span>
+                      <span className="bv-detail-val" style={{ color: status === 'overdue' ? '#dc2626' : undefined, fontWeight: status === 'overdue' ? 700 : undefined }}>
+                        {formatDate ? formatDate(bill.dueDate) : bill.dueDate}
+                      </span>
                     </div>
+                    {isPaid && bill.paymentMethod && (
+                      <div className="bv-detail-row">
+                        <span className="bv-detail-lbl">Paid Via:</span>
+                        <span className="bv-detail-val" style={{ fontWeight: 600 }}>{bill.paymentMethod}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -276,7 +308,8 @@ export function PaymentsCardGrid({
   formatCurrency,
   formatDate,
   onView,
-  title = 'Payment Transactions'
+  title = 'Payment Transactions',
+  showGatewayFees = false
 }) {
   return (
     <section className="vt-table-section">
@@ -316,27 +349,32 @@ export function PaymentsCardGrid({
                   </div>
 
                   <div className="bv-amount-box">
-                    <span className="bv-amount-label">
-                      {p.feeAmount > 0 || p.paymongoFeeAmount > 0 ? 'Net Amount Received' : 'Amount Paid'}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span className="bv-amount-label">
+                        {showGatewayFees && (p.feeAmount > 0 || p.paymongoFeeAmount > 0) ? 'Net Amount Received' : 'Amount Paid'}
+                      </span>
+                      {showGatewayFees && (p.feeAmount > 0 || p.paymongoFeeAmount > 0) && (
+                        <span style={{ fontSize: '10.5px', color: '#dc2626', fontWeight: 600 }}>
+                          -{formatCurrency ? formatCurrency(p.feeAmount || p.paymongoFeeAmount) : `₱${Number(p.feeAmount || p.paymongoFeeAmount || 0).toLocaleString()}`} fee
+                        </span>
+                      )}
+                    </div>
                     <span className="bv-amount-value" style={{ color: '#059669' }}>
                       {formatCurrency 
-                        ? formatCurrency((p.feeAmount > 0 || p.paymongoFeeAmount > 0) ? (p.netAmount ?? p.amount) : (p.grossAmount || p.amount)) 
-                        : `₱${Number((p.feeAmount > 0 || p.paymongoFeeAmount > 0) ? (p.netAmount ?? p.amount) : (p.grossAmount || p.amount) || 0).toLocaleString()}`}
+                        ? formatCurrency(showGatewayFees && (p.feeAmount > 0 || p.paymongoFeeAmount > 0) ? (p.netAmount ?? p.amount) : (p.grossAmount || p.totalAmount || p.amount)) 
+                        : `₱${Number(showGatewayFees && (p.feeAmount > 0 || p.paymongoFeeAmount > 0) ? (p.netAmount ?? p.amount) : (p.grossAmount || p.totalAmount || p.amount) || 0).toLocaleString()}`}
                     </span>
-                    {(p.feeAmount > 0 || p.paymongoFeeAmount > 0) && (
-                      <div style={{ fontSize: '11px', marginTop: '3px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <span style={{ color: '#64748b' }}>
-                          Gross: {formatCurrency ? formatCurrency(p.grossAmount || p.totalAmount || p.amount) : `₱${Number(p.grossAmount || p.totalAmount || p.amount || 0).toLocaleString()}`}
-                        </span>
-                        <span style={{ color: '#dc2626', fontWeight: 600 }}>
-                          - {formatCurrency ? formatCurrency(p.feeAmount || p.paymongoFeeAmount) : `₱${Number(p.feeAmount || p.paymongoFeeAmount || 0).toLocaleString()}`} PayMongo Fee <span style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 400 }}>(12% VAT incl.)</span>
-                        </span>
-                      </div>
-                    )}
                   </div>
 
                   <div className="bv-details-list">
+                    {p.billType && (
+                      <div className="bv-detail-row">
+                        <span className="bv-detail-lbl">Particulars:</span>
+                        <span className="bv-detail-val" style={{ fontWeight: 700, color: '#0f172a' }}>
+                          {p.billType}
+                        </span>
+                      </div>
+                    )}
                     <div className="bv-detail-row">
                       <span className="bv-detail-lbl">Method:</span>
                       <span className="bv-detail-val" style={{ textTransform: 'uppercase', color: '#2563eb' }}>
@@ -346,7 +384,7 @@ export function PaymentsCardGrid({
                     <div className="bv-detail-row">
                       <span className="bv-detail-lbl">Reference:</span>
                       <span className="bv-detail-val" style={{ fontSize: '11px' }}>
-                        {p.referenceNumber || p.billReference || '-'}
+                        {p.referenceNumber || p.billReference || p.itemReference || '-'}
                       </span>
                     </div>
                     <div className="bv-detail-row">

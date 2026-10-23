@@ -18,7 +18,12 @@ function CreateBillModal({
   checkingDuplicate = false,
   duplicateExists = false,
   duplicateBill = null,
-  onCheckDuplicate
+  onCheckDuplicate,
+  genBlock = 'ALL',
+  onGenBlockChange,
+  previewCount = null,
+  previewExisting = null,
+  previewAutoSettle = 0
 }) {
   if (!show) return null;
 
@@ -120,15 +125,61 @@ function CreateBillModal({
                           color: '#475569',
                           fontWeight: '500'
                         }}>
-                          <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" strokeWidth="2" fill="none" style={{ color: '#0284c7' }}>
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <polyline points="12 6 12 12 16 14"></polyline>
-                          </svg>
                           <span>Cut-off: <strong>{formData.dueDate ? new Date(formData.dueDate + 'T23:59:59').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : 'End of Month'} at 11:59 PM</strong></span>
                         </div>
                       </div>
                     </div>
                   </div>
+
+                  <div className="cbm-form-row">
+                    <div className="cbm-form-group">
+                      <label htmlFor="genBlock">Target Block</label>
+                      <select
+                        id="genBlock"
+                        name="genBlock"
+                        value={genBlock || 'ALL'}
+                        onChange={(e) => onGenBlockChange && onGenBlockChange(e.target.value)}
+                      >
+                        <option value="ALL">All Residential Blocks</option>
+                        {uniqueBlocks.map((b) => (
+                          <option key={b} value={b}>Block {b}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {previewCount !== null && (
+                    <div style={{
+                      background: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '8px',
+                      padding: '12px 14px',
+                      marginTop: '4px',
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, 1fr)',
+                      gap: '10px',
+                      fontSize: '12px'
+                    }}>
+                      <div>
+                        <div style={{ color: '#64748b', fontWeight: 600, fontSize: '11px' }}>New Bills to Issue</div>
+                        <div style={{ color: '#0f172a', fontWeight: 800, fontSize: '16px', marginTop: '2px' }}>
+                          {Math.max(0, previewCount - (previewExisting || 0))}
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ color: '#64748b', fontWeight: 600, fontSize: '11px' }}>Already Billed (Skip)</div>
+                        <div style={{ color: '#64748b', fontWeight: 700, fontSize: '16px', marginTop: '2px' }}>
+                          {previewExisting || 0}
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ color: '#047857', fontWeight: 600, fontSize: '11px' }}>Auto-Settle (Credit)</div>
+                        <div style={{ color: '#059669', fontWeight: 800, fontSize: '16px', marginTop: '2px' }}>
+                          {previewAutoSettle || 0}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </>
               ) : (
                <>

@@ -28,6 +28,20 @@ const mapViolation = (v) => ({
   fine: v.penalty,
   penalty: v.penalty,
   image: v.image || null,
+  category: v.category || 'Minor',
+  offenseCount: v.offense_count || 1,
+  appealDeadline: v.appeal_deadline,
+  appealStatus: v.appeal_status,
+  appealReason: v.appeal_reason,
+  appealReviewedAt: v.appeal_reviewed_at,
+  appealReviewedBy: v.appeal_reviewed_by,
+  appealReviewNotes: v.appeal_review_notes,
+  resolutionType: v.resolution_type,
+  resolutionNotes: v.resolution_notes,
+  communityServiceHours: v.community_service_hours,
+  communityServiceCompleted: v.community_service_completed,
+  promissoryExtendedDue: v.promissory_extended_due,
+  promissoryNoteReason: v.promissory_note_reason,
   payment: v.payment_id ? {
     id: v.payment_id,
     amount: v.payment_amount,
@@ -232,29 +246,104 @@ router.post('/', validate(violationCreateSchema), async (req, res) => {
   const { lotNumber, block, residentName, violationType, description, dateIssued, status, penalty, image } = req.validatedBody;
 
   try {
-    const dueDate = dateIssued ? new Date(new Date(dateIssued).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : null;
-    const penaltyAmount = penalty || 0;
-
     const homeowner = await getHomeownerByLotBlock(lotNumber, block, 'active');
     if (!homeowner) {
       return res.status(404).json({ error: 'Homeowner not found for the given lot and block' });
     }
 
+    const dueDate = dateIssued ? new Date(new Date(dateIssued).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : null;
+    const appealDeadline = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
+    // Determine category from violation_types table
+    const vtResult = await pool.query(
+      `SELECT category, default_fine FROM violation_types WHERE LOWER(name) = LOWER($1) LIMIT 1`,
+      [violationType]
+    );
+
+    let category = 'Minor';
+    if (vtResult.rows.length > 0) {
+      category = vtResult.rows[0].category || 'Minor';
+    }
+
+    // Prior count for dynamic penalty calculation
+    const historyResult = await pool.query(
+      `SELECT COUNT(*) as count FROM violations 
+       WHERE homeowner_id = $1 
+         AND LOWER(violation_type) = LOWER($2) 
+         AND deleted_at IS NULL`,
+      [homeowner.id, violationType]
+    );
+    const priorCount = parseInt(historyResult.rows[0].count, 10) || 0;
+    const currentOffenseCount = priorCount + 1;
+
+    let computedPenalty = 0;
+    let autoSummonNeeded = false;
+    let summonType = 'HEARING';
+
+    if (category === 'Major') {
+      computedPenalty = 5000.00;
+      autoSummonNeeded = true;
+      summonType = 'MAJOR_OFFENSE';
+    } else {
+      if (currentOffenseCount === 1) {
+        computedPenalty = 0.00;
+      } else if (currentOffenseCount === 2) {
+        computedPenalty = 500.00;
+      } else {
+        computedPenalty = 1000.00;
+        autoSummonNeeded = true;
+        summonType = 'HEARING';
+      }
+    }
+
+    // If penalty explicitly provided by admin, respect override
+    const penaltyAmount = penalty !== undefined && penalty !== null && penalty !== '' ? parseFloat(penalty) : computedPenalty;
+    const computedStatus = status || (penaltyAmount === 0 ? 'warning' : 'unpaid');
+
     const result = await pool.query(
-      `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty, image)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-      [homeowner.id, violationType, description, dateIssued, dueDate, status || 'warning', penaltyAmount, image || null]
+      `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty, image, category, offense_count, appeal_deadline)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+      [homeowner.id, violationType, description, dateIssued, dueDate, computedStatus, penaltyAmount, image || null, category, currentOffenseCount, appealDeadline]
     );
 
     const newViolation = result.rows[0];
     const violationRef = `V - ${newViolation.id.toString().padStart(2, '0')}`;
     await pool.query(`UPDATE violations SET reference_number = $1 WHERE id = $2`, [violationRef, newViolation.id]);
+    newViolation.reference_number = violationRef;
+
+    // Auto-generate summon if major or 3rd+ minor offense
+    if (autoSummonNeeded) {
+      const hearingDate = new Date();
+      hearingDate.setDate(hearingDate.getDate() + 7);
+      hearingDate.setHours(14, 0, 0, 0);
+
+      const summonRef = `SUMMON-${category === 'Major' ? 'MJR' : 'HRG'}-${newViolation.id}-${Date.now().toString().slice(-4)}`;
+      try {
+        await pool.query(
+          `INSERT INTO summon_notices (
+            summon_reference, violation_id, homeowner_id, summon_type, hearing_date, location, status, notes, issued_by
+          ) VALUES ($1, $2, $3, $4, $5, $6, 'ACTIVE', $7, $8)`,
+          [
+            summonRef,
+            newViolation.id,
+            homeowner.id,
+            summonType,
+            hearingDate,
+            'Calamba Sentrina HOA Administration Office',
+            `Mandatory HOA hearing citation regarding repeated or major infraction (${violationType}).`,
+            authUser.username || 'System'
+          ]
+        );
+      } catch (sumErr) {
+        console.error('Failed to auto-generate summon notice:', sumErr.message);
+      }
+    }
 
     await createNotification(pool, {
       userId: homeowner.id,
       type: 'violation',
-      title: `New Violation: ${violationType || 'Violation'}`,
-      message: `Community Policy Notice: An infraction has been verified by Subdivision Security Patrol. Type: ${violationType || 'Violation'}, Description: ${description || 'N/A'}. A 48-hour cure window applies before penalty enforcement.`,
+      title: `New Violation Citation: ${violationType || 'Violation'}`,
+      message: `Community Policy Notice: Citation issued for ${violationType}. Fine: ₱${penaltyAmount.toFixed(2)}. You have a 3-day appeal window before enforcement.`,
       relatedId: newViolation.id,
       relatedType: 'violation'
     });

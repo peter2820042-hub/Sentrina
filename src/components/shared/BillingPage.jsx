@@ -16,8 +16,10 @@ import '../cards/AccountsCards.css';
 import PageHeader from '../../layouts/PageHeader';
 import KpiCards from '../dashboard/KpiCards';
 import ConfirmDialog from './ConfirmDialog';
+import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
 
 import { useBilling } from '../../hooks/useBilling';
+import { useToast } from '../../contexts/ToastContext';
 
 const getEndOfMonthDate = (baseDate = new Date()) => {
   const d = typeof baseDate === 'string' ? new Date(baseDate) : baseDate;
@@ -35,6 +37,7 @@ const getNextMonthDate = (dateIssued) => {
 
 function BillingPage({ user, role }) {
   const isAdmin = role === 'admin';
+  const { showToast } = useToast();
 
   const {
     bills,
@@ -42,6 +45,7 @@ function BillingPage({ user, role }) {
     loading,
     totalPages,
     totalCount,
+    summary,
     fetchResidents,
     fetchBills,
     saveBill,
@@ -85,6 +89,7 @@ function BillingPage({ user, role }) {
   const [generating, setGenerating] = useState(false);
   const [previewCount, setPreviewCount] = useState(null);
   const [previewExisting, setPreviewExisting] = useState(null);
+  const [previewAutoSettle, setPreviewAutoSettle] = useState(0);
   const [genReferenceDay, setGenReferenceDay] = useState(null);
 
   const [confirmDelete, setConfirmDelete] = useState({ show: false, bill: null, loading: false });
@@ -145,6 +150,11 @@ function BillingPage({ user, role }) {
   useEffect(() => {
     const loadData = async () => {
       await fetchResidents();
+      try {
+        await fetch('/api/bills/run-overdue', { method: 'POST' });
+      } catch {
+        // ignore background overdue check errors
+      }
     };
     loadData();
   }, [fetchResidents]);
@@ -166,7 +176,73 @@ function BillingPage({ user, role }) {
     setCurrentPage(1);
   }, [searchQuery, filterBlock, filterLot, filterType, filterStatus, filterDate, activeTab]);
 
-  const uniqueBlocks = useMemo(() => [...new Set(residents.map(r => r.block).filter(Boolean))].sort(), [residents]);
+  const uniqueBlocks = useMemo(() => {
+    const masterBlocks = RESIDENTIAL_BLOCKS.map(b => b.block);
+    const residentBlocks = residents.map(r => String(r.block || '').trim()).filter(Boolean);
+    return [...new Set([...masterBlocks, ...residentBlocks])].sort((a, b) => Number(a) - Number(b));
+  }, [residents]);
+
+  const filterLotOptions = useMemo(() => {
+    if (filterBlock) {
+      return getLotsForBlock(filterBlock).map(l => ({ label: `Lot ${l}`, value: l }));
+    }
+    return Array.from({ length: 59 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }));
+  }, [filterBlock]);
+
+  const billingStats = useMemo(() => {
+    if (summary) {
+      return {
+        collectedTotal: summary.collectedTotal || 0,
+        outstandingTotal: summary.outstandingTotal || 0,
+        overdueCount: summary.overdueCount || 0,
+        overdueTotal: summary.overdueTotal || 0,
+        paidCount: summary.paidCount || 0,
+        unpaidCount: summary.unpaidCount || 0,
+        totalCountPage: summary.total || 0,
+        collectionRate: summary.collectionRate || 0
+      };
+    }
+
+    let collectedTotal = 0;
+    let outstandingTotal = 0;
+    let overdueCount = 0;
+    let overdueTotal = 0;
+    let paidCount = 0;
+    let unpaidCount = 0;
+
+    bills.forEach((b) => {
+      const st = (b.status || 'unpaid').toLowerCase();
+      const base = Number(b.amount || 0);
+      const pen = Number(b.penaltyAmount || b.penalty_amount || 0);
+      const grand = b.grandTotal !== undefined ? Number(b.grandTotal) : (base + pen);
+
+      if (st === 'paid' || st === 'approved') {
+        paidCount++;
+        collectedTotal += Number(b.amountPaid || grand || base);
+      } else {
+        unpaidCount++;
+        outstandingTotal += grand;
+        if (st === 'overdue') {
+          overdueCount++;
+          overdueTotal += grand;
+        }
+      }
+    });
+
+    const totalCountPage = bills.length;
+    const collectionRate = totalCountPage > 0 ? Math.round((paidCount / totalCountPage) * 100) : 0;
+
+    return {
+      collectedTotal,
+      outstandingTotal,
+      overdueCount,
+      overdueTotal,
+      paidCount,
+      unpaidCount,
+      totalCountPage,
+      collectionRate
+    };
+  }, [bills, summary]);
 
   const filteredResidents = formData.block ? residents.filter(r => r.block === formData.block) : residents;
 
@@ -230,7 +306,7 @@ function BillingPage({ user, role }) {
 
   useEffect(() => {
     if (!showCreateModal || billMode !== 'batch' || !formData.billingPeriod || !formData.amount) {
-      setPreviewCount(null); setPreviewExisting(null); return;
+      setPreviewCount(null); setPreviewExisting(null); setPreviewAutoSettle(0); return;
     }
     let cancelled = false;
     const fetchPreview = async () => {
@@ -238,11 +314,20 @@ function BillingPage({ user, role }) {
         const response = await fetch('/api/homeowners?status=active');
         const data = await response.json();
         if (!cancelled) {
-          setPreviewCount(Array.isArray(data) ? data.length : 0);
+          const allActive = Array.isArray(data) ? data : [];
+          const targetList = genBlock && genBlock !== 'ALL'
+            ? allActive.filter(r => String(r.block) === String(genBlock))
+            : allActive;
+          setPreviewCount(targetList.length);
+          const dueAmt = parseFloat(formData.amount || 0);
+          const withEnoughCredit = targetList.filter(r => parseFloat(r.creditBalance || 0) >= dueAmt).length;
+          setPreviewAutoSettle(withEnoughCredit);
+
           if (formData.billType && formData.billingPeriod) {
             const dupParams = new URLSearchParams();
             dupParams.set('billType', formData.billType);
             dupParams.set('billingPeriod', formData.billingPeriod);
+            if (genBlock && genBlock !== 'ALL') dupParams.set('block', genBlock);
             const dupResponse = await fetch(`/api/bills/check-duplicate?${dupParams.toString()}`);
             const dupData = await dupResponse.json();
             if (dupResponse.ok && typeof dupData.count === 'number') {
@@ -256,18 +341,18 @@ function BillingPage({ user, role }) {
         }
       } catch {
         if (!cancelled) {
-          setPreviewCount(null); setPreviewExisting(null);
+          setPreviewCount(null); setPreviewExisting(null); setPreviewAutoSettle(0);
         }
       }
     };
     fetchPreview();
     return () => { cancelled = true; };
-  }, [showCreateModal, billMode, formData.billingPeriod, formData.amount, formData.billType]);
+  }, [showCreateModal, billMode, formData.billingPeriod, formData.amount, formData.billType, genBlock]);
 
   const handleGenerateDues = async () => {
     if (!formData.billingPeriod || !formData.dueDate || !formData.amount) return;
     setGenerating(true);
-    const blockParam = 'ALL';
+    const blockParam = genBlock || 'ALL';
     const idempotencyKey = `dues:${formData.billingPeriod}:${blockParam}:${formData.billType}`;
     const result = await generateDues({
       billingPeriod: formData.billingPeriod,
@@ -279,6 +364,7 @@ function BillingPage({ user, role }) {
     });
     if (result.success) {
       closeModal();
+      fetchResidents();
       fetchBills({ currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery });
     }
     setGenerating(false);
@@ -423,6 +509,70 @@ function BillingPage({ user, role }) {
     }
   };
 
+  const handleWaivePenalty = async (bill) => {
+    if (!bill?.id) return;
+    try {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const res = await fetch(`/api/bills/${bill.id}/waive-penalty`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to waive late penalty');
+      }
+      showToast('success', data.message || 'Late penalty waived!');
+      if (data.bill) {
+        setSelectedBill(data.bill);
+      }
+      fetchBills({ currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery });
+    } catch (err) {
+      showToast('error', err.message || 'Could not waive late penalty');
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (!bills || bills.length === 0) {
+      showToast('warning', 'No bills available to export.');
+      return;
+    }
+    const headers = ['Ref No.', 'Homeowner', 'Block', 'Lot', 'Bill Type', 'Billing Period', 'Base Amount', 'Late Penalty', 'Grand Total', 'Due Date', 'Status', 'Payment Method', 'Date Paid'];
+    const rows = bills.map((b) => {
+      const base = Number(b.amount || 0);
+      const pen = Number(b.penaltyAmount || 0);
+      const grand = b.grandTotal !== undefined ? Number(b.grandTotal) : (base + pen);
+      return [
+        b.billReference || `B - ${b.id}`,
+        `"${String(b.residentName || b.recipientName || '').replace(/"/g, '""')}"`,
+        b.block || '',
+        b.lotNumber || '',
+        `"${String(b.billType || '').replace(/"/g, '""')}"`,
+        b.billingPeriod || '',
+        base.toFixed(2),
+        pen.toFixed(2),
+        grand.toFixed(2),
+        b.dueDate ? String(b.dueDate).split('T')[0] : '',
+        (b.status || 'unpaid').toUpperCase(),
+        b.paymentMethod || '',
+        b.datePaid ? String(b.datePaid).split('T')[0] : ''
+      ].join(',');
+    });
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Sentrina_Billing_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast('success', 'Billing statement report exported to CSV.');
+  };
+
   const handleDeleteBill = async (bill) => {
     setConfirmDelete({ show: true, bill, loading: false });
   };
@@ -462,6 +612,37 @@ function BillingPage({ user, role }) {
         subtitle="Manage resident bills, payments, and financial records"
       />
 
+      {/* Minimalist Financial Summary Strip */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+        gap: '12px',
+        marginBottom: '16px'
+      }}>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Collected</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#15803d', marginTop: '4px' }}>{formatCurrency(billingStats.collectedTotal)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>{billingStats.paidCount} settled statement(s)</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Outstanding Collectible</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(billingStats.outstandingTotal)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>{billingStats.unpaidCount} unpaid / overdue statement(s)</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Overdue Accounts</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: billingStats.overdueCount > 0 ? '#dc2626' : '#0f172a', marginTop: '4px' }}>
+            {billingStats.overdueCount} <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>({formatCurrency(billingStats.overdueTotal)})</span>
+          </div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Includes late penalties</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Collection Efficiency</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{billingStats.collectionRate}%</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Of {totalCount} total filtered statements</div>
+        </div>
+      </div>
+
       {/* Toggle View: Visual Cards vs Table */}
       <ViewModeToggle
         viewMode={viewMode}
@@ -469,6 +650,9 @@ function BillingPage({ user, role }) {
         showArchive={false}
         rightActions={
           <>
+            <Button variant="secondary" onClick={handleExportCsv}>
+              Export CSV
+            </Button>
             <NotifyUnpaidButton onCompleted={fetchBills} />
             {(isAdmin || role === 'staff') && (
               <>
@@ -477,6 +661,9 @@ function BillingPage({ user, role }) {
                   variant="success"
                 >
                   Accept Advance Payment
+                </Button>
+                <Button variant="secondary" onClick={openAddBillModal}>
+                  Create Bill
                 </Button>
                 <Button onClick={openGenerateModal}>
                   Generate Monthly Dues
@@ -515,7 +702,7 @@ function BillingPage({ user, role }) {
             },
             options: [
               { label: 'All Blocks', value: '' },
-              ...uniqueBlocks.map(b => ({ label: `Block ${b}`, value: b }))
+              ...RESIDENTIAL_BLOCKS.map(b => ({ label: b.label, value: b.block }))
             ]
           },
           {
@@ -525,7 +712,7 @@ function BillingPage({ user, role }) {
             onChange: setFilterLot,
             options: [
               { label: 'All Lots', value: '' },
-              ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+              ...filterLotOptions
             ]
           },
           {
@@ -534,11 +721,10 @@ function BillingPage({ user, role }) {
             value: filterStatus,
             onChange: setFilterStatus,
             options: [
-              { label: 'All Statuses', value: '' },
-              { label: 'Paid', value: 'paid' },
-              { label: 'Pending', value: 'pending' },
+              { label: 'All Statements', value: '' },
               { label: 'Unpaid', value: 'unpaid' },
               { label: 'Overdue', value: 'overdue' },
+              { label: 'Paid', value: 'paid' },
             ]
           },
           {
@@ -682,6 +868,11 @@ function BillingPage({ user, role }) {
         checkingDuplicate={checkingDuplicate}
         duplicateExists={duplicateExists}
         duplicateBill={duplicateBill}
+        genBlock={genBlock}
+        onGenBlockChange={setGenBlock}
+        previewCount={previewCount}
+        previewExisting={previewExisting}
+        previewAutoSettle={previewAutoSettle}
       />
       <ConfirmDialog
         show={confirmDelete.show}
@@ -725,15 +916,18 @@ function BillingPage({ user, role }) {
         bill={selectedBill}
         onClose={() => setShowPayBillModal(false)}
         onSubmit={handleConfirmCashPayment}
+        isAdmin={isAdmin}
+        onWaivePenalty={handleWaivePenalty}
         onSettledWithAdvance={() => {
           fetchResidents();
-          fetchBills();
+          fetchBills({ currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery });
         }}
       />
 
       <ViewPaymentModal
         show={showReceiptModal}
         payment={selectedReceipt}
+        variant={isAdmin ? 'admin' : 'staff'}
         formatCurrency={formatCurrency}
         formatDate={formatDate}
         onClose={closeModal}

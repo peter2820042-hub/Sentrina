@@ -68,8 +68,13 @@ function BillingTable({
 
   const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 
+  const normalizeStatus = (status) => {
+    const s = (status || 'unpaid').toLowerCase().trim();
+    return s === 'pending' ? 'unpaid' : s;
+  };
+
   const statusClass = (status) => {
-    return `vt-status-${(status || 'pending').toLowerCase().replace(' ', '_')}`;
+    return `vt-status-${normalizeStatus(status).replace(' ', '_')}`;
   };
 
   if (error) {
@@ -156,10 +161,17 @@ function BillingTable({
                     <span className="vt-type-badge" style={{ backgroundColor: getBillTypeColor(bill.billType).bg, color: getBillTypeColor(bill.billType).text }}>{bill.billType || '-'}</span>
                   </td>
                   <td>{dateFn(bill.dueDate)}</td>
-                  <td className="vt-amount">{money(bill.amount)}</td>
+                  <td className="vt-amount">
+                    {money(bill.grandTotal !== undefined ? bill.grandTotal : (Number(bill.amount || 0) + Number(bill.penaltyAmount || 0)))}
+                    {Number(bill.penaltyAmount || 0) > 0 && (bill.status || '').toLowerCase() !== 'paid' && (
+                      <div style={{ fontSize: '10.5px', color: '#dc2626', fontWeight: 600 }}>
+                        +{money(bill.penaltyAmount)} penalty
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <span className={`vt-status-badge ${statusClass(bill.status)}`}>
-                      {cap(bill.status || 'pending')}
+                      {cap(normalizeStatus(bill.status))}
                     </span>
                   </td>
                   <td>
@@ -217,7 +229,7 @@ function BillingTable({
               <div className="vt-card-header">
                 <span className="vt-ref-number">{bill.billReference || `BILL-${bill.id}`}</span>
                 <span className={`vt-status-badge ${statusClass(bill.status)}`}>
-                  {cap(bill.status || 'pending')}
+                  {cap(normalizeStatus(bill.status))}
                 </span>
               </div>
 

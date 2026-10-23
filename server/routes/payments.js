@@ -108,6 +108,12 @@ router.get('/', async (req, res) => {
     const values = [];
     let idx = 1;
 
+    const authUser = req.jwtUser || req.authUser;
+    if (authUser && authUser.role === 'homeowner') {
+      conditions.push(`p.homeowner_id = $${idx++}`);
+      values.push(authUser.id);
+    }
+
     const statusParam = req.query.status;
     if (statusParam) {
       const statuses = statusParam.split(',').map(s => s.trim()).filter(Boolean);
@@ -158,6 +164,7 @@ router.get('/', async (req, res) => {
     const dataSql = `
       SELECT p.id, p.homeowner_id, p.amount, p.payment_date,
              p.payment_method, p.status, p.approved_date, p.payment_type,
+             p.cash_tendered, p.change_amount,
              p.paymongo_checkout_session_id, p.paymongo_payment_id, p.paymongo_reference_number,
              p.paymongo_net_amount, p.paymongo_fee_amount,
              h.lot_number, h.block, h.full_name AS resident_name
@@ -195,6 +202,7 @@ router.get('/', async (req, res) => {
       const hasItems = items.length > 0;
 
       if (!hasItems) {
+        const isTopup = payment.payment_type === 'advance_credit_topup';
         expandedItems.push({
           paymentId: payment.id,
           id: `${payment.id}-unknown`,
@@ -204,17 +212,21 @@ router.get('/', async (req, res) => {
           totalAmount: parseFloat(payment.amount),
           paymentDate: payment.payment_date,
           paymentMethod: payment.payment_method,
+          paymentType: payment.payment_type,
           status: payment.status,
           approvedDate: payment.approved_date,
-          itemType: 'unknown',
-          itemReference: null,
+          itemType: isTopup ? 'advance_credit' : 'unknown',
+          itemReference: isTopup ? `ADV-${String(payment.id).padStart(2, '0')}` : null,
           itemId: null,
+          billType: isTopup ? 'Advance Credit Top-Up' : null,
           amount: (payment.status.toLowerCase() === 'paid' && payment.paymongo_net_amount) ? parseFloat(payment.paymongo_net_amount) : parseFloat(payment.amount),
           grossAmount: parseFloat(payment.amount),
           feeAmount: (payment.status.toLowerCase() === 'paid' && payment.paymongo_fee_amount) ? parseFloat(payment.paymongo_fee_amount) : 0,
           netAmount: (payment.status.toLowerCase() === 'paid' && payment.paymongo_net_amount) ? parseFloat(payment.paymongo_net_amount) : parseFloat(payment.amount),
-          description: null,
+          description: isTopup ? 'Advance Credit Top-Up' : null,
           dueDate: null,
+          cashTendered: payment.cash_tendered ? parseFloat(payment.cash_tendered) : null,
+          changeAmount: payment.change_amount ? parseFloat(payment.change_amount) : null,
           isOnlinePayment: payment.payment_type === 'online_payment' ? true : null,
           paymongoCheckoutSessionId: payment.paymongo_checkout_session_id || null,
           paymongoPaymentId: payment.paymongo_payment_id || null,
@@ -243,6 +255,7 @@ router.get('/', async (req, res) => {
           totalAmount: parseFloat(payment.amount),
           paymentDate: payment.payment_date,
           paymentMethod: payment.payment_method,
+          paymentType: payment.payment_type,
           status: payment.status,
           approvedDate: payment.approved_date,
           itemType: item.item_type,
@@ -255,6 +268,8 @@ router.get('/', async (req, res) => {
           billType: item.bill_type || null,
           description: null,
           dueDate: null,
+          cashTendered: payment.cash_tendered ? parseFloat(payment.cash_tendered) : null,
+          changeAmount: payment.change_amount ? parseFloat(payment.change_amount) : null,
           isOnlinePayment: payment.payment_type === 'online_payment' ? true : null,
           paymongoCheckoutSessionId: payment.paymongo_checkout_session_id || null,
           paymongoPaymentId: payment.paymongo_payment_id || null,

@@ -333,6 +333,12 @@ function Violations({ user }) {
                           </span>
                         </div>
                         <div className="bv-detail-row">
+                          <span className="bv-detail-lbl">Tier / Count:</span>
+                          <span className="bv-detail-val" style={{ color: '#475569', fontWeight: '600' }}>
+                            {v.category || 'Minor'} (Offense #{v.offenseCount || 1})
+                          </span>
+                        </div>
+                        <div className="bv-detail-row">
                           <span className="bv-detail-lbl">Date Issued:</span>
                           <span className="bv-detail-val">
                             {formatDate(v.dateIssued || v.created_at || v.date)}
@@ -343,6 +349,29 @@ function Violations({ user }) {
                             <span className="bv-detail-lbl">Due Date:</span>
                             <span className="bv-detail-val" style={{ color: '#475569', fontWeight: '600' }}>
                               {formatDate(v.dueDate)}
+                            </span>
+                          </div>
+                        )}
+                        {v.appealDeadline && (
+                          <div className="bv-detail-row">
+                            <span className="bv-detail-lbl">Appeal Window:</span>
+                            <span className="bv-detail-val" style={{
+                              color: new Date() > new Date(v.appealDeadline) ? '#94a3b8' : '#d97706',
+                              fontWeight: '600'
+                            }}>
+                              {new Date() > new Date(v.appealDeadline) ? 'Expired' : `Closes ${formatDate(v.appealDeadline)}`}
+                            </span>
+                          </div>
+                        )}
+                        {v.appealStatus && v.appealStatus !== 'pending' && (
+                          <div className="bv-detail-row">
+                            <span className="bv-detail-lbl">Appeal Status:</span>
+                            <span className="bv-detail-val" style={{
+                              color: v.appealStatus === 'granted' ? '#166534' : '#991b1b',
+                              fontWeight: '700',
+                              textTransform: 'capitalize'
+                            }}>
+                              {v.appealStatus}
                             </span>
                           </div>
                         )}
@@ -379,34 +408,39 @@ function Violations({ user }) {
                         Review
                       </button>
 
-                      {/* File an Appeal: Solid Yellow */}
+                      {/* File an Appeal: Solid Yellow (only if within deadline and not settled/paid) */}
                       {!isPaid && v.status !== 'under_appeal' && (
-                        <button
-                          type="button"
-                          onClick={() => setAppealViolation(v)}
-                          style={{
-                            flex: 1,
-                            padding: '8px 12px',
-                            background: '#eab308',
-                            border: '1px solid #ca8a04',
-                            borderRadius: '8px',
-                            fontSize: '13px',
-                            fontWeight: 700,
-                            color: '#ffffff',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease',
-                            textAlign: 'center',
-                            height: '36px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxSizing: 'border-box'
-                          }}
-                          onMouseEnter={(e) => { e.currentTarget.style.background = '#ca8a04'; e.currentTarget.style.color = '#ffffff'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.background = '#eab308'; e.currentTarget.style.color = '#ffffff'; }}
-                        >
-                          File an Appeal
-                        </button>
+                        (() => {
+                          const isExpired = v.appealDeadline && new Date() > new Date(v.appealDeadline);
+                          return (
+                            <button
+                              type="button"
+                              disabled={isExpired}
+                              onClick={() => setAppealViolation(v)}
+                              style={{
+                                flex: 1,
+                                padding: '8px 12px',
+                                background: isExpired ? '#f1f5f9' : '#eab308',
+                                border: isExpired ? '1px solid #e2e8f0' : '1px solid #ca8a04',
+                                borderRadius: '8px',
+                                fontSize: '13px',
+                                fontWeight: 700,
+                                color: isExpired ? '#94a3b8' : '#ffffff',
+                                cursor: isExpired ? 'not-allowed' : 'pointer',
+                                transition: 'all 0.15s ease',
+                                textAlign: 'center',
+                                height: '36px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                boxSizing: 'border-box'
+                              }}
+                              title={isExpired ? 'Appeal window (3 days) has lapsed' : 'File formal appeal'}
+                            >
+                              {isExpired ? 'Appeal Closed' : 'File Appeal'}
+                            </button>
+                          );
+                        })()
                       )}
 
                       {v.status === 'under_appeal' && (

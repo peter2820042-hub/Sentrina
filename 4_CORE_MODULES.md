@@ -18,8 +18,8 @@ graph TD
     A --> M4["Module 4: Emergency Response, Analytics & Security Audit"]
 
     M1 --- M1A["Dual Username/Email Auth, Lockout & First-Login Security"]
-    M1 --- M1B["Proof-Backed Verification Queue & Master Block/Lot Validator"]
-    M1 --- M1C["Resident Directory, Clearance Guard & Vulnerability Census"]
+    M1 --- M1B["Proof-Backed Verification Cards, Status Pills & Master Block/Lot Validator"]
+    M1 --- M1C["Resident Directory, Priority Filters, Direct Census Edit & Move-Out Toggle"]
 
     M2 --- M2A["Automated SOA Generation & Reminders"]
     M2 --- M2B["PayMongo Gateway & Webhook Reconciliation"]
@@ -101,16 +101,32 @@ Ang buong sistema ay mahigpit na nagpapatupad ng opisyal na **Block at Lot Maste
 *Ang sentro ng pananalapi ng subdivision mula sa paglikha ng singilin, pagbabayad online o cash, hanggang sa reconciliation ng resibo.*
 
 #### 2.1 Automated Billing Engine & Statement of Account (SOA)
-- **Triple-Sweep Month-End Generation:** Araw-araw na cron job (11:59 PM) na awtomatikong gumagawa ng ₱1,000.00 standard monthly dues para sa papasok na buwan na may takdang due date tuwing ika-25.
-- **Overdue Penalty Auto-Calculation:** Awtomatikong pagpataw ng ₱100.00 fixed late penalty kapag lumampas sa due date nang hindi pa bayad (`grandTotal = amount + penalty_amount`).
-- **Staggered Multi-Stage Reminders:** Awtomatikong pagpapadala ng in-app at push notices 15, 7, 3, at 0 araw bago sumapit ang due date.
+- **Batch & Individual Billing Engine (`CreateBillModal.jsx` & `bills.js`):**
+  - **Batch Monthly Dues Generation (`POST /api/bills/generate-dues`):** Pwedeng mag-generate para sa **All Residential Blocks** o partikular na **Target Block (1–16)** na may live preview ng *New Bills to Issue*, *Already Billed (Skip)*, at *Auto-Settle (Credit)*.
+  - **Individual Assessment (`POST /api/bills`):** Direktang paggawa ng single bill (`Monthly Dues`, `Association Fee`, `Security Fee`, `Maintenance Fee`) para sa partikular na Block at Lot na may duplicate check (`GET /api/bills/check-duplicate`).
+- **Auto-Offset ng Advance Credit Wallet sa Batch Generation:** Habang nagba-batch generate ng Monthly Dues, kung ang active homeowner ay may sapat na `credit_balance >= dueAmount`, awtomatikong ibinabawas ang halaga sa kanyang **Advance Credit Wallet**, minamarkahan agad ang bill bilang `paid` (`payment_method = 'Advance Credit'`), gumagawa ng ledger record sa `payments`, at nagpapadala ng real-time notification.
+- **Database-Wide Financial KPI Strip & Master Block/Lot Filtering (`BillingPage.jsx`):**
+  - Real-time 4-card financial summary strip na kinukwenta mula sa buong filtered dataset sa backend (`GET /api/bills`): **Total Collected**, **Outstanding Collectible**, **Overdue Accounts (incl. penalties)**, at **Collection Efficiency %**.
+  - Dynamic Block (1–16) at Lot (hanggang Lot 59 sa Block 14) filters mula sa `subdivisionLots.js`, Unified Status filter (`All Statements`, `Unpaid`, `Overdue`, `Paid`), at **Export CSV** report generator.
+- **Overdue Penalty Auto-Calculation & Admin Waive Penalty:**
+  - Awtomatikong pagpataw ng late penalty kapag lumampas sa due date (`POST /api/bills/run-overdue`, `grandTotal = amount + penalty_amount`) na malinaw na naka-display sa `OperationsCards.jsx` (`BillsCardGrid`) at `BillingTable.jsx`.
+  - **Admin Waive Penalty (`POST /api/bills/:id/waive-penalty`):** May kakayahan ang Admin na i-waive ang late penalty sa `PayBillModal.jsx` na may kalakip na immutable record sa `audit_logs`.
+- **Printable Statement of Account (SOA) & Broadcast Reminders:**
+  - Malinis at printable na **Statement of Account (SOA)** o **Official Payment Receipt** sa `ViewBillsModal.jsx` na may kumpletong breakdown ng Base Assessment, Late Penalty, at Grand Total Due.
+  - Staggered reminders at one-click **Notify All Unpaid** broadcast (`POST /api/bills/notify-all-unpaid`).
 
 #### 2.2 Payment Gateway Integration & Multi-Channel Settlement
-- **PayMongo Online Payment Gateway:** Seamless online checkout para sa GCash, Maya, QRPh, at credit/debit cards gamit ang Checkout API (`POST /api/payments/multi`).
-- **Server-Side Security Validation:** Pagtiyak na ang babayarang halaga ay kinukwenta mula sa database at hindi maaaring manipulahin sa frontend.
-- **Real-Time Webhook Reconciliation:** Server-to-server webhook ingestion (`checkout_session.payment.paid`) na awtomatikong nagmamarka sa bill bilang `paid` kahit isara ng residente ang kanyang browser pagkatapos magbayad.
-- **Advance Credit Wallet Subsystem:** Pasilidad kung saan maaaring mag-top up ng cash advance ang residente na awtomatikong ibinabawas sa kanyang susunod na buwanang dues.
-- **Over-The-Counter (OTC) Cash Recording:** Module para sa Staff upang tanggapin at itala ang pisikal na cash kasama ang cash tendered at sukli.
+- **PayMongo Single & Multi-Bill Batch Checkout (`Bills.jsx` & `payments.js`):**
+  - Maaaring bayaran ng homeowner ang paisa-isang bill o gamitin ang **"Pay All Unpaid"** button upang bayaran nang minsanan ang lahat ng unpaid/overdue statements sa iisang PayMongo Checkout session (`POST /api/payments/multi` via GCash, Maya, QRPh, o Card).
+- **Server-Side Security & Real-Time Webhook Reconciliation:**
+  - Server-side validation ng halaga at awtomatikong reconciliation via PayMongo webhook (`checkout_session.payment.paid`) kahit isara ng residente ang browser pagkatapos magbayad.
+- **Advance Credit Wallet Subsystem (Admin & Homeowner Self-Service):**
+  - Maaaring mag-top up ng cash advance ang residente sa HOA office (`AdvancePaymentModal.jsx`, `POST /api/bills/advance-credit`).
+  - Maaaring gamitin ng Admin/Staff (`PayBillModal.jsx`) o ng mismong Homeowner (`Bills.jsx`) ang **"Use Advance Credit Wallet"** button (`POST /api/bills/:id/pay-advance`) upang agad ma-settle ang bill.
+- **Over-The-Counter (OTC) Cash Calculator & Sukli Recording (`PayBillModal.jsx`):**
+  - May **Cash Received (₱)** input, automatic **Change Due (Sukli)** calculator, quick cash amount pills (`Exact`, `₱1,000`, `₱1,500`, `₱2,000`), at physical cash verification checkbox na nagre-record ng `cash_tendered` at `change_amount` sa `payments` table.
+- **Role-Aware Official Receipt & Scoped Transaction History (`ViewPaymentModal.jsx` & `PaymentTransaction.jsx`):**
+  - Naka-lock sa `p.homeowner_id = authUser.id` ang query ng homeowner (`GET /api/payments`) para sa data privacy, may filter para sa `PayMongo / GCash / QR`, `Cash`, at `Advance Credit`, at ipinapakita ang buong **Total Amount Paid (Gross)** sa resibo ng Homeowner habang nakalaan sa Admin/Staff view ang PayMongo gateway fee at Net Deposited breakdown.
 
 ---
 
@@ -118,24 +134,48 @@ Ang buong sistema ay mahigpit na nagpapatupad ng opisyal na **Block at Lot Maste
 *Nangangasiwa sa kaayusan, alituntunin, legal na pagdinig, at pagpapatupad ng disiplina sa loob ng komunidad.*
 
 #### 3.1 Incident Reporting & Privacy-Shield Architecture
-- **Community-Driven Reporting:** Pagpasa ng reklamo o paglabag ng mga residente na may kasamang petsa ng insidente, paglalarawan, at photo proof (`violation_reports`).
-- **Anti-Abuse Restrictions:** Awtomatikong pagharang kung susubukang i-report ng residente ang kanyang sariling Block at Lot (Self-Reporting Restriction).
-- **Reporter Privacy Shield:** Pananatiling lihim ng pagkakakilanlan ng nag-report upang maiwasan ang alitan ng magkakapitbahay.
+- **Community-Driven Reporting (`CreateReportViolationModal.jsx` & `violationsGovernance.js`):**
+  - Pagpasa ng reklamo o paglabag ng mga residente na may kasamang petsa ng insidente, paglalarawan, at obligadong photo proof (`image` under 5MB).
+  - Naka-integrate sa master Calamba Sentrina registry (`RESIDENTIAL_BLOCKS` Blocks 1–16, Block 5 = Amenities Area) na may dynamic Lot selector (`getLotsForBlock`).
+- **Anti-Abuse & Conflict Prevention (Self-Reporting Restriction):**
+  - Mahigpit na pinipigilan ng client-side at server-side validation (`POST /api/violations/report`) ang homeowner na i-report ang kanyang sariling Block at Lot upang maiwasan ang maling data at false claims.
+- **Reporter Privacy Shield:**
+  - Pananatiling lihim ng pagkakakilanlan ng nag-report sa publiko at sa inirereklamong residente (`violation_reports.reporter_id` ay nakatago at accessible lamang sa Board of Directors / Security Patrol).
 
 #### 3.2 Dynamic Penalty Matrix & Formal Hearing Summons
-- **Tiered Escalation Matrix:**
-  - *Minor Offenses (Noise after hours, Pet violations, Illegal parking, Trash disposal):*
-    - 1st Offense: **₱0.00** (Official Warning Notice)
-    - 2nd Offense: **₱500.00** Fine
-    - 3rd+ Offense: **₱1,000.00** Fine + Awtomatikong **Hearing Summon** sa HOA Board
-  - *Major Offenses (Property damage, Unauthorized construction, Harassment/Fight):*
-    - 1st+ Offense: Agarang **₱5,000.00** Fine + Awtomatikong **Major Offense Summon**
-- **30-Day Delinquency Escalation:** Araw-araw na midnight scan na awtomatikong naglalabas ng `FINAL_SUMMON` at warning email kapag ang citation ay hindi binayaran sa loob ng 30 araw.
+- **Tiered Escalation Matrix (`violations.js` & `violationsGovernance.js`):**
+  - Parehong sinusunod sa direct admin creation (`POST /api/violations`) at sa patrol review approval (`POST /api/violations/reports/:id/approve`):
+    - *Minor Offenses (Noise after hours, Pet violations, Illegal parking, Trash disposal):*
+      - 1st Offense: **₱0.00** (Official Warning Notice)
+      - 2nd Offense: **₱500.00** Fine
+      - 3rd+ Offense: **₱1,000.00** Fine + Awtomatikong **Hearing Summon** sa HOA Board (7-day schedule sa Administration Office)
+    - *Major Offenses (Property damage, Unauthorized construction, Harassment/Fight):*
+      - 1st+ Offense: Agarang **₱5,000.00** Fine + Awtomatikong **Major Offense Summon** (`SUMMON-MJR`)
+- **30-Day Delinquency Escalation & Summon Integration:**
+  - Araw-araw na midnight scan na awtomatikong naglalabas ng `FINAL_SUMMON` at warning notification kapag ang citation ay hindi binayaran sa loob ng 30 araw. Kapag na-settle ang ticket over-the-counter, awtomatikong minamarkahan bilang `RESOLVED` ang mga nakakabit na summon notices.
 
 #### 3.3 Due Process, Appeals & Sanction Restrictions
-- **3-Day Right of Appeal Window:** Karapatan ng residente na maghain ng opisyal na apela sa loob ng 3 araw bago maging pinal ang multa.
-- **Alternative Dispute Resolution:** Pagpapalit ng multa sa oras ng Community Service o paghahain ng Promissory Note upang pansamantalang ma-extend ang deadline.
-- **Sanction Lock Enforcement (`checkSanctions`):** Awtomatikong pag-lock sa pag-book ng clubhouse/amenities at pag-issue ng vehicle sticker kung may aktibong summon o overdue ticket ang residente.
+- **3-Day Right of Appeal Window (`AppealModal.jsx` & `Violations.jsx`):**
+  - May 3-araw na buffer ang residente mula sa petsa ng citation upang maghain ng formal appeal (`POST /api/violations/:id/appeal`).
+  - Malinaw na ipinapakita sa homeowner card ang appeal countdown badge at kung kailan magsasara ang window. Kapag lumampas sa deadline, naka-disable ang "File Appeal" button upang igalang ang administrative deadline.
+- **Admin/Staff In-Modal Due Process Hearing (`ViewViolationsModal.jsx`):**
+  - **Review Resident Appeal:** Ipinapakita ang dahilan ng residente at may two-way actions: **Grant Appeal (Waive Fine to ₱0)** o **Deny Appeal** na may required justification notes (`POST /api/violations/:id/review-appeal`).
+  - **Over-The-Counter (OTC) Cash Settlement:** May real-time sukli / change calculator para sa physical payment ng multa sa HOA office (`POST /api/violations/:id/pay-otc`).
+  - **Alternative Dispute Resolution (Community Service & Promissory Note):**
+    - **Convert to Community Service (`POST /api/violations/:id/convert-community-service`):** Pagpapalit ng multa sa rendering ng service hours (e.g. 8 hours clubhouse / garden cleanup).
+    - **Promissory Note Extension (`POST /api/violations/:id/promissory-note`):** Pagpapalawig ng due date batay sa kasunduan ng board.
+- **Sanction Lock Enforcement (`checkSanctions`):**
+  - Awtomatikong pinipigilan ang pag-book ng clubhouse / amenities at pag-issue ng vehicle sticker kung may aktibong summon o overdue violation ticket ang nasabing unit.
+
+#### 3.4 Executive Violation Analytics & Master Filtering (`Violation.jsx`)
+- **4-Card Executive KPI Strip:** Real-time visibility sa:
+  - **Pending Citizen Reports:** Bilang ng mga bagong submitted report na naghihintay ng patrol verification.
+  - **Active Appeals & Summons:** Bilang ng mga tiket na kasalukuyang nasa 3-day board hearing o mediation.
+  - **Citations & Warnings:** Aktibong bilang ng unpaid citations kasama ang warning counts.
+  - **Fines Collected:** Kabuuang halaga (₱) ng mga nabayarang citation at OTC settlements.
+- **Calamba Sentrina Master Block & Lot Filtering:**
+  - Status filter dropdown (`All Statuses`, `Pending Citizen Reports`, `Under Appeal / Summons`, `Warnings Only`, `Unpaid Citations`, `Paid / Resolved`).
+  - Block (1–16) at dynamic Lot selector na sumusunod sa subdivision registry, kasama ang Month/Year at search keyword filter.
 
 ---
 

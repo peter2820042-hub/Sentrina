@@ -13,6 +13,7 @@ import ReviewViolationReportModal from '../modals/ReviewViolationReportModal';
 import ViewReportedViolationModal from '../modals/ViewReportedViolationModal';
 import { ViolationsCardGrid } from '../cards/OperationsCards';
 import '../cards/AccountsCards.css';
+import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
 
 import { useViolations } from '../../hooks/useViolations';
 import { useViolationReports } from '../../hooks/useViolationReports';
@@ -80,6 +81,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
   const [filterLot, setFilterLot] = useState('');
   const [filterType, setFilterType] = useState('');
   const [filterDate, setFilterDate] = useState('');
+  const [filterRecordStatus, setFilterRecordStatus] = useState('');
 
   const [selectedReport, setSelectedReport] = useState(null);
   const [showReviewModal, setShowReviewModal] = useState(false);
@@ -168,12 +170,28 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
       }));
 
     // Combine both violations and reports (both for active list and archive list)
-    return [...formattedViolations, ...formattedReports].sort((a, b) => {
+    let combined = [...formattedViolations, ...formattedReports].sort((a, b) => {
       const dateA = new Date(a.dateIssued || a.incidentDate || 0).getTime();
       const dateB = new Date(b.dateIssued || b.incidentDate || 0).getTime();
       return dateB - dateA;
     });
-  }, [violations, reports]);
+
+    if (filterRecordStatus) {
+      if (filterRecordStatus === 'reports') {
+        combined = combined.filter(item => item.isReport);
+      } else if (filterRecordStatus === 'appeals') {
+        combined = combined.filter(item => item.status === 'under_appeal' || item.appealStatus === 'pending');
+      } else if (filterRecordStatus === 'warning') {
+        combined = combined.filter(item => item.status === 'warning');
+      } else if (filterRecordStatus === 'unpaid') {
+        combined = combined.filter(item => item.status === 'unpaid');
+      } else if (filterRecordStatus === 'paid') {
+        combined = combined.filter(item => item.status === 'paid' || item.status === 'resolved');
+      }
+    }
+
+    return combined;
+  }, [violations, reports, filterRecordStatus]);
 
   const totalUnifiedCount = unifiedList.length;
   const totalUnifiedPages = Math.ceil(totalUnifiedCount / itemsPerPage) || 1;
@@ -194,10 +212,36 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
     return '₱1000';
   }, [formData.block, formData.lotNumber, formData.violationType, violations]);
 
-  const uniqueBlocks = useMemo(() => [...new Set(residents.map(r => r.block).filter(Boolean))].sort(), [residents]);
+  const uniqueBlocks = useMemo(() => {
+    return RESIDENTIAL_BLOCKS.map(b => b.block);
+  }, []);
+
+  const lotsForSelectedFilterBlock = useMemo(() => {
+    if (!filterBlock) return [];
+    return getLotsForBlock(filterBlock);
+  }, [filterBlock]);
+
+  // Executive Violation Analytics KPIs
+  const violationMetrics = useMemo(() => {
+    const pendingReportsCount = (reports || []).filter(r => (r.status || '').toLowerCase() === 'pending').length;
+    const activeAppealsCount = (violations || []).filter(v => (v.status || '').toLowerCase() === 'under_appeal' || v.appealStatus === 'pending').length;
+    const warningsCount = (violations || []).filter(v => (v.status || '').toLowerCase() === 'warning').length;
+    const unpaidCount = (violations || []).filter(v => (v.status || '').toLowerCase() === 'unpaid').length;
+    const collectedFines = (violations || [])
+      .filter(v => (v.status || '').toLowerCase() === 'paid')
+      .reduce((sum, v) => sum + (parseFloat(v.penalty || v.fine || 0)), 0);
+
+    return {
+      pendingReports: pendingReportsCount,
+      activeAppeals: activeAppealsCount,
+      warningsCount,
+      unpaidCount,
+      collectedFines
+    };
+  }, [violations, reports]);
 
   const clearFilters = () => {
-    setFilterBlock(''); setFilterLot(''); setFilterType(''); setFilterDate('');
+    setFilterBlock(''); setFilterLot(''); setFilterType(''); setFilterDate(''); setFilterRecordStatus('');
     setCurrentPage(1); setRefreshTrigger(prev => prev + 1);
   };
 
@@ -428,6 +472,46 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
 
   return (
     <div className={`adm-reports-container ${isEmbedded ? 'vr-embedded' : ''}`}>
+      {/* Module 3: Executive Violation Governance KPI Banner */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+        gap: '12px',
+        marginBottom: '16px'
+      }}>
+        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Pending Citizen Reports</span>
+          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: violationMetrics.pendingReports > 0 ? '#d97706' : '#1e293b', marginTop: '4px' }}>
+            {violationMetrics.pendingReports}
+          </span>
+          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Awaiting patrol verification</span>
+        </div>
+
+        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Active Appeals &amp; Summons</span>
+          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: violationMetrics.activeAppeals > 0 ? '#dc2626' : '#1e293b', marginTop: '4px' }}>
+            {violationMetrics.activeAppeals}
+          </span>
+          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Under 3-day board hearing review</span>
+        </div>
+
+        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Citations &amp; Warnings</span>
+          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
+            {violationMetrics.unpaidCount} <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#64748b' }}>({violationMetrics.warningsCount} warnings)</span>
+          </span>
+          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Active notices outstanding</span>
+        </div>
+
+        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Fines Collected</span>
+          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#059669', marginTop: '4px' }}>
+            ₱{violationMetrics.collectedFines.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </span>
+          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Paid citations &amp; settlements</span>
+        </div>
+      </div>
+
       {/* Toggle View: Visual Cards vs Table */}
       <ViewModeToggle
         viewMode={viewMode}
@@ -446,6 +530,20 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         searchPlaceholder="Search violations by resident name, lot, reference..."
         filters={[
           {
+            label: 'Governance Status',
+            type: 'select',
+            value: filterRecordStatus,
+            onChange: setFilterRecordStatus,
+            options: [
+              { label: 'All Statuses & Types', value: '' },
+              { label: 'Pending Citizen Reports', value: 'reports' },
+              { label: 'Under Appeal / Summons', value: 'appeals' },
+              { label: 'Warnings Only', value: 'warning' },
+              { label: 'Unpaid Citations', value: 'unpaid' },
+              { label: 'Paid / Resolved', value: 'paid' }
+            ]
+          },
+          {
             label: 'Violation Type',
             type: 'select',
             value: filterType,
@@ -459,7 +557,10 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
             label: 'Block',
             type: 'select',
             value: filterBlock,
-            onChange: setFilterBlock,
+            onChange: (val) => {
+              setFilterBlock(val);
+              setFilterLot('');
+            },
             options: [
               { label: 'All Blocks', value: '' },
               ...uniqueBlocks.map(b => ({ label: `Block ${b}`, value: b }))
@@ -470,9 +571,10 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
             type: 'select',
             value: filterLot,
             onChange: setFilterLot,
+            disabled: !filterBlock,
             options: [
               { label: 'All Lots', value: '' },
-              ...Array.from({ length: 30 }, (_, i) => ({ label: `Lot ${i + 1}`, value: String(i + 1) }))
+              ...lotsForSelectedFilterBlock.map(lot => ({ label: `Lot ${lot}`, value: String(lot) }))
             ]
           },
           {
@@ -608,6 +710,9 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         variant={isAdmin ? 'admin' : 'staff'}
         formatDate={formatDate}
         onClose={() => setShowViewModal(false)}
+        onRefresh={() => {
+          setRefreshTrigger(prev => prev + 1);
+        }}
         onMarkAsPaid={handleMarkAsPaid}
         onOpenPayViolation={handleOpenPayViolation}
         onSendNotice={handleSendNotice}

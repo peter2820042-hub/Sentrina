@@ -18,14 +18,16 @@ const mapBill = (b) => ({
   lotNumber: b.lot_number,
   block: b.block,
   residentName: b.full_name,
+  recipientName: b.full_name,
   billType: b.bill_type,
   billingPeriod: b.billing_period || 'N/A',
   amount: parseFloat(b.amount),
   penaltyAmount: parseFloat(b.penalty_amount || 0),
   grandTotal: parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0),
+  creditBalance: parseFloat(b.credit_balance || 0),
   dateIssued: b.date_issued,
   dueDate: b.due_date,
-  status: b.status,
+  status: String(b.status || '').toLowerCase() === 'pending' ? 'unpaid' : (b.status || 'unpaid'),
   datePaid: b.date_paid || null,
   paymentMethod: b.payment_method || null,
   amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null
@@ -43,7 +45,7 @@ const mapBillSummary = (b) => ({
   penaltyAmount: parseFloat(b.penalty_amount || 0),
   grandTotal: parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0),
   dueDate: b.due_date,
-  status: b.status,
+  status: String(b.status || '').toLowerCase() === 'pending' ? 'unpaid' : (b.status || 'unpaid'),
   paidDate: b.date_paid || null,
   paymentMethod: b.payment_method || null,
   amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null
@@ -111,8 +113,12 @@ router.post('/advance-credit', requireAdminOrStaff, async (req, res) => {
 });
 
 // ============ SETTLE BILL VIA ADVANCE CREDIT ============
-router.post('/:id/pay-advance', requireAdminOrStaff, async (req, res) => {
+router.post('/:id/pay-advance', async (req, res) => {
   const billId = req.params.id;
+  const authUser = req.jwtUser || req.authUser;
+  if (!authUser) {
+    return res.status(401).json({ error: 'Authentication required.' });
+  }
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -131,6 +137,13 @@ router.post('/:id/pay-advance', requireAdminOrStaff, async (req, res) => {
     }
 
     const bill = billRes.rows[0];
+    const isAdminOrStaff = ['admin', 'staff'].includes(authUser.role);
+    const isOwner = authUser.role === 'homeowner' && String(authUser.id) === String(bill.homeowner_id);
+    if (!isAdminOrStaff && !isOwner) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Forbidden: You can only settle your own bills.' });
+    }
+
     if (bill.status === 'paid') {
       await client.query('ROLLBACK');
       return res.status(400).json({ error: 'This bill is already paid.' });
@@ -246,8 +259,12 @@ router.get('/', async (req, res) => {
       values.push(req.query.type);
     }
     if (req.query.status) {
-      conditions.push(`LOWER(b.status) = LOWER($${idx++})`);
-      values.push(req.query.status);
+      if (String(req.query.status).toLowerCase() === 'unpaid') {
+        conditions.push(`LOWER(b.status) IN ('unpaid', 'pending')`);
+      } else {
+        conditions.push(`LOWER(b.status) = LOWER($${idx++})`);
+        values.push(req.query.status);
+      }
     }
     if (req.query.date) {
       if (req.query.date.length === 7) {
@@ -276,12 +293,32 @@ router.get('/', async (req, res) => {
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-    const countSql = `SELECT COUNT(*) as count FROM bills b JOIN homeowners h ON b.homeowner_id = h.id ${whereClause}`;
+    const countSql = `
+      SELECT
+        COUNT(*)::int as count,
+        COUNT(*) FILTER (WHERE LOWER(b.status) IN ('paid', 'approved'))::int as paid_count,
+        COUNT(*) FILTER (WHERE LOWER(b.status) NOT IN ('paid', 'approved'))::int as unpaid_count,
+        COUNT(*) FILTER (WHERE LOWER(b.status) = 'overdue')::int as overdue_count,
+        COALESCE(SUM(CASE WHEN LOWER(b.status) IN ('paid', 'approved') THEN COALESCE(b.amount_paid, b.amount + COALESCE(b.penalty_amount, 0)) ELSE 0 END), 0) as collected_total,
+        COALESCE(SUM(CASE WHEN LOWER(b.status) NOT IN ('paid', 'approved') THEN (b.amount + COALESCE(b.penalty_amount, 0)) ELSE 0 END), 0) as outstanding_total,
+        COALESCE(SUM(CASE WHEN LOWER(b.status) = 'overdue' THEN (b.amount + COALESCE(b.penalty_amount, 0)) ELSE 0 END), 0) as overdue_total
+      FROM bills b
+      JOIN homeowners h ON b.homeowner_id = h.id
+      ${whereClause}
+    `;
     const countResult = await pool.query(countSql, values);
-    const total = parseInt(countResult.rows[0].count);
+    const statsRow = countResult.rows[0] || {};
+    const total = parseInt(statsRow.count || 0, 10);
+    const paidCount = parseInt(statsRow.paid_count || 0, 10);
+    const unpaidCount = parseInt(statsRow.unpaid_count || 0, 10);
+    const overdueCount = parseInt(statsRow.overdue_count || 0, 10);
+    const collectedTotal = parseFloat(statsRow.collected_total || 0);
+    const outstandingTotal = parseFloat(statsRow.outstanding_total || 0);
+    const overdueTotal = parseFloat(statsRow.overdue_total || 0);
+    const collectionRate = total > 0 ? Math.round((paidCount / total) * 100) : 0;
 
     const dataSql = `
-      SELECT b.*, h.lot_number, h.block, h.full_name
+      SELECT b.*, h.lot_number, h.block, h.full_name, h.credit_balance
       FROM bills b
       JOIN homeowners h ON b.homeowner_id = h.id
       ${whereClause}
@@ -294,6 +331,16 @@ router.get('/', async (req, res) => {
 
     res.json({
       data: mapped,
+      summary: {
+        total,
+        paidCount,
+        unpaidCount,
+        overdueCount,
+        collectedTotal,
+        outstandingTotal,
+        overdueTotal,
+        collectionRate
+      },
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 }
     });
   } catch (error) {
@@ -359,7 +406,7 @@ router.get('/user/:lotNumber', async (req, res) => {
       creditBalance: parseFloat(b.credit_balance || 0),
       dueDate: b.due_date,
       dateIssued: b.date_issued,
-      status: b.status,
+      status: String(b.status || '').toLowerCase() === 'pending' ? 'unpaid' : (b.status || 'unpaid'),
       paidDate: b.date_paid || b.payment_date || null,
       paymentMethod: b.payment_method || b.p_payment_method || null,
       amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : (b.payment_amount ? parseFloat(b.payment_amount) : null),
@@ -409,10 +456,10 @@ router.get('/user/:lotNumber/unpaid', async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT b.*, h.lot_number, h.block, h.full_name
+      `SELECT b.*, h.lot_number, h.block, h.full_name, h.credit_balance
        FROM bills b
        JOIN homeowners h ON b.homeowner_id = h.id
-       WHERE ${queryWhere} AND b.status IN ('unpaid', 'overdue') AND b.deleted_at IS NULL
+       WHERE ${queryWhere} AND LOWER(b.status) IN ('unpaid', 'overdue', 'pending') AND b.deleted_at IS NULL
          AND (b.bill_type IS NULL OR (b.bill_type::text NOT ILIKE '%violation%' AND b.bill_type::text NOT ILIKE '%penalty%' AND b.bill_type::text NOT ILIKE '%fine%'))
        ORDER BY b.due_date ASC`,
       queryParams
@@ -420,14 +467,19 @@ router.get('/user/:lotNumber/unpaid', async (req, res) => {
     const mapped = result.rows.map(b => ({
       id: b.id,
       billNumber: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
+      billReference: b.bill_reference || `B - ${b.id.toString().padStart(2, '0')}`,
       description: b.bill_type,
       lotNumber: b.lot_number,
+      block: b.block,
       residentName: b.full_name,
       billType: b.bill_type,
       billingPeriod: b.billing_period || 'N/A',
       amount: parseFloat(b.amount),
+      penaltyAmount: parseFloat(b.penalty_amount || 0),
+      grandTotal: parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0),
+      creditBalance: parseFloat(b.credit_balance || 0),
       dueDate: b.due_date,
-      status: b.status,
+      status: String(b.status || '').toLowerCase() === 'pending' ? 'unpaid' : (b.status || 'unpaid'),
       paidDate: b.date_paid || null,
       paymentMethod: b.payment_method || null,
       amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null
@@ -497,7 +549,7 @@ router.get('/check-duplicate', async (req, res) => {
 });
 
 // ============ CREATE BILL ============
-router.post('/', validate(billCreateSchema), async (req, res) => {
+router.post('/', requireAdminOrStaff, validate(billCreateSchema), async (req, res) => {
   const { lot_number, block, resident_name, bill_type, amount, due_date, dueDate, date_issued, dateIssued, status, billing_period,
         lotNumber, residentName, billType, billingPeriod } = req.validatedBody;
 
@@ -553,7 +605,7 @@ router.post('/', validate(billCreateSchema), async (req, res) => {
     const result = await pool.query(
       `INSERT INTO bills (homeowner_id, bill_type, billing_period, amount, date_issued, due_date, status)
        VALUES ($1, $2, $3, $4, COALESCE($5::date, CURRENT_DATE), $6, $7) RETURNING *`,
-       [homeowner.id, normalizedBillType, billingPeriodValue, amount, dateIssuedValue, dueDateValue, status || 'pending']
+       [homeowner.id, normalizedBillType, billingPeriodValue, amount, dateIssuedValue, dueDateValue, status || 'unpaid']
     );
 
     const newBill = result.rows[0];
@@ -583,7 +635,7 @@ router.post('/', validate(billCreateSchema), async (req, res) => {
 });
 
 // ============ GENERATE MONTHLY DUES ============
-router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => {
+router.post('/generate-dues', requireAdminOrStaff, validate(generateDuesSchema), async (req, res) => {
   const { billingPeriod, dueDate, amount, billType, block, idempotencyKey } = req.validatedBody;
 
   if (!billingPeriod || !dueDate || amount == null || amount === '') {
@@ -602,15 +654,15 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
     const generationKey = idempotencyKey || `${billingPeriod}:${billType || 'Monthly Dues'}:${block && block !== 'ALL' ? block : 'ALL'}`;
     const actor = req.authUser?.username || 'System';
 
-    let homeownersQuery = `SELECT id, lot_number, block, full_name FROM homeowners WHERE status = 'active'`;
+    let homeownersQuery = `SELECT id, lot_number, block, full_name, COALESCE(credit_balance, 0) as credit_balance FROM homeowners WHERE status = 'active'`;
     const queryParams = [];
     let paramIdx = 1;
 
     if (block && block !== 'ALL') {
-      homeownersQuery += ` AND block = ${paramIdx++}`;
+      homeownersQuery += ` AND block = $${paramIdx++}`;
       queryParams.push(block);
     }
-    homeownersQuery += ` ORDER BY id`;
+    homeownersQuery += ` ORDER BY id FOR UPDATE`;
 
     const homeowners = await client.query(homeownersQuery, queryParams);
 
@@ -622,9 +674,9 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
     const finalBillType = billType || 'Monthly Dues';
     const inserted = [];
     const skipped = [];
+    let autoSettledCount = 0;
 
     if (homeowners.rows.length > 0) {
-      const lotNumbers = homeowners.rows.map(h => h.lot_number);
       const existingBills = await client.query(
         `SELECT homeowner_id FROM bills WHERE billing_period = $1 AND bill_type = $2 AND deleted_at IS NULL AND homeowner_id = ANY($3)`,
         [billingPeriod, finalBillType, homeowners.rows.map(h => h.id)]
@@ -644,7 +696,7 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
         let argIdx = 1;
         for (const h of toInsert) {
           values.push(
-            `($${argIdx++}, $${argIdx++}, $${argIdx++}, $${argIdx++}, CURRENT_DATE, $${argIdx++}, 'pending', $${argIdx++})`
+            `($${argIdx++}, $${argIdx++}, $${argIdx++}, $${argIdx++}, CURRENT_DATE, $${argIdx++}, 'unpaid', $${argIdx++})`
           );
           args.push(
             h.id,
@@ -662,13 +714,54 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
         `;
         const batchResult = await client.query(batchSql, args);
         
-        // Update references for generated batch
+        // Update references and auto-offset Advance Credit Wallet if homeowner has sufficient credit_balance
         for (const row of batchResult.rows) {
           const billRef = `B - ${String(row.id).padStart(2, '0')}`;
-          await client.query(`UPDATE bills SET bill_reference = $1 WHERE id = $2`, [billRef, row.id]);
-          row.bill_reference = billRef;
           const h = toInsert.find(th => th.id === row.homeowner_id);
-          inserted.push({ ...row, lot_number: h.lot_number, block: h.block, full_name: h.full_name });
+          const currentCredit = parseFloat(h?.credit_balance || 0);
+          let wasAutoSettled = false;
+
+          if (currentCredit >= numericAmount) {
+            const newCredit = currentCredit - numericAmount;
+            h.credit_balance = newCredit;
+            await client.query(`UPDATE homeowners SET credit_balance = $1 WHERE id = $2`, [newCredit, h.id]);
+            await client.query(
+              `UPDATE bills
+               SET bill_reference = $1,
+                   status = 'paid',
+                   payment_method = 'Advance Credit',
+                   amount_paid = $2,
+                   date_paid = NOW(),
+                   updated_at = NOW()
+               WHERE id = $3`,
+              [billRef, numericAmount, row.id]
+            );
+            const payRes = await client.query(
+              `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date)
+               VALUES ($1, $2, NOW(), 'Advance Credit', 'paid', 'advance_credit_settlement', NOW())
+               RETURNING id`,
+              [h.id, numericAmount]
+            );
+            await client.query(
+              `INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied)
+               VALUES ($1, 'bill', $2, $3)`,
+              [payRes.rows[0].id, row.id, numericAmount]
+            );
+            wasAutoSettled = true;
+            autoSettledCount++;
+          } else {
+            await client.query(`UPDATE bills SET bill_reference = $1 WHERE id = $2`, [billRef, row.id]);
+          }
+
+          row.bill_reference = billRef;
+          inserted.push({
+            ...row,
+            lot_number: h.lot_number,
+            block: h.block,
+            full_name: h.full_name,
+            autoSettled: wasAutoSettled,
+            remainingCredit: parseFloat(h.credit_balance || 0)
+          });
         }
       }
     }
@@ -680,7 +773,7 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
         await broadcastToAdminsAndStaff(pool, {
           type: 'new_bill',
           title: 'Monthly Dues Generated',
-          message: `${inserted.length} ${finalBillType} bill(s) generated for ${billingPeriod}${block && block !== 'ALL' ? ` Block ${block}` : ''}. (by ${actor})`,
+          message: `${inserted.length} ${finalBillType} bill(s) generated for ${billingPeriod}${block && block !== 'ALL' ? ` Block ${block}` : ''}${autoSettledCount > 0 ? ` (${autoSettledCount} auto-settled via Advance Credit)` : ''}. (by ${actor})`,
           relatedId: null,
           relatedType: 'bill',
           actorName: actor,
@@ -699,9 +792,11 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
               if (resident) {
                 await createNotification(pool, {
                   userId: resident.id,
-                  type: 'bill',
-                  title: `New Bill: ${bill.bill_type}`,
-                  message: `A new ${bill.bill_type} of ₱${numericAmount.toFixed(2)} has been issued for ${billingPeriod}. Due: ${dueDate}. Ref: ${bill.bill_reference}`,
+                  type: bill.autoSettled ? 'BILL_PAID' : 'bill',
+                  title: bill.autoSettled ? `Bill Auto-Settled: ${bill.bill_type}` : `New Bill: ${bill.bill_type}`,
+                  message: bill.autoSettled
+                    ? `Your ${bill.bill_type} (${bill.bill_reference}) of ₱${numericAmount.toFixed(2)} for ${billingPeriod} was automatically settled using your Advance Credit Wallet. Remaining credit: ₱${bill.remainingCredit.toFixed(2)}.`
+                    : `A new ${bill.bill_type} of ₱${numericAmount.toFixed(2)} has been issued for ${billingPeriod}. Due: ${dueDate}. Ref: ${bill.bill_reference}`,
                   relatedId: bill.id,
                   relatedType: 'bill',
                 });
@@ -720,18 +815,21 @@ router.post('/generate-dues', validate(generateDuesSchema), async (req, res) => 
         userRole: req.authUser?.role || 'system',
         action: 'Generate Monthly Dues',
         module: 'Billing',
-        description: `Generated ${inserted.length} bills for ${billingPeriod}${block && block !== 'ALL' ? ` Block ${block}` : ''}. Skipped ${skipped.length}.`,
+        description: `Generated ${inserted.length} bills for ${billingPeriod}${block && block !== 'ALL' ? ` Block ${block}` : ''} (${autoSettledCount} auto-settled via Advance Credit). Skipped ${skipped.length}.`,
       });
     } catch (auditError) {
       console.error('Audit log error:', auditError.message);
     }
 
+    if (io) io.emit('dashboard_update');
+
     res.json({
       success: true,
       generated: inserted.length,
+      autoSettled: autoSettledCount,
       skipped: skipped.length,
       skippedLots: skipped,
-      message: `Generated ${inserted.length} bill(s) for ${billingPeriod}${block && block !== 'ALL' ? ` in Block ${block}` : ''}.`,
+      message: `Generated ${inserted.length} bill(s) for ${billingPeriod}${block && block !== 'ALL' ? ` in Block ${block}` : ''}${autoSettledCount > 0 ? ` (${autoSettledCount} auto-settled via Advance Credit)` : ''}.`,
     });
   } catch (error) {
     await client.query('ROLLBACK');
@@ -779,6 +877,7 @@ router.put('/:id', requireAdminOrStaff, validate(billUpdateSchema), async (req, 
       if (cash_tendered == null || change_amount == null) {
         return res.status(400).json({ error: 'Cash tendered and change amount are required when marking a bill as paid' });
       }
+      const totalCharged = parseFloat(updatedBillRow.amount || 0) + parseFloat(updatedBillRow.penalty_amount || 0);
       const existingPayment = await pool.query(
         `SELECT p.id FROM payments p JOIN payment_items pi ON p.id = pi.payment_id WHERE pi.item_type = 'bill' AND pi.item_id = $1 AND p.status = 'paid' LIMIT 1`,
         [updatedBillRow.id]
@@ -786,17 +885,17 @@ router.put('/:id', requireAdminOrStaff, validate(billUpdateSchema), async (req, 
       if (existingPayment.rows.length === 0) {
         const payRes = await pool.query(
           `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date, cash_tendered, change_amount) VALUES ($1, $2, CURRENT_TIMESTAMP, 'Cash', 'paid', 'cash_payment', CURRENT_TIMESTAMP, $3, $4) RETURNING id`,
-          [targetHomeownerId, updatedBillRow.amount, cash_tendered, change_amount]
+          [targetHomeownerId, totalCharged, cash_tendered, change_amount]
         );
         const paymentId = payRes.rows[0].id;
         await pool.query(
           `INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied) VALUES ($1, 'bill', $2, $3)`,
-          [paymentId, updatedBillRow.id, updatedBillRow.amount]
+          [paymentId, updatedBillRow.id, totalCharged]
         );
       }
       await pool.query(
-        `UPDATE bills SET payment_method = 'Cash', amount_paid = amount, date_paid = CURRENT_TIMESTAMP, cash_tendered = $2, change_amount = $3 WHERE id = $1`,
-        [updatedBillRow.id, cash_tendered, change_amount]
+        `UPDATE bills SET payment_method = 'Cash', amount_paid = $4, date_paid = CURRENT_TIMESTAMP, cash_tendered = $2, change_amount = $3 WHERE id = $1`,
+        [updatedBillRow.id, cash_tendered, change_amount, totalCharged]
       );
     }
 
@@ -893,6 +992,59 @@ router.all('/:id/restore', requireAdminOrStaff, async (req, res) => {
 
 // Batch wipeout endpoint decommissioned for financial audit compliance
 
+// ============ WAIVE LATE PENALTY (ADMIN ONLY) ============
+router.post('/:id/waive-penalty', requireAdmin, async (req, res) => {
+  const billId = req.params.id;
+  try {
+    const billRes = await pool.query(
+      `SELECT b.*, h.full_name, h.block, h.lot_number
+       FROM bills b
+       JOIN homeowners h ON b.homeowner_id = h.id
+       WHERE b.id = $1 AND b.deleted_at IS NULL`,
+      [billId]
+    );
+    if (billRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Bill not found.' });
+    }
+    const bill = billRes.rows[0];
+    const currentPenalty = parseFloat(bill.penalty_amount || 0);
+    if (currentPenalty <= 0) {
+      return res.status(400).json({ error: 'This bill does not have an active late penalty to waive.' });
+    }
+
+    const updatedRes = await pool.query(
+      `UPDATE bills SET penalty_amount = 0, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *`,
+      [billId]
+    );
+    const updatedRow = { ...updatedRes.rows[0], full_name: bill.full_name, block: bill.block, lot_number: bill.lot_number };
+
+    try {
+      await logAudit({
+        userId: req.authUser?.id || null,
+        userName: req.authUser?.username || 'Admin',
+        userRole: req.authUser?.role || 'admin',
+        action: 'Waive Late Penalty',
+        module: 'Billing',
+        status: 'success',
+        description: `Waived late penalty of ₱${currentPenalty.toFixed(2)} for bill ${bill.bill_reference || `B - ${bill.id}`} (${bill.full_name}, Blk ${bill.block} Lot ${bill.lot_number}).`
+      });
+    } catch (auditErr) {
+      console.error('Audit log error in waive-penalty:', auditErr.message);
+    }
+
+    if (io) io.emit('dashboard_update');
+
+    res.json({
+      success: true,
+      message: `Late penalty of ₱${currentPenalty.toFixed(2)} waived successfully.`,
+      bill: mapBill(updatedRow)
+    });
+  } catch (error) {
+    console.error('Error waiving penalty:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // ============ AUTOMATION: MARK OVERDUE BILLS ============
 // Updates bills whose due_date has passed and are still pending/unpaid.
 // Intended to be called by a scheduled task/cron job.
@@ -900,12 +1052,14 @@ router.post('/run-overdue', requireAdminOrStaff, async (req, res) => {
   try {
     const result = await pool.query(
       `UPDATE bills
-       SET status = 'overdue', updated_at = CURRENT_TIMESTAMP
+       SET status = 'overdue',
+           penalty_amount = CASE WHEN COALESCE(penalty_amount, 0) = 0 THEN ROUND(amount * 0.05, 2) ELSE penalty_amount END,
+           updated_at = CURRENT_TIMESTAMP
        WHERE status IN ('pending', 'unpaid')
          AND due_date IS NOT NULL
          AND due_date < CURRENT_DATE
          AND deleted_at IS NULL
-       RETURNING id, homeowner_id, bill_type, amount, due_date, bill_reference`
+       RETURNING id, homeowner_id, bill_type, amount, penalty_amount, due_date, bill_reference`
     );
 
     const updated = result.rows;
@@ -1034,15 +1188,19 @@ router.post('/notify-all-unpaid', requireAdminOrStaff, async (req, res) => {
     }
 
     // 3. Log to audit_logs
-    await logAudit(
-      client,
-      req.authUser?.id || null,
-      req.authUser?.role || 'admin',
-      'BROADCAST_PAYMENT_REMINDERS',
-      'BILLING',
-      'SUCCESS',
-      `Broadcasted payment reminders for ${unpaidBills.length} unpaid bill statement(s)`
-    );
+    try {
+      await logAudit({
+        userId: req.authUser?.id || null,
+        userName: actor,
+        userRole: req.authUser?.role || 'admin',
+        action: 'BROADCAST_PAYMENT_REMINDERS',
+        module: 'Billing',
+        status: 'success',
+        description: `Broadcasted payment reminders for ${unpaidBills.length} unpaid bill statement(s)`
+      });
+    } catch (auditErr) {
+      console.error('Audit log error in notify-all-unpaid:', auditErr.message);
+    }
 
     await client.query('COMMIT');
 

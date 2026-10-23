@@ -1,6 +1,7 @@
 import { useToast } from '../../contexts/ToastContext';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import './CreateReportViolationModal.css';
+import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
 
 function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
   const { showToast } = useToast();
@@ -39,11 +40,21 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
     }
   }, [show, handleEscape]);
 
+  // Dynamic lots based on chosen block
+  const availableLots = useMemo(() => {
+    if (!formData.block) return [];
+    return getLotsForBlock(formData.block);
+  }, [formData.block]);
+
   if (!show) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (name === 'block') {
+      setFormData((prev) => ({ ...prev, block: value, lotNumber: '' }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleImageChange = (e) => {
@@ -67,6 +78,20 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Prevent self-reporting
+    const userBlock = String(user?.block || '').trim();
+    const userLot = String(user?.lotNumber || '').trim();
+    if (
+      userBlock &&
+      userLot &&
+      String(formData.block).trim() === userBlock &&
+      String(formData.lotNumber).trim() === userLot
+    ) {
+      showToast('error', 'Integrity Policy: You cannot file a violation report against your own registered residence.');
+      return;
+    }
+
     if (!formData.image) {
       showToast('error', 'Please attach photo evidence / proof');
       return;
@@ -75,6 +100,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
       showToast('error', 'Description is required');
       return;
     }
+
     setSubmitting(true);
     try {
       await onSubmit(formData);
@@ -98,8 +124,10 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
         {/* Header Section */}
         <div className="crvm-modal-header">
           <div className="crvm-header-title-wrap">
-            <h3 className="crvm-modal-title">Report a Violation</h3>
-
+            <h3 className="crvm-modal-title">Report a Community Infraction</h3>
+            <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+              Reports are verified by security patrol. Reporter identity is strictly privacy-shielded.
+            </span>
           </div>
           <button type="button" className="crvm-close-btn" onClick={onClose} aria-label="Close">
             <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none">
@@ -109,41 +137,50 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
           </button>
         </div>
 
-                
-
         {/* Form Body */}
         <form className="crvm-modal-form" onSubmit={handleSubmit}>
           <div className="crvm-form-body">
-            {/* Target Location - Row 1 (Matches AddViolation layout) */}
+            {/* Target Location - Official Blocks & Lots */}
             <div className="crvm-form-row">
               <div className="crvm-form-group">
                 <label htmlFor="block">Block <span className="required">*</span></label>
-                <input
+                <select
                   id="block"
                   name="block"
-                  type="text"
                   value={formData.block}
                   onChange={handleChange}
-                  placeholder="e.g. 1"
                   required
-                />
+                >
+                  <option value="">Select Block</option>
+                  {RESIDENTIAL_BLOCKS.map((b) => (
+                    <option key={b.block} value={b.block}>
+                      {b.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="crvm-form-group">
                 <label htmlFor="lotNumber">Lot <span className="required">*</span></label>
-                <input
+                <select
                   id="lotNumber"
                   name="lotNumber"
-                  type="text"
                   value={formData.lotNumber}
                   onChange={handleChange}
-                  placeholder="e.g. 5"
                   required
-                />
+                  disabled={!formData.block}
+                >
+                  <option value="">{formData.block ? 'Select Lot' : 'Select Block first'}</option>
+                  {availableLots.map((lot) => (
+                    <option key={lot} value={lot}>
+                      Lot {lot}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            {/* Violation Details - Row 2 (Matches AddViolation layout) */}
+            {/* Violation Details */}
             <div className="crvm-form-row">
               <div className="crvm-form-group">
                 <label htmlFor="violationType">Violation Type <span className="required">*</span></label>
@@ -169,12 +206,13 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   type="date"
                   value={formData.incidentDate}
                   onChange={handleChange}
+                  max={new Date().toISOString().split('T')[0]}
                   required
                 />
               </div>
             </div>
 
-            {/* Picture Attachment - Row 3 */}
+            {/* Picture Attachment */}
             <div className="crvm-form-group">
               <label htmlFor="violationImage">Picture / Evidence <span className="required">*</span></label>
               {!imagePreview ? (
@@ -214,7 +252,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
               )}
             </div>
 
-            {/* Description Textarea - Row 4 */}
+            {/* Description Textarea */}
             <div className="crvm-form-group">
               <label htmlFor="description">Description <span className="required">*</span></label>
               <textarea
@@ -223,7 +261,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                 value={formData.description}
                 onChange={handleChange}
                 rows="3"
-                placeholder="Enter details or notes regarding the violation..."
+                placeholder="Enter objective details (e.g. vehicle license plate, exact obstruction location)..."
                 required
               />
             </div>
@@ -242,7 +280,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   Submitting...
                 </span>
               ) : (
-                'Submit'
+                'Submit Report'
               )}
             </button>
           </div>
@@ -251,10 +289,6 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
     </div>
   );
 }
-
-// =============================================================
-// CreateHomeownerModal
-// =============================================================
 
 export default CreateReportViolationModal;
 export { CreateReportViolationModal };

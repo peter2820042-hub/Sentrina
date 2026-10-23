@@ -7,6 +7,7 @@ export function useBilling() {
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [summary, setSummary] = useState(null);
   const [error, setError] = useState(null);
 
   const { showToast } = useToast();
@@ -40,6 +41,7 @@ export function useBilling() {
       const data = await response.json();
       const billsArray = Array.isArray(data?.data) ? data.data : [];
       setBills(billsArray);
+      setSummary(data?.summary || null);
       setTotalPages(data?.pagination?.totalPages || 1);
       setTotalCount(data?.pagination?.total || 0);
     } catch (error) {
@@ -225,6 +227,7 @@ export function useBilling() {
     loading,
     totalPages,
     totalCount,
+    summary,
     fetchResidents,
     fetchBills,
     saveBill,

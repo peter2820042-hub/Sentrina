@@ -72,7 +72,9 @@ function PaymentTransaction({ user }) {
     }
     try {
       setLoading(true);
-      const res = await fetch(`/api/payments?limit=200`);
+      const queryParams = new URLSearchParams({ limit: '100', lotNumber: String(lotNumber) });
+      if (userBlock) queryParams.set('block', String(userBlock));
+      const res = await fetch(`/api/payments?${queryParams.toString()}`);
       if (res.ok) {
         const data = await res.json();
         const allPayments = Array.isArray(data?.data) ? data.data : [];
@@ -145,7 +147,9 @@ function PaymentTransaction({ user }) {
       const matchMethod =
         !filterMethod ||
         (filterMethod === 'online'
-          ? method.includes('paymongo') || method.includes('gcash')
+          ? method.includes('paymongo') || method.includes('gcash') || method.includes('qr') || method.includes('card')
+          : filterMethod === 'advance'
+          ? method.includes('advance')
           : method.includes(filterMethod.toLowerCase()));
 
       const matchStatus =
@@ -202,8 +206,9 @@ function PaymentTransaction({ user }) {
             },
             options: [
               { label: 'All Methods', value: '' },
-              { label: 'PayMongo / GCash', value: 'online' },
+              { label: 'PayMongo / GCash / QR', value: 'online' },
               { label: 'Cash', value: 'cash' },
+              { label: 'Advance Credit', value: 'advance' },
             ]
           },
           {
@@ -308,6 +313,7 @@ function PaymentTransaction({ user }) {
       <ViewPaymentModal
         show={showViewModal}
         payment={selectedPayment}
+        variant="homeowner"
         formatCurrency={formatCurrency}
         formatDate={formatDate}
         onClose={() => {
