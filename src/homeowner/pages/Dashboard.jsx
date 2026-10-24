@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ResponsiveContainer,
   LineChart,
@@ -13,12 +13,15 @@ import {
   Legend
 } from 'recharts';
 import './Dashboard.css';
+import '../../components/modals/SendNoticeModal.css';
 import KpiCards from '../../components/dashboard/KpiCards';
 import ChangeHouseModal from '../../components/modals/ChangeHouseModal';
 import { useToast } from '../../contexts/ToastContext';
 
 function Dashboard({ user }) {
+  const navigate = useNavigate();
   const { showToast } = useToast();
+  const [selectedNoticeModal, setSelectedNoticeModal] = useState(null);
   const [kpis, setKpis] = useState({
     unpaidBills: 0,
     totalUnpaid: 0,
@@ -458,30 +461,40 @@ function Dashboard({ user }) {
                       year: 'numeric'
                     })
                   : '';
+
+                const handleNoticeClick = async () => {
+                  if (isUnread) {
+                    try {
+                      await fetch(`/api/notifications/${notice.id}/read`, { method: 'PUT' });
+                      setNotices(prev => prev.map(n => n.id === notice.id ? { ...n, status: 'read' } : n));
+                      setKpis(prev => ({ ...prev, unreadAlerts: Math.max((prev.unreadAlerts || 1) - 1, 0) }));
+                    } catch (e) {
+                      console.error(e);
+                    }
+                  }
+                  // Open detail modal / navigate
+                  setSelectedNoticeModal(notice);
+                };
+
                 return (
                   <div
                     key={notice.id}
-                    className={`alert-item ${isUnread ? 'unread' : ''}`}
-                    onClick={async () => {
-                      if (isUnread) {
-                        try {
-                          await fetch(`/api/notifications/${notice.id}/read`, { method: 'PUT' });
-                          setNotices(prev => prev.map(n => n.id === notice.id ? { ...n, status: 'read' } : n));
-                          setKpis(prev => ({ ...prev, unreadAlerts: Math.max((prev.unreadAlerts || 1) - 1, 0) }));
-                        } catch (e) {
-                          console.error(e);
-                        }
-                      }
+                    className={`alert-item hd-clickable-notice ${isUnread ? 'unread' : ''}`}
+                    onClick={handleNoticeClick}
+                    style={{
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                      borderLeft: isUnread ? '4px solid #2563eb' : '1px solid #edf1f5'
                     }}
-                    style={{ cursor: isUnread ? 'pointer' : 'default' }}
+                    title="Click to view notice details"
                   >
                     {isUnread && <span className="alert-dot" />}
                     <div className="alert-content">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                        <span className="alert-title">{notice.title || 'HOA Notice'}</span>
-                        {dateStr && <span className="alert-time">{dateStr}</span>}
+                        <span className="alert-title" style={{ fontWeight: 700, color: '#0f172a' }}>{notice.title || 'HOA Notice'}</span>
+                        {dateStr && <span className="alert-time" style={{ fontSize: '11px', color: '#64748b' }}>{dateStr}</span>}
                       </div>
-                      <p className="alert-msg">{notice.message}</p>
+                      <p className="alert-msg" style={{ margin: '4px 0 0 0', color: '#475569', fontSize: '12.5px', lineHeight: 1.4 }}>{notice.message}</p>
                     </div>
                   </div>
                 );
@@ -490,6 +503,112 @@ function Dashboard({ user }) {
           </div>
         </div>
       </div>
+
+      {/* Notice Detail Modal */}
+      {selectedNoticeModal && (() => {
+        const typeStr = (selectedNoticeModal.type || 'Notice').replace(/_/g, ' ').toUpperCase();
+        const isBillingReminder = typeStr.includes('BILL') || selectedNoticeModal.title?.toLowerCase().includes('fee') || selectedNoticeModal.title?.toLowerCase().includes('dues');
+        const badgeBg = isBillingReminder ? '#EFF6FF' : '#FEF2F2';
+        const badgeColor = isBillingReminder ? '#2563EB' : '#DC2626';
+
+        return (
+          <div className="sn-modal-overlay" onClick={() => setSelectedNoticeModal(null)}>
+            <div className="sn-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '540px' }}>
+              <div className="sn-modal-header" style={{ padding: '20px 24px 16px' }}>
+                <span
+                  className="sn-header-eyebrow"
+                  style={{
+                    backgroundColor: badgeBg,
+                    color: badgeColor,
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    letterSpacing: '0.06em',
+                    borderRadius: '4px',
+                    padding: '3px 8px'
+                  }}
+                >
+                  {typeStr}
+                </span>
+                <h2 className="sn-modal-title" style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', marginTop: '6px' }}>
+                  {selectedNoticeModal.title || 'Community Notice'}
+                </h2>
+                <p className="sn-modal-subtitle" style={{ fontSize: '0.82rem', color: '#64748B' }}>
+                  {selectedNoticeModal.created_at || selectedNoticeModal.createdAt
+                    ? new Date(selectedNoticeModal.created_at || selectedNoticeModal.createdAt).toLocaleDateString('en-PH', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                      })
+                    : 'Recent Notice'}
+                </p>
+                <button
+                  type="button"
+                  className="sn-close-btn"
+                  onClick={() => setSelectedNoticeModal(null)}
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="sn-modal-form" style={{ padding: '20px 24px' }}>
+                <div style={{
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '8px',
+                  padding: '18px 20px',
+                  fontSize: '14px',
+                  color: '#1E293B',
+                  lineHeight: '1.65',
+                  whiteSpace: 'pre-wrap',
+                  boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.02)'
+                }}>
+                  {selectedNoticeModal.message}
+                </div>
+              </div>
+
+              {/* Show footer action only if it has an actionable route (e.g. Bill payment or Violation); Announcements have no footer button */}
+              {(selectedNoticeModal.title?.toLowerCase().includes('bill') ||
+                selectedNoticeModal.title?.toLowerCase().includes('fee') ||
+                selectedNoticeModal.title?.toLowerCase().includes('dues') ||
+                selectedNoticeModal.title?.toLowerCase().includes('payment') ||
+                isBillingReminder ||
+                selectedNoticeModal.title?.toLowerCase().includes('violation')) && (
+                <div className="sn-modal-footer" style={{ padding: '16px 24px', display: 'flex', justifyContent: 'flex-end', gap: '10px', alignItems: 'center', background: '#F8FAFC', borderTop: '1px solid #E2E8F0' }}>
+                  {(selectedNoticeModal.title?.toLowerCase().includes('bill') ||
+                    selectedNoticeModal.title?.toLowerCase().includes('fee') ||
+                    selectedNoticeModal.title?.toLowerCase().includes('dues') ||
+                    selectedNoticeModal.title?.toLowerCase().includes('payment') ||
+                    isBillingReminder) ? (
+                    <button
+                      type="button"
+                      className="sn-btn-submit"
+                      onClick={() => {
+                        setSelectedNoticeModal(null);
+                        navigate('/bills');
+                      }}
+                    >
+                      Go to Bills &amp; Pay
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="sn-btn-submit"
+                      onClick={() => {
+                        setSelectedNoticeModal(null);
+                        navigate('/violations');
+                      }}
+                    >
+                      View Violations
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       <ChangeHouseModal
         show={showHouseModal}

@@ -980,7 +980,7 @@ const ViolationGovernanceCards = () => {
   );
 };
 
-const DashboardCharts = ({ data }) => {
+const DashboardCharts = ({ data, quickActionsSidebar }) => {
   const billStatusData = useMemo(() => {
     if (!data?.billStatusDistribution) return [];
     return data.billStatusDistribution;
@@ -1011,6 +1011,9 @@ const DashboardCharts = ({ data }) => {
           violationsByType={data?.violationsByType} 
           violationsByBlock={data?.violationsByBlock}
         />
+        {quickActionsSidebar || (
+          <ResidentPopulationCharts demographics={data?.residentDemographics} />
+        )}
       </div>
     </div>
   );

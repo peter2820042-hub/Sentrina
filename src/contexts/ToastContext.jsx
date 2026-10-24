@@ -28,7 +28,24 @@ export function ToastProvider({ children }) {
     })
   }, [])
 
-  const showToast = useCallback((type, message, options = {}) => {
+  const showToast = useCallback((typeOrMessage, maybeMessage, options = {}) => {
+    // Normalization to accept both showToast(type, message) AND showToast(message, type)
+    let type = 'info';
+    let message = '';
+
+    const validTypes = ['success', 'error', 'warning', 'info'];
+
+    if (validTypes.includes(typeOrMessage)) {
+      type = typeOrMessage;
+      message = typeof maybeMessage === 'string' ? maybeMessage : (maybeMessage?.message || '');
+    } else if (typeof maybeMessage === 'string' && validTypes.includes(maybeMessage)) {
+      type = maybeMessage;
+      message = typeof typeOrMessage === 'string' ? typeOrMessage : (typeOrMessage?.message || '');
+    } else {
+      message = typeof typeOrMessage === 'string' ? typeOrMessage : (typeOrMessage?.message || '');
+      if (typeof maybeMessage === 'string') message += ` ${maybeMessage}`;
+    }
+
     const { title = '', duration = 4000, key } = options
     
     // Deduplication key: prevent identical toasts within 1000ms

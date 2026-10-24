@@ -278,9 +278,37 @@ export default function ReportsPage({ role = 'admin', user = null }) {
   }, [rawTables, searchQuery]);
 
   // Grand Totals Calculation for Tab 1 & Tab 2
-  const paymentsGrandTotal = useMemo(() => {
-    return filteredData.payments.reduce((sum, item) => sum + (Number(item.amountPaid) || 0), 0);
+  const paymentsStats = useMemo(() => {
+    const list = filteredData.payments || [];
+    const validPayments = list.filter(p => {
+      const s = String(p.status || '').toLowerCase();
+      return s === 'paid' || s === 'approved' || s === 'success' || !p.status;
+    });
+
+    const totalCollections = validPayments.reduce((sum, item) => sum + (Number(item.amountPaid) || 0), 0);
+    const totalTransactions = list.length;
+
+    const totalCash = validPayments.filter(p => {
+      const m = String(p.paymentMethod || '').toLowerCase();
+      return m.includes('cash') || m === 'cash';
+    }).reduce((sum, item) => sum + (Number(item.amountPaid) || 0), 0);
+
+    const totalOnline = validPayments.filter(p => {
+      const m = String(p.paymentMethod || '').toLowerCase();
+      return m.includes('gcash') || m.includes('paymongo') || m.includes('online') || m.includes('card') || m.includes('qr');
+    }).reduce((sum, item) => sum + (Number(item.amountPaid) || 0), 0);
+
+    return {
+      totalCollections,
+      totalCash,
+      totalOnline,
+      totalTransactions
+    };
   }, [filteredData.payments]);
+
+  const paymentsGrandTotal = useMemo(() => {
+    return paymentsStats.totalCollections;
+  }, [paymentsStats]);
 
   const billingGrandTotals = useMemo(() => {
     return filteredData.billing.reduce(
@@ -464,6 +492,136 @@ export default function ReportsPage({ role = 'admin', user = null }) {
 
   return (
     <div className="adm-reports-container">
+      {/* 1. TOP STAT CARDS (Per Active Tab) */}
+      {activeTab === 'payments' && (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '12px',
+          marginBottom: '16px'
+        }}>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Collections</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>{formatCurrency(paymentsStats.totalCollections)}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Verified page receipts</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Cash Payments (OTC)</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(paymentsStats.totalCash)}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Over-the-counter settlements</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Online / GCash (PayMongo)</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>{formatCurrency(paymentsStats.totalOnline)}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Digital gateway transactions</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Transactions</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{paymentsStats.totalTransactions}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Recorded payment entries</div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'billing' && (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '12px',
+          marginBottom: '16px'
+        }}>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Billed Receivables</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>{formatCurrency(billingGrandTotals.total)}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Assessed billings &amp; dues</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Base Assessments</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(billingGrandTotals.base)}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Standard dues before penalty</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Accumulated Penalties</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#dc2626', marginTop: '4px' }}>{formatCurrency(billingGrandTotals.penalty)}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Overdue charge surcharges</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Invoices</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{filteredData.billing.length}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Issued bill statements</div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'violations' && (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '12px',
+          marginBottom: '16px'
+        }}>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Assessed Fines</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#dc2626', marginTop: '4px' }}>{formatCurrency(violationsFinesTotal)}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Recorded violation citations</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Active Incidents</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#d97706', marginTop: '4px' }}>
+              {filteredData.violations.filter(v => ['unpaid', 'pending', 'overdue'].includes(String(v.status || '').toLowerCase())).length}
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Pending compliance / settlement</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Resolved Citations</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>
+              {filteredData.violations.filter(v => ['paid', 'resolved', 'approved'].includes(String(v.status || '').toLowerCase())).length}
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Settled or dismissed cases</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Citations</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{filteredData.violations.length}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Recorded ticket entries</div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'residents' && (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '12px',
+          marginBottom: '16px'
+        }}>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Advance Credit</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>{formatCurrency(residentsWalletTotal)}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Homeowner prepaid wallets</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Registered Accounts</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{filteredData.residents.length}</div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Verified resident profiles</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Owner Occupied</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
+              {filteredData.residents.filter(r => String(r.propertyStatus || '').toLowerCase().includes('homeowner') || String(r.propertyStatus || '').toLowerCase().includes('owner')).length}
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Direct homeowner accounts</div>
+          </div>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>With Prepaid Balance</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#7c3aed', marginTop: '4px' }}>
+              {filteredData.residents.filter(r => (Number(r.advanceCreditBalance) || 0) > 0).length}
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Accounts with active credits</div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. TAB BUTTONS */}
       <div className="rp-tabs-row">
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
           <Button

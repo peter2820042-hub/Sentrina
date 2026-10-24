@@ -12,7 +12,7 @@ const getMethodDisplayName = (method) => {
   return method;
 };
 
-function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onMarkAsPaid }) {
+function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onMarkAsPaid, hideActions = false }) {
   const [copied, setCopied] = useState(false);
   const status = (bill.status || 'unpaid').toLowerCase();
   const isPaid = status === 'paid' || status === 'approved';
@@ -133,6 +133,52 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
             </div>
           )}
         </div>
+
+        {/* Footer / Actions - Available for Admin and Staff, hidden for Homeowners */}
+        {!hideActions && (
+          <div className="no-print" style={{ marginTop: '18px', padding: '12px 14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Statement Actions</span>
+              <span style={{ fontSize: '11px', color: '#64748b' }}>{isPaid ? 'Print official receipt' : 'Settle or print SOA'}</span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{
+                  padding: '7px 14px',
+                  background: '#ffffff',
+                  color: '#0f172a',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '6px',
+                  fontWeight: 600,
+                  fontSize: '12px',
+                  cursor: 'pointer'
+                }}
+              >
+                Print {isPaid ? 'Receipt' : 'SOA'}
+              </button>
+              {isUnpaid && onMarkAsPaid && (
+                <button
+                  type="button"
+                  style={{
+                    padding: '7px 16px',
+                    background: '#166534',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                  onClick={() => onMarkAsPaid(bill)}
+                >
+                  Settle Bill
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       <style>{`@media print { body * { visibility: hidden; } #sentrina-bill-modal, #sentrina-bill-modal * { visibility: visible; } #sentrina-bill-modal { position: absolute; left: 0; top: 0; width: 100%; border: none !important; padding: 0 !important; } .no-print { display: none !important; } }`}</style>
@@ -141,7 +187,7 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
 }
 
 export default function ViewBillsModal(props) {
-  const { show, onClose, bill, data, variant, formatDate, onMarkAsPaid } = props;
+  const { show, onClose, bill, data, variant, formatDate, onMarkAsPaid, hideActions = false } = props;
   if (!show) return null;
 
   const targetData = bill || data;
@@ -159,6 +205,7 @@ export default function ViewBillsModal(props) {
           onClose={onClose}
           onMarkAsPaid={onMarkAsPaid}
           variant={variant}
+          hideActions={hideActions}
         />
       </div>
     </div>

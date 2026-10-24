@@ -590,10 +590,7 @@ function Bills({ user }) {
         bill={selectedBillForSoa}
         formatDate={formatDate}
         onClose={() => setSelectedBillForSoa(null)}
-        onMarkAsPaid={(bill) => {
-          setSelectedBillForSoa(null);
-          handlePayBill(bill);
-        }}
+        hideActions={true}
       />
     </div>
   );

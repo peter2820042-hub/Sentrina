@@ -199,6 +199,11 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/notifications', notificationRoutes);
+// Compatibility alias for send-notice
+app.post('/api/send-notice', requireAdminOrStaff, (req, res, next) => {
+  req.url = '/send-notice';
+  notificationRoutes(req, res, next);
+});
 app.use('/api/reports', reportsRoutes);
 app.use('/api', householdRoutes);
 app.use('/api/password-reset', passwordResetRoutes);

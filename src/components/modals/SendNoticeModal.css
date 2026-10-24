@@ -1,0 +1,255 @@
+/* ==========================================================================
+   Modern SaaS Modal Style for Send Notice & Advisories
+   ========================================================================== */
+
+.sn-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+  padding: 20px;
+  animation: snFadeIn 0.15s ease-out;
+}
+
+@keyframes snFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sn-modal-card {
+  background: #ffffff;
+  width: 100%;
+  max-width: 560px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: inherit;
+}
+
+/* Header */
+.sn-modal-header {
+  padding: 20px 24px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #F1F5F9;
+  position: relative;
+}
+
+.sn-header-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2563EB;
+  background: #EFF6FF;
+  padding: 3px 8px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.sn-modal-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+}
+
+.sn-modal-subtitle {
+  font-size: 0.84rem;
+  color: #64748B;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.sn-close-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: transparent;
+  border: none;
+  font-size: 1.25rem;
+  color: #94A3B8;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.sn-close-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+/* Form Container */
+.sn-modal-form {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Broadcast Banner Checkbox */
+.sn-broadcast-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sn-broadcast-box:hover {
+  border-color: #CBD5E1;
+  background: #F1F5F9;
+}
+
+.sn-broadcast-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  width: 100%;
+}
+
+.sn-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #2563EB;
+  cursor: pointer;
+}
+
+.sn-broadcast-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.sn-broadcast-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.sn-broadcast-desc {
+  font-size: 0.76rem;
+  color: #64748B;
+}
+
+/* Target Inputs */
+.sn-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.sn-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sn-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.sn-label span.req {
+  color: #EF4444;
+  margin-left: 2px;
+}
+
+.sn-select,
+.sn-input,
+.sn-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  color: #0F172A;
+  background: #FFFFFF;
+  outline: none;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.sn-select:focus,
+.sn-input:focus,
+.sn-textarea:focus {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.sn-textarea {
+  resize: vertical;
+  min-height: 95px;
+  line-height: 1.5;
+}
+
+/* Footer Actions */
+.sn-modal-footer {
+  padding: 16px 24px;
+  background: #F8FAFC;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.sn-btn-cancel {
+  padding: 9px 18px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sn-btn-cancel:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+.sn-btn-submit {
+  padding: 9px 20px;
+  background: #2563EB;
+  border: 1px solid #1D4ED8;
+  border-radius: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sn-btn-submit:hover:not(:disabled) {
+  background: #1D4ED8;
+}
+
+.sn-btn-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
