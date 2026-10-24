@@ -38,7 +38,7 @@ Mga script sa [package.json](package.json):
 - `npm run server` o `npm start` — Express backend.
 - `npm run client` — isa pang alias para sa Vite.
 - `npm run db:setup` — database setup script.
-- `npm test` — nagpapatakbo ng Node.js built-in test runner (`node --test`); kasalukuyang suite ang sumusubok sa authorization helpers at vehicle input validation.
+- `npm test` — nagpapatakbo ng Node.js built-in test runner (`node --test`); kasalukuyang suite ang sumusubok sa authorization helpers.
 
 Ang [vite.config.js](vite.config.js) ay nagse-serve ng frontend sa port `5173` at nagpo-proxy ng `/api` at `/socket.io` sa backend port `3001`. Ipinapalagay ng [server/server.js](server/server.js) na may PostgreSQL configuration sa environment. Hindi isinama rito ang anumang configuration value.
 
@@ -100,7 +100,7 @@ Mga pangunahing route sa [src/homeowner/Homeowner.jsx](src/homeowner/Homeowner.j
 - `/violations`
 - `/profile` at `/house`
 
-Ang homeowner ay nakakakita ng sariling household/billing information at nagbabayad o nagrereport ayon sa available na workflow. Ang emergency page ay wala na sa aktibong feature set; lumang `/emergency` route sa mga role portal ay nire-redirect sa dashboard.
+Ang homeowner ay nakakakita ng sariling household/billing information at nagbabayad o nagrereport ayon sa available na workflow.
 
 ## 4. Pangunahing functionality
 
@@ -114,7 +114,7 @@ Ang account screens ay nagbibigay ng homeowner/staff account management at revie
 
 ### Household at profile
 
-May homeowner household profile, household member records, at vehicle registration. Nakaayos ang API sa [server/routes/profiles.js](server/routes/profiles.js) at [server/routes/household.js](server/routes/household.js). Kabilang sa household member fields ang demographics at contact/relationship information; maaaring may sensitibong personal data ang mga record na ito.
+May homeowner household profile at household member records. Nakaayos ang API sa [server/routes/profiles.js](server/routes/profiles.js) at [server/routes/household.js](server/routes/household.js). Kabilang sa household member fields ang demographics at contact/relationship information; maaaring may sensitibong personal data ang mga record na ito.
 
 ### Billing at payments
 
@@ -144,10 +144,6 @@ May notification list, unread count, mark-as-read, delete, at admin/staff send-n
 ### Reports
 
 Ang reports API ay may summary at per-domain data para sa bills, payments, residents, at violations. Ang reports UI ay available sa admin at staff.
-
-### Emergency alerts
-
-Wala nang aktibong emergency-alert UI/API route sa kasalukuyang source. May migration na nagtatanggal sa `public.emergency_alerts` table at sequence: [server/migrations/033_remove_emergency_alerts.sql](server/migrations/033_remove_emergency_alerts.sql). Ang aktuwal na database state ay hindi sinuri sa pagsusuring ito. Hiwalay dito, nananatili sa homeowner profile schema ang emergency-contact fields; hindi sila emergency-alert feature.
 
 ## 5. Backend API map
 
@@ -189,7 +185,7 @@ Ang [server/database_complete_schema.sql](server/database_complete_schema.sql) a
 | `password_reset_tokens` | Expiring password reset token records |
 | `schema_migrations` | Applied migration filename at timestamp |
 
-May foreign keys mula sa bill, payment, household, at violation records papunta sa homeowner; kasama sa ilang relation ang `ON DELETE CASCADE`. Inalis na ang vehicle-management feature at table sa migration 048. Ang migration folder ay may mahigit 40 SQL files, kabilang ang schema creation, normalization, indexes, governance changes, soft-delete support, at pagtanggal ng mga hindi na ginagamit na tables/columns.
+May foreign keys mula sa bill, payment, household, at violation records papunta sa homeowner; kasama sa ilang relation ang `ON DELETE CASCADE`. Ang migration folder ay may mahigit 40 SQL files, kabilang ang schema creation, normalization, indexes, governance changes, soft-delete support, at pagtanggal ng mga hindi na ginagamit na tables/columns.
 
 Ang [server/config/migrate-runner.mjs](server/config/migrate-runner.mjs) ay nag-aayos ng migration files ayon sa filename, nagtatala ng mga nailapat na filename sa `schema_migrations`, at hindi inuulit ang naitalang migration. May magkakaparehong numeric prefix sa ilang filename; dahil buong filename ang ginagamit sa pag-sort at tracking, mahalagang panatilihing malinaw at natatangi ang migration filenames.
 
@@ -216,7 +212,7 @@ Sa server startup, naghahanda ang app ng ilang table kung wala pa at nagpapatakb
 ## 9. Kalidad at kasalukuyang limitasyon
 
 - Ang [README.md](README.md) ay may template placeholder sa project description at hindi pa kumpletong setup/deployment guide.
-- May automated test command na ang `npm test`; pitong local tests ang kasalukuyang pumapasa. Na-smoke-test din sa staging ang role/ownership API responses at vehicle CRUD, ngunit wala pang automated database-backed o end-to-end tests para sa buong module workflows.
+- May automated test command na ang `npm test`; pitong local tests ang kasalukuyang pumapasa. Na-smoke-test din sa staging ang role/ownership API responses, ngunit wala pang automated database-backed o end-to-end tests para sa buong module workflows.
 - May production build command na maaaring patakbuhin bilang `npx vite build`; sa pinakahuling frontend validation sa session, pumasa ito ngunit nagbigay ng babala tungkol sa JavaScript chunk na lampas 500 KB.
 - Naipatupad ang lahat ng 52 kasalukuyang migration files sa disposable local staging database; may isa pang legacy `schema_migrations` record na wala nang katumbas na file sa repository. Hindi ito katumbas ng production rollout verification. Hindi kasama sa pagsusuring ito ang browser-based end-to-end tests, load tests, o deployment pipeline verification.
 - Maraming feature ang umaasa sa shared `dashboard_update` refresh event; ang pagbabago sa event dispatch/listener ay maaaring makaapekto sa ilang page nang sabay-sabay.
