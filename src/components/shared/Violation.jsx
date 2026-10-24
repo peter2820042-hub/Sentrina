@@ -14,6 +14,7 @@ import ViewReportedViolationModal from '../modals/ViewReportedViolationModal';
 import { ViolationsCardGrid } from '../cards/OperationsCards';
 import '../cards/AccountsCards.css';
 import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
+import { getRegisteredBlocks, getRegisteredResidents, getRegisteredResidentsForBlock, getResidentLot } from '../../utils/registeredResidences';
 
 import { useViolations } from '../../hooks/useViolations';
 import { useViolationReports } from '../../hooks/useViolationReports';
@@ -72,7 +73,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
     restoreReport
   } = useViolationReports();
 
-  const [filteredResidents, setFilteredResidents] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
@@ -123,8 +123,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
 
   useEffect(() => {
     const loadData = async () => {
-      const residentsArray = await fetchResidents();
-      setFilteredResidents(residentsArray);
+      await fetchResidents();
     };
     loadData();
   }, [fetchResidents]);
@@ -214,9 +213,12 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
     return '₱1000';
   }, [formData.block, formData.lotNumber, formData.violationType, violations]);
 
-  const uniqueBlocks = useMemo(() => {
-    return RESIDENTIAL_BLOCKS.map(b => b.block);
-  }, []);
+  const registeredBlocks = useMemo(() => getRegisteredBlocks(residents), [residents]);
+  const uniqueBlocks = useMemo(() => RESIDENTIAL_BLOCKS.map((block) => block.block), []);
+  const modalBlocks = showEditModal ? uniqueBlocks : registeredBlocks;
+  const filteredResidents = showEditModal
+    ? residents.filter((resident) => String(resident.block || '').trim() === String(formData.block || '').trim())
+    : getRegisteredResidentsForBlock(residents, formData.block);
 
   const lotsForSelectedFilterBlock = useMemo(() => {
     if (!filterBlock) return [];
@@ -248,19 +250,16 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
   };
 
   const handleBlockChange = (e) => {
-    const selectedBlock = e.target.value;
+    const selectedBlock = String(e.target.value).trim();
     setFormData(prev => ({ ...prev, block: selectedBlock, lotNumber: '', residentName: '' }));
-    if (selectedBlock) {
-      setFilteredResidents(residents.filter(r => r.block === selectedBlock));
-    } else {
-      setFilteredResidents(residents);
-    }
   };
 
   const handleLotChange = (e) => {
-    const selectedLot = e.target.value;
+    const selectedLot = String(e.target.value).trim();
     const { block } = formData;
-    const resident = residents.find(r => r.block === block && r.lotNumber === selectedLot);
+    const resident = (showEditModal ? residents : getRegisteredResidents(residents)).find(
+      (r) => String(r.block || '').trim() === String(block || '').trim() && getResidentLot(r) === selectedLot
+    );
     if (resident) {
       setFormData(prev => ({ ...prev, lotNumber: selectedLot, residentName: resident.fullName || '' }));
     } else {
@@ -747,7 +746,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
           setSelectedViolation(null);
         }}
         loading={submitting}
-        uniqueBlocks={uniqueBlocks}
+        uniqueBlocks={modalBlocks}
         filteredResidents={filteredResidents}
         violationTypes={violationTypes}
         editingViolation={showEditModal ? selectedViolation : null}
@@ -796,4 +795,3 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
 }
 
 export default Violation;
-

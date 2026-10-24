@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import './ViewViolationsModal.css';
+import './SolidFormModal.css';
+import './FigmaCitationForm.css';
 
 const formatPeso = (val) => {
   const num = parseFloat(val);
@@ -178,57 +180,54 @@ function ViolationViewContent({ data: violation, peso, formatDateFn, onClose, on
 
   return (
     <>
-      <div className="vbm-header">
-        <div className="vbm-header-info">
-          <span className="vbm-badge-type">VIOLATION CITATION</span>
-          <h3 className="vvm-title">{violation.violationType || 'Notice of Violation'}</h3>
+      {/* 1. Header: Top bar with formal document title, reference pill, and close icon */}
+      <header className="figma-citation-header">
+        <div className="figma-header-left">
+          <span className="figma-doc-title">Violation Citation Form</span>
           {violation.referenceNumber && (
-            <div className="vbm-ref-wrapper" onClick={() => handleCopyRef(violation.referenceNumber)} title="Click to copy citation reference">
-              <span>Ref: {violation.referenceNumber}</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="12" height="12">
-                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-              </svg>
-              {copied && <span className="vbm-copied-toast">Copied!</span>}
-            </div>
+            <button
+              type="button"
+              className="figma-ref-pill"
+              onClick={() => handleCopyRef(violation.referenceNumber)}
+              title="Click to copy reference"
+            >
+              REF: {violation.referenceNumber}
+              {copied && <span style={{ marginLeft: '4px', color: '#16A34A', fontWeight: 800 }}>✓ Copied</span>}
+            </button>
           )}
         </div>
-      
-        {onClose && (
-          <button className="vbm-close" onClick={onClose} type="button" aria-label="Close" title="Close modal">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="16" height="16">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        )}
+      </header>
+
+      {/* 2. Sub-Header: Prominent Violation Title + Official Solid Stamp Badge */}
+      <div className="figma-subheader">
+        <h2 className="figma-violation-title">{violation.violationType || 'Property Infraction'}</h2>
+        <span
+          className={`figma-stamp-badge ${
+            isSettledOrPaid
+              ? 'figma-stamp-paid'
+              : status === 'warning'
+              ? 'figma-stamp-warning'
+              : status === 'under_appeal'
+              ? 'figma-stamp-appeal'
+              : 'figma-stamp-unpaid'
+          }`}
+        >
+          {isSettledOrPaid ? 'PAID' : status === 'warning' ? 'WARNING' : status === 'under_appeal' ? 'UNDER APPEAL' : 'UNPAID'}
+        </span>
       </div>
 
-      <div className="vbm-body">
-        {/* Fine Box Banner */}
-        <div className="vbm-hero-box">
-          <div>
-            <span className="vbm-hero-label">Penalty Assessment ({violation.category || 'Minor'} • Offense #{violation.offenseCount || 1})</span>
-            <div className="vbm-hero-amount">
-              {penalty > 0 ? peso(penalty) : <span style={{ color: '#d97706', fontWeight: 800 }}>Warning</span>}
-            </div>
-          </div>
-          <div className={`vbm-status-pill vbm-status-${status}`}>
-            <span className="vbm-status-dot"></span>
-            {status}
-          </div>
-        </div>
-
+      <main className="figma-citation-body">
         {/* Appeal Banner / Notification */}
         {isUnderAppeal && (
           <div style={{
             backgroundColor: '#fef3c7',
             border: '1px solid #fde68a',
-            borderRadius: '10px',
-            padding: '12px 16px',
+            borderRadius: '6px',
+            padding: '10px 14px',
+            marginBottom: '14px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '8px'
+            gap: '6px'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#92400e' }}>Active Appeal Under Review</span>
@@ -245,9 +244,10 @@ function ViolationViewContent({ data: violation, peso, formatDateFn, onClose, on
           <div style={{
             backgroundColor: violation.appealStatus === 'granted' ? '#f0fdf4' : '#fef2f2',
             border: `1px solid ${violation.appealStatus === 'granted' ? '#bbf7d0' : '#fecaca'}`,
-            borderRadius: '10px',
+            borderRadius: '6px',
             padding: '10px 14px',
             fontSize: '0.82rem',
+            marginBottom: '14px',
             color: violation.appealStatus === 'granted' ? '#166534' : '#991b1b'
           }}>
             <strong>Appeal Decision ({violation.appealStatus.toUpperCase()}):</strong> {violation.appealReviewNotes || 'No remarks provided.'}
@@ -255,117 +255,83 @@ function ViolationViewContent({ data: violation, peso, formatDateFn, onClose, on
           </div>
         )}
 
-        {/* 2-Column Responsive Information Grid */}
-        <div className="vbm-sections-grid">
-          <div className="vbm-card">
-            <div className="vbm-card-header">
-              <span>Resident &amp; Property</span>
+        {/* SECTION 1: Citation Details (2x2 Structured Grid) */}
+        <div>
+          <div className="figma-section-title">Section 1: Citation Details</div>
+          <div className="figma-grid-2x2">
+            <div className="figma-form-field">
+              <span className="figma-field-label">Resident Name</span>
+              <div className="figma-field-box">{violation.residentName || violation.resident_name || 'Resident'}</div>
             </div>
-            <div className="vbm-card-body">
-              <div className="vbm-data-row">
-                <span className="vbm-label">Homeowner Name</span>
-                <span className="vbm-value highlight">{violation.residentName || violation.resident_name || 'Resident'}</span>
+
+            <div className="figma-form-field">
+              <span className="figma-field-label">Location (Block &amp; Lot)</span>
+              <div className="figma-field-box">Block {violation.block || '-'}, Lot {violation.lotNumber || violation.lot_number || '-'}</div>
+            </div>
+
+            <div className="figma-form-field">
+              <span className="figma-field-label">Penalty Assessment</span>
+              <div className="figma-field-box penalty-highlight">
+                {penalty > 0 ? peso(penalty) : '₱0.00 (Warning)'}
               </div>
-              <div className="vbm-data-row">
-                <span className="vbm-label">Block &amp; Lot</span>
-                <span className="vbm-value">Block {violation.block || '-'}, Lot {violation.lotNumber || violation.lot_number || '-'}</span>
-              </div>
-              <div className="vbm-data-row">
-                <span className="vbm-label">Offense Tier</span>
-                <span className="vbm-value">{violation.category || 'Minor'} (Count: {violation.offenseCount || 1})</span>
-              </div>
+            </div>
+
+            <div className="figma-form-field">
+              <span className="figma-field-label">Offense Tier</span>
+              <div className="figma-field-box">{violation.category || 'Minor'} (Offense #{violation.offenseCount || 1})</div>
+            </div>
+
+            <div className="figma-form-field">
+              <span className="figma-field-label">Date Issued</span>
+              <div className="figma-field-box">{formatDateFn(violation.dateIssued || violation.created_at)}</div>
+            </div>
+
+            <div className="figma-form-field">
+              <span className="figma-field-label">Due Date</span>
+              <div className="figma-field-box">{formatDateFn(violation.dueDate)}</div>
             </div>
           </div>
+        </div>
 
-          <div className="vbm-card">
-            <div className="vbm-card-header">
-              <span>Notice Timeline</span>
+        {/* SECTION 2: Incident Report (Clean Full-width Text Area) */}
+        <div>
+          <div className="figma-section-title">Section 2: Incident Report</div>
+          <div className="figma-textarea-box">
+            {violation.description || 'No detailed incident description provided in the report.'}
+          </div>
+        </div>
+
+        {/* SECTION 3: Evidence Attachment (Split Column Layout) */}
+        <div>
+          <div className="figma-section-title">Section 3: Evidence &amp; Remarks</div>
+          <div className="figma-split-evidence">
+            {/* Left: Framed Photographic Evidence */}
+            <div className="figma-evidence-thumbnail">
+              {violation.image ? (
+                <img src={violation.image} alt="Photographic Evidence" />
+              ) : (
+                <div className="figma-evidence-empty">No photographic evidence attached.</div>
+              )}
             </div>
-            <div className="vbm-card-body">
-              <div className="vbm-data-row">
-                <span className="vbm-label">Date Issued</span>
-                <span className="vbm-value">{formatDateFn(violation.dateIssued || violation.created_at)}</span>
+
+            {/* Right: Incident Remarks / Resolution Panel */}
+            <div className="figma-textarea-box" style={{ height: '100%', minHeight: '140px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>Incident Remarks</span>
+              <div style={{ fontSize: '0.82rem', color: '#334155', flex: 1 }}>
+                {violation.resolutionNotes || violation.appealReviewNotes || 'Standard violation assessment issued. Subject to subdivision terms and regulations.'}
               </div>
-              <div className="vbm-data-row">
-                <span className="vbm-label">Due Date</span>
-                <span className="vbm-value">{formatDateFn(violation.dueDate)}</span>
-              </div>
-              {violation.appealDeadline && (
-                <div className="vbm-data-row">
-                  <span className="vbm-label">Appeal Window</span>
-                  <span className="vbm-value" style={{ color: new Date() > new Date(violation.appealDeadline) ? '#9ca3af' : '#2563eb', fontWeight: 600 }}>
-                    {formatDateFn(violation.appealDeadline)}
-                  </span>
+              {violation.communityServiceHours && (
+                <div style={{ fontSize: '0.78rem', color: '#0369A1', fontWeight: 600 }}>
+                  Community Service: {violation.communityServiceHours} hrs assigned
+                </div>
+              )}
+              {violation.promissoryExtendedDue && (
+                <div style={{ fontSize: '0.78rem', color: '#6D28D9', fontWeight: 600 }}>
+                  Promissory Extension: {formatDateFn(violation.promissoryExtendedDue)}
                 </div>
               )}
             </div>
           </div>
-
-          <div className="vbm-card vvm-card-full">
-            <div className="vbm-card-header">
-              <span>Incident Notes &amp; Description</span>
-            </div>
-            <div className="vbm-card-body">
-              <p className="vvm-description">{violation.description || 'No detailed incident description provided.'}</p>
-            </div>
-          </div>
-
-          {/* Photo Evidence Preview */}
-          {violation.image && (
-            <div className="vbm-card vvm-card-full">
-              <div className="vbm-card-header">
-                <span>Photographic Evidence</span>
-              </div>
-              <div className="vbm-card-body" style={{ textAlign: 'center', padding: '12px' }}>
-                <img
-                  src={violation.image}
-                  alt="Violation Evidence"
-                  style={{
-                    maxWidth: '100%',
-                    maxHeight: '260px',
-                    borderRadius: '8px',
-                    objectFit: 'contain',
-                    border: '1px solid #e5e7eb'
-                  }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Resolution / Settlement Details if already resolved */}
-          {violation.resolutionType && (
-            <div className="vbm-card vvm-card-full" style={{ backgroundColor: '#f8fafc' }}>
-              <div className="vbm-card-header">
-                <span>Resolution Audit Info</span>
-              </div>
-              <div className="vbm-card-body">
-                <div className="vbm-data-row">
-                  <span className="vbm-label">Resolution Mechanism</span>
-                  <span className="vbm-value" style={{ textTransform: 'capitalize', fontWeight: 700 }}>
-                    {violation.resolutionType.replace(/_/g, ' ')}
-                  </span>
-                </div>
-                {violation.communityServiceHours && (
-                  <div className="vbm-data-row">
-                    <span className="vbm-label">Community Service</span>
-                    <span className="vbm-value">{violation.communityServiceHours} Hours Assigned</span>
-                  </div>
-                )}
-                {violation.promissoryExtendedDue && (
-                  <div className="vbm-data-row">
-                    <span className="vbm-label">Promissory Due Date</span>
-                    <span className="vbm-value">{formatDateFn(violation.promissoryExtendedDue)}</span>
-                  </div>
-                )}
-                {violation.resolutionNotes && (
-                  <div className="vbm-data-row">
-                    <span className="vbm-label">Audit Notes</span>
-                    <span className="vbm-value">{violation.resolutionNotes}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* ADMIN ACTION SUB-FORMS */}
@@ -536,18 +502,21 @@ function ViolationViewContent({ data: violation, peso, formatDateFn, onClose, on
           </div>
         )}
 
-        {/* ACTION BAR BUTTONS */}
-        <div style={{ marginTop: '20px', paddingTop: '14px', borderTop: '1px solid #e2e8f0', display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'flex-end' }}>
+      </main>
+
+      {/* 5. Footer Actions: Divided bottom action bar */}
+      <footer className="figma-citation-footer">
+        <div className="figma-action-group">
           {isUnderAppeal && !showAppealBox && (
             <button
               type="button"
+              className="figma-btn-solid figma-btn-amber"
               onClick={() => {
                 setShowAppealBox(true);
                 setShowOtcBox(false);
                 setShowCommServiceBox(false);
                 setShowPromissoryBox(false);
               }}
-              style={{ backgroundColor: '#f59e0b', color: '#fff', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
             >
               Review Appeal
             </button>
@@ -556,13 +525,13 @@ function ViolationViewContent({ data: violation, peso, formatDateFn, onClose, on
           {!isSettledOrPaid && penalty > 0 && !showOtcBox && (
             <button
               type="button"
+              className="figma-btn-solid figma-btn-emerald"
               onClick={() => {
                 setShowOtcBox(true);
                 setShowAppealBox(false);
                 setShowCommServiceBox(false);
                 setShowPromissoryBox(false);
               }}
-              style={{ backgroundColor: '#059669', color: '#fff', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
             >
               Settle OTC Cash
             </button>
@@ -571,13 +540,13 @@ function ViolationViewContent({ data: violation, peso, formatDateFn, onClose, on
           {!isSettledOrPaid && penalty > 0 && !showCommServiceBox && (
             <button
               type="button"
+              className="figma-btn-solid figma-btn-sky"
               onClick={() => {
                 setShowCommServiceBox(true);
                 setShowAppealBox(false);
                 setShowOtcBox(false);
                 setShowPromissoryBox(false);
               }}
-              style={{ backgroundColor: '#0284c7', color: '#fff', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
             >
               Convert to Community Service
             </button>
@@ -586,27 +555,19 @@ function ViolationViewContent({ data: violation, peso, formatDateFn, onClose, on
           {!isSettledOrPaid && penalty > 0 && !showPromissoryBox && (
             <button
               type="button"
+              className="figma-btn-solid figma-btn-purple"
               onClick={() => {
                 setShowPromissoryBox(true);
                 setShowAppealBox(false);
                 setShowOtcBox(false);
                 setShowCommServiceBox(false);
               }}
-              style={{ backgroundColor: '#4f46e5', color: '#fff', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
             >
               Promissory Note
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={onClose}
-            style={{ backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', padding: '7px 14px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
-          >
-            Close
-          </button>
         </div>
-      </div>
+      </footer>
     </>
   );
 }
@@ -620,8 +581,8 @@ export default function ViewViolationsModal(props) {
   const formatDateFn = formatDate || ((d) => d ? new Date(d).toLocaleDateString() : '—');
 
   return (
-    <div className="vbm-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="vbm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '640px' }}>
+    <div className="figma-citation-overlay" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="figma-citation-card" onClick={(e) => e.stopPropagation()}>
         <ViolationViewContent
           data={targetData}
           formatDateFn={formatDateFn}

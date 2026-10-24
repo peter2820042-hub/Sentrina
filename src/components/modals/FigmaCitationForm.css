@@ -1,0 +1,335 @@
+/* ==========================================================================
+   Figma-Grade Digital Violation Citation Form Modal
+   Modern SaaS / High Aesthetic Official Form Design System
+   ========================================================================== */
+
+/* 1. Modal Overlay & Container */
+.figma-citation-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.70); /* #0F172A at 70% opacity */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+  padding: 20px;
+  backdrop-filter: none !important; /* Strictly no background blur */
+  animation: figmaFadeIn 0.15s ease-out;
+}
+
+@keyframes figmaFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.figma-citation-card {
+  background: #ffffff;
+  width: 100%;
+  max-width: 640px;
+  max-height: 92vh;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  box-sizing: border-box;
+}
+
+/* 2. Top Header Bar */
+.figma-citation-header {
+  padding: 14px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.figma-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.figma-doc-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.figma-ref-pill {
+  font-family: 'Roboto Mono', 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #F1F5F9;
+  color: #1E293B;
+  border: 1px solid #CBD5E1;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.figma-ref-pill:hover {
+  background: #E2E8F0;
+  border-color: #94A3B8;
+}
+
+.figma-close-btn {
+  background: transparent;
+  border: none;
+  font-size: 1.15rem;
+  color: #64748B;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.12s ease;
+}
+
+.figma-close-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+/* 3. Sub-Header (Violation Title & Official Stamp Badge) */
+.figma-subheader {
+  padding: 16px 20px;
+  background: #FAFAFA;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.figma-violation-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #0F172A;
+  letter-spacing: -0.02em;
+}
+
+.figma-stamp-badge {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.figma-stamp-unpaid {
+  background: #DC2626;
+  color: #FFFFFF;
+}
+
+.figma-stamp-paid {
+  background: #16A34A;
+  color: #FFFFFF;
+}
+
+.figma-stamp-warning {
+  background: #D97706;
+  color: #FFFFFF;
+}
+
+.figma-stamp-appeal {
+  background: #4F46E5;
+  color: #FFFFFF;
+}
+
+/* 4. Form Body (Continuous Solid Document Flow) */
+.figma-citation-body {
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+}
+
+/* Section Title Micro-Headers */
+.figma-section-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748B;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.figma-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #E2E8F0;
+}
+
+/* 2x2 Form Field Grid */
+.figma-grid-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.figma-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.figma-field-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748B;
+}
+
+.figma-field-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0F172A;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.figma-field-box.penalty-highlight {
+  color: #DC2626;
+  font-weight: 800;
+  font-size: 0.98rem;
+}
+
+.figma-textarea-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #1E293B;
+  min-height: 64px;
+  box-sizing: border-box;
+}
+
+/* Split Column Evidence Section */
+.figma-split-evidence {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.figma-evidence-thumbnail {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 4px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+}
+
+.figma-evidence-thumbnail img {
+  max-width: 100%;
+  max-height: 150px;
+  object-fit: contain;
+  border-radius: 2px;
+}
+
+.figma-evidence-empty {
+  font-size: 0.8rem;
+  color: #94A3B8;
+  font-style: italic;
+  text-align: center;
+}
+
+/* 5. Footer Actions */
+.figma-citation-footer {
+  padding: 12px 20px;
+  background: #FAFAFA;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.figma-action-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.figma-btn-solid {
+  border: none;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+  color: #FFFFFF;
+}
+
+.figma-btn-solid:hover {
+  opacity: 0.9;
+}
+
+.figma-btn-emerald {
+  background-color: #059669; /* Solid Emerald Green */
+}
+
+.figma-btn-sky {
+  background-color: #0284C7; /* Solid Sky Blue */
+}
+
+.figma-btn-purple {
+  background-color: #7C3AED; /* Solid Purple */
+}
+
+.figma-btn-amber {
+  background-color: #D97706; /* Solid Amber */
+}
+
+.figma-btn-close {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 7px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.figma-btn-close:hover {
+  background: #F1F5F9;
+  border-color: #94A3B8;
+  color: #0F172A;
+}
+

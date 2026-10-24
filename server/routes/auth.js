@@ -340,10 +340,14 @@ router.post('/register', validate(registerSchema), async (req, res) => {
         }
       }
     } else if (normalizedRole === 'staff') {
+      if (!first_name?.trim() || !last_name?.trim()) {
+        return res.status(400).json({ error: 'First name and last name are required for staff accounts' });
+      }
+
       result = await pool.query(
-        `INSERT INTO staffs (username, password_hash, email, phone, position, status) 
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, username, position`,
-        [username, hashedPassword, email || null, phone || null, position || 'Staff', 'active']
+        `INSERT INTO staffs (username, password_hash, first_name, last_name, email, phone, position, status) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, username, first_name, last_name, position`,
+        [username, hashedPassword, first_name.trim(), last_name.trim(), email || null, phone || null, position || 'Staff', 'active']
       );
 
       if (email) {
@@ -366,7 +370,7 @@ router.post('/register', validate(registerSchema), async (req, res) => {
             html: `
               <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                 <h2 style="color: #2563eb;">Staff Account Created</h2>
-                <p>Hello ${username},</p>
+                <p>Hello ${first_name.trim()} ${last_name.trim()},</p>
                 <p>Your <strong>STAFF</strong> account has been successfully created. Below are your login credentials:</p>
                 <div style="background-color: #eff6ff; border-left: 4px solid #2563eb; padding: 20px; border-radius: 8px; margin: 20px 0;">
                   <p style="margin: 8px 0;"><strong>Role:</strong> <span style="background-color: #2563eb; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px;">STAFF</span></p>
@@ -484,7 +488,7 @@ router.get('/accounts', async (req, res) => {
     }
     if (!roleFilter || roleFilter === 'staff') {
       staffsPromise = pool.query(
-        'SELECT id, username, email, phone, position, profile_image, status, created_at FROM staffs ORDER BY created_at DESC'
+        'SELECT id, username, first_name, last_name, email, phone, position, profile_image, status, created_at FROM staffs ORDER BY created_at DESC'
       );
     }
     if (!roleFilter || roleFilter === 'homeowner') {
@@ -515,7 +519,9 @@ router.get('/accounts', async (req, res) => {
       ...staffsResult.rows.map(staff => ({
         id: staff.id,
         username: staff.username,
-        fullName: staff.username,
+        fullName: [staff.first_name, staff.last_name].filter(Boolean).join(' ') || staff.username,
+        firstName: staff.first_name,
+        lastName: staff.last_name,
         email: staff.email,
         phone: staff.phone,
         position: staff.position,
@@ -929,5 +935,4 @@ router.delete('/accounts/:role/:id', requireAdminOrStaff, async (req, res) => {
 });
 
 export default router;
-
 

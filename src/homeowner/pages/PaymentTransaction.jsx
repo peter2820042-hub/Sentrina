@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
-import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
+import PaymentTable from '../../components/table/PaymentTable';
 import '../../components/table/Table.css';
 import '../../components/cards/OperationsCards.css';
 import '../../components/cards/AccountsCards.css';
@@ -185,8 +185,52 @@ function PaymentTransaction({ user }) {
     setShowViewModal(true);
   };
 
+  const stats = useMemo(() => {
+    const paidPayments = payments.filter(p => (p.status || '').toLowerCase() === 'paid');
+    const totalPaid = paidPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const totalTransactions = payments.length;
+    const totalOnline = paidPayments.filter(p => {
+      const m = (p.paymentMethod || '').toLowerCase();
+      return m.includes('gcash') || m.includes('paymongo') || m.includes('online') || m.includes('card') || m.includes('qr');
+    }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const totalCash = paidPayments.filter(p => {
+      const m = (p.paymentMethod || '').toLowerCase();
+      return m.includes('cash') || m === 'cash';
+    }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    return { totalPaid, totalTransactions, totalOnline, totalCash };
+  }, [payments]);
+
   return (
     <div className="adm-reports-container">
+      {/* Homeowner Personal Payments Summary Strip */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+        gap: '12px',
+        marginBottom: '16px'
+      }}>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Paid Amount</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>{formatCurrency(stats.totalPaid)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Your settled payments</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Cash Payments (Clubhouse)</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(stats.totalCash)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Over-the-counter receipts</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Online / GCash (PayMongo)</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>{formatCurrency(stats.totalOnline)}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Digital gateway payments</div>
+        </div>
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Transactions</div>
+          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{stats.totalTransactions}</div>
+          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Personal payment history</div>
+        </div>
+      </div>
+
       {/* Filter / Search Bar */}
       <SearchFilter
         searchQuery={searchQuery}
@@ -244,8 +288,8 @@ function PaymentTransaction({ user }) {
         }}
       />
 
-      {/* Payments Cards Section (Matches Admin & Staff) */}
-      <PaymentsCardGrid
+      {/* Payments Table Section */}
+      <PaymentTable
         payments={paginatedData}
         loading={loading}
         formatCurrency={formatCurrency}

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 
 import './Accounts.css';
 import CreateHomeownerModal from '../../components/modals/CreateHomeownerModal';
@@ -72,7 +72,7 @@ function Accounts() {
   // Staff Modal State
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [accountsFormData, setAccountsFormData] = useState({
-    username: '', password: '', email: '', phone: '', position: '', role: 'staff'
+    username: '', password: '', first_name: '', last_name: '', email: '', phone: '', position: '', role: 'staff'
   });
   const [accountsSubmitting, setAccountsSubmitting] = useState(false);
 
@@ -218,12 +218,24 @@ function Accounts() {
   };
 
   // Staff Handlers
-  const handleAccountInputChange = (e) => setAccountsFormData(prev => ({ ...prev, [name]: e.target.value, name: e.target.name }));
-  const handleAccountPasswordGenerated = (password) => setAccountsFormData(prev => ({ ...prev, password }));
+  const handleAccountInputChange = (e) => setAccountsFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  const handleAccountPasswordGenerated = useCallback(
+    (password) => setAccountsFormData(prev => ({ ...prev, password })),
+    []
+  );
 
   const handleAddStaffClick = async () => {
     const nextUsername = await generateNextUsername('staff');
-    setAccountsFormData({ username: nextUsername, password: '', email: '', phone: '', position: '', role: 'staff' });
+    setAccountsFormData({
+      username: nextUsername,
+      password: '',
+      first_name: '',
+      last_name: '',
+      email: '',
+      phone: '',
+      position: '',
+      role: 'staff'
+    });
     setShowAccountModal(true);
   };
 
@@ -744,7 +756,7 @@ function Accounts() {
         show={showAccountModal}
         onClose={() => setShowAccountModal(false)}
         onSubmit={handleAccountSubmit}
-        onInputChange={(e) => setAccountsFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))}
+        onInputChange={handleAccountInputChange}
         onPasswordGenerated={handleAccountPasswordGenerated}
         formData={accountsFormData}
         loading={accountsSubmitting}

@@ -3,7 +3,7 @@ import './Payment.css';
 
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PageHeader from '../../layouts/PageHeader';
-import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
+import PaymentTable from '../../components/table/PaymentTable';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { usePayments } from '../../hooks/usePayments';
@@ -128,10 +128,13 @@ function AdminPayments() {
     const paidPayments = payments.filter(p => p.status?.toLowerCase() === 'paid' || p.status?.toLowerCase() === 'approved');
     const totalCollections = paidPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
     const totalTransactions = totalCount;
-    const totalGCash = paidPayments.filter(p => (p.paymentMethod || '').toLowerCase().includes('gcash')).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const totalGCash = paidPayments.filter(p => {
+      const m = (p.paymentMethod || '').toLowerCase();
+      return m.includes('gcash') || m.includes('paymongo') || m.includes('online') || m.includes('card') || m.includes('qr');
+    }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
     const totalCash = paidPayments.filter(p => {
       const m = (p.paymentMethod || '').toLowerCase();
-      return !m.includes('gcash') && (m.includes('cash') || m === 'cash');
+      return m.includes('cash') || m === 'cash';
     }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
     return { totalCollections, totalTransactions, totalGCash, totalCash };
   }, [payments, totalCount]);
@@ -266,7 +269,7 @@ function AdminPayments() {
         onClear={clearFilters}
       />
 
-      <PaymentsCardGrid
+      <PaymentTable
         payments={payments}
         loading={loading}
         formatCurrency={formatCurrency}

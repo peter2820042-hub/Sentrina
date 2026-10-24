@@ -7,6 +7,7 @@ import '../../components/table/Table.css';
 import '../../admin/pages/Reports.css';
 import '../../components/cards/OperationsCards.css';
 import '../../components/cards/AccountsCards.css';
+import './HomeownerBills.css';
 import { useToast } from '../../contexts/ToastContext';
 import { getBillTypeColor } from '../../components/cards/OperationsCards';
 import BillCountdownBadge from '../../components/cards/BillCountdownBadge';
@@ -296,24 +297,41 @@ function Bills({ user }) {
     <div className="adm-reports-container">
       {/* Summary & Advance Credit Banner */}
       {!loading && (bills.length > 0 || creditBalance > 0) && (
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '12px',
-          marginBottom: '16px'
-        }}>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Outstanding Due</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(totalUnpaidAmount)}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>{bills.length} unpaid statement(s)</div>
+        <div className="ho-bills-summary-grid">
+          <div className="ho-summary-card">
+            <div className="ho-summary-label">Total Outstanding Balance</div>
+            <div className="ho-summary-amount" style={{ color: totalUnpaidAmount > 0 ? '#DC2626' : '#059669' }}>
+              {formatCurrency(totalUnpaidAmount)}
+            </div>
+            <div className="ho-summary-sub">{bills.length} pending statement(s) to pay</div>
           </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Advance Credit Wallet</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: creditBalance > 0 ? '#059669' : '#0f172a', marginTop: '4px' }}>{formatCurrency(creditBalance)}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>
-              {creditBalance > 0 ? 'Auto-applied to upcoming dues or click Use Credit below' : 'Available at HOA office for advance top-up'}
+          <div className="ho-summary-card">
+            <div className="ho-summary-label">Advance Credit Wallet</div>
+            <div className="ho-summary-amount" style={{ color: creditBalance > 0 ? '#059669' : '#0F172A' }}>
+              {formatCurrency(creditBalance)}
+            </div>
+            <div className="ho-summary-sub">
+              {creditBalance > 0 ? 'Can be used to pay your bills directly' : 'Top up at HOA Clubhouse office anytime'}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Pay All Quick Checkout Action Banner */}
+      {bills.length > 1 && (
+        <div className="ho-pay-all-banner">
+          <div>
+            <div className="ho-pay-all-title">Fast 1-Click Checkout</div>
+            <div className="ho-pay-all-desc">Pay all your {bills.length} outstanding dues in a single GCash or Card transaction.</div>
+          </div>
+          <button
+            type="button"
+            className="ho-btn-pay-all"
+            onClick={handlePayAllBills}
+            disabled={payingAll || !!payingBillId}
+          >
+            {payingAll ? 'Connecting to PayMongo...' : `Pay All Now (${formatCurrency(totalUnpaidAmount)})`}
+          </button>
         </div>
       )}
 
@@ -380,22 +398,11 @@ function Bills({ user }) {
         </section>
       ) : (
         <section className="vt-table-section">
-          {/* Top Section Header with Pay All Unpaid action */}
-          <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-            <h3 className="vt-section-title">Outstanding Bills ({bills.length})</h3>
-            {bills.length > 1 && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handlePayAllBills}
-                disabled={payingAll || !!payingBillId}
-              >
-                {payingAll ? 'Preparing Checkout...' : `Pay All Unpaid (${formatCurrency(totalUnpaidAmount)})`}
-              </Button>
-            )}
+          <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '14px' }}>
+            <h3 className="vt-section-title">My Unpaid Statements ({bills.length})</h3>
           </div>
 
-          {/* Cards Grid */}
+          {/* User-Friendly Bill Cards Grid */}
           {paginatedBills.length === 0 ? (
             <div className="acc-empty-card-container">
               <div className="acc-empty-check">✓</div>
@@ -403,7 +410,7 @@ function Bills({ user }) {
               <p className="acc-empty-desc">Try clearing your filters or search keywords.</p>
             </div>
           ) : (
-            <div className="bv-cards-grid">
+            <div className="ho-cards-grid">
               {paginatedBills.map((bill) => {
                 const overdue = isOverdue(bill.dueDate) || (bill.status || '').toLowerCase() === 'overdue';
                 const status = overdue ? 'overdue' : 'unpaid';
@@ -416,61 +423,70 @@ function Bills({ user }) {
                 const isCurrentSettlingAdvance = settlingAdvanceId === bill.id;
                 const billTotal = getBillTotal(bill);
                 const canUseAdvance = creditBalance >= billTotal;
+                const penalty = getBillPenalty(bill);
 
                 return (
-                  <div key={bill.id} className="bv-card">
+                  <div key={bill.id} className="ho-bill-card">
                     <div>
-                      {/* Top Header: Ref & Lot */}
-                      <div className="bv-card-header">
-                        <div className="bv-card-title-group">
-                          <h4 className="bv-card-primary-title" title={bill.billReference || ('B - ' + String(bill.id).padStart(2, '0'))}>
-                            {bill.billReference || ('B - ' + String(bill.id).padStart(2, '0'))}
-                          </h4>
-                          <p className="bv-card-sub">{lotInfo}</p>
+                      {/* Top Header: Ref & Status */}
+                      <div className="ho-bill-card-top">
+                        <div>
+                          <span className="ho-bill-ref">
+                            {bill.billReference || ('B-' + String(bill.id).padStart(2, '0'))}
+                          </span>
+                          <div className="ho-bill-lot-sub">{lotInfo}</div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <BillCountdownBadge dueDate={bill.dueDate} status={status} />
-                          <span className={`bv-status-badge ${status}`}>
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              textTransform: 'uppercase',
+                              padding: '2px 8px',
+                              borderRadius: '4px',
+                              backgroundColor: overdue ? '#FEE2E2' : '#FEF3C7',
+                              color: overdue ? '#B91C1C' : '#92400E'
+                            }}
+                          >
                             {STATUS_LABELS[status] || status}
                           </span>
                         </div>
                       </div>
 
-                      {/* Amount Due Box */}
-                      <div className="bv-amount-box">
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                          <span className="bv-amount-label">Amount Due</span>
-                          {getBillPenalty(bill) > 0 && (
-                            <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#dc2626' }}>
-                              Incl. +{formatCurrency(getBillPenalty(bill))} late penalty
-                            </span>
-                          )}
+                      {/* Prominent Amount Due Box */}
+                      <div className="ho-bill-price-box">
+                        <div className="ho-bill-price-label">Total Amount Due</div>
+                        <div className="ho-bill-price-val" style={{ color: overdue ? '#DC2626' : '#0F172A' }}>
+                          {formatCurrency(billTotal)}
                         </div>
-                        <span className="bv-amount-value">{formatCurrency(billTotal)}</span>
+                        {penalty > 0 && (
+                          <div style={{ fontSize: '11px', color: '#DC2626', fontWeight: 600, marginTop: '2px' }}>
+                            Includes +{formatCurrency(penalty)} late payment fee
+                          </div>
+                        )}
                       </div>
 
-                      {/* Details List */}
-                      <div className="bv-details-list">
-                        <div className="bv-detail-row">
-                          <span className="bv-detail-lbl">Bill Type:</span>
+                      {/* Info List */}
+                      <div className="ho-bill-info-list">
+                        <div className="ho-bill-info-row">
+                          <span className="ho-bill-info-label">Bill Type:</span>
                           <span
-                            className="bv-detail-val"
                             style={{
                               backgroundColor: getBillTypeColor(bill.billType).bg,
                               color: getBillTypeColor(bill.billType).text,
                               padding: '2px 8px',
-                              borderRadius: '6px',
-                              fontWeight: '700',
-                              fontSize: '11.5px',
-                              display: 'inline-block'
+                              borderRadius: '4px',
+                              fontWeight: 700,
+                              fontSize: '11.5px'
                             }}
                           >
                             {bill.billType || 'Monthly Dues'}
                           </span>
                         </div>
-                        <div className="bv-detail-row">
-                          <span className="bv-detail-lbl">Billing Period:</span>
-                          <span className="bv-detail-val" style={{ color: '#16a34a', fontWeight: '700' }}>
+                        <div className="ho-bill-info-row">
+                          <span className="ho-bill-info-label">Billing Period:</span>
+                          <span className="ho-bill-info-val" style={{ color: '#16A34A' }}>
                             {(() => {
                               const p = bill.billingPeriod || bill.period;
                               if (!p) return '-';
@@ -483,33 +499,23 @@ function Bills({ user }) {
                             })()}
                           </span>
                         </div>
-                        <div className="bv-detail-row">
-                          <span className="bv-detail-lbl">Due Date:</span>
-                          <span className="bv-detail-val" style={{ color: overdue ? '#dc2626' : '#0B2239', fontWeight: overdue ? '700' : '600' }}>
+                        <div className="ho-bill-info-row">
+                          <span className="ho-bill-info-label">Due Date:</span>
+                          <span className="ho-bill-info-val" style={{ color: overdue ? '#DC2626' : '#0F172A' }}>
                             {formatDate(bill.dueDate)}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Footer Actions */}
-                    <div className="bv-card-footer" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <div style={{ display: 'flex', gap: '6px', width: '100%' }}>
+                    {/* Bottom Action Buttons */}
+                    <div className="ho-card-actions">
+                      <div className="ho-card-action-btns-row">
                         <button
                           type="button"
                           onClick={() => setSelectedBillForSoa(bill)}
-                          className="table-action-btn"
-                          style={{
-                            flex: '0 0 auto',
-                            padding: '8px 12px',
-                            border: '1px solid #cbd5e1',
-                            background: '#ffffff',
-                            color: '#334155',
-                            fontWeight: 600,
-                            fontSize: '12px',
-                            borderRadius: '6px',
-                            cursor: 'pointer'
-                          }}
+                          className="ho-card-btn-soa"
+                          title="View Statement of Account"
                         >
                           SOA
                         </button>
@@ -517,35 +523,20 @@ function Bills({ user }) {
                           type="button"
                           disabled={isCurrentPaying || payingAll}
                           onClick={() => handlePayBill(bill)}
-                          className="table-action-btn table-action-view-btn"
-                          style={{
-                            flex: 1,
-                            minHeight: '38px',
-                            opacity: isCurrentPaying ? 0.6 : 1,
-                            cursor: isCurrentPaying ? 'not-allowed' : 'pointer'
-                          }}
+                          className="ho-card-btn-pay"
                         >
-                          {isCurrentPaying ? 'Redirecting...' : `Pay ${formatCurrency(billTotal)}`}
+                          {isCurrentPaying ? 'Connecting...' : `Pay ${formatCurrency(billTotal)}`}
                         </button>
                       </div>
+
                       {canUseAdvance && (
                         <button
                           type="button"
                           disabled={isCurrentSettlingAdvance}
                           onClick={() => handleSettleWithAdvance(bill)}
-                          style={{
-                            width: '100%',
-                            padding: '7px 12px',
-                            background: '#ecfdf5',
-                            color: '#047857',
-                            border: '1px solid #a7f3d0',
-                            borderRadius: '6px',
-                            fontSize: '11.5px',
-                            fontWeight: 700,
-                            cursor: isCurrentSettlingAdvance ? 'not-allowed' : 'pointer'
-                          }}
+                          className="ho-card-btn-credit"
                         >
-                          {isCurrentSettlingAdvance ? 'Settling with Credit...' : 'Use Advance Credit Wallet'}
+                          {isCurrentSettlingAdvance ? 'Paying with Credit...' : 'Use Advance Credit Wallet'}
                         </button>
                       )}
                     </div>

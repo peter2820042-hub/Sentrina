@@ -1,7 +1,7 @@
 import { useToast } from '../../contexts/ToastContext';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import './CreateReportViolationModal.css';
-import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
+import { getRegisteredBlocks, getRegisteredResidentsForBlock, getResidentLot } from '../../utils/registeredResidences';
 
 function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
   const { showToast } = useToast();
@@ -15,6 +15,8 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
   });
   const [submitting, setSubmitting] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
+  const [registeredResidents, setRegisteredResidents] = useState([]);
+  const [residentsLoading, setResidentsLoading] = useState(false);
 
   const violationTypes = [
     'Illegal Parking',
@@ -40,11 +42,40 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
     }
   }, [show, handleEscape]);
 
-  // Dynamic lots based on chosen block
+  useEffect(() => {
+    if (!show) return undefined;
+
+    let cancelled = false;
+    const loadResidents = async () => {
+      setResidentsLoading(true);
+      setRegisteredResidents([]);
+      try {
+        const response = await fetch('/api/homeowners');
+        if (!response.ok) throw new Error('Failed to load registered residences');
+        const data = await response.json();
+        const residents = Array.isArray(data) ? data : (Array.isArray(data.homeowners) ? data.homeowners : []);
+        if (!cancelled) setRegisteredResidents(residents);
+      } catch (error) {
+        console.error('Error fetching registered residences:', error);
+        if (!cancelled) {
+          setRegisteredResidents([]);
+          showToast('error', 'Unable to load registered residences. Please try again.');
+        }
+      } finally {
+        if (!cancelled) setResidentsLoading(false);
+      }
+    };
+
+    loadResidents();
+    return () => { cancelled = true; };
+  }, [show, showToast]);
+
+  const registeredBlocks = useMemo(() => getRegisteredBlocks(registeredResidents), [registeredResidents]);
   const availableLots = useMemo(() => {
-    if (!formData.block) return [];
-    return getLotsForBlock(formData.block);
-  }, [formData.block]);
+    return getRegisteredResidentsForBlock(registeredResidents, formData.block)
+      .map(getResidentLot)
+      .sort((a, b) => Number(a) - Number(b));
+  }, [registeredResidents, formData.block]);
 
   if (!show) return null;
 
@@ -150,11 +181,12 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   value={formData.block}
                   onChange={handleChange}
                   required
+                  disabled={residentsLoading}
                 >
                   <option value="">Select Block</option>
-                  {RESIDENTIAL_BLOCKS.map((b) => (
-                    <option key={b.block} value={b.block}>
-                      {b.label}
+                  {registeredBlocks.map((registeredBlock) => (
+                    <option key={registeredBlock} value={registeredBlock}>
+                      Block {registeredBlock}
                     </option>
                   ))}
                 </select>
@@ -168,7 +200,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   value={formData.lotNumber}
                   onChange={handleChange}
                   required
-                  disabled={!formData.block}
+                  disabled={!formData.block || residentsLoading}
                 >
                   <option value="">{formData.block ? 'Select Lot' : 'Select Block first'}</option>
                   {availableLots.map((lot) => (

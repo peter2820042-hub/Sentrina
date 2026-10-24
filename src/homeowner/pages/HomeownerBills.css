@@ -1,0 +1,233 @@
+/* ==========================================================================
+   Homeowner Bills Cards Redesign (User-Friendly & High Clarity)
+   ========================================================================== */
+
+.ho-bills-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ho-summary-card {
+  background: #ffffff;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 16px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.ho-summary-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748B;
+  margin-bottom: 4px;
+}
+
+.ho-summary-amount {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.ho-summary-sub {
+  font-size: 0.8rem;
+  color: #64748B;
+}
+
+/* Pay All Quick Checkout Action Banner */
+.ho-pay-all-banner {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ho-pay-all-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.ho-pay-all-desc {
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+.ho-btn-pay-all {
+  background: #2563EB;
+  color: #ffffff;
+  border: none;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 10px 22px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+}
+
+.ho-btn-pay-all:hover {
+  background: #1D4ED8;
+}
+
+/* User-Friendly Bill Cards Grid */
+.ho-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ho-bill-card {
+  background: #ffffff;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+.ho-bill-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+.ho-bill-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.ho-bill-ref {
+  font-family: 'Roboto Mono', monospace;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: #0F172A;
+}
+
+.ho-bill-lot-sub {
+  font-size: 0.78rem;
+  color: #64748B;
+  margin-top: 2px;
+}
+
+.ho-bill-price-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.ho-bill-price-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748B;
+  margin-bottom: 2px;
+}
+
+.ho-bill-price-val {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.ho-bill-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ho-bill-info-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.ho-bill-info-label {
+  color: #64748B;
+  font-weight: 500;
+}
+
+.ho-bill-info-val {
+  color: #0F172A;
+  font-weight: 700;
+}
+
+/* Action Buttons inside Card */
+.ho-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ho-card-action-btns-row {
+  display: flex;
+  gap: 8px;
+}
+
+.ho-card-btn-pay {
+  flex: 1;
+  background: #059669;
+  color: #ffffff;
+  border: none;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 9px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+}
+
+.ho-card-btn-pay:hover {
+  background: #047857;
+}
+
+.ho-card-btn-soa {
+  background: #F1F5F9;
+  color: #334155;
+  border: 1px solid #CBD5E1;
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ho-card-btn-soa:hover {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+.ho-card-btn-credit {
+  width: 100%;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ho-card-btn-credit:hover {
+  background: #DBEAFE;
+}

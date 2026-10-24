@@ -105,8 +105,8 @@ function CreateViolationModal({
                 >
                   <option value="">Select Lot</option>
                   {filteredResidents.map((resident) => (
-                    <option key={resident.id || resident.lotNumber} value={resident.lotNumber}>
-                      Lot {resident.lotNumber}
+                    <option key={resident.id || resident.lotNumber || resident.lot_number} value={resident.lotNumber || resident.lot_number}>
+                      Lot {resident.lotNumber || resident.lot_number}
                     </option>
                   ))}
                 </select>

@@ -4,7 +4,7 @@ import './Payment.css';
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import AdvancePaymentModal from '../../components/modals/AdvancePaymentModal';
 import PageHeader from '../../layouts/PageHeader';
-import { PaymentsCardGrid } from '../../components/cards/OperationsCards';
+import PaymentTable from '../../components/table/PaymentTable';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { usePayments } from '../../hooks/usePayments';
@@ -143,11 +143,14 @@ function StaffPayment() {
     const totalCash = paidPayments
       .filter((payment) => {
         const method = (payment.paymentMethod || '').toLowerCase();
-        return !method.includes('gcash') && (method.includes('cash') || method === 'cash');
+        return method.includes('cash') || method === 'cash';
       })
       .reduce((sum, payment) => sum + getAmount(payment), 0);
     const totalOnline = paidPayments
-      .filter((payment) => (payment.paymentMethod || '').toLowerCase().includes('gcash'))
+      .filter((payment) => {
+        const method = (payment.paymentMethod || '').toLowerCase();
+        return method.includes('gcash') || method.includes('paymongo') || method.includes('online') || method.includes('card') || method.includes('qr');
+      })
       .reduce((sum, payment) => sum + getAmount(payment), 0);
 
     return { totalCollections, totalCash, totalOnline, totalTransactions: totalCount };
@@ -282,7 +285,7 @@ function StaffPayment() {
         onClear={clearFilters}
       />
 
-      <PaymentsCardGrid
+      <PaymentTable
         payments={payments}
         loading={loading}
         formatCurrency={formatCurrency}

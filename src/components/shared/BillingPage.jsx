@@ -17,6 +17,7 @@ import PageHeader from '../../layouts/PageHeader';
 import KpiCards from '../dashboard/KpiCards';
 import ConfirmDialog from './ConfirmDialog';
 import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
+import { getRegisteredBlocks, getRegisteredResidents, getRegisteredResidentsForBlock, getResidentLot } from '../../utils/registeredResidences';
 
 import { useBilling } from '../../hooks/useBilling';
 import { useToast } from '../../contexts/ToastContext';
@@ -177,10 +178,13 @@ function BillingPage({ user, role }) {
   }, [searchQuery, filterBlock, filterLot, filterType, filterStatus, filterDate, activeTab]);
 
   const uniqueBlocks = useMemo(() => {
-    const masterBlocks = RESIDENTIAL_BLOCKS.map(b => b.block);
-    const residentBlocks = residents.map(r => String(r.block || '').trim()).filter(Boolean);
-    return [...new Set([...masterBlocks, ...residentBlocks])].sort((a, b) => Number(a) - Number(b));
-  }, [residents]);
+    const blocks = getRegisteredBlocks(residents);
+    if (editingBill?.block && !blocks.includes(String(editingBill.block).trim())) {
+      blocks.push(String(editingBill.block).trim());
+      blocks.sort((a, b) => Number(a) - Number(b));
+    }
+    return blocks;
+  }, [residents, editingBill]);
 
   const filterLotOptions = useMemo(() => {
     if (filterBlock) {
@@ -244,7 +248,13 @@ function BillingPage({ user, role }) {
     };
   }, [bills, summary]);
 
-  const filteredResidents = formData.block ? residents.filter(r => r.block === formData.block) : residents;
+  const filteredResidents = editingBill
+    ? (formData.block
+      ? residents.filter(r => String(r.block || '').trim() === String(formData.block).trim())
+      : residents)
+    : (formData.block
+      ? getRegisteredResidentsForBlock(residents, formData.block)
+      : getRegisteredResidents(residents));
 
   const clearFilters = () => {
     setFilterBlock(''); setFilterLot(''); setFilterType(''); setFilterStatus(''); setFilterDate('');

@@ -77,6 +77,8 @@ function PaymentTable({
     if (m.includes('qrph') || m.includes('qr')) return 'vt-method-qr';
     if (m.includes('card')) return 'vt-method-card';
     if (m.includes('cash')) return 'vt-method-cash';
+    if (m.includes('paymongo')) return 'vt-method-paymongo';
+    if (m.includes('online')) return 'vt-method-online';
     return '';
   };
 

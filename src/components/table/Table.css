@@ -489,6 +489,18 @@
   color: #166534;
 }
 
+.vt-method-paymongo {
+  background: #e0e7ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+.vt-method-online {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
 /* Audit Log cells */
 td.vt-timestamp-cell {
   text-align: center !important;

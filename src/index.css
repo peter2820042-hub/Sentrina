@@ -28,6 +28,13 @@ body {
   color: #0f172a;
 }
 
+label:has(.required),
+label:has(.ahm-req),
+label:has(span[style*="color"]) {
+  justify-content: flex-start !important;
+  gap: 4px;
+}
+
 code,
 kbd,
 samp,

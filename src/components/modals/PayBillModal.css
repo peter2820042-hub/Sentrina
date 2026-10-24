@@ -41,7 +41,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 18px 24px;
-  background: #0B2239;
+  background: #ffffff; border-bottom: 1px solid #e2e8f0;
   border-bottom: none;
 }
 

@@ -21,9 +21,10 @@ export function useViolations() {
       return residentsArray;
     } catch (err) {
       console.error('Error fetching homeowners:', err);
+      showToast('error', 'Unable to load registered homeowners. Please try again.');
       return [];
     }
-  }, []);
+  }, [showToast]);
 
   const fetchViolations = useCallback(async (params) => {
     setIsLoading(true);

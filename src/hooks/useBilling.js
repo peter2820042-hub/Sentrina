@@ -15,12 +15,15 @@ export function useBilling() {
   const fetchResidents = useCallback(async () => {
     try {
       const response = await fetch('/api/homeowners');
+      if (!response.ok) throw new Error(`Failed to fetch homeowners (${response.status})`);
       const data = await response.json();
-      setResidents(Array.isArray(data) ? data : []);
+      const residentsArray = Array.isArray(data) ? data : (Array.isArray(data?.homeowners) ? data.homeowners : []);
+      setResidents(residentsArray);
     } catch (error) {
       console.error('Error fetching homeowners:', error);
+      showToast('error', 'Unable to load registered homeowners. Please try again.');
     }
-  }, []);
+  }, [showToast]);
 
   const fetchBills = useCallback(async (params) => {
     setLoading(true);

@@ -56,6 +56,33 @@ function CreateStaffModal({
           <div className="cbm-form-body">
             <div className="cbm-form-row">
               <div className="cbm-form-group">
+                <label htmlFor="staff_first_name">First Name <span className="required">*</span></label>
+                <input
+                  id="staff_first_name"
+                  type="text"
+                  name="first_name"
+                  value={formData.first_name || ''}
+                  onChange={onInputChange}
+                  placeholder="e.g. Juan"
+                  required
+                />
+              </div>
+              <div className="cbm-form-group">
+                <label htmlFor="staff_last_name">Last Name <span className="required">*</span></label>
+                <input
+                  id="staff_last_name"
+                  type="text"
+                  name="last_name"
+                  value={formData.last_name || ''}
+                  onChange={onInputChange}
+                  placeholder="e.g. Dela Cruz"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="cbm-form-row">
+              <div className="cbm-form-group">
                 <label htmlFor="username">Username <span className="ah-badge">Auto-generated</span></label>
                 <input
                   id="username"
