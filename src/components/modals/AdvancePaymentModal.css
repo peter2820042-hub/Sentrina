@@ -1,0 +1,335 @@
+/* ==========================================================================
+   Modern SaaS Style for Advance Payment & Wallet Settlement Modal
+   ========================================================================== */
+
+.apm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+  padding: 20px;
+  animation: apmFadeIn 0.15s ease-out;
+}
+
+@keyframes apmFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.apm-modal-card {
+  background: #ffffff;
+  width: 100%;
+  max-width: 540px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: inherit;
+}
+
+/* Header */
+.apm-modal-header {
+  padding: 20px 24px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #F1F5F9;
+  position: relative;
+}
+
+.apm-header-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #059669;
+  background: #ECFDF5;
+  padding: 3px 8px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.apm-modal-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+}
+
+.apm-modal-subtitle {
+  font-size: 0.84rem;
+  color: #64748B;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.apm-close-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: transparent;
+  border: none;
+  font-size: 1.25rem;
+  color: #94A3B8;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.apm-close-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+/* Form Container */
+.apm-modal-form {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.apm-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.apm-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.apm-label span.req {
+  color: #EF4444;
+  margin-left: 2px;
+}
+
+.apm-select,
+.apm-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  color: #0F172A;
+  background: #FFFFFF;
+  outline: none;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.apm-select:focus,
+.apm-input:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+}
+
+/* Resident Card & Balance Preview */
+.apm-balance-card {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.apm-resident-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #E2E8F0;
+  padding-bottom: 10px;
+}
+
+.apm-resident-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.apm-resident-lot {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748B;
+  margin-top: 1px;
+}
+
+.apm-resident-pill {
+  background: #EFF6FF;
+  color: #2563EB;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.apm-balance-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.apm-balance-box {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.apm-balance-box.projected {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+  text-align: right;
+}
+
+.apm-balance-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748B;
+  letter-spacing: 0.04em;
+}
+
+.apm-balance-box.projected .apm-balance-title {
+  color: #047857;
+}
+
+.apm-balance-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin-top: 3px;
+}
+
+.apm-balance-box.projected .apm-balance-val {
+  color: #059669;
+}
+
+/* Quick Pills */
+.apm-quick-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.apm-pill-btn {
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.apm-pill-btn:hover {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+.apm-pill-btn.active {
+  background: #0F172A;
+  border-color: #0F172A;
+  color: #FFFFFF;
+}
+
+/* Verify Checkbox */
+.apm-verify-card {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.apm-verify-card:hover {
+  border-color: #CBD5E1;
+  background: #F1F5F9;
+}
+
+.apm-verify-checkbox {
+  width: 17px;
+  height: 17px;
+  accent-color: #059669;
+  margin-top: 2px;
+  cursor: pointer;
+}
+
+.apm-verify-text {
+  font-size: 0.82rem;
+  color: #334155;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+/* Footer Actions */
+.apm-modal-footer {
+  padding: 16px 24px;
+  background: #F8FAFC;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.apm-btn-cancel {
+  padding: 9px 18px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.apm-btn-cancel:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+.apm-btn-submit {
+  padding: 9px 20px;
+  background: #059669;
+  border: 1px solid #047857;
+  border-radius: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: all 0.15s ease;
+}
+
+.apm-btn-submit:hover:not(:disabled) {
+  background: #047857;
+}
+
+.apm-btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+

@@ -1,5 +1,15 @@
-const getResidentBlock = (resident) => String(resident?.block || '').trim();
-export const getResidentLot = (resident) => String(resident?.lotNumber ?? resident?.lot_number ?? '').trim();
+const getResidentBlock = (resident) => {
+  const b = String(resident?.block || '').trim();
+  const num = parseInt(b, 10);
+  return isNaN(num) ? b : String(num);
+};
+
+export const getResidentLot = (resident) => {
+  const l = String(resident?.lotNumber ?? resident?.lot_number ?? '').trim();
+  const num = parseInt(l, 10);
+  return isNaN(num) ? l : String(num);
+};
+
 const isActiveResident = (resident) => String(resident?.status || 'active').toLowerCase() === 'active';
 
 export const getRegisteredResidents = (residents = []) => {
@@ -22,9 +32,11 @@ export const getRegisteredBlocks = (residents = []) => (
 );
 
 export const getRegisteredResidentsForBlock = (residents = [], block) => {
-  const selectedBlock = String(block || '').trim();
+  const raw = String(block || '').trim();
+  const parsed = parseInt(raw, 10);
+  const selectedBlock = isNaN(parsed) ? raw : String(parsed);
   if (!selectedBlock) return [];
-  return getRegisteredResidents(residents).filter(
-    (resident) => getResidentBlock(resident) === selectedBlock
-  );
+  return getRegisteredResidents(residents)
+    .filter((resident) => getResidentBlock(resident) === selectedBlock)
+    .sort((a, b) => Number(getResidentLot(a)) - Number(getResidentLot(b)));
 };

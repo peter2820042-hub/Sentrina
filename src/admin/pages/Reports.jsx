@@ -282,11 +282,11 @@ export default function ReportsPage({ role = 'admin', user = null }) {
     const list = filteredData.payments || [];
     const validPayments = list.filter(p => {
       const s = String(p.status || '').toLowerCase();
-      return s === 'paid' || s === 'approved' || s === 'success' || !p.status;
+      return s !== 'pending' && s !== 'cancelled' && s !== 'canceled' && (s === 'paid' || s === 'approved' || s === 'success');
     });
 
     const totalCollections = validPayments.reduce((sum, item) => sum + (Number(item.amountPaid) || 0), 0);
-    const totalTransactions = list.length;
+    const totalTransactions = validPayments.length;
 
     const totalCash = validPayments.filter(p => {
       const m = String(p.paymentMethod || '').toLowerCase();

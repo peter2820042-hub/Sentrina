@@ -24,7 +24,8 @@ function PaymentTable({
   onVerify,
   onReject,
   title = 'Payments',
-  showHeader = true
+  showHeader = true,
+  variant = 'admin'
 }) {
   const [localPage, setLocalPage] = React.useState(1);
   const [localRowsPerPage, setLocalRowsPerPage] = React.useState(10);
@@ -169,7 +170,7 @@ function PaymentTable({
                     <span className="vt-type-badge" style={{ backgroundColor: getBillTypeColor(payment.billType || payment.bill_type || payment.description).bg, color: getBillTypeColor(payment.billType || payment.bill_type || payment.description).text }}>{payment.billType || payment.bill_type || payment.description || '-'}</span>
                   </td>
                   <td className="vt-amount">
-                    {payment.feeAmount > 0 || payment.paymongoFeeAmount > 0 ? (
+                    {variant !== 'homeowner' && (payment.feeAmount > 0 || payment.paymongoFeeAmount > 0) ? (
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
                         <span style={{ fontWeight: '700', color: '#0f172a' }}>
                           {money(payment.amount || payment.netAmount)}
@@ -182,7 +183,7 @@ function PaymentTable({
                         </span>
                       </div>
                     ) : (
-                      money(payment.amount)
+                      money(payment.grossAmount || payment.totalAmount || payment.amount)
                     )}
                   </td>
                   <td>
@@ -266,7 +267,7 @@ function PaymentTable({
                 </div>
                 <div className="vt-card-item">
                   <span className="vt-card-label">Amount</span>
-                  <span className="vt-card-val vt-amount">{money(payment.amount || payment.netAmount)}</span>
+                  <span className="vt-card-val vt-amount">{money(variant === 'homeowner' ? (payment.grossAmount || payment.totalAmount || payment.amount) : (payment.amount || payment.netAmount))}</span>
                 </div>
                 <div className="vt-card-item" style={{ gridColumn: 'span 2' }}>
                   <span className="vt-card-label">Payment Method</span>

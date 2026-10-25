@@ -781,11 +781,10 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
                  quantity: 1
                }));
                
-                const host = req.get('host') || ('localhost:' + (process.env.PORT || 3001));
-                const protocol = req.protocol || 'http';
-                const backendUrl = process.env.BACKEND_URL || (protocol + '://' + host);
-                const rawOrigin = req.headers.origin || (req.headers.referer ? new URL(req.headers.referer).origin : null) || process.env.FRONTEND_URL || 'http://localhost:5173';
+                const rawOrigin = req.body?.origin || req.headers.origin || (req.headers.referer ? new URL(req.headers.referer).origin : null) || process.env.FRONTEND_URL || 'http://localhost:5173';
                 const frontendBaseUrl = rawOrigin.replace(/\/+$/, '');
+                // Route callback through frontend proxy (e.g. https://devtunnel/api/payments/paymongo-success/...) to preserve HTTPS without ERR_SSL_PROTOCOL_ERROR
+                const returnGatewayUrl = process.env.BACKEND_URL || frontendBaseUrl;
                 const encodedFrontend = encodeURIComponent(frontendBaseUrl);
                const response = await fetch('https://api.paymongo.com/v1/checkout_sessions', {
                  method: 'POST',
@@ -802,7 +801,7 @@ router.post('/multi', validate(paymentMultiSchema), async (req, res) => {
                        show_line_items: true,
                        line_items: lineItems,
                         payment_method_types: ['gcash'],
-                        success_url: `${backendUrl}/api/payments/paymongo-success/${paymentId}?origin=${encodedFrontend}`,
+                        success_url: `${returnGatewayUrl}/api/payments/paymongo-success/${paymentId}?origin=${encodedFrontend}`,
                         cancel_url: `${frontendBaseUrl}/bills?payment_cancelled=true`,
                        description: `Payment for ${items.map(i => i.billType || i.billNumber || 'Bill').join(', ')}`,
                        reference_number: paymentId.toString()
@@ -1110,35 +1109,38 @@ router.get('/paymongo-success/:paymentId', async (req, res) => {
   try {
     const { paymentId } = req.params;
     const origin = req.headers.origin || req.headers.referer;
-    let frontendUrl = req.query.origin ? decodeURIComponent(req.query.origin) : (process.env.FRONTEND_URL || 'http://localhost:5173');
-    if (origin) {
+    const host = req.get('x-forwarded-host') || req.get('host') || ('localhost:' + (process.env.PORT || 3001));
+    const protocol = req.get('x-forwarded-proto') || req.protocol || 'http';
+    let frontendUrl = req.query.origin ? decodeURIComponent(req.query.origin) : (protocol + '://' + host);
+    if (!req.query.origin && origin) {
       try {
         const parsed = new URL(origin);
         frontendUrl = `${parsed.protocol}//${parsed.host}`;
       } catch (e) {
-        // use default frontendUrl
+        // fallback
       }
     }
+    frontendUrl = frontendUrl.replace(/\/+$/, '');
     
     const paymentResult = await pool.query('SELECT * FROM payments WHERE id = $1', [paymentId]);
     
     if (paymentResult.rows.length === 0) {
-      return res.redirect(`${frontendUrl}/payment-history?payment_error=true`);
+      return res.redirect(`${frontendUrl}/bills?payment_error=true`);
     }
     
     const payment = paymentResult.rows[0];
     
     if (payment.status === 'paid') {
-      return res.redirect(`${frontendUrl}/payment-history?payment_success=true&payment_id=${paymentId}`);
+      return res.redirect(`${frontendUrl}/bills?payment_success=true&payment_id=${paymentId}`);
     }
     
     if (!payment.paymongo_checkout_session_id) {
-      return res.redirect(`${frontendUrl}/payment-history?payment_error=true`);
+      return res.redirect(`${frontendUrl}/bills?payment_error=true`);
     }
     
     const paymongoSecret = process.env.PAYMONGO_SECRET_KEY;
     if (!paymongoSecret) {
-      return res.redirect(`${frontendUrl}/payment-history?payment_error=true`);
+      return res.redirect(`${frontendUrl}/bills?payment_error=true`);
     }
     
     const fetch = (await import('node-fetch')).default;
@@ -1152,7 +1154,7 @@ router.get('/paymongo-success/:paymentId', async (req, res) => {
     const pmData = await response.json();
     
     if (!response.ok || !pmData.data || !pmData.data.attributes) {
-      return res.redirect(`${frontendUrl}/payment-history?payment_error=true`);
+      return res.redirect(`${frontendUrl}/bills?payment_error=true`);
     }
     
     const sessionStatus = pmData.data.attributes.status;
@@ -1232,10 +1234,10 @@ router.get('/paymongo-success/:paymentId', async (req, res) => {
         client.release();
       }
       
-      return res.redirect(`${frontendUrl}/payment-history?payment_success=true&payment_id=${paymentId}`);
+      return res.redirect(`${frontendUrl}/bills?payment_success=true&payment_id=${paymentId}`);
     }
     
-    return res.redirect(`${frontendUrl}/payment-history?payment_error=true`);
+    return res.redirect(`${frontendUrl}/bills?payment_error=true`);
   } catch (error) {
     console.error('PayMongo success handler error:', error);
     return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/payment?payment_success=false`);

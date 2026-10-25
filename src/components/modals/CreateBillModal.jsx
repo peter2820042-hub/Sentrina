@@ -344,11 +344,6 @@ function CreateBillModal({
                 </div>
                )}
 
-              {mode === 'single' && duplicateExists && duplicateBill && (
-                <div className="cbm-duplicate-warning">
-                  <strong>Duplicate bill detected:</strong> A {formData.billType} bill for {formData.billingPeriod || 'this period'} already exists for this homeowner (Ref: {duplicateBill.billReference || `B - ${duplicateBill.id}`}).
-                </div>
-              )}
             </>
               )}
             </div>

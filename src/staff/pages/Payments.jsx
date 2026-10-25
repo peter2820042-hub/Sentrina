@@ -134,27 +134,27 @@ function StaffPayment() {
   };
 
   const stats = useMemo(() => {
-    const paidPayments = payments.filter((payment) => {
-      const status = payment.status?.toLowerCase();
-      return status === 'paid' || status === 'approved';
+    const validPayments = payments.filter((payment) => {
+      const status = payment.status?.toLowerCase() || '';
+      return status !== 'pending' && status !== 'cancelled' && status !== 'canceled' && (status === 'paid' || status === 'approved' || status === 'success');
     });
     const getAmount = (payment) => parseFloat(payment.amount) || 0;
-    const totalCollections = paidPayments.reduce((sum, payment) => sum + getAmount(payment), 0);
-    const totalCash = paidPayments
+    const totalCollections = validPayments.reduce((sum, payment) => sum + getAmount(payment), 0);
+    const totalCash = validPayments
       .filter((payment) => {
         const method = (payment.paymentMethod || '').toLowerCase();
         return method.includes('cash') || method === 'cash';
       })
       .reduce((sum, payment) => sum + getAmount(payment), 0);
-    const totalOnline = paidPayments
+    const totalOnline = validPayments
       .filter((payment) => {
         const method = (payment.paymentMethod || '').toLowerCase();
         return method.includes('gcash') || method.includes('paymongo') || method.includes('online') || method.includes('card') || method.includes('qr');
       })
       .reduce((sum, payment) => sum + getAmount(payment), 0);
 
-    return { totalCollections, totalCash, totalOnline, totalTransactions: totalCount };
-  }, [payments, totalCount]);
+    return { totalCollections, totalCash, totalOnline, totalTransactions: validPayments.length };
+  }, [payments]);
 
   const getPageNumbers = (currentPage, totalPages) => {
     const pages = [];

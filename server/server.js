@@ -150,7 +150,8 @@ app.use('/api', (req, res, next) => {
     'GET /check-block-lot',
     'POST /password-reset/forgot-password',
     'POST /password-reset/reset-password',
-    'POST /payments/paymongo/webhook'
+    'POST /payments/paymongo/webhook',
+    'GET /homeowners/blocks-lots'
   ]);
   const routeKey = `${req.method} ${req.path}`;
   const isPayMongoReturn = req.method === 'GET' && /^\/payments\/paymongo-success\/[^/]+$/.test(req.path);

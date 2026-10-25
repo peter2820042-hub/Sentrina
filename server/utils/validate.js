@@ -82,6 +82,7 @@ export const paymentMultiSchema = z.object({
   resident_name: z.string().optional(),
   amount: z.coerce.number().positive().max(1000000, 'Item amount exceeds maximum allowed value'),
   payment_method: z.string().optional(),
+  origin: z.string().optional(),
   items: z.array(z.object({
     billNumber: z.string(),
     type: z.string(),

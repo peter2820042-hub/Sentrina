@@ -378,8 +378,14 @@ function BillingPage({ user, role }) {
         const res = await fetch(`/api/bills/check-duplicate?${dupParams.toString()}`);
         const data = await res.json();
         if (!cancelled && res.ok) {
-          setDuplicateExists(!!data.exists || (typeof data.count === 'number' && data.count > 0));
-          setDuplicateBill(data.bill || (data.exists || data.count > 0 ? { id: data.billId || 'Existing', billReference: data.billReference } : null));
+          const hasDuplicate = !!data.exists || (typeof data.count === 'number' && data.count > 0);
+          const foundBill = data.bill || (hasDuplicate ? { id: data.billId || 'Existing', billReference: data.billReference } : null);
+          setDuplicateExists(hasDuplicate);
+          setDuplicateBill(foundBill);
+          if (hasDuplicate && foundBill) {
+            const billRefStr = foundBill.billReference || `B - ${foundBill.id}`;
+            showToast('warning', `Duplicate bill detected: A ${formData.billType} bill for ${formData.billingPeriod || 'this period'} already exists for this homeowner (Ref: ${billRefStr}).`);
+          }
         }
       } catch {
         if (!cancelled) {

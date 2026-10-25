@@ -602,11 +602,14 @@ router.post('/', requireAdminOrStaff, validate(billCreateSchema), async (req, re
     const billingPeriodValue = toBillingPeriod(normalizedBillingPeriod || normalizedDateIssued);
 
     const duplicateCheck = await pool.query(
-      `SELECT id FROM bills WHERE homeowner_id = $1 AND bill_type = $2 AND billing_period = $3 AND deleted_at IS NULL`,
+      `SELECT id, bill_reference FROM bills WHERE homeowner_id = $1 AND bill_type = $2 AND billing_period = $3 AND deleted_at IS NULL`,
       [homeowner.id, normalizedBillType, billingPeriodValue]
     );
     if (duplicateCheck.rows.length > 0) {
-      return res.status(409).json({ error: `A ${normalizedBillType} bill for ${billingPeriodValue} already exists for this homeowner` });
+      const existingRef = duplicateCheck.rows[0].bill_reference || `B - ${duplicateCheck.rows[0].id}`;
+      return res.status(409).json({
+        error: `Duplicate bill detected: A ${normalizedBillType} bill for ${billingPeriodValue} already exists for this homeowner (Ref: ${existingRef}).`
+      });
     }
 
     const result = await pool.query(

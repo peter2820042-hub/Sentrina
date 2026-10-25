@@ -43,6 +43,8 @@ const Dashboard = ({ user }) => {
   const [uniqueBlocks, setUniqueBlocks] = useState([]);
   const [violationTypes, setViolationTypes] = useState([]);
   const [modalLoading, setModalLoading] = useState(false);
+  const [duplicateExists, setDuplicateExists] = useState(false);
+  const [duplicateBill, setDuplicateBill] = useState(null);
 
   // Bill Form Data
   const [billFormData, setBillFormData] = useState(() => {
@@ -166,6 +168,44 @@ const Dashboard = ({ user }) => {
       console.warn('Failed to load violation types', e);
     }
   };
+
+  useEffect(() => {
+    if (!showBillModal || !billFormData.block || !billFormData.lotNumber || !billFormData.billType || !billFormData.billingPeriod) {
+      setDuplicateExists(false);
+      setDuplicateBill(null);
+      return;
+    }
+    let cancelled = false;
+    const checkDup = async () => {
+      try {
+        const dupParams = new URLSearchParams({
+          block: billFormData.block,
+          lotNumber: billFormData.lotNumber,
+          billType: billFormData.billType,
+          billingPeriod: billFormData.billingPeriod
+        });
+        const res = await fetch(`/api/bills/check-duplicate?${dupParams.toString()}`);
+        const data = await res.json();
+        if (!cancelled && res.ok) {
+          const hasDuplicate = !!data.exists || (typeof data.count === 'number' && data.count > 0);
+          const foundBill = data.bill || (hasDuplicate ? { id: data.billId || 'Existing', billReference: data.billReference } : null);
+          setDuplicateExists(hasDuplicate);
+          setDuplicateBill(foundBill);
+          if (hasDuplicate && foundBill) {
+            const billRefStr = foundBill.billReference || `B - ${foundBill.id}`;
+            showToast('warning', `Duplicate bill detected: A ${billFormData.billType} bill for ${billFormData.billingPeriod || 'this period'} already exists for this homeowner (Ref: ${billRefStr}).`);
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          setDuplicateExists(false);
+          setDuplicateBill(null);
+        }
+      }
+    };
+    checkDup();
+    return () => { cancelled = true; };
+  }, [showBillModal, billFormData.block, billFormData.lotNumber, billFormData.billType, billFormData.billingPeriod]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -498,6 +538,8 @@ const Dashboard = ({ user }) => {
           uniqueBlocks={uniqueBlocks}
           filteredResidents={filteredResidentsForBill}
           billTypes={['Monthly Dues', 'Maintenance Fee', 'Security Fee', 'Association Fee']}
+          duplicateExists={duplicateExists}
+          duplicateBill={duplicateBill}
         />
       )}
 
@@ -570,6 +612,9 @@ const Dashboard = ({ user }) => {
           onClose={() => setShowNoticeModal(false)}
           uniqueBlocks={uniqueBlocks}
           residents={residents}
+          onSuccess={() => {
+            fetchDashboardData();
+          }}
         />
       )}
 

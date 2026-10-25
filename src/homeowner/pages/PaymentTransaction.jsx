@@ -186,17 +186,21 @@ function PaymentTransaction({ user }) {
   };
 
   const stats = useMemo(() => {
-    const paidPayments = payments.filter(p => (p.status || '').toLowerCase() === 'paid');
-    const totalPaid = paidPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
-    const totalTransactions = payments.length;
-    const totalOnline = paidPayments.filter(p => {
+    const validPayments = payments.filter(p => {
+      const s = (p.status || '').toLowerCase();
+      return s !== 'pending' && s !== 'cancelled' && s !== 'canceled' && (s === 'paid' || s === 'approved' || s === 'success');
+    });
+    const getGross = (p) => parseFloat(p.grossAmount || p.totalAmount || p.amount || 0);
+    const totalPaid = validPayments.reduce((sum, p) => sum + getGross(p), 0);
+    const totalTransactions = validPayments.length;
+    const totalOnline = validPayments.filter(p => {
       const m = (p.paymentMethod || '').toLowerCase();
       return m.includes('gcash') || m.includes('paymongo') || m.includes('online') || m.includes('card') || m.includes('qr');
-    }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
-    const totalCash = paidPayments.filter(p => {
+    }).reduce((sum, p) => sum + getGross(p), 0);
+    const totalCash = validPayments.filter(p => {
       const m = (p.paymentMethod || '').toLowerCase();
       return m.includes('cash') || m === 'cash';
-    }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    }).reduce((sum, p) => sum + getGross(p), 0);
     return { totalPaid, totalTransactions, totalOnline, totalCash };
   }, [payments]);
 
@@ -296,6 +300,7 @@ function PaymentTransaction({ user }) {
         formatDate={formatDate}
         onView={handleView}
         title="Payment"
+        variant="homeowner"
       />
 
       {/* Pagination */}

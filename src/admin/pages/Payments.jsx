@@ -2,11 +2,13 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import './Payment.css';
 
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
+import AdvancePaymentModal from '../../components/modals/AdvancePaymentModal';
 import PageHeader from '../../layouts/PageHeader';
 import PaymentTable from '../../components/table/PaymentTable';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { usePayments } from '../../hooks/usePayments';
+import { useBilling } from '../../hooks/useBilling';
 import KpiCards from '../../components/dashboard/KpiCards';
 
 import { PaymentsIcon } from '../../assets/Icons';
@@ -31,11 +33,13 @@ const formatDate = (dateString) => {
 
 function AdminPayments() {
   const { payments, loading, error, totalPages, totalCount, fetchPayments } = usePayments();
+  const { residents, fetchResidents } = useBilling();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [viewMode, setViewMode] = useState('grid');
   const [exporting, setExporting] = useState(false);
+  const [showAdvanceModal, setShowAdvanceModal] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMethod, setFilterMethod] = useState('');
@@ -46,6 +50,10 @@ function AdminPayments() {
 
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
+
+  useEffect(() => {
+    fetchResidents();
+  }, [fetchResidents]);
 
   useEffect(() => {
     const loadPayments = () => fetchPayments({
@@ -125,19 +133,22 @@ function AdminPayments() {
   };
 
   const stats = useMemo(() => {
-    const paidPayments = payments.filter(p => p.status?.toLowerCase() === 'paid' || p.status?.toLowerCase() === 'approved');
-    const totalCollections = paidPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
-    const totalTransactions = totalCount;
-    const totalGCash = paidPayments.filter(p => {
+    const validPayments = payments.filter(p => {
+      const s = p.status?.toLowerCase() || '';
+      return s !== 'pending' && s !== 'cancelled' && s !== 'canceled' && (s === 'paid' || s === 'approved' || s === 'success');
+    });
+    const totalCollections = validPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const totalTransactions = validPayments.length;
+    const totalGCash = validPayments.filter(p => {
       const m = (p.paymentMethod || '').toLowerCase();
       return m.includes('gcash') || m.includes('paymongo') || m.includes('online') || m.includes('card') || m.includes('qr');
     }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
-    const totalCash = paidPayments.filter(p => {
+    const totalCash = validPayments.filter(p => {
       const m = (p.paymentMethod || '').toLowerCase();
       return m.includes('cash') || m === 'cash';
     }).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
     return { totalCollections, totalTransactions, totalGCash, totalCash };
-  }, [payments, totalCount]);
+  }, [payments]);
 
   const getPageNumbers = (currentPage, totalPages) => {
     const pages = [];
@@ -201,7 +212,7 @@ function AdminPayments() {
          <Button variant="secondary" onClick={exportToCSV} disabled={exporting || payments.length === 0}>
            {exporting ? 'Exporting...' : 'Export CSV'}
          </Button>
-         <Button variant="success">
+         <Button variant="success" onClick={() => setShowAdvanceModal(true)}>
            Advance Payment
          </Button>
        </div>
@@ -334,6 +345,25 @@ function AdminPayments() {
         formatCurrency={formatCurrency}
         formatDate={formatDate}
         onClose={() => setShowViewModal(false)}
+      />
+
+      <AdvancePaymentModal
+        show={showAdvanceModal}
+        onClose={() => setShowAdvanceModal(false)}
+        residents={residents}
+        onSuccess={() => {
+          fetchPayments({
+            currentPage,
+            itemsPerPage,
+            filterMethod,
+            filterStatus,
+            filterBlock,
+            filterLot,
+            filterDate,
+            searchQuery
+          });
+          fetchResidents();
+        }}
       />
     </div>
   );

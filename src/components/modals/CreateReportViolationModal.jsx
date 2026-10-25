@@ -48,19 +48,19 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
     let cancelled = false;
     const loadResidents = async () => {
       setResidentsLoading(true);
-      setRegisteredResidents([]);
       try {
-        const response = await fetch('/api/homeowners');
-        if (!response.ok) throw new Error('Failed to load registered residences');
-        const data = await response.json();
-        const residents = Array.isArray(data) ? data : (Array.isArray(data.homeowners) ? data.homeowners : []);
-        if (!cancelled) setRegisteredResidents(residents);
-      } catch (error) {
-        console.error('Error fetching registered residences:', error);
-        if (!cancelled) {
-          setRegisteredResidents([]);
-          showToast('error', 'Unable to load registered residences. Please try again.');
+        const token = sessionStorage.getItem('jwt_token') || localStorage.getItem('token') || sessionStorage.getItem('token');
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const response = await fetch('/api/homeowners/blocks-lots', { headers });
+        if (response.ok) {
+          const data = await response.json();
+          const residents = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+          if (!cancelled) {
+            setRegisteredResidents(residents);
+          }
         }
+      } catch (error) {
+        console.error('Error loading registered residences from database:', error);
       } finally {
         if (!cancelled) setResidentsLoading(false);
       }
@@ -68,12 +68,19 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
 
     loadResidents();
     return () => { cancelled = true; };
-  }, [show, showToast]);
+  }, [show]);
 
-  const registeredBlocks = useMemo(() => getRegisteredBlocks(registeredResidents), [registeredResidents]);
+  // Strictly ONLY registered blocks in the database
+  const registeredBlocks = useMemo(() => {
+    return getRegisteredBlocks(registeredResidents);
+  }, [registeredResidents]);
+
+  // Strictly ONLY registered lots for that block in the database
   const availableLots = useMemo(() => {
+    if (!formData.block) return [];
     return getRegisteredResidentsForBlock(registeredResidents, formData.block)
       .map(getResidentLot)
+      .filter(Boolean)
       .sort((a, b) => Number(a) - Number(b));
   }, [registeredResidents, formData.block]);
 
@@ -171,7 +178,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
         {/* Form Body */}
         <form className="crvm-modal-form" onSubmit={handleSubmit}>
           <div className="crvm-form-body">
-            {/* Target Location - Official Blocks & Lots */}
+            {/* Target Location - Strictly Database Blocks & Lots */}
             <div className="crvm-form-row">
               <div className="crvm-form-group">
                 <label htmlFor="block">Block <span className="required">*</span></label>
@@ -183,7 +190,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   required
                   disabled={residentsLoading}
                 >
-                  <option value="">Select Block</option>
+                  <option value="">{residentsLoading ? 'Loading blocks...' : 'Select Block'}</option>
                   {registeredBlocks.map((registeredBlock) => (
                     <option key={registeredBlock} value={registeredBlock}>
                       Block {registeredBlock}
@@ -293,7 +300,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                 value={formData.description}
                 onChange={handleChange}
                 rows="3"
-                placeholder="Enter objective details (e.g. vehicle license plate, exact obstruction location)..."
+                placeholder="Enter objective details (e.g. description of incident, exact location)..."
                 required
               />
             </div>

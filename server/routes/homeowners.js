@@ -6,7 +6,7 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import pool from '../config/db.js';
 import { createNotification, broadcastToAdminsAndStaff } from './notifications.js';
-import { requireAdmin, requireAdminOrStaff } from '../middlewares/auth.js';
+import { requireAdmin, requireAdminOrStaff, requireAnyAuthenticated } from '../middlewares/auth.js';
 import { logAudit } from '../utils/helpers.js';
 import { validateSentrinaBlockLot } from '../utils/subdivisionLots.js';
 
@@ -251,6 +251,30 @@ router.post('/', requireAdminOrStaff, async (req, res) => {
     if (error.code === '23505') {
       return res.status(400).json({ error: 'Username already exists' });
     }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ GET REGISTERED BLOCKS & LOTS (PRIVACY SAFE FOR CITATIONS / REPORTS) ============
+router.get('/blocks-lots', async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT DISTINCT 
+         TRIM(block) as raw_block,
+         TRIM(lot_number) as raw_lot,
+         CAST(REGEXP_REPLACE(block, '[^0-9]', '', 'g') AS INTEGER) as num_block,
+         CAST(REGEXP_REPLACE(lot_number, '[^0-9]', '', 'g') AS INTEGER) as num_lot
+       FROM homeowners 
+       WHERE status = 'active' AND block IS NOT NULL AND lot_number IS NOT NULL
+       ORDER BY num_block ASC, num_lot ASC`
+    );
+    res.json(result.rows.map(r => {
+      const cleanBlock = r.num_block != null ? String(r.num_block) : r.raw_block;
+      const cleanLot = r.num_lot != null ? String(r.num_lot) : r.raw_lot;
+      return { block: cleanBlock, lotNumber: cleanLot, lot_number: cleanLot };
+    }));
+  } catch (error) {
+    console.error('Error fetching blocks-lots:', error);
     res.status(500).json({ error: error.message });
   }
 });

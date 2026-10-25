@@ -155,14 +155,21 @@ function Bills({ user }) {
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
-  // Feedback when the user cancels on the PayMongo page
+  // Feedback when returning from PayMongo checkout
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('payment_cancelled') === 'true') {
+    if (params.get('payment_success') === 'true') {
+      showToast('success', 'Payment successful! Your bill payment has been verified and settled.');
+      navigate('/bills', { replace: true });
+      fetchData();
+    } else if (params.get('payment_cancelled') === 'true') {
       showToast('info', 'Payment cancelled. You were not charged — you can try again anytime.');
       navigate('/bills', { replace: true });
+    } else if (params.get('payment_error') === 'true') {
+      showToast('error', "We couldn't confirm your payment immediately. Please check back shortly or view payment history.");
+      navigate('/bills', { replace: true });
     }
-  }, [navigate, showToast]);
+  }, [navigate, showToast, fetchData]);
 
   const handlePayBill = async (bill) => {
     if (payingBillId || payingAll) return;
@@ -174,6 +181,7 @@ function Bills({ user }) {
       const billAmount = getBillTotal(bill);
       const billNum = bill.billReference || ('BILL-' + bill.id);
 
+      const currentOrigin = window.location.origin;
       const res = await fetch('/api/payments/multi', {
         method: 'POST',
         headers: {
@@ -185,6 +193,7 @@ function Bills({ user }) {
           resident_name: residentName,
           amount: billAmount,
           payment_method: 'Paymongo',
+          origin: currentOrigin,
           items: [
             {
               billNumber: billNum,
@@ -229,6 +238,7 @@ function Bills({ user }) {
         billType: b.billType || 'Association Dues'
       }));
 
+      const currentOrigin = window.location.origin;
       const res = await fetch('/api/payments/multi', {
         method: 'POST',
         headers: {
@@ -240,6 +250,7 @@ function Bills({ user }) {
           resident_name: residentName,
           amount: totalUnpaidAmount,
           payment_method: 'Paymongo',
+          origin: currentOrigin,
           items
         })
       });
