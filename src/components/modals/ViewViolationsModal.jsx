@@ -196,6 +196,17 @@ function ViolationViewContent({ data: violation, peso, formatDateFn, onClose, on
             </button>
           )}
         </div>
+        {onClose && (
+          <button
+            type="button"
+            className="figma-close-btn"
+            onClick={onClose}
+            aria-label="Close"
+            title="Close modal"
+          >
+            ✕
+          </button>
+        )}
       </header>
 
       {/* 2. Sub-Header: Prominent Violation Title + Official Solid Stamp Badge */}

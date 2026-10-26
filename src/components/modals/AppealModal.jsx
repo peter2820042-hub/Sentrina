@@ -1,15 +1,24 @@
 import React, { useState } from 'react';
 import './AppealModal.css';
-
+import './FigmaCitationForm.css';
 
 export default function AppealModal({ isOpen, onClose, violation, onAppealSuccess }) {
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   if (!isOpen || !violation) return null;
 
   const penaltyAmount = Number(violation.penalty || violation.fine || 0);
+  const refNumber = violation.referenceNumber || `V - ${violation.id}`;
+
+  const handleCopyRef = (ref) => {
+    if (!ref) return;
+    navigator.clipboard.writeText(ref);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -50,47 +59,58 @@ export default function AppealModal({ isOpen, onClose, violation, onAppealSucces
   };
 
   return (
-    <div className="cbm-modal-overlay" onClick={onClose}>
+    <div className="figma-citation-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div
-        className="cbm-modal"
+        className="figma-citation-card"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: '540px' }}
+        style={{ maxWidth: '600px' }}
       >
-        {/* Modal Header */}
-        <div className="cbm-modal-header">
-          <div className="cbm-header-title-wrap">
-            <span className="vbm-badge-type" style={{ color: '#fbbf24', letterSpacing: '0.08em' }}>
-              ADMINISTRATIVE RECOURSE
-            </span>
-            <h3 className="cbm-modal-title" style={{ fontSize: '1.2rem', marginTop: '2px' }}>
-              File an Appeal: {violation.referenceNumber || `V - ${violation.id}`}
-            </h3>
-            <p className="cbm-modal-subtitle" style={{ color: '#94a3b8', fontSize: '0.8rem', marginTop: '3px' }}>
-              Submit your counter-justification to the HOA Grievance & Compliance Committee
-            </p>
+        {/* 1. Header: Top bar with formal document title, reference pill, and close icon */}
+        <header className="figma-citation-header">
+          <div className="figma-header-left">
+            <span className="figma-doc-title">Administrative Appeal Form</span>
+            <button
+              type="button"
+              className="figma-ref-pill"
+              onClick={() => handleCopyRef(refNumber)}
+              title="Click to copy reference"
+            >
+              REF: {refNumber}
+              {copied && <span style={{ marginLeft: '4px', color: '#16A34A', fontWeight: 800 }}>✓ Copied</span>}
+            </button>
           </div>
           <button
-            className="vbm-close"
-            onClick={onClose}
             type="button"
+            className="figma-close-btn"
+            onClick={onClose}
             aria-label="Close"
             title="Close modal"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="16" height="16">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
+            ✕
           </button>
+        </header>
+
+        {/* 2. Sub-Header: Prominent Violation Title + Official Solid Stamp Badge */}
+        <div className="figma-subheader">
+          <div>
+            <h2 className="figma-violation-title">{violation.violationType || 'Policy Infraction'}</h2>
+            <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+              HOA Compliance &amp; Grievance Review Petition
+            </p>
+          </div>
+          <span className="figma-stamp-badge figma-stamp-appeal">
+            APPEAL FILING
+          </span>
         </div>
 
         {/* Modal Body / Form */}
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-          <div className="cbm-modal-body" style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <main className="figma-citation-body">
             {error && (
               <div style={{
                 background: '#fef2f2',
                 border: '1px solid #fecaca',
-                borderRadius: '8px',
+                borderRadius: '6px',
                 padding: '10px 14px',
                 fontSize: '0.82rem',
                 color: '#dc2626',
@@ -100,114 +120,92 @@ export default function AppealModal({ isOpen, onClose, violation, onAppealSucces
               </div>
             )}
 
-            {/* Citation Details Card */}
-            <div className="vbm-card" style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
-              <div className="vbm-card-header" style={{ background: '#f8fafc', padding: '10px 16px', borderBottom: '1px solid #e2e8f0', fontSize: '0.78rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase' }}>
-                <span>Citation Overview</span>
-              </div>
-              <div className="vbm-card-body" style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div className="vbm-data-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="vbm-label" style={{ color: '#64748b', fontSize: '0.82rem' }}>Violation Type:</span>
-                  <span className="vbm-value highlight" style={{ fontWeight: '600', color: '#0B2239', fontSize: '0.84rem' }}>
-                    {violation.violationType || 'General Policy Violation'}
-                  </span>
+            {/* SECTION 1: Citation Details Overview (2x2 Structured Grid) */}
+            <div>
+              <div className="figma-section-title">Section 1: Citation Overview</div>
+              <div className="figma-grid-2x2">
+                <div className="figma-form-field">
+                  <span className="figma-field-label">Unit Location</span>
+                  <div className="figma-field-box">
+                    Block {violation.block || '-'}, Lot {violation.lotNumber || violation.lot_number || '-'}
+                  </div>
                 </div>
-                <div className="vbm-data-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="vbm-label" style={{ color: '#64748b', fontSize: '0.82rem' }}>Assessed Penalty:</span>
-                  <span className="vbm-value" style={{ fontWeight: '700', color: penaltyAmount > 0 ? '#dc2626' : '#16a34a', fontSize: '0.88rem' }}>
+
+                <div className="figma-form-field">
+                  <span className="figma-field-label">Assessed Penalty</span>
+                  <div className="figma-field-box penalty-highlight">
                     {penaltyAmount > 0 ? `₱${penaltyAmount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}` : '₱0.00 (Warning)'}
-                  </span>
+                  </div>
                 </div>
-                <div className="vbm-data-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="vbm-label" style={{ color: '#64748b', fontSize: '0.82rem' }}>Appeal Eligibility:</span>
-                  <span style={{ fontSize: '0.82rem', fontWeight: '600', color: '#d97706' }}>
+
+                <div className="figma-form-field">
+                  <span className="figma-field-label">Offense Tier</span>
+                  <div className="figma-field-box">
+                    {Number(violation.offenseCount) === 1 ? '1st Offense (Warning)' : Number(violation.offenseCount) === 2 ? '2nd Offense' : Number(violation.offenseCount) >= 3 ? `${violation.offenseCount}rd+ Offense` : '1st Offense'}
+                  </div>
+                </div>
+
+                <div className="figma-form-field">
+                  <span className="figma-field-label">Appeal Eligibility</span>
+                  <div className="figma-field-box" style={{ color: '#d97706', fontWeight: 700 }}>
                     Active 3-Day Window
-                  </span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Textarea Field */}
-            <div className="cbm-form-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '0.83rem', fontWeight: '600', color: '#334155' }}>
-                Grounds for Appeal / Justification <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <textarea
-                rows={4}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="State your reason clearly (e.g., vehicle belonged to an emergency contractor, obstruction removed within 15 minutes, incorrect unit identified, medical situation)..."
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  borderRadius: '8px',
-                  border: '1.5px solid #cbd5e1',
-                  fontSize: '0.84rem',
-                  fontFamily: 'inherit',
-                  color: '#0f172a',
-                  outline: 'none',
-                  resize: 'none',
-                  lineHeight: '1.45',
-                  transition: 'border-color 0.15s ease'
-                }}
-                onFocus={(e) => e.target.style.borderColor = '#0B2239'}
-                onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
-                required
-              />
-              <p style={{ margin: 0, fontSize: '0.74rem', color: '#64748b', lineHeight: 1.4 }}>
-                Submitting this appeal places the citation in <strong>Under Appeal</strong> status and pauses overdue escalation while pending HOA board review.
-              </p>
+            {/* SECTION 2: Grounds for Appeal & Counter-Justification */}
+            <div>
+              <div className="figma-section-title">Section 2: Grounds for Appeal &amp; Justification</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <textarea
+                  rows={4}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="State your counter-justification clearly (e.g., vehicle belonged to an emergency contractor, obstruction removed within 15 minutes, incorrect unit identified, medical situation)..."
+                  className="figma-textarea-box"
+                  style={{
+                    width: '100%',
+                    minHeight: '110px',
+                    lineHeight: '1.45',
+                    fontFamily: 'inherit',
+                    fontSize: '0.85rem'
+                  }}
+                  required
+                />
+                <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: '#64748b', lineHeight: 1.4 }}>
+                  Submitting this appeal places the citation in <strong>Under Appeal</strong> status and pauses overdue escalation while pending HOA board review.
+                </p>
+              </div>
             </div>
-          </div>
+          </main>
 
-          {/* Modal Footer */}
-          <div className="cbm-modal-footer" style={{
-            padding: '14px 24px',
-            background: '#f8fafc',
-            borderTop: '1px solid #e2e8f0',
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '10px'
-          }}>
+          {/* Modal Footer Actions */}
+          <footer className="figma-citation-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
             <button
               type="button"
+              className="vvm-btn secondary"
               onClick={onClose}
               disabled={submitting}
-              style={{
-                padding: '9px 18px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#475569',
-                fontSize: '0.84rem',
-                fontWeight: '600',
-                cursor: submitting ? 'not-allowed' : 'pointer',
-                transition: 'all 0.15s ease'
-              }}
+              style={{ padding: '8px 18px', borderRadius: '6px', fontSize: '13px', fontWeight: 600 }}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
+              className="figma-btn-solid figma-btn-emerald"
               style={{
-                padding: '9px 20px',
-                borderRadius: '8px',
-                border: 'none',
-                background: '#0B2239',
-                color: '#ffffff',
-                fontSize: '0.84rem',
-                fontWeight: '700',
-                cursor: submitting ? 'not-allowed' : 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 2px 4px rgba(11, 34, 57, 0.2)'
+                padding: '9px 22px',
+                borderRadius: '6px',
+                fontSize: '13px',
+                fontWeight: 700,
+                cursor: submitting ? 'not-allowed' : 'pointer'
               }}
             >
-              {submitting ? 'Submitting...' : 'Submit'}
+              {submitting ? 'Submitting Petition...' : 'Submit Official Appeal'}
             </button>
-          </div>
+          </footer>
         </form>
       </div>
     </div>

@@ -143,7 +143,25 @@ function ViolationTable({
                         : '-'}
                     </td>
                     <td>
-                      <span className="vt-type-badge" style={{ backgroundColor: getViolationTypeColor(violation.violationType).bg, color: getViolationTypeColor(violation.violationType).text }}>{violation.violationType || '-'}</span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
+    <span className="vt-type-badge" style={{ backgroundColor: getViolationTypeColor(violation.violationType).bg, color: getViolationTypeColor(violation.violationType).text }}>
+      {violation.violationType || '-'}
+    </span>
+    {!isReport && (
+      <span style={{
+        fontSize: '10.5px',
+        fontWeight: 700,
+        color: Number(violation.offenseCount) === 1 ? '#059669' : Number(violation.offenseCount) === 2 ? '#d97706' : '#dc2626',
+        backgroundColor: Number(violation.offenseCount) === 1 ? '#ecfdf5' : Number(violation.offenseCount) === 2 ? '#fffbeb' : '#fef2f2',
+        border: `1px solid ${Number(violation.offenseCount) === 1 ? '#a7f3d0' : Number(violation.offenseCount) === 2 ? '#fde68a' : '#fecaca'}`,
+        borderRadius: '4px',
+        padding: '1px 5px',
+        letterSpacing: '0.2px'
+      }}>
+        {Number(violation.offenseCount) === 1 ? '1st Offense (Warning)' : Number(violation.offenseCount) === 2 ? '2nd Offense' : Number(violation.offenseCount) >= 3 ? `${violation.offenseCount}rd+ Offense` : '1st Offense'}
+      </span>
+    )}
+  </div>
                     </td>
                     <td>{dateFn(violation.dateIssued || violation.incidentDate)}</td>
                     <td>{violation.dueDate ? dateFn(violation.dueDate) : '-'}</td>

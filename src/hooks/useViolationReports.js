@@ -64,7 +64,7 @@ export function useViolationReports() {
     }
   }, []);
 
-  const reviewReport = async (reportId, action, reviewNotes, penalty) => {
+  const reviewReport = async (reportId, action, reviewNotes, penalty, offenseCount) => {
     try {
       const token = sessionStorage.getItem('jwt_token');
       const endpoint = action === 'approve' ? `/api/violations/reports/${reportId}/approve` : `/api/violations/reports/${reportId}/reject`;
@@ -74,7 +74,7 @@ export function useViolationReports() {
           'Content-Type': 'application/json',
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
-        body: JSON.stringify({ reviewNotes, penalty })
+        body: JSON.stringify({ reviewNotes, penalty, offenseCount })
       });
 
       const data = await response.json();

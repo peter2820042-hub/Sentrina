@@ -244,7 +244,7 @@ router.post('/', validate(violationCreateSchema), async (req, res) => {
   if (!authUser || (authUser.role !== 'admin' && authUser.role !== 'staff')) {
     return res.status(403).json({ error: 'Unauthorized: Only admin and staff can create violations' });
   }
-  const { lotNumber, block, residentName, violationType, description, dateIssued, status, penalty, image } = req.validatedBody;
+  const { lotNumber, block, residentName, violationType, description, dateIssued, status, penalty, offenseCount, image } = req.validatedBody;
 
   try {
     const homeowner = await getHomeownerByLotBlock(lotNumber, block, 'active');
@@ -275,7 +275,7 @@ router.post('/', validate(violationCreateSchema), async (req, res) => {
       [homeowner.id, violationType]
     );
     const priorCount = parseInt(historyResult.rows[0].count, 10) || 0;
-    const currentOffenseCount = priorCount + 1;
+    const currentOffenseCount = (offenseCount !== undefined && offenseCount !== null && parseInt(offenseCount, 10) > 0) ? parseInt(offenseCount, 10) : (priorCount + 1);
 
     let computedPenalty = 0;
     let autoSummonNeeded = false;

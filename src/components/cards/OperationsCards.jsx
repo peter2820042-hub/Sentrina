@@ -175,20 +175,27 @@ export function ViolationsCardGrid({
   onDelete,
   onRestore,
   showRestore = false,
-  headerRight = null
+  headerRight = null,
+  title = null,
+  emptyTitle = null,
+  emptyMessage = null
 }) {
+  const displayTitle = title || (showRestore ? 'Archived Violations' : 'Violations & Reports');
+  const displayEmptyTitle = emptyTitle || (showRestore ? 'No Archived Violations' : 'No Violations Found');
+  const displayEmptyMessage = emptyMessage || (showRestore ? 'There are no archived violations.' : 'There are no violation tickets recorded in this view.');
+
   return (
     <section className="vt-table-section">
       <div className="vt-section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '16px' }}>
-        <h3 className="vt-section-title">{showRestore ? 'Archived Violations' : 'Violations & Reports'}</h3>
+        <h3 className="vt-section-title">{displayTitle}</h3>
         {headerRight && <div className="vt-section-right">{headerRight}</div>}
       </div>
 
       {violations.length === 0 ? (
         <div className="acc-empty-card-container">
           <div className="acc-empty-check">✓</div>
-          <h4 className="acc-empty-title">{showRestore ? 'No Archived Violations' : 'No Violations Found'}</h4>
-          <p className="acc-empty-desc">{showRestore ? 'There are no archived violations.' : 'There are no violation tickets recorded in this view.'}</p>
+          <h4 className="acc-empty-title">{displayEmptyTitle}</h4>
+          <p className="acc-empty-desc">{displayEmptyMessage}</p>
         </div>
       ) : (
         <div className="bv-cards-grid">
@@ -260,8 +267,19 @@ export function ViolationsCardGrid({
                   </div>
 
                   <div className="bv-details-list">
-                    <div className="bv-detail-row">
-                      <span className="bv-detail-lbl">{isReport ? 'Target Unit:' : 'Offense:'}</span>
+                    {!isReport && (
+    <div className="bv-detail-row">
+      <span className="bv-detail-lbl">Offense Tier:</span>
+      <span className="bv-detail-val" style={{
+        fontWeight: 700,
+        color: Number(v.offenseCount) === 1 ? '#059669' : Number(v.offenseCount) === 2 ? '#d97706' : '#dc2626'
+      }}>
+        {Number(v.offenseCount) === 1 ? '1st Offense (Warning)' : Number(v.offenseCount) === 2 ? '2nd Offense' : Number(v.offenseCount) >= 3 ? `${v.offenseCount}rd+ Offense` : '1st Offense'}
+      </span>
+    </div>
+  )}
+  <div className="bv-detail-row">
+    <span className="bv-detail-lbl">{isReport ? 'Target Unit:' : 'Offense:'}</span>
                       <span className="bv-detail-val" style={{ color: '#0B2239', fontWeight: 600 }}>
                         {isReport ? lotInfo : (v.violationType || v.type || 'General')}
                       </span>

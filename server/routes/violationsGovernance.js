@@ -119,6 +119,115 @@ router.post('/report', requireHomeowner, async (req, res) => {
 });
 
 /**
+ * GET /api/violations/reports
+ * Allows Admin and Staff to fetch citizen violation reports with filtering, pagination, and archive support.
+ */
+router.get('/reports', requireAdminOrStaff, async (req, res) => {
+  try {
+    const {
+      page = 1,
+      limit = 100,
+      status,
+      block,
+      lotNumber,
+      type,
+      date,
+      q,
+      is_archived
+    } = req.query;
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, Math.min(200, parseInt(limit, 10) || 100));
+    const offset = (pageNum - 1) * limitNum;
+
+    const conditions = [];
+    const params = [];
+
+    // Archive check
+    if (is_archived === 'true') {
+      conditions.push('deleted_at IS NOT NULL');
+    } else {
+      conditions.push('deleted_at IS NULL');
+    }
+
+    if (status) {
+      params.push(status);
+      conditions.push(`LOWER(status) = LOWER($${params.length})`);
+    }
+
+    if (block) {
+      params.push(block);
+      conditions.push(`block = $${params.length}`);
+    }
+
+    if (lotNumber) {
+      params.push(lotNumber);
+      conditions.push(`lot_number = $${params.length}`);
+    }
+
+    if (type) {
+      params.push(type);
+      conditions.push(`LOWER(violation_type) = LOWER($${params.length})`);
+    }
+
+    if (date) {
+      // Handles YYYY-MM or exact date
+      params.push(`${date}%`);
+      conditions.push(`(CAST(incident_date AS TEXT) LIKE $${params.length} OR TO_CHAR(created_at, 'YYYY-MM') LIKE $${params.length})`);
+    }
+
+    if (q && q.trim()) {
+      params.push(`%${q.trim()}%`);
+      conditions.push(`(
+        resident_name ILIKE $${params.length} OR
+        reference_number ILIKE $${params.length} OR
+        violation_type ILIKE $${params.length} OR
+        description ILIKE $${params.length} OR
+        block ILIKE $${params.length} OR
+        lot_number ILIKE $${params.length}
+      )`);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    // Total count query
+    const countResult = await pool.query(
+      `SELECT COUNT(*)::int AS total FROM violation_reports ${whereClause}`,
+      params
+    );
+    const total = countResult.rows[0]?.total || 0;
+    const totalPages = Math.ceil(total / limitNum) || 1;
+
+    // Fetch reports
+    const dataParams = [...params, limitNum, offset];
+    const dataResult = await pool.query(
+      `SELECT id, reference_number, homeowner_id, lot_number, block, resident_name,
+              violation_type, description, incident_date, status, review_notes,
+              reviewed_by, reviewed_at, created_at, updated_at, deleted_at, image
+       FROM violation_reports
+       ${whereClause}
+       ORDER BY id DESC
+       LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}`,
+      dataParams
+    );
+
+    res.json({
+      success: true,
+      data: dataResult.rows,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        totalPages
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching admin violation reports:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
  * GET /api/violations/my-reports
  * Allows the logged-in homeowner to track all violation reports they filed
  * with real-time status: 'pending' (Under Verification), 'approved', or 'rejected'.
@@ -206,7 +315,7 @@ router.post('/reports/:id/approve', requireAdminOrStaff, async (req, res) => {
       [offender.id, report.violation_type]
     );
     const priorCount = parseInt(historyResult.rows[0].count, 10) || 0;
-    const currentOffenseCount = priorCount + 1;
+    const currentOffenseCount = (req.body.offenseCount !== undefined && req.body.offenseCount !== null && parseInt(req.body.offenseCount, 10) > 0) ? parseInt(req.body.offenseCount, 10) : (priorCount + 1);
 
     // DYNAMIC PENALTY MATRIX LOGIC
     let penalty = 0;

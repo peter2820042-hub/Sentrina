@@ -74,6 +74,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
   } = useViolationReports();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState('citations'); // 'citations' | 'reports'
   const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
@@ -103,7 +104,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
   const [formData, setFormData] = useState({
     lotNumber: '', block: '', residentName: '', violationType: '', description: '',
     status: 'pending', dateIssued: new Date().toISOString().split('T')[0],
-    dueDate: new Date().toISOString().split('T')[0], penalty: '', image: null
+    dueDate: new Date().toISOString().split('T')[0], penalty: '0', offenseCount: 1, image: null
   });
 
   const [submitting, setSubmitting] = useState(false);
@@ -149,7 +150,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
     }));
 
     const formattedReports = (reports || [])
-      .filter(r => (r.status || '').toLowerCase() !== 'approved')
       .map(r => ({
         id: r.id,
         referenceNumber: r.reference_number || `VR-${String(r.id).padStart(2, '0')}`,
@@ -170,29 +170,34 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         rawReport: r
       }));
 
-    // Combine both violations and reports (both for active list and archive list)
-    let combined = [...formattedViolations, ...formattedReports].sort((a, b) => {
+    // Select based on activeTab
+    let currentList = activeTab === 'reports' ? formattedReports : formattedViolations;
+
+    // Apply record status filter if any
+    if (filterRecordStatus) {
+      if (filterRecordStatus === 'pending') {
+        currentList = currentList.filter(item => (item.status || '').toLowerCase() === 'pending');
+      } else if (filterRecordStatus === 'appeals') {
+        currentList = currentList.filter(item => item.status === 'under_appeal' || item.appealStatus === 'pending');
+      } else if (filterRecordStatus === 'warning') {
+        currentList = currentList.filter(item => item.status === 'warning');
+      } else if (filterRecordStatus === 'unpaid') {
+        currentList = currentList.filter(item => item.status === 'unpaid');
+      } else if (filterRecordStatus === 'paid') {
+        currentList = currentList.filter(item => item.status === 'paid' || item.status === 'resolved');
+      } else if (filterRecordStatus === 'approved') {
+        currentList = currentList.filter(item => (item.status || '').toLowerCase() === 'approved');
+      } else if (filterRecordStatus === 'rejected') {
+        currentList = currentList.filter(item => (item.status || '').toLowerCase() === 'rejected');
+      }
+    }
+
+    return currentList.sort((a, b) => {
       const dateA = new Date(a.dateIssued || a.incidentDate || 0).getTime();
       const dateB = new Date(b.dateIssued || b.incidentDate || 0).getTime();
       return dateB - dateA;
     });
-
-    if (filterRecordStatus) {
-      if (filterRecordStatus === 'reports') {
-        combined = combined.filter(item => item.isReport);
-      } else if (filterRecordStatus === 'appeals') {
-        combined = combined.filter(item => item.status === 'under_appeal' || item.appealStatus === 'pending');
-      } else if (filterRecordStatus === 'warning') {
-        combined = combined.filter(item => item.status === 'warning');
-      } else if (filterRecordStatus === 'unpaid') {
-        combined = combined.filter(item => item.status === 'unpaid');
-      } else if (filterRecordStatus === 'paid') {
-        combined = combined.filter(item => item.status === 'paid' || item.status === 'resolved');
-      }
-    }
-
-    return combined;
-  }, [violations, reports, filterRecordStatus]);
+  }, [violations, reports, activeTab, filterRecordStatus]);
 
   const totalUnifiedCount = unifiedList.length;
   const totalUnifiedPages = Math.ceil(totalUnifiedCount / itemsPerPage) || 1;
@@ -288,20 +293,22 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
       return;
     }
     setSubmitting(true);
-    const existingCount = violations.filter(v =>
-      String(v.block) === String(formData.block) &&
-      String(v.lotNumber) === String(formData.lotNumber) &&
-      String(v.violationType) === String(formData.violationType)
-    ).length;
-    const autoPenaltyValue = existingCount === 0 ? 0 : existingCount === 1 ? 500 : 1000;
-    const initialStatus = autoPenaltyValue === 0 ? 'warning' : 'unpaid';
+    const manualPenaltyNum = formData.penalty !== '' && formData.penalty !== null && formData.penalty !== undefined
+      ? parseFloat(formData.penalty)
+      : 0;
+    const initialStatus = manualPenaltyNum === 0 ? 'warning' : 'unpaid';
 
-    const result = await saveViolation({ ...formData, penalty: autoPenaltyValue, status: initialStatus });
+    const result = await saveViolation({
+      ...formData,
+      penalty: manualPenaltyNum,
+      offenseCount: formData.offenseCount || 1,
+      status: initialStatus
+    });
     if (result.success) {
       setFormData({
         lotNumber: '', block: '', residentName: '', violationType: '', description: '',
         status: 'warning', dateIssued: new Date().toISOString().split('T')[0],
-        dueDate: new Date().toISOString().split('T')[0], penalty: '', image: null
+        dueDate: new Date().toISOString().split('T')[0], penalty: '0', offenseCount: 1, image: null
       });
       setCurrentPage(1);
       setRefreshTrigger(prev => prev + 1);
@@ -324,9 +331,9 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
     }
   };
 
-  const handleReviewSubmit = async (reportId, action, reviewNotes, penalty) => {
+  const handleReviewSubmit = async (reportId, action, reviewNotes, penalty, offenseTier) => {
     setReviewLoading(true);
-    const result = await reviewReport(reportId, action, reviewNotes, penalty);
+    const result = await reviewReport(reportId, action, reviewNotes, penalty, offenseTier);
     if (result.success) {
       setShowReviewModal(false);
       setSelectedReport(null);
@@ -513,36 +520,78 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         </div>
       </div>
 
+      {/* Navigation Tabs Bar */}
+      <div className="account-tabs-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <Button
+            active={activeTab === 'citations'}
+            variant={activeTab === 'citations' ? 'primary' : 'secondary'}
+            count={(violations || []).length}
+            onClick={() => {
+              setActiveTab('citations');
+              setFilterRecordStatus('');
+              setCurrentPage(1);
+            }}
+          >
+            Official Citations
+          </Button>
+          <Button
+            active={activeTab === 'reports'}
+            variant={activeTab === 'reports' ? 'primary' : 'secondary'}
+            count={(reports || []).length}
+            alert={violationMetrics.pendingReports > 0}
+            onClick={() => {
+              setActiveTab('reports');
+              setFilterRecordStatus('');
+              setCurrentPage(1);
+            }}
+          >
+            Reported Violations
+          </Button>
+        </div>
+
+        {!isEmbedded && (
+          <div style={{ marginLeft: 'auto' }}>
+            <Button onClick={() => setShowAddModal(true)}>Create Violation</Button>
+          </div>
+        )}
+      </div>
+
       {/* Toggle View: Visual Cards vs Table */}
       <ViewModeToggle
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         showArchive={false}
-        rightActions={
-          !isEmbedded ? (
-            <Button onClick={() => setShowAddModal(true)}>Create Violation</Button>
-          ) : null
-        }
       />
 
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder="Search violations by resident name, lot, reference..."
+        searchPlaceholder={
+          activeTab === 'reports'
+            ? 'Search reported violations by resident name, lot, reference...'
+            : 'Search violations by resident name, lot, reference...'
+        }
         filters={[
           {
-            label: 'Governance Status',
+            label: activeTab === 'reports' ? 'Report Status' : 'Citation Status',
             type: 'select',
             value: filterRecordStatus,
             onChange: setFilterRecordStatus,
-            options: [
-              { label: 'All Statuses & Types', value: '' },
-              { label: 'Pending Citizen Reports', value: 'reports' },
-              { label: 'Under Appeal / Summons', value: 'appeals' },
-              { label: 'Warnings Only', value: 'warning' },
-              { label: 'Unpaid Citations', value: 'unpaid' },
-              { label: 'Paid / Resolved', value: 'paid' }
-            ]
+            options: activeTab === 'reports'
+              ? [
+                  { label: 'All Report Statuses', value: '' },
+                  { label: 'Pending Verification', value: 'pending' },
+                  { label: 'Approved / Actioned', value: 'approved' },
+                  { label: 'Dismissed / Rejected', value: 'rejected' }
+                ]
+              : [
+                  { label: 'All Citations & Statuses', value: '' },
+                  { label: 'Warnings Only', value: 'warning' },
+                  { label: 'Under Appeal / Summons', value: 'appeals' },
+                  { label: 'Unpaid Citations', value: 'unpaid' },
+                  { label: 'Paid / Resolved', value: 'paid' }
+                ]
           },
           {
             label: 'Violation Type',
@@ -596,6 +645,21 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
           onDelete={handleDeleteItem}
           onRestore={handleRestoreViolation}
           showRestore={activeArchiveMode}
+          title={
+            activeArchiveMode
+              ? (activeTab === 'reports' ? "Archived Citizen Reports" : "Archived Citations")
+              : (activeTab === 'reports' ? "Citizen Reported Violations" : "Official Citations & Warnings")
+          }
+          emptyTitle={
+            activeArchiveMode
+              ? (activeTab === 'reports' ? "No Archived Reports" : "No Archived Citations")
+              : (activeTab === 'reports' ? "No Reported Violations" : "No Violations Found")
+          }
+          emptyMessage={
+            activeArchiveMode
+              ? (activeTab === 'reports' ? "There are no archived reports." : "There are no archived citations.")
+              : (activeTab === 'reports' ? "There are no homeowner reported violations matching your filters." : "There are no violations or citations matching your filters.")
+          }
           headerRight={
             <Button
               size="sm"
@@ -619,9 +683,21 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         onRestore={handleRestoreViolation}
         showDelete={true}
         showRestore={activeArchiveMode}
-        title={activeArchiveMode ? "Archived Violations" : "Violations & Reports"}
-        emptyTitle={activeArchiveMode ? "No Archived Violations" : "No Violations Found"}
-        emptyMessage={activeArchiveMode ? "There are no archived violations." : "There are no violations or reports matching your filters."}
+        title={
+          activeArchiveMode
+            ? (activeTab === 'reports' ? "Archived Citizen Reports" : "Archived Citations")
+            : (activeTab === 'reports' ? "Citizen Reported Violations" : "Official Citations & Warnings")
+        }
+        emptyTitle={
+          activeArchiveMode
+            ? (activeTab === 'reports' ? "No Archived Reports" : "No Archived Citations")
+            : (activeTab === 'reports' ? "No Reported Violations" : "No Violations Found")
+        }
+        emptyMessage={
+          activeArchiveMode
+            ? (activeTab === 'reports' ? "There are no archived reports." : "There are no archived citations.")
+            : (activeTab === 'reports' ? "There are no homeowner reported violations matching your filters." : "There are no violations or citations matching your filters.")
+        }
         headerRight={
           <Button
             size="sm"
@@ -691,6 +767,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         show={showReviewModal}
         report={selectedReport}
         loading={reviewLoading}
+        violationsHistory={violations}
         onClose={() => {
           setShowReviewModal(false);
           setSelectedReport(null);
@@ -750,7 +827,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         filteredResidents={filteredResidents}
         violationTypes={violationTypes}
         editingViolation={showEditModal ? selectedViolation : null}
-        autoPenalty={autoPenalty}
+        violationsHistory={violations}
         submitText={showEditModal ? "Save Changes" : "Create"}
       />
 
