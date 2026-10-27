@@ -454,12 +454,10 @@ function Dashboard({ user }) {
             ) : (
               notices.map((notice) => {
                 const isUnread = (notice.status || '').toLowerCase() === 'unread';
-                const dateStr = notice.created_at || notice.createdAt
-                  ? new Date(notice.created_at || notice.createdAt).toLocaleDateString('en-PH', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric'
-                    })
+                const rawDate = notice.created_at || notice.createdAt;
+                const dateObj = rawDate ? new Date(rawDate) : null;
+                const dateStr = dateObj
+                  ? dateObj.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) + ' • ' + dateObj.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })
                   : '';
 
                 const handleNoticeClick = async () => {
@@ -488,7 +486,7 @@ function Dashboard({ user }) {
                     }}
                     title="Click to view notice details"
                   >
-                    {isUnread && <span className="alert-dot" />}
+                    {/* bullet removed */}
                     <div className="alert-content">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                         <span className="alert-title" style={{ fontWeight: 700, color: '#0f172a' }}>{notice.title || 'HOA Notice'}</span>
@@ -533,14 +531,17 @@ function Dashboard({ user }) {
                   {selectedNoticeModal.title || 'Community Notice'}
                 </h2>
                 <p className="sn-modal-subtitle" style={{ fontSize: '0.82rem', color: '#64748B' }}>
-                  {selectedNoticeModal.created_at || selectedNoticeModal.createdAt
-                    ? new Date(selectedNoticeModal.created_at || selectedNoticeModal.createdAt).toLocaleDateString('en-PH', {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric'
-                      })
-                    : 'Recent Notice'}
+                  {(() => {
+                    const raw = selectedNoticeModal.created_at || selectedNoticeModal.createdAt;
+                    if (!raw) return 'Recent Notice';
+                    const d = new Date(raw);
+                    return d.toLocaleDateString('en-PH', {
+                      weekday: 'long',
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric'
+                    }) + ' at ' + d.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+                  })()}
                 </p>
                 <button
                   type="button"
