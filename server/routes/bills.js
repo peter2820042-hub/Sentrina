@@ -30,7 +30,9 @@ const mapBill = (b) => ({
   status: String(b.status || '').toLowerCase() === 'pending' ? 'unpaid' : (b.status || 'unpaid'),
   datePaid: b.date_paid || null,
   paymentMethod: b.payment_method || null,
-  amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null
+  amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null,
+  createdAt: b.created_at || b.date_issued,
+  updatedAt: b.updated_at || b.created_at || b.date_issued
 });
 
 const mapBillSummary = (b) => ({
@@ -48,6 +50,8 @@ const mapBillSummary = (b) => ({
   status: String(b.status || '').toLowerCase() === 'pending' ? 'unpaid' : (b.status || 'unpaid'),
   paidDate: b.date_paid || null,
   paymentMethod: b.payment_method || null,
+  createdAt: b.created_at || b.date_issued,
+  updatedAt: b.updated_at || b.created_at || b.date_issued,
   amountPaid: b.amount_paid ? parseFloat(b.amount_paid) : null
 });
 
@@ -613,8 +617,8 @@ router.post('/', requireAdminOrStaff, validate(billCreateSchema), async (req, re
     }
 
     const result = await pool.query(
-      `INSERT INTO bills (homeowner_id, bill_type, billing_period, amount, date_issued, due_date, status)
-       VALUES ($1, $2, $3, $4, COALESCE($5::date, CURRENT_DATE), $6, $7) RETURNING *`,
+      `INSERT INTO bills (homeowner_id, bill_type, billing_period, amount, date_issued, due_date, status, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, COALESCE($5::date, CURRENT_DATE), $6, $7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) RETURNING *`,
        [homeowner.id, normalizedBillType, billingPeriodValue, amount, dateIssuedValue, dueDateValue, status || 'unpaid']
     );
 
@@ -718,7 +722,7 @@ router.post('/generate-dues', requireAdminOrStaff, validate(generateDuesSchema),
           );
         }
         const batchSql = `
-          INSERT INTO bills (homeowner_id, bill_type, billing_period, amount, date_issued, due_date, status, generation_key)
+          INSERT INTO bills (homeowner_id, bill_type, billing_period, amount, date_issued, due_date, status, generation_key, created_at, updated_at)
           VALUES ${values.join(', ')}
           RETURNING id, homeowner_id, bill_type, billing_period, amount, due_date
         `;

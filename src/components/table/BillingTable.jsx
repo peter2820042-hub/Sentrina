@@ -1,3 +1,4 @@
+import { formatFullTimestamp } from '../../utils/dateUtils';
 import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
@@ -85,7 +86,7 @@ function BillingTable({
             <h3 className="vt-section-title">{title}</h3>
           </div>
         )}
-        <div className="vt-table-container">
+        <div className="vt-table-container vt-no-scroll">
           <div className="vt-error-state">
             <p>{error}</p>
             <button className="vt-retry-btn" onClick={() => window.location.reload()}>Retry</button>
@@ -103,7 +104,7 @@ function BillingTable({
           {headerRight && <div className="vt-section-right">{headerRight}</div>}
         </div>
       )}
-      <div className="vt-table-container vt-desktop-only">
+      <div className="vt-table-container vt-no-scroll vt-desktop-only">
         <table className="vt-table">
           {!loading && paginatedData.length > 0 && (
           <thead>
@@ -160,7 +161,10 @@ function BillingTable({
                   <td>
                     <span className="vt-type-badge" style={{ backgroundColor: getBillTypeColor(bill.billType).bg, color: getBillTypeColor(bill.billType).text }}>{bill.billType || '-'}</span>
                   </td>
-                  <td>{dateFn(bill.dueDate)}</td>
+                  <td>
+                    <div style={{ fontSize: "12.5px", fontWeight: 700, color: "#0f172a" }}>{dateFn(bill.dueDate)}</div>
+                    <div style={{ fontSize: "10.5px", color: "#64748b" }}>Issued: {formatFullTimestamp(bill.createdAt || bill.dateIssued)}</div>
+                  </td>
                   <td className="vt-amount">
                     {money(bill.grandTotal !== undefined ? bill.grandTotal : (Number(bill.amount || 0) + Number(bill.penaltyAmount || 0)))}
                     {Number(bill.penaltyAmount || 0) > 0 && (bill.status || '').toLowerCase() !== 'paid' && (

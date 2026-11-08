@@ -1,3 +1,4 @@
+import { formatFullTimestamp } from '../../utils/dateUtils';
 import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
@@ -50,7 +51,7 @@ function ViolationTable({
             <h3 className="vt-section-title">{title}</h3>
           </div>
         )}
-        <div className="vt-table-container">
+        <div className="vt-table-container vt-no-scroll">
           <div className="vt-error-state">
             <p>{error}</p>
             <button className="vt-retry-btn" onClick={() => window.location.reload()}>Retry</button>
@@ -68,7 +69,7 @@ function ViolationTable({
           {headerRight && <div className="vt-section-right">{headerRight}</div>}
         </div>
       )}
-      <div className="vt-table-container vt-desktop-only">
+      <div className="vt-table-container vt-no-scroll vt-desktop-only">
         <table className="vt-table">
           {!loading && violations.length > 0 && (
             <thead>
@@ -163,7 +164,9 @@ function ViolationTable({
     )}
   </div>
                     </td>
-                    <td>{dateFn(violation.dateIssued || violation.incidentDate)}</td>
+                    <td>
+                    <div style={{ fontSize: "12px", fontWeight: 600 }}>{formatFullTimestamp(violation.createdAt || violation.dateIssued || violation.incidentDate)}</div>
+                  </td>
                     <td>{violation.dueDate ? dateFn(violation.dueDate) : '-'}</td>
                     <td>
                       {(() => {

@@ -234,9 +234,36 @@ export function ViewModeToggle({
   isArchive = false,
   onToggleArchive,
   rightActions = null,
+  className = '',
+  style = {},
 }) {
   return (
-    <div className="acc-view-toggle-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px' }}>
+    <div
+      className={`acc-view-toggle-bar ${className}`.trim()}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', ...style }}
+    >
+      {onViewModeChange && (
+        <div className="acc-view-mode-tabs" role="tablist" aria-label="Display mode">
+          <button
+            type="button"
+            className={`acc-view-mode-tab ${viewMode === 'grid' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={viewMode === 'grid'}
+            onClick={() => onViewModeChange('grid')}
+          >
+            Cards
+          </button>
+          <button
+            type="button"
+            className={`acc-view-mode-tab ${viewMode === 'table' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={viewMode === 'table'}
+            onClick={() => onViewModeChange('table')}
+          >
+            Table
+          </button>
+        </div>
+      )}
       {rightActions && (
         <div className="acc-view-mode-btns" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {rightActions}

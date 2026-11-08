@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
 import Button, { ViewModeToggle } from '../../components/buttons/Button';
-import NotifyUnpaidButton from '../buttons/NotifyUnpaidButton';
 import CreateBillModal from '../../components/modals/CreateBillModal';
 import BillingTable from '../../components/table/BillingTable';
 import SearchFilter from '../../components/shared/SearchFilter';
@@ -696,7 +695,6 @@ function BillingPage({ user, role }) {
              <Button variant="secondary" onClick={handleExportCsv}>
                Export CSV
              </Button>
-             <NotifyUnpaidButton onCompleted={fetchBills} />
              {(isAdmin || role === 'staff') && (
                <>
                  <Button variant="secondary" onClick={openAddBillModal}>

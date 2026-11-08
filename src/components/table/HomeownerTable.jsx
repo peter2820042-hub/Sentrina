@@ -1,3 +1,4 @@
+import { formatFullTimestamp } from '../../utils/dateUtils';
 import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
@@ -61,7 +62,7 @@ function HomeownerTable({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={showContactColumns ? 6 : 4} className="vt-loading-cell">
+                <td colSpan={showContactColumns ? 7 : 5} className="vt-loading-cell">
                   <div className="vt-loading-state">
                     <div className="vt-spinner"></div>
                     <span>Loading homeowners...</span>
@@ -106,6 +107,7 @@ function HomeownerTable({
                       : '-'}
                   </td>
                   <td>{resident.propertyOwnershipType || '-'}</td>
+                  <td style={{ fontSize: "11.5px", color: "#475569" }}>{formatFullTimestamp(resident.createdAt || resident.created_at || resident.dateRegistered)}</td>
                   {showContactColumns && <><td>{resident.email || '-'}</td><td>{resident.phone || '-'}</td></>}
                   <td className="vt-resident-tbl-actions">
                     <Button

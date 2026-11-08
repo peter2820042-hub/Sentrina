@@ -1,0 +1,643 @@
+/* ==========================================================================
+   SENTRINA MASTER MOBILE RESPONSIVENESS SYSTEM (mobile.css)
+   Figma-grade mobile UX & ergonomics across Admin, Staff, & Homeowner portals.
+   No background blur, high density, accessible tap targets (44px min),
+   fluid modals, bottom safe areas, responsive forms, and clean card stacks.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Universal Mobile Form Factors, Smooth Touch & Viewport Resets
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  :root {
+    --mobile-header-height: 60px;
+    --mobile-padding: 12px;
+  }
+
+  html,
+  body {
+    overflow-x: hidden !important;
+    width: 100% !important;
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+
+  /* Prevent body elastic pull from breaking viewport headers */
+  .user-container,
+  .admin-container,
+  .staff-container {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-height: 100dvh !important;
+    height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  .staff-container.browser-scroll-layout {
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .app-viewport-wrapper {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    height: 100dvh !important;
+  }
+
+  .browser-scroll-layout .app-viewport-wrapper {
+    height: auto !important;
+    min-height: 100dvh !important;
+    overflow: visible !important;
+  }
+
+  .main-content,
+  .admin-content,
+  .staff-content,
+  .app-scroll-content {
+    padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 16px)) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .browser-scroll-layout .staff-content.app-scroll-content {
+    flex: 1 0 auto !important;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    min-height: auto !important;
+  }
+
+  .adm-reports-container,
+  .adm-dashboard-container,
+  .page-layout-container,
+  .admin-page-container,
+  .page-container,
+  .use-dashboard-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Accessible Minimum Tap Targets for Touch Devices (Fitts's Law) */
+  button,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-warning,
+  .btn-success,
+  .action-btn,
+  .exp-btn,
+  .sf-select,
+  .sf-date-input,
+  .sf-search-input {
+    min-height: 42px;
+    font-size: 13px !important;
+  }
+
+  /* Form control font-size >= 16px to prevent iOS Safari auto-zoom on focus */
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="date"],
+  input[type="tel"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Master Header & Navigation Ergonomics on Mobile
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .header {
+    height: var(--mobile-header-height, 60px) !important;
+    padding: 0 12px !important;
+  }
+
+  .header-left {
+    gap: 8px !important;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .page-name {
+    font-size: 1.1rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .page-subtitle {
+    display: none !important;
+  }
+
+  .sidebar-toggle-btn {
+    width: 38px !important;
+    height: 38px !important;
+    flex: 0 0 38px !important;
+  }
+
+  .header-icon-actions {
+    gap: 6px !important;
+    flex-shrink: 0;
+  }
+
+  .header-icon-btn {
+    width: 38px !important;
+    height: 38px !important;
+  }
+
+  .user-info-text {
+    display: none !important;
+  }
+
+  .notification-dropdown-menu {
+    position: fixed !important;
+    top: calc(var(--mobile-header-height, 60px) + 6px) !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22) !important;
+    max-height: calc(100dvh - 80px) !important;
+  }
+
+  .profile-dropdown-menu {
+    position: fixed !important;
+    top: calc(var(--mobile-header-height, 60px) + 6px) !important;
+    right: 10px !important;
+    width: min(240px, calc(100vw - 20px)) !important;
+    border-radius: 12px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. Search & Filter Bar Full-Width Stacking
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .sf-container {
+    padding: 10px !important;
+    border-radius: 10px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .sf-filter-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .sf-search-item {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: none !important;
+  }
+
+  .sf-filters-group {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  .sf-filter-item,
+  .sf-select,
+  .sf-date-input,
+  .sf-clear-btn {
+    width: 100% !important;
+  }
+
+  .sf-clear-item {
+    margin-left: 0 !important;
+    width: 100% !important;
+  }
+
+  .sf-clear-btn {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Universal Action Toolbars & Tab Rows
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .account-tabs-row,
+  .acc-view-toggle-bar,
+  .vt-section-header,
+  .account-top-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .account-tabs {
+    display: flex !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    gap: 6px !important;
+  }
+
+  .account-tab {
+    flex: 1 0 auto !important;
+    text-align: center !important;
+    padding: 8px 14px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+
+  .account-actions,
+  .account-top-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 8px !important;
+    margin-left: 0 !important;
+  }
+
+  .account-action-btn,
+  .exp-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+
+  .acc-view-mode-btns {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: space-between !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. Card Grids Stacking (Operations, Accounts, Bills, Violations)
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .bv-cards-grid,
+  .acc-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .bv-card,
+  .acc-profile-card {
+    padding: 14px 14px 12px 14px !important;
+    border-radius: 12px !important;
+  }
+
+  .bv-card-footer,
+  .acc-card-footer {
+    padding-top: 10px !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+  }
+
+  .bv-card-footer button,
+  .acc-card-footer button {
+    flex: 1 1 calc(50% - 6px) !important;
+    justify-content: center !important;
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. Universal Modern Mobile Modals (Bottom Sheet / Fluid Mobile Dialog)
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .cbm-modal-overlay,
+  .av-modal-overlay,
+  .crvm-modal-overlay,
+  .ah-modal-overlay,
+  .as-modal-overlay,
+  .figma-citation-overlay,
+  .modal-overlay,
+  .dialog-overlay {
+    padding: 0 !important;
+    align-items: flex-end !important;
+  }
+
+  .cbm-modal,
+  .av-modal,
+  .crvm-modal,
+  .ah-modal,
+  .as-modal,
+  .figma-citation-card,
+  .modal-content,
+  .dialog-content {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: 90dvh !important;
+    height: auto !important;
+    border-radius: 18px 18px 0 0 !important;
+    margin: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    animation: ent-slideUpMobile 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+
+  @keyframes ent-slideUpMobile {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .cbm-form-grid,
+  .cbm-grid-2col,
+  .ah-form-grid,
+  .as-form-grid,
+  .crvm-form-grid,
+  .figma-grid-2x2,
+  .solid-form-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .cbm-modal-body,
+  .ah-modal-body,
+  .as-modal-body,
+  .crvm-modal-body,
+  .figma-citation-body,
+  .solid-form-container {
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 12px)) 16px !important;
+    max-height: calc(90dvh - 130px) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cbm-modal-actions,
+  .ah-modal-actions,
+  .as-modal-actions,
+  .crvm-modal-actions,
+  .figma-citation-footer {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 8px)) 16px !important;
+    flex-direction: column-reverse !important;
+    gap: 8px !important;
+  }
+
+  .cbm-modal-actions button,
+  .ah-modal-actions button,
+  .as-modal-actions button,
+  .crvm-modal-actions button,
+  .figma-citation-footer button {
+    width: 100% !important;
+    justify-content: center !important;
+    min-height: 44px !important;
+  }
+
+  .figma-split-evidence {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. Homeowner Portal Mobile Dashboard & Notices
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .use-dashboard-header {
+    padding: 16px 14px !important;
+    border-radius: 14px !important;
+    gap: 12px !important;
+  }
+
+  .use-dashboard-title {
+    font-size: 20px !important;
+  }
+
+  .use-dashboard-desc {
+    font-size: 12px !important;
+  }
+
+  .hd-dashboard-panel {
+    padding: 14px !important;
+    border-radius: 14px !important;
+  }
+
+  .hd-panel-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+  }
+
+  .hd-clickable-notice {
+    padding: 12px 10px !important;
+  }
+
+  .alert-content .alert-title {
+    font-size: 13px !important;
+  }
+
+  .alert-content .alert-msg {
+    font-size: 12px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. Mobile Pagination Controls
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .vt-pagination {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 12px 8px !important;
+  }
+
+  .vt-pagination-info {
+    font-size: 12px !important;
+  }
+
+  .vt-pagination-controls {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .vt-pagination-btn,
+  .vt-pagination-page {
+    min-height: 38px !important;
+    min-width: 38px !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   9. Graph & Charts Mobile Responsiveness (Guaranteed Visibility & Sizing)
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .adm-charts-section {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    margin-top: 16px !important;
+  }
+
+  .hd-bottom-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    margin-top: 16px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .adm-chart-card {
+    padding: 16px 14px !important;
+    border-radius: 14px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .adm-chart-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .adm-chart-header h3 {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+  }
+
+  .adm-chart-tab-header {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px !important;
+  }
+
+  .adm-chart-tabs-pill {
+    width: 100% !important;
+    display: flex !important;
+  }
+
+  .adm-chart-tab-btn {
+    flex: 1 !important;
+    text-align: center !important;
+    padding: 7px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Donut / Pie Chart Layout Reordering for Mobile Screens */
+  .adm-donut-body {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 16px !important;
+    margin-top: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  /* CRITICAL: Explicit pixel width and height on mobile so SVG never collapses to 0 */
+  .adm-pie-chart-container,
+  .adm-donut-body .adm-pie-chart-container {
+    width: 100% !important;
+    min-width: 220px !important;
+    height: 220px !important;
+    min-height: 220px !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    position: relative !important;
+    margin: 0 auto !important;
+  }
+
+  .adm-donut-legend-right,
+  .adm-donut-legend-left {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 10px 12px !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  .adm-donut-total {
+    font-size: 22px !important;
+  }
+
+  .adm-donut-label {
+    font-size: 11px !important;
+  }
+
+  /* Line & Bar Chart Containers: Guaranteed Height */
+  .adm-line-chart-container,
+  .adm-bar-chart-container {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 210px !important;
+    min-height: 210px !important;
+    padding: 0 !important;
+    position: relative !important;
+  }
+
+  .hd-payment-chart {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 200px !important;
+    min-height: 200px !important;
+    position: relative !important;
+  }
+
+  .adm-chart-legend,
+  .hd-chart-legend {
+    justify-content: center !important;
+    gap: 8px 12px !important;
+    margin-top: 10px !important;
+  }
+
+  .adm-legend-item,
+  .hd-chart-legend-item {
+    font-size: 11px !important;
+  }
+
+  /* CRITICAL: Force Recharts ResponsiveContainer to fill the parent container */
+  .recharts-responsive-container {
+    width: 100% !important;
+    min-width: 100% !important;
+    height: 100% !important;
+    min-height: 190px !important;
+    display: block !important;
+  }
+
+  .recharts-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+  }
+
+  .recharts-surface {
+    overflow: visible !important;
+    width: 100% !important;
+  }
+
+  /* Compact touch tooltip */
+  .recharts-default-tooltip {
+    border-radius: 8px !important;
+    padding: 6px 10px !important;
+    font-size: 11.5px !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.15) !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+}

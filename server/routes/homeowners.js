@@ -34,7 +34,8 @@ const mapHomeowner = (r) => ({
   phone: r.phone,
   role: r.role,
   status: r.status,
-  dateRegistered: r.date_registered,
+  dateRegistered: r.date_registered || r.created_at,
+  createdAt: r.created_at || r.date_registered,
   totalOccupants: parseInt(r.total_occupants ?? r.total_members ?? 1, 10) || 1,
   seniorCount: parseInt(r.senior_count_calc ?? r.senior_count ?? 0, 10) || 0,
   pwdCount: parseInt(r.pwd_count_calc ?? r.pwd_count ?? 0, 10) || 0,
@@ -193,8 +194,8 @@ router.post('/', requireAdminOrStaff, async (req, res) => {
     const hashedPassword = await bcrypt.hash(finalPassword, 10);
 
     const result = await pool.query(
-      `INSERT INTO homeowners (username, password_hash, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, must_change_password, role, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE, 'homeowner', 'active')
+      `INSERT INTO homeowners (username, password_hash, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, must_change_password, role, status, date_registered, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE, 'homeowner', 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
        RETURNING id, username, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, status`,
       [finalUsername.trim(), hashedPassword, finalFirstName, finalLastName, finalFullName, lot_number || null, block || null, email || null, cleanPhone || null, ownershipType]
     );

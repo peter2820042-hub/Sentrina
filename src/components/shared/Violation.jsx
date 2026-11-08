@@ -550,19 +550,17 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
           </Button>
         </div>
 
-        {!isEmbedded && (
-          <div style={{ marginLeft: 'auto' }}>
+        <ViewModeToggle
+          className="violation-header-view-toggle"
+          style={{ flex: 1, marginBottom: 0 }}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          showArchive={false}
+          rightActions={!isEmbedded && (
             <Button onClick={() => setShowAddModal(true)}>Create Violation</Button>
-          </div>
-        )}
+          )}
+        />
       </div>
-
-      {/* Toggle View: Visual Cards vs Table */}
-      <ViewModeToggle
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        showArchive={false}
-      />
 
       <SearchFilter
         searchQuery={searchQuery}

@@ -1,3 +1,4 @@
+import { formatFullTimestamp } from '../../utils/dateUtils';
 import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
@@ -46,6 +47,7 @@ function StaffTable({
                 <th>Username</th>
                 <th>Role</th>
                 {showPositionColumn && <th>Position</th>}
+                <th>Created Timestamp</th>
                 {showEmailColumn && <th>Email</th>}
                 <th>Actions</th>
               </tr>
@@ -54,7 +56,7 @@ function StaffTable({
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={(showPositionColumn ? 1 : 0) + (showEmailColumn ? 1 : 0) + 3} className="vt-loading-cell">
+                  <td colSpan={(showPositionColumn ? 1 : 0) + (showEmailColumn ? 1 : 0) + 4} className="vt-loading-cell">
                   <div className="vt-loading-state">
                     <div className="vt-spinner"></div>
                     <span>Loading accounts...</span>
@@ -63,7 +65,7 @@ function StaffTable({
               </tr>
               ) : accounts.length === 0 ? (
                 <tr>
-                  <td colSpan={(showPositionColumn ? 1 : 0) + (showEmailColumn ? 1 : 0) + 3} className="vt-empty-row">
+                  <td colSpan={(showPositionColumn ? 1 : 0) + (showEmailColumn ? 1 : 0) + 4} className="vt-empty-row">
                   <div className="vt-empty-state-in-table">
                     <div className="vt-empty-check-icon">✓</div>
                     <div className="vt-empty-text">
@@ -83,6 +85,7 @@ function StaffTable({
                      </span>
                    </td>
                    {showPositionColumn && <td>{account.position || '-'}</td>}
+                    <td>{formatFullTimestamp(account.createdAt || account.created_at)}</td>
                    {showEmailColumn && <td>{account.email || '-'}</td>}
                    <td>
                     <Button

@@ -1101,6 +1101,21 @@ td.vt-resident-tbl-actions {
   .vt-pagination-controls { flex-wrap: wrap; justify-content: center; gap: 6px; }
 }
 
+.vt-table-container.vt-no-scroll {
+  overflow: visible;
+  max-height: none;
+}
+
+.vt-no-scroll .vt-table thead {
+  position: static;
+}
+
+@media (max-width: 768px) {
+  .vt-table-container.vt-no-scroll {
+    overflow: visible !important;
+    max-height: none;
+  }
+}
 
 
 /* UX audit: minimum 44px touch targets on mobile (Fitts's Law) */

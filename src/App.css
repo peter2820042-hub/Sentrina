@@ -54,6 +54,13 @@ input {
   overflow: hidden;
 }
 
+.staff-container.browser-scroll-layout {
+  height: auto;
+  min-height: 100vh;
+  max-height: none;
+  overflow: visible;
+}
+
 /* App viewport wrapper (Header + Scrollable Page Body) */
 .app-viewport-wrapper {
   flex: 1;
@@ -63,6 +70,12 @@ input {
   min-width: 0;
   overflow: hidden;
   background-color: #f8fafc;
+}
+
+.browser-scroll-layout .app-viewport-wrapper {
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
 }
 
 /* Main content area (Scrollable Page Body) */
@@ -78,6 +91,14 @@ input {
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 transparent;
   min-width: 0;
+  min-height: 0;
+}
+
+.browser-scroll-layout .staff-content.app-scroll-content {
+  flex: 1 0 auto;
+  overflow-x: clip;
+  overflow-y: visible;
+  min-height: auto;
 }
 
 .main-content::-webkit-scrollbar,

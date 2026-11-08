@@ -245,6 +245,49 @@
   border: 1px solid #fecaca !important;
 }
 
+.acc-view-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.acc-view-mode-tab {
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.acc-view-mode-tab:hover {
+  background: #f1f5f9;
+  color: #0b2239;
+}
+
+.acc-view-mode-tab.active {
+  background: #0b2239;
+  color: #ffffff;
+}
+
+.acc-view-mode-tab:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.acc-view-toggle-bar.violation-header-view-toggle {
+  margin-bottom: 0;
+}
+
 .table-actions-container {
   display: inline-flex !important;
   flex-direction: row;
@@ -352,6 +395,31 @@
 
 /* Mobile responsive button sizes */
 @media (max-width: 768px) {
+  .acc-view-mode-tabs {
+    width: 100%;
+  }
+
+  .acc-view-mode-tab {
+    flex: 1;
+    min-height: 42px;
+  }
+
+  .acc-view-toggle-bar.violation-header-view-toggle {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex-wrap: wrap;
+  }
+
+  .violation-header-view-toggle .acc-view-mode-tabs {
+    width: auto;
+  }
+
+  .violation-header-view-toggle .acc-view-mode-btns {
+    width: auto;
+    flex-direction: row !important;
+  }
+
   .btn-primary,
   .btn-secondary,
   .btn-danger,

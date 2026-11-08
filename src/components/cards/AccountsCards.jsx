@@ -1,3 +1,4 @@
+import { formatFullTimestamp } from '../../utils/dateUtils';
 import React, { useState, useMemo } from 'react';
 import './AccountsCards.css';
 import Button from '../buttons/Button';
@@ -143,6 +144,12 @@ export function HomeownerCardGrid({
                       <span className="acc-detail-val">{resident.phone}</span>
                     </div>
                   )}
+                  <div className="acc-detail-item">
+                    <span className="acc-detail-label">Registered:</span>
+                    <span className="acc-detail-val" style={{ fontSize: '11px', color: '#64748b' }}>
+                      {formatFullTimestamp(resident.createdAt || resident.created_at || resident.dateRegistered)}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="acc-card-footer" onClick={(e) => e.stopPropagation()}>
@@ -249,6 +256,12 @@ export function StaffCardGrid({
                       <span className="acc-detail-val" style={{ fontSize: '11.5px' }}>{staff.email}</span>
                     </div>
                   )}
+                  <div className="acc-detail-item">
+                    <span className="acc-detail-label">Created At:</span>
+                    <span className="acc-detail-val" style={{ fontSize: '11px', color: '#64748b' }}>
+                      {formatFullTimestamp(staff.createdAt || staff.created_at)}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="acc-card-footer">

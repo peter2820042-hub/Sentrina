@@ -39,7 +39,7 @@ function Admin({ user, onLogout }) {
   const { title, subtitle } = getPageMeta();
 
   return (
-    <div className="staff-container">
+    <div className="staff-container browser-scroll-layout">
       {sidebarOpen && (
         <div 
           className="sidebar-backdrop open" 

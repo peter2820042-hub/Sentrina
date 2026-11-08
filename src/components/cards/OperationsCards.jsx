@@ -1,3 +1,4 @@
+import { formatFullTimestamp } from '../../utils/dateUtils';
 import React from 'react';
 import './OperationsCards.css';
 import Button from '../buttons/Button';
@@ -123,6 +124,12 @@ export function BillsCardGrid({
                           }
                           return p;
                         })()}
+                      </span>
+                    </div>
+                    <div className="bv-detail-row">
+                      <span className="bv-detail-lbl">Issued Timestamp:</span>
+                      <span className="bv-detail-val" style={{ fontSize: '11px', color: '#475569' }}>
+                        {formatFullTimestamp(bill.createdAt || bill.dateIssued)}
                       </span>
                     </div>
                     <div className="bv-detail-row">
@@ -285,8 +292,10 @@ export function ViolationsCardGrid({
                       </span>
                     </div>
                     <div className="bv-detail-row">
-                      <span className="bv-detail-lbl">Incident Date:</span>
-                      <span className="bv-detail-val">{v.dateOfIncident || v.incidentDate || v.dateIssued || v.date || '-'}</span>
+                      <span className="bv-detail-lbl">Record Timestamp:</span>
+                      <span className="bv-detail-val" style={{ fontSize: '11px', color: '#475569' }}>
+                        {formatFullTimestamp(v.createdAt || v.dateIssued || v.incidentDate || v.dateOfIncident)}
+                      </span>
                     </div>
                     {v.rawReport?.review_notes && (
                       <div className="bv-detail-row" style={{ alignItems: 'flex-start', flexDirection: 'column', gap: '2px', background: '#fffbeb', padding: '6px 8px', borderRadius: '6px', border: '1px solid #fde68a', marginTop: '4px' }}>

@@ -28,6 +28,8 @@ const mapViolation = (v) => ({
   fine: v.penalty,
   penalty: v.penalty,
   image: v.image || null,
+  createdAt: v.created_at || v.date_issued,
+  updatedAt: v.updated_at || v.created_at || v.date_issued,
   category: v.category || 'Minor',
   offenseCount: v.offense_count || 1,
   appealDeadline: v.appeal_deadline,
@@ -302,8 +304,8 @@ router.post('/', validate(violationCreateSchema), async (req, res) => {
     const computedStatus = status || (penaltyAmount === 0 ? 'warning' : 'unpaid');
 
     const result = await pool.query(
-      `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty, image, category, offense_count, appeal_deadline)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+      `INSERT INTO violations (homeowner_id, violation_type, description, date_issued, due_date, status, penalty, image, category, offense_count, appeal_deadline, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) RETURNING *`,
       [homeowner.id, violationType, description, dateIssued, dueDate, computedStatus, penaltyAmount, image || null, category, currentOffenseCount, appealDeadline]
     );
 
