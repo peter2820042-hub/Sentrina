@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
+import DataEmptyState from '../shared/DataEmptyState';
 
 /**
  * UnifiedTable - Isang modular at re-usable table component para sa buong Sentrina System
@@ -86,16 +87,15 @@ export default function UnifiedTable({
             </tr>
           </thead>
           <tbody>
-            {paginatedData.length === 0 ? (
+            {loading || paginatedData.length === 0 ? (
               <tr>
                 <td colSpan={columns.length} className="vt-empty-row">
-                  <div className="vt-empty-state-in-table">
-                    <div className="vt-empty-check-icon">✓</div>
-                    <div className="vt-empty-text">
-                      <p className="vt-empty-title">{emptyTitle}</p>
-                      <p className="vt-empty-message">{emptyMessage}</p>
-                    </div>
-                  </div>
+                  <DataEmptyState
+                    loading={loading}
+                    loadingLabel="Loading records..."
+                    title={emptyTitle}
+                    message={emptyMessage}
+                  />
                 </td>
               </tr>
             ) : (
@@ -119,15 +119,14 @@ export default function UnifiedTable({
 
       {/* Mobile Stackable Cards View */}
       <div className="vt-mobile-cards">
-        {paginatedData.length === 0 ? (
+        {loading || paginatedData.length === 0 ? (
           <div className="vt-mobile-card">
-            <div className="vt-empty-state-in-table">
-              <div className="vt-empty-check-icon">✓</div>
-              <div className="vt-empty-text">
-                <p className="vt-empty-title">{emptyTitle}</p>
-                <p className="vt-empty-message">{emptyMessage}</p>
-              </div>
-            </div>
+            <DataEmptyState
+              loading={loading}
+              loadingLabel="Loading records..."
+              title={emptyTitle}
+              message={emptyMessage}
+            />
           </div>
         ) : (
           paginatedData.map((row, rowIdx) => (
@@ -202,4 +201,3 @@ export default function UnifiedTable({
     </section>
   );
 }
-

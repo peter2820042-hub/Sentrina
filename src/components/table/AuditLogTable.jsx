@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
+import DataEmptyState from '../shared/DataEmptyState';
 
 const formatTimestamp = (timestamp) => {
   if (!timestamp) return { date: 'N/A', time: '' };
@@ -196,22 +197,16 @@ function AuditLogTable({
               {loading ? (
                 <tr>
                   <td colSpan={6} className="vt-loading-cell">
-                    <div className="vt-loading-state">
-                      <div className="vt-spinner"></div>
-                      <span>Loading audit logs...</span>
-                    </div>
+                    <DataEmptyState loading loadingLabel="Loading audit logs..." />
                   </td>
                 </tr>
               ) : totalItems === 0 ? (
                 <tr>
                   <td colSpan={6} className="vt-empty-row">
-                    <div className="vt-empty-state-in-table">
-                      <div className="vt-empty-check-icon">✓</div>
-                      <div className="vt-empty-text">
-                        <p className="vt-empty-title">No Audit Logs Found</p>
-                        <p className="vt-empty-message">There are no audit logs matching your filters.</p>
-                      </div>
-                    </div>
+                    <DataEmptyState
+                      title="No Audit Logs Found"
+                      message="There are no audit logs matching your filters."
+                    />
                   </td>
                 </tr>
               ) : (
@@ -270,20 +265,14 @@ function AuditLogTable({
         <div className="vt-mobile-cards">
           {loading ? (
             <div className="vt-mobile-card">
-              <div className="vt-loading-state">
-                <div className="vt-spinner"></div>
-                <span>Loading audit logs...</span>
-              </div>
+              <DataEmptyState loading loadingLabel="Loading audit logs..." />
             </div>
           ) : totalItems === 0 ? (
             <div className="vt-mobile-card">
-              <div className="vt-empty-state-in-table">
-                <div className="vt-empty-check-icon">✓</div>
-                <div className="vt-empty-text">
-                  <p className="vt-empty-title">No Audit Logs Found</p>
-                  <p className="vt-empty-message">There are no audit logs matching your filters.</p>
-                </div>
-              </div>
+              <DataEmptyState
+                title="No Audit Logs Found"
+                message="There are no audit logs matching your filters."
+              />
             </div>
           ) : (
             paginatedLogs.map((log) => {

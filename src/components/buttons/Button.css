@@ -47,7 +47,8 @@
 .btn-ghost:hover,
 .action-btn:hover,
 .exp-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
+  /* No vertical lift on hover - keeps tabs, navigation, and buttons steady */
+  transform: none;
 }
 
 .btn-primary:active,
@@ -284,6 +285,28 @@
   outline-offset: 2px;
 }
 
+.accounts-view-mode-toggle .acc-view-mode-tabs {
+  box-sizing: border-box;
+  height: 42px;
+  padding: 0 3px;
+}
+
+.accounts-view-mode-toggle {
+  align-self: center;
+  position: relative;
+  top: 0;
+}
+
+.accounts-view-mode-toggle .acc-view-mode-tab {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  min-height: 0;
+  padding: 0 14px;
+}
+
 .acc-view-toggle-bar.violation-header-view-toggle {
   margin-bottom: 0;
 }
@@ -402,6 +425,15 @@
   .acc-view-mode-tab {
     flex: 1;
     min-height: 42px;
+  }
+
+  .accounts-view-mode-toggle .acc-view-mode-tabs {
+    width: auto;
+  }
+
+  .accounts-view-mode-toggle .acc-view-mode-tab {
+    flex: initial;
+    min-height: 0;
   }
 
   .acc-view-toggle-bar.violation-header-view-toggle {

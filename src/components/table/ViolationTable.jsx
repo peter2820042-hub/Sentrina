@@ -2,6 +2,7 @@ import { formatFullTimestamp } from '../../utils/dateUtils';
 import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
+import DataEmptyState from '../shared/DataEmptyState';
 
 const getViolationTypeColor = (type) => {
   const t = (type || '').toLowerCase();
@@ -69,10 +70,18 @@ function ViolationTable({
           {headerRight && <div className="vt-section-right">{headerRight}</div>}
         </div>
       )}
-      <div className="vt-table-container vt-no-scroll vt-desktop-only">
-        <table className="vt-table">
-          {!loading && violations.length > 0 && (
-            <thead>
+      {loading || violations.length === 0 ? (
+        <DataEmptyState
+          loading={loading}
+          loadingLabel="Loading violations..."
+          title={emptyTitle}
+          message={emptyMessage}
+        />
+      ) : (
+        <>
+          <div className="vt-table-container vt-no-scroll vt-desktop-only">
+            <table className="vt-table">
+              <thead>
               <tr>
                 <th>Ref No.</th>
                 <th>Resident Name</th>
@@ -83,32 +92,9 @@ function ViolationTable({
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
-            </thead>
-          )}
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={8} className="vt-loading-cell">
-                  <div className="vt-loading-state">
-                    <div className="vt-spinner"></div>
-                    <span>Loading violations...</span>
-                  </div>
-                </td>
-              </tr>
-            ) : violations.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="vt-empty-row">
-                  <div className="vt-empty-state-in-table">
-                    <div className="vt-empty-check-icon">✓</div>
-                    <div className="vt-empty-text">
-                      <p className="vt-empty-title">{emptyTitle}</p>
-                      {emptyMessage && <p className="vt-empty-message">{emptyMessage}</p>}
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              violations.map((violation) => {
+              </thead>
+              <tbody>
+                {violations.map((violation) => {
                 const isReport = violation.recordType === 'report' || violation.isReport;
                 return (
                   <tr key={`${isReport ? 'rep' : 'vio'}-${violation.id}`}>
@@ -212,33 +198,14 @@ function ViolationTable({
                     </td>
                   </tr>
                 );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                })}
+              </tbody>
+            </table>
+          </div>
 
-      {/* Mobile Stackable Cards View */}
-      <div className="vt-mobile-cards">
-        {loading ? (
-          <div className="vt-mobile-card">
-            <div className="vt-loading-state">
-              <div className="vt-spinner"></div>
-              <span>Loading violations...</span>
-            </div>
-          </div>
-        ) : violations.length === 0 ? (
-          <div className="vt-mobile-card">
-            <div className="vt-empty-state-in-table">
-              <div className="vt-empty-check-icon">✓</div>
-              <div className="vt-empty-text">
-                <p className="vt-empty-title">{emptyTitle}</p>
-                {emptyMessage && <p className="vt-empty-message">{emptyMessage}</p>}
-              </div>
-            </div>
-          </div>
-        ) : (
-          violations.map((violation) => {
+          {/* Mobile Stackable Cards View */}
+          <div className="vt-mobile-cards">
+            {violations.map((violation) => {
             const isReport = violation.recordType === 'report' || violation.isReport;
             const rawStatus = (violation.status || 'pending').toLowerCase();
             let displayStatus = rawStatus === 'pending_warning' ? 'warning' : rawStatus;
@@ -331,9 +298,10 @@ function ViolationTable({
                 </div>
               </div>
             );
-          })
-        )}
-      </div>
+            })}
+          </div>
+        </>
+      )}
     </section>
   );
 }

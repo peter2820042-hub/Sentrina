@@ -436,69 +436,67 @@ function Accounts() {
   return (
     <div className="adm-reports-container">
       {/* #15 Subdivision Occupancy, Population & Vulnerability Census Summary */}
-      {accountTab === 'homeowners' && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '12px',
-            marginBottom: '16px'
-          }}
-        >
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Subdivision Lot Occupancy
-            </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '4px' }}>
-              <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0B2239' }}>
-                {subdivisionCensus.occupiedLots} / {subdivisionCensus.totalLots}
-              </span>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#16a34a' }}>
-                ({subdivisionCensus.occupancyRate}% Occupied)
-              </span>
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
-              Blocks 1–16 (Block 5 Amenities Excluded)
-            </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '12px',
+          marginBottom: '16px'
+        }}
+      >
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Subdivision Lot Occupancy
           </div>
-
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Registered Population
-            </div>
-            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0B2239', marginTop: '4px' }}>
-              {subdivisionCensus.totalPopulation} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Occupants</span>
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
-              Total headcount across active households
-            </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '4px' }}>
+            <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0B2239' }}>
+              {subdivisionCensus.occupiedLots} / {subdivisionCensus.totalLots}
+            </span>
+            <span style={{ fontSize: '12px', fontWeight: 600, color: '#16a34a' }}>
+              ({subdivisionCensus.occupancyRate}% Occupied)
+            </span>
           </div>
-
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Senior Citizens (60+)
-            </div>
-            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#d97706', marginTop: '4px' }}>
-              {subdivisionCensus.totalSeniors} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Seniors</span>
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
-              Priority emergency &amp; disaster assistance
-            </div>
-          </div>
-
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              PWD Occupants
-            </div>
-            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
-              {subdivisionCensus.totalPwds} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Persons w/ Disability</span>
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
-              Specialized evacuation &amp; response registry
-            </div>
+          <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
+            Blocks 1–16 (Block 5 Amenities Excluded)
           </div>
         </div>
-      )}
+
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Registered Population
+          </div>
+          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0B2239', marginTop: '4px' }}>
+            {subdivisionCensus.totalPopulation} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Occupants</span>
+          </div>
+          <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
+            Total headcount across active households
+          </div>
+        </div>
+
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Senior Citizens (60+)
+          </div>
+          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#d97706', marginTop: '4px' }}>
+            {subdivisionCensus.totalSeniors} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Seniors</span>
+          </div>
+          <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
+            Priority emergency &amp; disaster assistance
+          </div>
+        </div>
+
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            PWD Occupants
+          </div>
+          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
+            {subdivisionCensus.totalPwds} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Persons w/ Disability</span>
+          </div>
+          <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
+            Specialized evacuation &amp; response registry
+          </div>
+        </div>
+      </div>
 
       <div className="account-tabs-row">
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
@@ -537,19 +535,19 @@ function Accounts() {
           </div>
         )}
 
-        <div className="account-top-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center', marginLeft: 'auto' }}>
-          <Button onClick={() => setShowModal(true)}>
-            Create Homeowner
-          </Button>
-        </div>
+        <ViewModeToggle
+          className="accounts-view-mode-toggle"
+          style={{ flex: 1, marginBottom: 0 }}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          showArchive={false}
+          rightActions={
+            <Button onClick={() => setShowModal(true)}>
+              Create Homeowner
+            </Button>
+          }
+        />
       </div>
-
-      {/* View Mode Toggle Bar */}
-      <ViewModeToggle
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        showArchive={false}
-      />
 
       {/* Unified Search Filter with Dynamic Blocks & Lots */}
       <SearchFilter

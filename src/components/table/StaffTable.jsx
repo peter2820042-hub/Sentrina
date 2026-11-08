@@ -2,6 +2,7 @@ import { formatFullTimestamp } from '../../utils/dateUtils';
 import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
+import DataEmptyState from '../shared/DataEmptyState';
 
 function StaffTable({
   accounts = [],
@@ -57,22 +58,16 @@ function StaffTable({
               {loading ? (
                 <tr>
                   <td colSpan={(showPositionColumn ? 1 : 0) + (showEmailColumn ? 1 : 0) + 4} className="vt-loading-cell">
-                  <div className="vt-loading-state">
-                    <div className="vt-spinner"></div>
-                    <span>Loading accounts...</span>
-                  </div>
+                  <DataEmptyState loading loadingLabel="Loading accounts..." />
                 </td>
               </tr>
               ) : accounts.length === 0 ? (
                 <tr>
                   <td colSpan={(showPositionColumn ? 1 : 0) + (showEmailColumn ? 1 : 0) + 4} className="vt-empty-row">
-                  <div className="vt-empty-state-in-table">
-                    <div className="vt-empty-check-icon">✓</div>
-                    <div className="vt-empty-text">
-                      <p className="vt-empty-title">No Staff Accounts Found</p>
-                      <p className="vt-empty-message">There are no staff accounts matching your filters.</p>
-                    </div>
-                  </div>
+                  <DataEmptyState
+                    title="No Staff Accounts Found"
+                    message="There are no staff accounts matching your filters."
+                  />
                 </td>
               </tr>
             ) : (
@@ -110,20 +105,14 @@ function StaffTable({
       <div className="vt-mobile-cards">
         {loading ? (
           <div className="vt-mobile-card">
-            <div className="vt-loading-state">
-              <div className="vt-spinner"></div>
-              <span>Loading accounts...</span>
-            </div>
+            <DataEmptyState loading loadingLabel="Loading accounts..." />
           </div>
         ) : accounts.length === 0 ? (
           <div className="vt-mobile-card">
-            <div className="vt-empty-state-in-table">
-              <div className="vt-empty-check-icon">✓</div>
-              <div className="vt-empty-text">
-                <p className="vt-empty-title">No Staff Accounts Found</p>
-                <p className="vt-empty-message">There are no staff accounts matching your filters.</p>
-              </div>
-            </div>
+            <DataEmptyState
+              title="No Staff Accounts Found"
+              message="There are no staff accounts matching your filters."
+            />
           </div>
         ) : (
           accounts.map((account) => (

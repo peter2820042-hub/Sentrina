@@ -2,6 +2,7 @@ import { formatFullTimestamp } from '../../utils/dateUtils';
 import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
+import DataEmptyState from '../shared/DataEmptyState';
 
 function HomeownerTable({
   items,
@@ -63,34 +64,25 @@ function HomeownerTable({
             {loading ? (
               <tr>
                 <td colSpan={showContactColumns ? 7 : 5} className="vt-loading-cell">
-                  <div className="vt-loading-state">
-                    <div className="vt-spinner"></div>
-                    <span>Loading homeowners...</span>
-                  </div>
+                  <DataEmptyState loading loadingLabel="Loading homeowners..." />
                 </td>
               </tr>
             ) : !initialLoadDone ? (
               <tr>
-                <td colSpan={showContactColumns ? 6 : 4} className="vt-empty-row">
-                  <div className="vt-empty-state-in-table">
-                    <div className="vt-empty-check-icon">✓</div>
-                    <div className="vt-empty-text">
-                      <p className="vt-empty-title">No Homeowners Registered</p>
-                      <p className="vt-empty-message">There are no homeowners registered in the system yet.</p>
-                    </div>
-                  </div>
+                <td colSpan={showContactColumns ? 7 : 5} className="vt-empty-row">
+                  <DataEmptyState
+                    title="No Homeowners Registered"
+                    message="There are no homeowners registered in the system yet."
+                  />
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={showContactColumns ? 6 : 4} className="vt-empty-row">
-                  <div className="vt-empty-state-in-table">
-                    <div className="vt-empty-check-icon">✓</div>
-                    <div className="vt-empty-text">
-                      <p className="vt-empty-title">No Homeowners Found</p>
-                      <p className="vt-empty-message">There are no homeowners matching your filters.</p>
-                    </div>
-                  </div>
+                <td colSpan={showContactColumns ? 7 : 5} className="vt-empty-row">
+                  <DataEmptyState
+                    title="No Homeowners Found"
+                    message="There are no homeowners matching your filters."
+                  />
                 </td>
               </tr>
             ) : (
@@ -135,20 +127,14 @@ function HomeownerTable({
       <div className="vt-mobile-cards">
         {loading ? (
           <div className="vt-mobile-card">
-            <div className="vt-loading-state">
-              <div className="vt-spinner"></div>
-              <span>Loading homeowners...</span>
-            </div>
+            <DataEmptyState loading loadingLabel="Loading homeowners..." />
           </div>
         ) : !initialLoadDone || items.length === 0 ? (
           <div className="vt-mobile-card">
-            <div className="vt-empty-state-in-table">
-              <div className="vt-empty-check-icon">✓</div>
-              <div className="vt-empty-text">
-                <p className="vt-empty-title">{!initialLoadDone ? 'No Homeowners Registered' : 'No Homeowners Found'}</p>
-                <p className="vt-empty-message">{!initialLoadDone ? 'There are no homeowners registered in the system yet.' : 'There are no homeowners matching your filters.'}</p>
-              </div>
-            </div>
+            <DataEmptyState
+              title={!initialLoadDone ? 'No Homeowners Registered' : 'No Homeowners Found'}
+              message={!initialLoadDone ? 'There are no homeowners registered in the system yet.' : 'There are no homeowners matching your filters.'}
+            />
           </div>
         ) : (
           items.map((resident) => (

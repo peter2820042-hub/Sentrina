@@ -2,6 +2,7 @@ import { formatFullTimestamp } from '../../utils/dateUtils';
 import React, { useState, useMemo } from 'react';
 import './AccountsCards.css';
 import Button from '../buttons/Button';
+import DataEmptyState from '../shared/DataEmptyState';
 
 const getOwnershipBadgeStyle = (type) => {
   const t = (type || 'Homeowner').toLowerCase();
@@ -30,12 +31,13 @@ export function HomeownerCardGrid({
         <h3 className="vt-section-title">Homeowners ({items.length})</h3>
       </div>
 
-      {items.length === 0 ? (
-        <div className="acc-empty-card-container">
-          <div className="acc-empty-check">✓</div>
-          <h4 className="acc-empty-title">No Homeowners Found</h4>
-          <p className="acc-empty-desc">There are no homeowners matching the selected block, lot, census filter, or search keywords.</p>
-        </div>
+      {loading || items.length === 0 ? (
+        <DataEmptyState
+          loading={loading}
+          loadingLabel="Loading homeowners..."
+          title="No Homeowners Found"
+          message="There are no homeowners matching the selected block, lot, census filter, or search keywords."
+        />
       ) : (
         <div className="acc-cards-grid">
           {items.map((resident) => {
@@ -188,12 +190,13 @@ export function StaffCardGrid({
         <h3 className="vt-section-title">Staff Personnel ({accounts.length})</h3>
       </div>
 
-      {accounts.length === 0 ? (
-        <div className="acc-empty-card-container">
-          <div className="acc-empty-check">✓</div>
-          <h4 className="acc-empty-title">No Staff Personnel Found</h4>
-          <p className="acc-empty-desc">No staff personnel match your search criteria.</p>
-        </div>
+      {loading || accounts.length === 0 ? (
+        <DataEmptyState
+          loading={loading}
+          loadingLabel="Loading staff..."
+          title="No Staff Personnel Found"
+          message="No staff personnel match your search criteria."
+        />
       ) : (
         <div className="acc-cards-grid">
           {accounts.map((staff) => {
@@ -387,12 +390,13 @@ export function SignedAccountsCardGrid({
         </div>
       </div>
 
-      {filteredByStatus.length === 0 ? (
-        <div className="acc-empty-card-container">
-          <div className="acc-empty-check">✓</div>
-          <h4 className="acc-empty-title">No Registrations Found</h4>
-          <p className="acc-empty-desc">There are no homeowner registrations matching your search or status filter.</p>
-        </div>
+      {loading || filteredByStatus.length === 0 ? (
+        <DataEmptyState
+          loading={loading}
+          loadingLabel="Loading registrations..."
+          title="No Registrations Found"
+          message="There are no homeowner registrations matching your search or status filter."
+        />
       ) : (
         <div className="acc-cards-grid">
           {filteredByStatus.map((acc) => {
@@ -545,6 +549,5 @@ export function SignedAccountsCardGrid({
     </section>
   );
 }
-
 
 

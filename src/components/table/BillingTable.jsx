@@ -2,6 +2,7 @@ import { formatFullTimestamp } from '../../utils/dateUtils';
 import React from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
+import DataEmptyState from '../shared/DataEmptyState';
 
 
 const getBillTypeColor = (type) => {
@@ -124,22 +125,13 @@ function BillingTable({
             {loading ? (
               <tr>
                 <td colSpan={8} className="vt-loading-cell">
-                  <div className="vt-loading-state">
-                    <div className="vt-spinner"></div>
-                    <span>Loading bills...</span>
-                  </div>
+                  <DataEmptyState loading loadingLabel="Loading bills..." />
                 </td>
               </tr>
             ) : paginatedData.length === 0 ? (
               <tr>
                 <td colSpan={8} className="vt-empty-row">
-                  <div className="vt-empty-state-in-table">
-                    <div className="vt-empty-check-icon">✓</div>
-                    <div className="vt-empty-text">
-                      <p className="vt-empty-title">{emptyTitle}</p>
-                      <p className="vt-empty-message">{emptyMessage}</p>
-                    </div>
-                  </div>
+                  <DataEmptyState title={emptyTitle} message={emptyMessage} />
                 </td>
               </tr>
             ) : (
@@ -210,20 +202,11 @@ function BillingTable({
       <div className="vt-mobile-cards">
         {loading ? (
           <div className="vt-mobile-card">
-            <div className="vt-loading-state">
-              <div className="vt-spinner"></div>
-              <span>Loading bills...</span>
-            </div>
+            <DataEmptyState loading loadingLabel="Loading bills..." />
           </div>
         ) : paginatedData.length === 0 ? (
           <div className="vt-mobile-card">
-            <div className="vt-empty-state-in-table">
-              <div className="vt-empty-check-icon">✓</div>
-              <div className="vt-empty-text">
-                <p className="vt-empty-title">{emptyTitle}</p>
-                <p className="vt-empty-message">{emptyMessage}</p>
-              </div>
-            </div>
+            <DataEmptyState title={emptyTitle} message={emptyMessage} />
           </div>
         ) : (
           paginatedData.map((bill) => {

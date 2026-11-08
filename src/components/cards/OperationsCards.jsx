@@ -2,6 +2,7 @@ import { formatFullTimestamp } from '../../utils/dateUtils';
 import React from 'react';
 import './OperationsCards.css';
 import Button from '../buttons/Button';
+import DataEmptyState from '../shared/DataEmptyState';
 
 export const getBillTypeColor = (type) => {
   const t = (type || '').toLowerCase();
@@ -33,12 +34,13 @@ export function BillsCardGrid({
         {headerRight && <div className="vt-section-right">{headerRight}</div>}
       </div>
 
-      {bills.length === 0 ? (
-        <div className="acc-empty-card-container">
-          <div className="acc-empty-check">✓</div>
-          <h4 className="acc-empty-title">{showRestore ? 'No Archived Bills' : 'No Bills Found'}</h4>
-          <p className="acc-empty-desc">{showRestore ? 'There are no archived bills.' : 'There are no statements of accounts matching your filters.'}</p>
-        </div>
+      {loading || bills.length === 0 ? (
+        <DataEmptyState
+          loading={loading}
+          loadingLabel="Loading bills..."
+          title={showRestore ? 'No Archived Bills' : 'No Bills Found'}
+          message={showRestore ? 'There are no archived bills.' : 'There are no statements of accounts matching your filters.'}
+        />
       ) : (
         <div className="bv-cards-grid">
           {bills.map((bill) => {
@@ -198,12 +200,13 @@ export function ViolationsCardGrid({
         {headerRight && <div className="vt-section-right">{headerRight}</div>}
       </div>
 
-      {violations.length === 0 ? (
-        <div className="acc-empty-card-container">
-          <div className="acc-empty-check">✓</div>
-          <h4 className="acc-empty-title">{displayEmptyTitle}</h4>
-          <p className="acc-empty-desc">{displayEmptyMessage}</p>
-        </div>
+      {loading || violations.length === 0 ? (
+        <DataEmptyState
+          loading={loading}
+          loadingLabel="Loading violations..."
+          title={displayEmptyTitle}
+          message={displayEmptyMessage}
+        />
       ) : (
         <div className="bv-cards-grid">
           {violations.map((v) => {
@@ -344,12 +347,13 @@ export function PaymentsCardGrid({
         <h3 className="vt-section-title">{title}</h3>
       </div>
 
-      {payments.length === 0 ? (
-        <div className="acc-empty-card-container">
-          <div className="acc-empty-check">✓</div>
-          <h4 className="acc-empty-title">No Payments Recorded</h4>
-          <p className="acc-empty-desc">There are no payment transactions matching your filters.</p>
-        </div>
+      {loading || payments.length === 0 ? (
+        <DataEmptyState
+          loading={loading}
+          loadingLabel="Loading payments..."
+          title="No Payments Recorded"
+          message="There are no payment transactions matching your filters."
+        />
       ) : (
         <div className="bv-cards-grid">
           {payments.map((p) => {
@@ -439,4 +443,3 @@ export function PaymentsCardGrid({
     </section>
   );
 }
-

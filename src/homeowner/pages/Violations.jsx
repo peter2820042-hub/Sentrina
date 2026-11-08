@@ -11,6 +11,7 @@ import ViewReportedViolationModal from '../../components/modals/ViewReportedViol
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import AppealModal from '../../components/modals/AppealModal';
 import Button from '../../components/buttons/Button';
+import DataEmptyState from '../../components/shared/DataEmptyState';
 import '../../components/table/Table.css';
 import '../../components/cards/OperationsCards.css';
 import '../../components/cards/AccountsCards.css';
@@ -293,26 +294,21 @@ function Violations({ user }) {
         <>
         {!lotNumber ? (
         <section className="vt-table-section">
-          <div className="acc-empty-card-container">
-            <div className="acc-empty-check" style={{ color: '#d97706', background: '#fef3c7' }}>!</div>
-            <h4 className="acc-empty-title">No Lot Assigned</h4>
-            <p className="acc-empty-desc">No property / lot number assigned to your account. Please consult the admin office.</p>
-          </div>
+          <DataEmptyState
+            title="No Lot Assigned"
+            message="No property / lot number assigned to your account. Please consult the admin office."
+          />
         </section>
       ) : loading ? (
         <section className="vt-table-section">
-          <div className="vt-loading-state" style={{ padding: '40px' }}>
-            <div className="vt-spinner"></div>
-            <span>Loading your violation records...</span>
-          </div>
+          <DataEmptyState loading loadingLabel="Loading your violation records..." />
         </section>
       ) : violations.length === 0 ? (
         <section className="vt-table-section">
-          <div className="acc-empty-card-container">
-            <div className="acc-empty-check">✓</div>
-            <h4 className="acc-empty-title">Clean Community Record!</h4>
-            <p className="acc-empty-desc">No violation records found on your property. Thank you for following community guidelines.</p>
-          </div>
+          <DataEmptyState
+            title="Clean Community Record!"
+            message="No violation records found on your property. Thank you for following community guidelines."
+          />
         </section>
       ) : (
         <section className="vt-table-section">
@@ -321,11 +317,10 @@ function Violations({ user }) {
           </div>
 
           {paginatedViolations.length === 0 ? (
-            <div className="acc-empty-card-container">
-              <div className="acc-empty-check">✓</div>
-              <h4 className="acc-empty-title">No Matching Violations</h4>
-              <p className="acc-empty-desc">Try clearing your search query or selecting a different status filter.</p>
-            </div>
+            <DataEmptyState
+              title="No Matching Violations"
+              message="Try clearing your search query or selecting a different status filter."
+            />
           ) : (
             <div className="bv-cards-grid">
               {paginatedViolations.map((v) => {
@@ -615,20 +610,14 @@ function Violations({ user }) {
           </div>
 
           {loadingReports ? (
-            <div className="vt-loading-state" style={{ padding: '40px' }}>
-              <div className="vt-spinner"></div>
-              <span>Fetching your filed reports...</span>
-            </div>
+            <DataEmptyState loading loadingLabel="Fetching your filed reports..." />
           ) : filteredMyReports.length === 0 ? (
-            <div className="acc-empty-card-container">
-              <div className="acc-empty-check">✓</div>
-              <h4 className="acc-empty-title">{myReports.length === 0 ? 'No Filed Reports' : 'No Matching Reports'}</h4>
-              <p className="acc-empty-desc">
-                {myReports.length === 0
-                  ? 'You have not submitted any community violation reports yet.'
-                  : 'Try clearing your search query or filters.'}
-              </p>
-            </div>
+            <DataEmptyState
+              title={myReports.length === 0 ? 'No Filed Reports' : 'No Matching Reports'}
+              message={myReports.length === 0
+                ? 'You have not submitted any community violation reports yet.'
+                : 'Try clearing your search query or filters.'}
+            />
           ) : (
             <div className="bv-cards-grid">
               {filteredMyReports.map((report) => {

@@ -8,6 +8,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
 import Button from '../../components/buttons/Button';
+import DataEmptyState from '../../components/shared/DataEmptyState';
 import '../../components/table/Table.css';
 import './Reports.css';
 
@@ -760,10 +761,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
       <section className="vt-table-section">
         <div className="vt-table-container">
           {loading ? (
-            <div className="rp-loader-box">
-              <div className="rp-spinner"></div>
-              <span>Loading records from database...</span>
-            </div>
+            <DataEmptyState loading loadingLabel="Loading records from database..." />
           ) : error ? (
             <div className="vt-error-state" style={{ padding: '36px 20px', textAlign: 'center' }}>
               <p style={{ color: '#dc2626', fontWeight: 600 }}>{error}</p>
@@ -788,16 +786,11 @@ export default function ReportsPage({ role = 'admin', user = null }) {
             <table className="vt-table">
               <tbody>
                 <tr>
-                  <td className="vt-empty-row" style={{ padding: '40px 20px' }}>
-                    <div className="vt-empty-state-in-table" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                      <div className="vt-empty-check-icon" style={{ fontSize: '24px', color: '#16a34a' }}>✓</div>
-                      <div className="vt-empty-text" style={{ textAlign: 'center' }}>
-                        <p className="vt-empty-title" style={{ fontWeight: 700, margin: 0 }}>No Records Found</p>
-                        <p className="vt-empty-message" style={{ color: '#64748b', fontSize: '13px', margin: '4px 0 0 0' }}>
-                          There are no ledger entries matching your timeframe and filter criteria.
-                        </p>
-                      </div>
-                    </div>
+                  <td className="vt-empty-row">
+                    <DataEmptyState
+                      title="No Records Found"
+                      message="There are no ledger entries matching your timeframe and filter criteria."
+                    />
                   </td>
                 </tr>
               </tbody>

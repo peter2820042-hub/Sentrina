@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import './Table.css';
 import Button from '../buttons/Button';
+import DataEmptyState from '../shared/DataEmptyState';
 
 const formatDateTime = (dateStr) => {
   if (!dateStr) return '-';
@@ -91,34 +92,25 @@ function SignedAccountsTable({
           {loading ? (
             <tr>
               <td colSpan={colCount} className="vt-loading-cell">
-                <div className="vt-loading-state">
-                  <div className="vt-spinner"></div>
-                  <span>Loading signed accounts...</span>
-                </div>
+                <DataEmptyState loading loadingLabel="Loading signed accounts..." />
               </td>
             </tr>
           ) : !initialLoadDone ? (
             <tr>
               <td colSpan={colCount} className="vt-empty-row">
-                <div className="vt-empty-state-in-table">
-                  <div className="vt-empty-check-icon">✓</div>
-                  <div className="vt-empty-text">
-                    <p className="vt-empty-title">No Signed Accounts Yet</p>
-                    <p className="vt-empty-message">There are no signed accounts in the system yet.</p>
-                  </div>
-                </div>
+                <DataEmptyState
+                  title="No Signed Accounts Yet"
+                  message="There are no signed accounts in the system yet."
+                />
               </td>
             </tr>
           ) : accounts.length === 0 ? (
             <tr>
               <td colSpan={colCount} className="vt-empty-row">
-                <div className="vt-empty-state-in-table">
-                  <div className="vt-empty-check-icon">✓</div>
-                  <div className="vt-empty-text">
-                    <p className="vt-empty-title">No Signed Accounts Found</p>
-                    <p className="vt-empty-message">There are no signed accounts matching your filters.</p>
-                  </div>
-                </div>
+                <DataEmptyState
+                  title="No Signed Accounts Found"
+                  message="There are no signed accounts matching your filters."
+                />
               </td>
             </tr>
           ) : (
@@ -179,20 +171,14 @@ function SignedAccountsTable({
       <div className="vt-mobile-cards">
         {loading ? (
           <div className="vt-mobile-card">
-            <div className="vt-loading-state">
-              <div className="vt-spinner"></div>
-              <span>Loading signed accounts...</span>
-            </div>
+            <DataEmptyState loading loadingLabel="Loading signed accounts..." />
           </div>
         ) : !initialLoadDone || accounts.length === 0 ? (
           <div className="vt-mobile-card">
-            <div className="vt-empty-state-in-table">
-              <div className="vt-empty-check-icon">✓</div>
-              <div className="vt-empty-text">
-                <p className="vt-empty-title">{!initialLoadDone ? 'No Signed Accounts Yet' : 'No Signed Accounts Found'}</p>
-                <p className="vt-empty-message">{!initialLoadDone ? 'There are no signed accounts in the system yet.' : 'There are no signed accounts matching your filters.'}</p>
-              </div>
-            </div>
+            <DataEmptyState
+              title={!initialLoadDone ? 'No Signed Accounts Yet' : 'No Signed Accounts Found'}
+              message={!initialLoadDone ? 'There are no signed accounts in the system yet.' : 'There are no signed accounts matching your filters.'}
+            />
           </div>
         ) : (
           accounts.map((acc) => (

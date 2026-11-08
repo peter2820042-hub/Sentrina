@@ -6,6 +6,7 @@ import ViewPaymentModal from './ViewPaymentModal';
 import PayBillModal from './PayBillModal';
 import ChangeHouseModal from './ChangeHouseModal';
 import ConfirmDialog from '../shared/ConfirmDialog';
+import DataEmptyState from '../shared/DataEmptyState';
 import { useBilling } from '../../hooks/useBilling';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -255,52 +256,24 @@ function ViewHomeownersDetailsModal({
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="vhm-header-actions">
             {canNavigate && (
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(255, 255, 255, 0.14)',
-                  borderRadius: '8px',
-                  padding: '3px 6px'
-                }}
-              >
+              <div className="vhm-resident-nav">
                 <button
                   type="button"
                   disabled={!hasPrevResident}
                   onClick={() => hasPrevResident && onNavigateResident(currentResidentIndex - 1)}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: hasPrevResident ? '#ffffff' : 'rgba(255,255,255,0.3)',
-                    cursor: hasPrevResident ? 'pointer' : 'not-allowed',
-                    padding: '4px 6px',
-                    fontSize: '12px',
-                    fontWeight: 700
-                  }}
                   title="Previous Resident"
                 >
                   Prev
                 </button>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#cbd5e1', padding: '0 4px' }}>
+                <span>
                   {currentResidentIndex + 1} / {totalResidentsCount}
                 </span>
                 <button
                   type="button"
                   disabled={!hasNextResident}
                   onClick={() => hasNextResident && onNavigateResident(currentResidentIndex + 1)}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: hasNextResident ? '#ffffff' : 'rgba(255,255,255,0.3)',
-                    cursor: hasNextResident ? 'pointer' : 'not-allowed',
-                    padding: '4px 6px',
-                    fontSize: '12px',
-                    fontWeight: 700
-                  }}
                   title="Next Resident"
                 >
                   Next
@@ -352,24 +325,14 @@ function ViewHomeownersDetailsModal({
         <div className="vhm-body">
 
           {loadingDetails && (
-            <div
-              style={{
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
-                color: '#1e40af',
-                borderRadius: '8px',
-                padding: '8px 12px',
-                fontSize: '12px',
-                fontWeight: 600
-              }}
-            >
+            <div className="vhm-sync-notice" role="status">
               Syncing latest house profile, billing statements, and violation records...
             </div>
           )}
 
           {/* TAB: OVERVIEW (Compact Strip + 2-Column Compact Cards) */}
           {activeTab === 'overview' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="vhm-overview">
               {/* #3 Compact 3-Column Census Summary Strip */}
               <div className="vhm-census-strip">
                 <div className="vhm-census-item">
@@ -398,7 +361,7 @@ function ViewHomeownersDetailsModal({
               </div>
 
               {/* #5 Compact 2-Column Grid for Property & Emergency Details */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div className="vhm-overview-grid">
                 {/* LEFT: Property Information Card */}
                 <div className="vhm-info-card">
                   <h4 className="vhm-card-title">Property &amp; Account Info</h4>
@@ -558,11 +521,10 @@ function ViewHomeownersDetailsModal({
               </div>
 
               {filteredBillsList.length === 0 ? (
-                <div className="vhm-empty-card">
-                  <div className="vhm-empty-icon">✓</div>
-                  <p className="vhm-empty-title">No matching billing records found</p>
-                  <p className="vhm-empty-sub">There are no billing statements matching the selected filter.</p>
-                </div>
+                <DataEmptyState
+                  title="No matching billing records found"
+                  message="There are no billing statements matching the selected filter."
+                />
               ) : (
                 <div className="vhm-items-grid">
                   {filteredBillsList.map((b) => {
@@ -720,11 +682,10 @@ function ViewHomeownersDetailsModal({
               </div>
 
               {filteredViolationsList.length === 0 ? (
-                <div className="vhm-empty-card">
-                  <div className="vhm-empty-icon">✓</div>
-                  <p className="vhm-empty-title">Clean record! No violations found</p>
-                  <p className="vhm-empty-sub">This resident has no violation records matching the selected filter.</p>
-                </div>
+                <DataEmptyState
+                  title="Clean record! No violations found"
+                  message="This resident has no violation records matching the selected filter."
+                />
               ) : (
                 <div className="vhm-items-grid">
                   {filteredViolationsList.map((v) => {

@@ -15,6 +15,7 @@ import {
 import './Dashboard.css';
 import '../../components/modals/SendNoticeModal.css';
 import KpiCards from '../../components/dashboard/KpiCards';
+import DataEmptyState from '../../components/shared/DataEmptyState';
 import ChangeHouseModal from '../../components/modals/ChangeHouseModal';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -448,9 +449,10 @@ function Dashboard({ user }) {
 
           <div className="alerts-list hd-notices-list">
             {notices.length === 0 ? (
-              <div className="empty-widget-text">
-                No recent notices or announcements.
-              </div>
+              <DataEmptyState
+                title="No recent notices"
+                message="There are no recent notices or announcements."
+              />
             ) : (
               notices.map((notice) => {
                 const isUnread = (notice.status || '').toLowerCase() === 'unread';

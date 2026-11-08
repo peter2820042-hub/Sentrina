@@ -536,22 +536,24 @@ function Accounts() {
           </div>
         )}
 
-        <div className="account-top-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center', marginLeft: 'auto' }}>
-          <Button onClick={() => setShowModal(true)}>
-            Create Homeowner
-          </Button>
-          <Button onClick={handleAddStaffClick} variant="secondary">
-            Create Staff Member
-          </Button>
-        </div>
+        <ViewModeToggle
+          className="accounts-view-mode-toggle"
+          style={{ flex: 1, marginBottom: 0 }}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          showArchive={false}
+          rightActions={
+            <>
+              <Button onClick={() => setShowModal(true)}>
+                Create Homeowner
+              </Button>
+              <Button onClick={handleAddStaffClick} variant="secondary">
+                Create Staff Member
+              </Button>
+            </>
+          }
+        />
       </div>
-
-       {/* View Mode Toggle Bar */}
-      <ViewModeToggle
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        showArchive={false}
-      />
 
       {/* Unified Search Filter with Dynamic Blocks & Lots */}
       <SearchFilter

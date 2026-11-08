@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import SearchFilter from '../../components/shared/SearchFilter';
 import Button from '../../components/buttons/Button';
 import ViewBillsModal from '../../components/modals/ViewBillsModal';
+import DataEmptyState from '../../components/shared/DataEmptyState';
 import '../../components/table/Table.css';
 import '../../admin/pages/Reports.css';
 import '../../components/cards/OperationsCards.css';
@@ -394,18 +395,14 @@ function Bills({ user }) {
       {/* Main Content Area */}
       {loading ? (
         <section className="vt-table-section">
-          <div className="vt-loading-state" style={{ padding: '40px' }}>
-            <div className="vt-spinner"></div>
-            <span>Loading statement of accounts...</span>
-          </div>
+          <DataEmptyState loading loadingLabel="Loading statement of accounts..." />
         </section>
       ) : bills.length === 0 ? (
         <section className="vt-table-section">
-          <div className="acc-empty-card-container">
-            <div className="acc-empty-check">✓</div>
-            <h4 className="acc-empty-title">You're all caught up!</h4>
-            <p className="acc-empty-desc">No outstanding bills to pay at this time. Thank you for being a responsible resident.</p>
-          </div>
+          <DataEmptyState
+            title="You're all caught up!"
+            message="No outstanding bills to pay at this time. Thank you for being a responsible resident."
+          />
         </section>
       ) : (
         <section className="vt-table-section">
@@ -415,11 +412,10 @@ function Bills({ user }) {
 
           {/* User-Friendly Bill Cards Grid */}
           {paginatedBills.length === 0 ? (
-            <div className="acc-empty-card-container">
-              <div className="acc-empty-check">✓</div>
-              <h4 className="acc-empty-title">No matching bills</h4>
-              <p className="acc-empty-desc">Try clearing your filters or search keywords.</p>
-            </div>
+            <DataEmptyState
+              title="No matching bills"
+              message="Try clearing your filters or search keywords."
+            />
           ) : (
             <div className="ho-cards-grid">
               {paginatedBills.map((bill) => {
