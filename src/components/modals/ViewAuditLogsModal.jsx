@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import './ViewAuditLogsModal.css';
 
 const formatPeso = (val) => {
@@ -22,6 +22,19 @@ const formatDateDefault = (dateStr) => {
   }
 };
 
+const formatTimestamp = (timestamp, formatDateFn) => {
+  if (!timestamp) return '—';
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return formatDateFn(timestamp);
+
+  const time = date.toLocaleTimeString('en-PH', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+  return `${formatDateFn(timestamp)} · ${time}`;
+};
+
 const getMethodDisplayName = (method) => {
   if (!method) return '-';
   const m = String(method).toLowerCase();
@@ -34,25 +47,12 @@ const getMethodDisplayName = (method) => {
 
 
 function AuditLogViewContent({ data: log, formatDateFn , onClose}) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyId = (id) => {
-    if (!id) return;
-    navigator.clipboard.writeText(String(id));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   return (
     <>
       <div className="vbm-header">
         <div className="vbm-header-info">
           <span className="vbm-badge-type">SYSTEM AUDIT TRAIL</span>
           <h3 className="vvm-title">{log.action || 'Audit Event'}</h3>
-          <div className="vbm-ref-wrapper" onClick={() => handleCopyId(log.id)} title="Click to copy log ID">
-            <span>Log #{log.id || 'N/A'}</span>
-            {copied && <span className="vbm-copied-toast">Copied!</span>}
-          </div>
         </div>
       
         {onClose && (
@@ -65,45 +65,34 @@ function AuditLogViewContent({ data: log, formatDateFn , onClose}) {
         )}</div>
 
       <div className="vbm-body">
-        <div className="vbm-sections-grid">
-          <div className="vbm-card">
+        <div className="vbm-sections-grid vbm-audit-grid">
+          <div className="vbm-card vbm-audit-details-card">
             <div className="vbm-card-header">
-              <span>Event Details</span>
+              <span>Audit Event Details</span>
             </div>
             <div className="vbm-card-body">
-              <div className="vbm-data-row">
-                <span className="vbm-label">Timestamp</span>
-                <span className="vbm-value">{formatDateFn(log.timestamp || log.created_at)}</span>
+              <div className="vbm-audit-fields">
+                <div className="vbm-data-row">
+                  <span className="vbm-label">Timestamp</span>
+                  <span className="vbm-value">{formatTimestamp(log.timestamp || log.created_at, formatDateFn)}</span>
+                </div>
+                <div className="vbm-data-row">
+                  <span className="vbm-label">Target Module</span>
+                  <span className="vbm-value">{log.module || 'N/A'}</span>
+                </div>
+                <div className="vbm-data-row">
+                  <span className="vbm-label">User</span>
+                  <span className="vbm-value highlight">{log.user || 'System'}</span>
+                </div>
+                <div className="vbm-data-row">
+                  <span className="vbm-label">Role</span>
+                  <span className="vbm-value" style={{ textTransform: 'capitalize' }}>{log.userRole || 'N/A'}</span>
+                </div>
               </div>
-              <div className="vbm-data-row">
-                <span className="vbm-label">Target Module</span>
-                <span className="vbm-value">{log.module || 'N/A'}</span>
+              <div className="vbm-audit-payload">
+                <span className="vbm-label">Event Payload &amp; Notes</span>
+                <div className="valm-desc-box">{log.description || 'No additional log remarks.'}</div>
               </div>
-            </div>
-          </div>
-
-          <div className="vbm-card">
-            <div className="vbm-card-header">
-              <span>Initiator</span>
-            </div>
-            <div className="vbm-card-body">
-              <div className="vbm-data-row">
-                <span className="vbm-label">User</span>
-                <span className="vbm-value highlight">{log.user || 'System'}</span>
-              </div>
-              <div className="vbm-data-row">
-                <span className="vbm-label">Role</span>
-                <span className="vbm-value" style={{ textTransform: 'capitalize' }}>{log.userRole || 'N/A'}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="vbm-card vvm-card-full">
-            <div className="vbm-card-header">
-              <span>Event Payload &amp; Notes</span>
-            </div>
-            <div className="vbm-card-body">
-              <div className="valm-desc-box">{log.description || 'No additional log remarks.'}</div>
             </div>
           </div>
         </div>
@@ -126,7 +115,7 @@ export default function ViewAuditLogsModal(props) {
 
   return (
     <div className="vbm-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="vbm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '640px' }}>
+      <div className="vbm-modal vbm-audit-modal" onClick={(e) => e.stopPropagation()}>
         <AuditLogViewContent
       data={targetData}
       payment={props.payment}
