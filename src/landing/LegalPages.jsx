@@ -15,7 +15,8 @@ const PublicPolicyLayout = ({ title, subtitle, children, boxHeader = false, noRa
           textAlign: 'left',
           borderRadius: noRadius ? '0px' : '20px',
           border: noBorder ? 'none' : '1px solid #e2e8f0',
-          boxShadow: noBorder ? 'none' : undefined
+          boxShadow: noBorder ? 'none' : undefined,
+          background: '#ffffff'
         }}
       >
         {boxHeader ? (
@@ -24,7 +25,7 @@ const PublicPolicyLayout = ({ title, subtitle, children, boxHeader = false, noRa
               background: '#ffffff',
               border: noBorder ? 'none' : '1px solid #e2e8f0',
               padding: '14px 18px',
-              borderRadius: '0px',
+              borderRadius: noRadius ? '0px' : '12px 12px 0px 0px',
               textAlign: 'center',
               marginBottom: '14px'
             }}
@@ -62,9 +63,9 @@ const PublicPolicyLayout = ({ title, subtitle, children, boxHeader = false, noRa
 };
 
 export const PrivacyPolicy = () => (
-  <PublicPolicyLayout title="Privacy Policy" subtitle="Last Updated: October 2026" boxHeader={true} noRadius={true} noBorder={true}>
+  <PublicPolicyLayout title="Privacy Policy" subtitle="Last Updated: October 2026" boxHeader={true} noRadius={false} noBorder={true}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '0px' }}>
+      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '12px', border: 'none' }}>
         <h4 style={{ fontSize: '13.5px', fontWeight: '700', color: '#0f172a', margin: '0 0 4px 0' }}>
           1. Information We Collect
         </h4>
@@ -73,7 +74,7 @@ export const PrivacyPolicy = () => (
         </p>
       </div>
 
-      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '0px' }}>
+      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '12px', border: 'none' }}>
         <h4 style={{ fontSize: '13.5px', fontWeight: '700', color: '#0f172a', margin: '0 0 4px 0' }}>
           2. Use of Information
         </h4>
@@ -82,7 +83,7 @@ export const PrivacyPolicy = () => (
         </p>
       </div>
 
-      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '0px' }}>
+      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '12px', border: 'none' }}>
         <h4 style={{ fontSize: '13.5px', fontWeight: '700', color: '#0f172a', margin: '0 0 4px 0' }}>
           3. Data Protection
         </h4>
@@ -95,9 +96,9 @@ export const PrivacyPolicy = () => (
 );
 
 export const TermsOfService = () => (
-  <PublicPolicyLayout title="Terms of Service" subtitle="Last Updated: October 2026" boxHeader={true} noRadius={true} noBorder={true}>
+  <PublicPolicyLayout title="Terms of Service" subtitle="Last Updated: October 2026" boxHeader={true} noRadius={false} noBorder={true}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '0px' }}>
+      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '12px', border: 'none' }}>
         <h4 style={{ fontSize: '13.5px', fontWeight: '700', color: '#0f172a', margin: '0 0 4px 0' }}>
           1. Community Agreement
         </h4>
@@ -106,7 +107,7 @@ export const TermsOfService = () => (
         </p>
       </div>
 
-      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '0px' }}>
+      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '12px', border: 'none' }}>
         <h4 style={{ fontSize: '13.5px', fontWeight: '700', color: '#0f172a', margin: '0 0 4px 0' }}>
           2. Account Responsibility
         </h4>
@@ -115,7 +116,7 @@ export const TermsOfService = () => (
         </p>
       </div>
 
-      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '0px' }}>
+      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '12px', border: 'none' }}>
         <h4 style={{ fontSize: '13.5px', fontWeight: '700', color: '#0f172a', margin: '0 0 4px 0' }}>
           3. Violations & Penalties
         </h4>
@@ -128,9 +129,9 @@ export const TermsOfService = () => (
 );
 
 export const ContactSupport = () => (
-  <PublicPolicyLayout title="Contact & Support" subtitle="Subdivision Administration Office" boxHeader={true} noRadius={true} noBorder={true}>
+  <PublicPolicyLayout title="Contact & Support" subtitle="Subdivision Administration Office" boxHeader={true} noRadius={false} noBorder={true}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '0px' }}>
+      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '12px', border: 'none' }}>
         <h4 style={{ fontSize: '13.5px', fontWeight: '700', color: '#0f172a', margin: '0 0 6px 0' }}>
           Office Location & Hours
         </h4>
@@ -140,7 +141,7 @@ export const ContactSupport = () => (
         </div>
       </div>
 
-      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '0px' }}>
+      <div style={{ background: '#ffffff', padding: '14px 16px', borderRadius: '12px', border: 'none' }}>
         <h4 style={{ fontSize: '13.5px', fontWeight: '700', color: '#0f172a', margin: '0 0 6px 0' }}>
           Emergency & Inquiries
         </h4>

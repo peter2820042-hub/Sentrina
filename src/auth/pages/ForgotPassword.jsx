@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import './Login.css';
+import './ForgotPassword.css';
 import { useToast } from '../../contexts/ToastContext';
 import AuthWrapper from './AuthWrapper';
 
@@ -44,30 +45,61 @@ function ForgotPassword() {
   return (
     <AuthWrapper>
       <div className="auth-card">
-        <div className="auth-header">
-          <h2>{sent ? 'Check Email' : 'Forgot Password'}</h2>
-          <p className="auth-subtitle">
-            {sent
-              ? `Reset link sent to ${email}`
-              : 'Enter your email to receive a reset link'}
-          </p>
-        </div>
-
-        {sent ? (
-          <div className="auth-flow-completed">
-            <div className="auth-success-card">
-              <p>
-                Please check your inbox or spam folder for the password reset link.
-              </p>
+        {!sent && (
+          <div className="forgot-flow">
+            <div className="auth-header">
+              <h2>Forgot Password</h2>
+              <p className="auth-subtitle">Enter your email to receive a reset link</p>
             </div>
 
-            <div className="auth-field-group">
+            <form onSubmit={handleSubmit} className="auth-form">
+              <div className="auth-field-group">
+                <label htmlFor="email">Email</label>
+                <div className="auth-input-wrapper">
+                  <input
+                    type="email"
+                    id="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    required
+                    autoComplete="email"
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+
+              <div className="forgot-send-actions">
+                <Link to="/login" className="auth-secondary-btn">Back</Link>
+                <button type="submit" className="auth-submit-btn" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <Loader2 size={16} className="auth-spinner" />
+                      <span>Sending...</span>
+                    </>
+                  ) : (
+                    <span>Send</span>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {sent && (
+          <div className="forgot-flow">
+            <div className="forgot-icon">✉</div>
+            <h2>Check Email</h2>
+            <p className="auth-subtitle">Reset link sent to <span className="forgot-email">{email}</span></p>
+            <p className="forgot-hint">
+              Please check your inbox or spam folder for the password reset link.
+            </p>
+
+            <div className="forgot-actions">
               <Link to="/login" className="auth-submit-btn" style={{ textDecoration: 'none', textAlign: 'center' }}>
-                Back to Login
+                Back
               </Link>
-            </div>
 
-            <div className="auth-footer-action" style={{ marginTop: '14px' }}>
               <button
                 type="button"
                 onClick={() => setSent(false)}
@@ -78,36 +110,6 @@ function ForgotPassword() {
               </button>
             </div>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="auth-form">
-            <div className="auth-field-group">
-              <label htmlFor="email">Email</label>
-              <div className="auth-input-wrapper">
-                <input
-                  type="email"
-                  id="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  required
-                  autoComplete="email"
-                  disabled={loading}
-                />
-              </div>
-            </div>
-
-            <button type="submit" className="auth-submit-btn" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 size={16} className="auth-spinner" />
-                  <span>Sending...</span>
-                </>
-              ) : (
-                <span>Send</span>
-              )}
-            </button>
-
-          </form>
         )}
       </div>
     </AuthWrapper>

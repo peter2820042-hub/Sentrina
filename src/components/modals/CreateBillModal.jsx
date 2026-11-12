@@ -147,39 +147,6 @@ function CreateBillModal({
                       </select>
                     </div>
                   </div>
-
-                  {previewCount !== null && (
-                    <div style={{
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '8px',
-                      padding: '12px 14px',
-                      marginTop: '4px',
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(3, 1fr)',
-                      gap: '10px',
-                      fontSize: '12px'
-                    }}>
-                      <div>
-                        <div style={{ color: '#64748b', fontWeight: 600, fontSize: '11px' }}>New Bills to Issue</div>
-                        <div style={{ color: '#0f172a', fontWeight: 800, fontSize: '16px', marginTop: '2px' }}>
-                          {Math.max(0, previewCount - (previewExisting || 0))}
-                        </div>
-                      </div>
-                      <div>
-                        <div style={{ color: '#64748b', fontWeight: 600, fontSize: '11px' }}>Already Billed (Skip)</div>
-                        <div style={{ color: '#64748b', fontWeight: 700, fontSize: '16px', marginTop: '2px' }}>
-                          {previewExisting || 0}
-                        </div>
-                      </div>
-                      <div>
-                        <div style={{ color: '#047857', fontWeight: 600, fontSize: '11px' }}>Auto-Settle (Credit)</div>
-                        <div style={{ color: '#059669', fontWeight: 800, fontSize: '16px', marginTop: '2px' }}>
-                          {previewAutoSettle || 0}
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </>
               ) : (
                <>

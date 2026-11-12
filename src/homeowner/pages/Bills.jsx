@@ -308,14 +308,16 @@ function Bills({ user }) {
   return (
     <div className="adm-reports-container">
       {/* Summary & Advance Credit Banner */}
-      {!loading && (bills.length > 0 || creditBalance > 0) && (
+      {!loading && (
         <div className="ho-bills-summary-grid">
           <div className="ho-summary-card">
             <div className="ho-summary-label">Total Outstanding Balance</div>
             <div className="ho-summary-amount" style={{ color: totalUnpaidAmount > 0 ? '#DC2626' : '#059669' }}>
               {formatCurrency(totalUnpaidAmount)}
             </div>
-            <div className="ho-summary-sub">{bills.length} pending statement(s) to pay</div>
+            <div className="ho-summary-sub">
+              {bills.length === 0 ? 'No pending statements to pay' : `${bills.length} pending statement(s) to pay`}
+            </div>
           </div>
           <div className="ho-summary-card">
             <div className="ho-summary-label">Advance Credit Wallet</div>

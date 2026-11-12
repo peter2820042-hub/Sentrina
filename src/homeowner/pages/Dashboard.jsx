@@ -54,14 +54,12 @@ function Dashboard({ user }) {
 
     const fetchData = async () => {
       try {
-        const [billsRes, allBillsRes, paymentsRes, violationsRes, outstandingRes, notificationsRes, myNotifRes] = await Promise.all([
+        const [billsRes, allBillsRes, paymentsRes, violationsRes, outstandingRes] = await Promise.all([
           fetch(`/api/bills/user/${encodeURIComponent(lotNumber)}/unpaid`),
           fetch(`/api/bills/user/${encodeURIComponent(lotNumber)}`),
           fetch(`/api/payments/user/${encodeURIComponent(lotNumber)}`),
           fetch(`/api/violations/user/${encodeURIComponent(lotNumber)}`),
-          fetch(`/api/payments/outstanding/${encodeURIComponent(lotNumber)}`),
-          fetch('/api/notifications/unread-count'),
-          fetch('/api/notifications/my-notifications?page=1&limit=5')
+          fetch(`/api/payments/outstanding/${encodeURIComponent(lotNumber)}`)
         ]);
 
         const billsData = await billsRes.json();
@@ -69,10 +67,6 @@ function Dashboard({ user }) {
         const paymentsData = await paymentsRes.json();
         const violationsData = await violationsRes.json();
         const outstandingData = outstandingRes.ok ? await outstandingRes.json() : null;
-        const notifData = notificationsRes.ok ? await notificationsRes.json() : { count: 0 };
-        const myNotifData = myNotifRes.ok ? await myNotifRes.json() : { data: [] };
-        setNotices(Array.isArray(myNotifData?.data) ? myNotifData.data : []);
-
         const unpaidBills = Array.isArray(billsData) ? billsData : [];
         const allBills = Array.isArray(allBillsData) ? allBillsData : [];
         const payments = Array.isArray(paymentsData) ? paymentsData : [];
@@ -117,15 +111,15 @@ function Dashboard({ user }) {
         setRecentBills(unpaidBills.slice(0, 3));
         setAllUserBills(allBills);
         setPaymentHistory(payments);
-        setKpis({
+        setKpis(prev => ({
+          ...prev,
           unpaidBills: unpaidBills.length,
           totalUnpaid: totalUnpaid,
           pendingPayments: pendingPayments.length,
           activeViolations: violations.length,
-          unreadAlerts: notifData.count || 0,
           nextDueDateFormatted,
           dueReminderText
-        });
+        }));
       } catch (err) {
         console.error('Error fetching data:', err);
       }
@@ -133,6 +127,33 @@ function Dashboard({ user }) {
 
     fetchData();
   }, [lotNumber]);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    const refreshNotifications = async () => {
+      try {
+        const [notificationsRes, unreadCountRes] = await Promise.all([
+          fetch('/api/notifications/my-notifications?page=1&limit=5'),
+          fetch('/api/notifications/unread-count')
+        ]);
+        if (!notificationsRes.ok || !unreadCountRes.ok) {
+          throw new Error('Failed to refresh dashboard notifications');
+        }
+
+        const notificationsData = await notificationsRes.json();
+        const unreadCountData = await unreadCountRes.json();
+        setNotices(Array.isArray(notificationsData?.data) ? notificationsData.data : []);
+        setKpis(prev => ({ ...prev, unreadAlerts: unreadCountData.count || 0 }));
+      } catch (err) {
+        console.error('Error refreshing dashboard notifications:', err);
+      }
+    };
+
+    refreshNotifications();
+    window.addEventListener('notifications_updated', refreshNotifications);
+    return () => window.removeEventListener('notifications_updated', refreshNotifications);
+  }, [userId]);
 
   useEffect(() => {
     if (!userId) return;
@@ -465,11 +486,15 @@ function Dashboard({ user }) {
                 const handleNoticeClick = async () => {
                   if (isUnread) {
                     try {
-                      await fetch(`/api/notifications/${notice.id}/read`, { method: 'PUT' });
+                      const response = await fetch(`/api/notifications/${notice.id}/read`, { method: 'PUT' });
+                      if (!response.ok) {
+                        throw new Error(`Failed to mark notice as read (${response.status})`);
+                      }
                       setNotices(prev => prev.map(n => n.id === notice.id ? { ...n, status: 'read' } : n));
                       setKpis(prev => ({ ...prev, unreadAlerts: Math.max((prev.unreadAlerts || 1) - 1, 0) }));
+                      window.dispatchEvent(new Event('notifications_updated'));
                     } catch (e) {
-                      console.error(e);
+                      console.error('Error marking dashboard notice as read:', e);
                     }
                   }
                   // Open detail modal / navigate
@@ -483,8 +508,7 @@ function Dashboard({ user }) {
                     onClick={handleNoticeClick}
                     style={{
                       cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      borderLeft: isUnread ? '4px solid #2563eb' : '1px solid #edf1f5'
+                      transition: 'all 0.15s ease'
                     }}
                     title="Click to view notice details"
                   >
@@ -508,27 +532,11 @@ function Dashboard({ user }) {
       {selectedNoticeModal && (() => {
         const typeStr = (selectedNoticeModal.type || 'Notice').replace(/_/g, ' ').toUpperCase();
         const isBillingReminder = typeStr.includes('BILL') || selectedNoticeModal.title?.toLowerCase().includes('fee') || selectedNoticeModal.title?.toLowerCase().includes('dues');
-        const badgeBg = isBillingReminder ? '#EFF6FF' : '#FEF2F2';
-        const badgeColor = isBillingReminder ? '#2563EB' : '#DC2626';
 
         return (
           <div className="sn-modal-overlay" onClick={() => setSelectedNoticeModal(null)}>
             <div className="sn-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '540px' }}>
-              <div className="sn-modal-header" style={{ padding: '20px 24px 16px' }}>
-                <span
-                  className="sn-header-eyebrow"
-                  style={{
-                    backgroundColor: badgeBg,
-                    color: badgeColor,
-                    fontSize: '0.72rem',
-                    fontWeight: 800,
-                    letterSpacing: '0.06em',
-                    borderRadius: '4px',
-                    padding: '3px 8px'
-                  }}
-                >
-                  {typeStr}
-                </span>
+              <div className="sn-modal-header" style={{ padding: '20px 24px 16px', borderBottom: 'none', background: '#FFFFFF' }}>
                 <h2 className="sn-modal-title" style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', marginTop: '6px' }}>
                   {selectedNoticeModal.title || 'Community Notice'}
                 </h2>
@@ -557,15 +565,15 @@ function Dashboard({ user }) {
 
               <div className="sn-modal-form" style={{ padding: '20px 24px' }}>
                 <div style={{
-                  background: '#F8FAFC',
-                  border: '1px solid #E2E8F0',
+                  background: '#FFFFFF',
+                  border: 'none',
                   borderRadius: '8px',
                   padding: '18px 20px',
                   fontSize: '14px',
                   color: '#1E293B',
                   lineHeight: '1.65',
                   whiteSpace: 'pre-wrap',
-                  boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.02)'
+                  boxShadow: 'none'
                 }}>
                   {selectedNoticeModal.message}
                 </div>
@@ -578,7 +586,7 @@ function Dashboard({ user }) {
                 selectedNoticeModal.title?.toLowerCase().includes('payment') ||
                 isBillingReminder ||
                 selectedNoticeModal.title?.toLowerCase().includes('violation')) && (
-                <div className="sn-modal-footer" style={{ padding: '16px 24px', display: 'flex', justifyContent: 'flex-end', gap: '10px', alignItems: 'center', background: '#F8FAFC', borderTop: '1px solid #E2E8F0' }}>
+                <div className="sn-modal-footer" style={{ padding: '16px 24px', display: 'flex', justifyContent: 'flex-end', gap: '10px', alignItems: 'center', background: '#FFFFFF', borderTop: 'none' }}>
                   {(selectedNoticeModal.title?.toLowerCase().includes('bill') ||
                     selectedNoticeModal.title?.toLowerCase().includes('fee') ||
                     selectedNoticeModal.title?.toLowerCase().includes('dues') ||

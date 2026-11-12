@@ -19,7 +19,6 @@ export default function AuthWrapper({ children, className }) {
             </div>
           </Link>
           <div className="nav-links">
-            <Link to="/" className="nav-link">HOME</Link>
             <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
               <Link to="/signup" className="nav-link">SIGNUP</Link>
               <Link to="/login" className="nav-link">LOGIN</Link>

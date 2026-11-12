@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
 import logo from '../assets/logo.png';
-import { DashboardIcon, BillingIcon, PaymentsIcon, ViolationsIcon, ReportsIcon, AuditLogsIcon, ProfileIcon, UsersIcon, ResidentIcon, HomeIcon } from '../assets/Icons';
+import { DashboardIcon, BillingIcon, PaymentsIcon, ViolationsIcon, ReportsIcon, AuditLogsIcon, ProfileIcon, UsersIcon, ResidentIcon } from '../assets/Icons';
 
 const roleConfig = {
   admin: {

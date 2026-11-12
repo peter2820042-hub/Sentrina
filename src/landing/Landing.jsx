@@ -18,7 +18,6 @@ const Landing = () => {
             </div>
           </Link>
           <div className="nav-links">
-            <Link to="/" className="nav-link">HOME</Link>
             <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
               <Link to="/signup" className="nav-link">SIGNUP</Link>
               <Link to="/login" className="nav-link">LOGIN</Link>
@@ -34,8 +33,8 @@ const Landing = () => {
             Manage your HOA dues, stay up to date with community notices, and access your resident account in one secure place.
           </p>
           <div className="cta-group">
-            <Link to="/login" className="btn-primary">Log In</Link>
-            <Link to="/signup" className="btn-secondary">New resident? Apply for an account</Link>
+            <Link to="/login" className="btn-primary">Login</Link>
+            <Link to="/signup" className="btn-secondary">Sign Up</Link>
           </div>
         </div>
       </main>

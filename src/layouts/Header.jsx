@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Header.css';
+import '../components/modals/SendNoticeModal.css';
 import { ProfileIcon, MenuIcon, NotificationIcon } from '../assets/Icons';
 
 const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => {
@@ -8,6 +9,7 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [selectedNotification, setSelectedNotification] = useState(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationPage, setNotificationPage] = useState(1);
   const [notificationTotalPages, setNotificationTotalPages] = useState(1);
@@ -60,60 +62,69 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
   };
 
   const handleNotificationClick = async (notification) => {
-    // 1. Mark as read if unread
     if ((notification.status || '').toLowerCase() === 'unread') {
       try {
-        await fetch(`/api/notifications/${notification.id}/read`, {
+        const response = await fetch(`/api/notifications/${notification.id}/read`, {
           method: 'PUT',
           headers: {}
         });
+        if (!response.ok) {
+          throw new Error(`Failed to mark notification as read (${response.status})`);
+        }
         setNotifications(prev => prev.map(n => (n.id === notification.id ? { ...n, status: 'read' } : n)));
         setUnreadCount(prev => Math.max(prev - 1, 0));
+        window.dispatchEvent(new Event('notifications_updated'));
       } catch (err) {
         console.error('Error marking notification as read:', err);
       }
     }
     setIsNotificationOpen(false);
+    setSelectedNotification(notification);
+  };
 
-    // 2. Smart navigation based on role and notification type
+  const getNotificationDestination = (notification) => {
     const role = user?.role;
     const type = (notification.type || '').toLowerCase();
-
     if (role === 'homeowner') {
       if (type.includes('bill') || type.includes('due') || type.includes('invoice')) {
-        navigate('/bills');
+        return { path: '/bills', label: 'Go to Bills & Pay' };
       } else if (type.includes('violation')) {
-        navigate('/violations');
+        return { path: '/violations', label: 'View Violations' };
       } else if (type.includes('payment')) {
-        navigate('/history');
+        return { path: '/history', label: 'View Payment History' };
       }
     } else if (role === 'admin') {
       if (type.includes('bill')) {
-        navigate('/billing');
+        return { path: '/billing', label: 'View Billing' };
       } else if (type.includes('violation')) {
-        navigate('/violations');
+        return { path: '/violations', label: 'View Violations' };
       } else if (type.includes('payment')) {
-        navigate('/payments');
+        return { path: '/payments', label: 'View Payments' };
       }
     } else if (role === 'staff') {
       if (type.includes('bill')) {
-        navigate('/billing');
+        return { path: '/billing', label: 'View Billing' };
       } else if (type.includes('violation')) {
-        navigate('/violations');
+        return { path: '/violations', label: 'View Violations' };
       } else if (type.includes('payment')) {
-        navigate('/payments');
+        return { path: '/payments', label: 'View Payments' };
       }
     }
+    return null;
   };
 
   const handleMarkAllRead = async () => {
     try {
-      await fetch('/api/notifications/mark-all-read', {
+      const response = await fetch('/api/notifications/mark-all-read', {
         method: 'PUT',
         headers: {}
       });
+      if (!response.ok) {
+        throw new Error(`Failed to mark notifications as read (${response.status})`);
+      }
       setNotifications(prev => prev.map(n => ({ ...n, status: 'read' })));
       setUnreadCount(0);
+      window.dispatchEvent(new Event('notifications_updated'));
     } catch (err) {
       console.error('Error marking all as read:', err);
     }
@@ -258,6 +269,7 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
   };
 
   return (
+    <>
     <header className="header">
       <div className="header-content">
         <div className="header-left">
@@ -348,9 +360,6 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
                               {formatDate(notification.created_at)} • {formatTime(notification.created_at)}
                             </div>
                           </div>
-                          {(notification.status || '').toLowerCase() === 'unread' && (
-                            <span className="notification-unread-dot" aria-label="Unread" />
-                          )}
                         </button>
                       ))}
                     </>
@@ -428,6 +437,71 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
         </div>
       </div>
     </header>
+    {selectedNotification && (() => {
+      const destination = getNotificationDestination(selectedNotification);
+
+      return (
+        <div className="sn-modal-overlay" onClick={() => setSelectedNotification(null)}>
+          <div
+            className="sn-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="notification-modal-title"
+            onClick={(event) => event.stopPropagation()}
+            style={{ maxWidth: '540px' }}
+          >
+            <div className="sn-modal-header" style={{ borderBottom: 'none', background: '#FFFFFF' }}>
+              <h2 className="sn-modal-title" id="notification-modal-title">
+                {selectedNotification.title || 'Notification'}
+              </h2>
+              <p className="sn-modal-subtitle">
+                {selectedNotification.created_at
+                  ? `${formatDate(selectedNotification.created_at)} at ${formatTime(selectedNotification.created_at)}`
+                  : 'Recent notification'}
+              </p>
+              <button
+                type="button"
+                className="sn-close-btn"
+                onClick={() => setSelectedNotification(null)}
+                aria-label="Close notification"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="sn-modal-form" style={{ borderTop: 'none', borderBottom: 'none' }}>
+              <div style={{
+                background: '#FFFFFF',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '18px 20px',
+                fontSize: '14px',
+                color: '#1E293B',
+                lineHeight: '1.65',
+                whiteSpace: 'pre-wrap',
+                boxShadow: 'none'
+              }}>
+                {selectedNotification.message || 'No additional details.'}
+              </div>
+            </div>
+            {destination && (
+              <div className="sn-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', borderTop: 'none', background: '#FFFFFF' }}>
+                <button
+                  type="button"
+                  className="sn-btn-submit"
+                  onClick={() => {
+                    setSelectedNotification(null);
+                    navigate(destination.path);
+                  }}
+                >
+                  {destination.label}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    })()}
+    </>
   );
 };
 

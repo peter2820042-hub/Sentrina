@@ -148,6 +148,7 @@ app.use('/api', (req, res, next) => {
     'POST /login',
     'POST /register',
     'GET /check-block-lot',
+    'GET /check-block-lot/occupied',
     'POST /password-reset/forgot-password',
     'POST /password-reset/reset-password',
     'POST /payments/paymongo/webhook',
@@ -274,18 +275,6 @@ const startServer = async () => {
     await runMigrations();
     await db.getPool();
     const PORT = process.env.PORT || 3001;
-    
-    io.on('connection', (socket) => {
-      console.log('New WebSockets client connected:', socket.id);
-      socket.on('join', (data) => {
-        if (data && data.userId && data.userType) {
-          socket.join('user:' + data.userId + ':' + data.userType);
-        }
-      });
-      socket.on('disconnect', () => {
-        console.log('Client disconnected:', socket.id);
-      });
-    });
 
     const server = httpServer.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on port ${PORT}`);

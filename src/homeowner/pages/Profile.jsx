@@ -287,14 +287,14 @@ const Profile = ({ user }) => {
                 </div>
               </div>
 
-              <div className="profile-card-header-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <Button onClick={() => setIsEditingProfile(true)} variant="primary">
+              <div className="profile-card-header-actions">
+                <Button onClick={() => setIsEditingProfile(true)} variant="primary" icon="edit">
                   Edit Personal Info
                 </Button>
-                <Button onClick={() => setIsEditingHouse(true)} variant="primary">
+                <Button onClick={() => setIsEditingHouse(true)} variant="secondary" icon="home">
                   Edit Property &amp; Household
                 </Button>
-                <Button onClick={() => setIsChangingPassword(true)} variant="secondary">
+                <Button onClick={() => setIsChangingPassword(true)} variant="ghost" icon="key">
                   Change Password
                 </Button>
               </div>

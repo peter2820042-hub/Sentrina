@@ -24,7 +24,13 @@ window.fetch = async (input, init) => {
   const response = await originalFetch(input, init);
   
   // If the server explicitly rejects the token
-  if (response.status === 401 && !url.includes('/login') && !url.includes('/register')) {
+  const isBlockLotLookup = typeof url === 'string' && url.includes('/api/check-block-lot');
+  if (
+    response.status === 401 &&
+    !url.includes('/login') &&
+    !url.includes('/register') &&
+    !isBlockLotLookup
+  ) {
     // Dispatch a custom event so the App component can trigger a logout
     window.dispatchEvent(new CustomEvent('unauthorized_session'));
   }

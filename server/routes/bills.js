@@ -710,7 +710,7 @@ router.post('/generate-dues', requireAdminOrStaff, validate(generateDuesSchema),
         let argIdx = 1;
         for (const h of toInsert) {
           values.push(
-            `($${argIdx++}, $${argIdx++}, $${argIdx++}, $${argIdx++}, CURRENT_DATE, $${argIdx++}, 'unpaid', $${argIdx++})`
+            `($${argIdx++}, $${argIdx++}, $${argIdx++}, $${argIdx++}, CURRENT_DATE, $${argIdx++}, 'unpaid', $${argIdx++}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
           );
           args.push(
             h.id,

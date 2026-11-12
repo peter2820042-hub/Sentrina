@@ -6,69 +6,77 @@
 
 import pool from '../config/db.js';
 
+const PHILIPPINES_TIMEZONE = 'Asia/Manila';
+
+const getPhilippineDateString = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: PHILIPPINES_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+};
+
+const formatUtcDate = (date) => date.toISOString().slice(0, 10);
+
 export const getReportsTables = async (req, res) => {
   try {
     const { timeframe = 'monthly', date_value, status, block } = req.query;
 
     // Helper to calculate date range based on timeframe & date_value
     const getDateRange = (tf, val) => {
-      const now = new Date();
       let start = null;
       let end = null;
 
       if (tf === 'daily') {
-        const target = val ? new Date(val) : now;
-        if (!isNaN(target.getTime())) {
-          const y = target.getFullYear();
-          const m = String(target.getMonth() + 1).padStart(2, '0');
-          const d = String(target.getDate()).padStart(2, '0');
-          start = `${y}-${m}-${d}`;
-          end = `${y}-${m}-${d}`;
+        const target = val || getPhilippineDateString();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(target)) {
+          const parsed = new Date(`${target}T00:00:00.000Z`);
+          if (!Number.isNaN(parsed.getTime()) && formatUtcDate(parsed) === target) {
+            start = target;
+            end = target;
+          }
         }
       } else if (tf === 'weekly') {
-        let target = now;
-        if (val && val.includes('-W')) {
-          const [yearStr, weekStr] = val.split('-W');
-          const year = parseInt(yearStr, 10);
-          const week = parseInt(weekStr, 10);
-          const simple = new Date(year, 0, 1 + (week - 1) * 7);
-          const dow = simple.getDay();
-          const ISOweekStart = simple;
-          if (dow <= 4) ISOweekStart.setDate(simple.getDate() - simple.getDay() + 1);
-          else ISOweekStart.setDate(simple.getDate() + 8 - simple.getDay());
-          target = ISOweekStart;
-        } else if (val) {
-          target = new Date(val);
-        }
-        if (!isNaN(target.getTime())) {
-          const day = target.getDay();
-          const diffToMon = target.getDate() - day + (day === 0 ? -6 : 1);
-          const monday = new Date(target);
-          monday.setDate(diffToMon);
-          const sunday = new Date(monday);
-          sunday.setDate(monday.getDate() + 6);
+        const weekMatch = String(val || '').match(/^(\d{4})-W(\d{2})$/);
+        if (weekMatch) {
+          const year = Number(weekMatch[1]);
+          const week = Number(weekMatch[2]);
+          if (week >= 1 && week <= 53) {
+            const januaryFourth = new Date(Date.UTC(year, 0, 4));
+            const weekday = januaryFourth.getUTCDay() || 7;
+            const monday = new Date(januaryFourth);
+            monday.setUTCDate(januaryFourth.getUTCDate() - weekday + 1 + (week - 1) * 7);
 
-          start = monday.toISOString().split('T')[0];
-          end = sunday.toISOString().split('T')[0];
+            const thursday = new Date(monday);
+            thursday.setUTCDate(monday.getUTCDate() + 3);
+            if (thursday.getUTCFullYear() === year) {
+              const sunday = new Date(monday);
+              sunday.setUTCDate(monday.getUTCDate() + 6);
+              start = formatUtcDate(monday);
+              end = formatUtcDate(sunday);
+            }
+          }
         }
       } else if (tf === 'yearly') {
-        const year = val ? String(val).slice(0, 4) : now.getFullYear();
-        start = `${year}-01-01`;
-        end = `${year}-12-31`;
+        const fallbackYear = getPhilippineDateString().slice(0, 4);
+        const year = String(val || fallbackYear);
+        if (/^\d{4}$/.test(year)) {
+          start = `${year}-01-01`;
+          end = `${year}-12-31`;
+        }
       } else {
         // default: monthly (val: 'YYYY-MM')
-        let year, month;
-        if (val && val.includes('-')) {
-          const parts = val.split('-');
-          year = parts[0];
-          month = parts[1];
-        } else {
-          year = now.getFullYear();
-          month = String(now.getMonth() + 1).padStart(2, '0');
+        const currentDate = getPhilippineDateString();
+        const monthMatch = String(val || currentDate.slice(0, 7)).match(/^(\d{4})-(\d{2})$/);
+        if (monthMatch && Number(monthMatch[2]) >= 1 && Number(monthMatch[2]) <= 12) {
+          const [, year, month] = monthMatch;
+          const lastDay = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
+          start = `${year}-${month}-01`;
+          end = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
         }
-        const lastDay = new Date(year, month, 0).getDate();
-        start = `${year}-${month}-01`;
-        end = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
       }
       return { start, end };
     };
@@ -111,6 +119,7 @@ export const getReportsTables = async (req, res) => {
         END AS processed_by,
         p.amount AS amount_paid,
         p.payment_date,
+        p.created_at AT TIME ZONE current_setting('TIMEZONE') AS payment_timestamp,
         p.status
       FROM payments p
       JOIN homeowners h ON p.homeowner_id = h.id
@@ -260,6 +269,7 @@ export const getReportsTables = async (req, res) => {
       processedBy: r.processed_by,
       amountPaid: parseFloat(r.amount_paid) || 0,
       paymentDate: r.payment_date,
+      paymentTimestamp: r.payment_timestamp,
       status: r.status
     }));
 

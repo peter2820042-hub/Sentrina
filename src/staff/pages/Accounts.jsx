@@ -437,6 +437,7 @@ function Accounts() {
     <div className="adm-reports-container">
       {/* #15 Subdivision Occupancy, Population & Vulnerability Census Summary */}
       <div
+        className="mobile-kpi-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',

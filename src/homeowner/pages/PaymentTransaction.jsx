@@ -207,7 +207,7 @@ function PaymentTransaction({ user }) {
   return (
     <div className="adm-reports-container">
       {/* Homeowner Personal Payments Summary Strip */}
-      <div style={{
+      <div className="mobile-kpi-grid payment-kpi-grid homeowner-payment-summary" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
         gap: '12px',
@@ -236,61 +236,63 @@ function PaymentTransaction({ user }) {
       </div>
 
       {/* Filter / Search Bar */}
-      <SearchFilter
-        searchQuery={searchQuery}
-        onSearchChange={(val) => {
-          setSearchQuery(val);
-          setCurrentPage(1);
-        }}
-        searchPlaceholder="Search reference, bill type, method..."
-        filters={[
-          {
-            type: 'select',
-            label: 'Payment Method',
-            value: filterMethod,
-            onChange: (val) => {
-              setFilterMethod(val);
-              setCurrentPage(1);
+      <div className="homeowner-payment-filters">
+        <SearchFilter
+          searchQuery={searchQuery}
+          onSearchChange={(val) => {
+            setSearchQuery(val);
+            setCurrentPage(1);
+          }}
+          searchPlaceholder="Search reference, bill type, method..."
+          filters={[
+            {
+              type: 'select',
+              label: 'Payment Method',
+              value: filterMethod,
+              onChange: (val) => {
+                setFilterMethod(val);
+                setCurrentPage(1);
+              },
+              options: [
+                { label: 'All Methods', value: '' },
+                { label: 'PayMongo / GCash / QR', value: 'online' },
+                { label: 'Cash', value: 'cash' },
+                { label: 'Advance Credit', value: 'advance' },
+              ]
             },
-            options: [
-              { label: 'All Methods', value: '' },
-              { label: 'PayMongo / GCash / QR', value: 'online' },
-              { label: 'Cash', value: 'cash' },
-              { label: 'Advance Credit', value: 'advance' },
-            ]
-          },
-          {
-            type: 'select',
-            label: 'Status',
-            value: filterStatus,
-            onChange: (val) => {
-              setFilterStatus(val);
-              setCurrentPage(1);
+            {
+              type: 'select',
+              label: 'Status',
+              value: filterStatus,
+              onChange: (val) => {
+                setFilterStatus(val);
+                setCurrentPage(1);
+              },
+              options: [
+                { label: 'All Statuses', value: '' },
+                { label: 'Paid', value: 'paid' },
+                { label: 'Rejected', value: 'rejected' },
+              ]
             },
-            options: [
-              { label: 'All Statuses', value: '' },
-              { label: 'Paid', value: 'paid' },
-              { label: 'Rejected', value: 'rejected' },
-            ]
-          },
-          {
-            label: 'Month & Year',
-            type: 'month',
-            value: filterDate,
-            onChange: (val) => {
-              setFilterDate(val);
-              setCurrentPage(1);
+            {
+              label: 'Month & Year',
+              type: 'month',
+              value: filterDate,
+              onChange: (val) => {
+                setFilterDate(val);
+                setCurrentPage(1);
+              }
             }
-          }
-        ]}
-        onClear={() => {
-          setSearchQuery('');
-          setFilterMethod('');
-          setFilterStatus('');
-          setFilterDate('');
-          setCurrentPage(1);
-        }}
-      />
+          ]}
+          onClear={() => {
+            setSearchQuery('');
+            setFilterMethod('');
+            setFilterStatus('');
+            setFilterDate('');
+            setCurrentPage(1);
+          }}
+        />
+      </div>
 
       {/* Payments Table Section */}
       <PaymentTable

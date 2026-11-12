@@ -822,6 +822,42 @@ router.get('/check-block-lot', async (req, res) => {
   }
 });
 
+// ============ GET OCCUPIED LOTS FOR A BLOCK ============
+router.get('/check-block-lot/occupied', async (req, res) => {
+  const { block } = req.query;
+
+  if (!block) {
+    return res.status(400).json({ error: 'Block is required' });
+  }
+
+  const lotValidation = validateSentrinaBlockLot(block, '1');
+  if (!lotValidation.valid) {
+    return res.json({ occupied: [] });
+  }
+
+  try {
+    const [signedRes, homeownerRes] = await Promise.all([
+      pool.query(
+        'SELECT lot_number FROM signed_accounts WHERE block = $1 AND status != $2',
+        [lotValidation.block, 'rejected']
+      ),
+      pool.query(
+        'SELECT lot_number FROM homeowners WHERE block = $1 AND status = $2',
+        [lotValidation.block, 'active']
+      ),
+    ]);
+
+    const occupied = new Set();
+    signedRes.rows.forEach((r) => occupied.add(String(r.lot_number)));
+    homeownerRes.rows.forEach((r) => occupied.add(String(r.lot_number)));
+
+    res.json({ occupied: Array.from(occupied) });
+  } catch (error) {
+    console.error('Get occupied lots error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.delete('/clear-signed-accounts', requireAdmin, async (req, res) => {
   try {
     await pool.query('DELETE FROM signed_accounts');

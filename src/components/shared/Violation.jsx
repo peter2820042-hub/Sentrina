@@ -481,7 +481,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
   return (
     <div className={`adm-reports-container ${isEmbedded ? 'vr-embedded' : ''}`}>
       {/* Module 3: Executive Violation Governance KPI Banner */}
-      <div style={{
+      <div className="mobile-kpi-grid" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
         gap: '12px',

@@ -180,7 +180,7 @@ function AdminPayments() {
   return (
     <div className="adm-reports-container">
       {/* Financial Collections KPI Strip */}
-      <div style={{
+      <div className="mobile-kpi-grid payment-kpi-grid" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
         gap: '12px',
@@ -217,7 +217,8 @@ function AdminPayments() {
          </Button>
        </div>
 
-      <SearchFilter
+      <div className="admin-payment-filters">
+        <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search payments by resident, lot, PayMongo reference..."
@@ -277,8 +278,9 @@ function AdminPayments() {
             onChange: setFilterDate
           }
         ]}
-        onClear={clearFilters}
-      />
+          onClear={clearFilters}
+        />
+      </div>
 
       <PaymentTable
         payments={payments}

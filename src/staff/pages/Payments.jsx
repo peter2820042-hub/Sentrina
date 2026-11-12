@@ -185,7 +185,7 @@ function StaffPayment() {
 
   return (
     <div className="adm-reports-container">
-      <div style={{
+      <div className="mobile-kpi-grid payment-kpi-grid" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
         gap: '12px',
@@ -222,7 +222,8 @@ function StaffPayment() {
         </Button>
       </div>
 
-      <SearchFilter
+      <div className="staff-payment-filters">
+        <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search payments by resident, lot, PayMongo reference..."
@@ -282,8 +283,9 @@ function StaffPayment() {
             onChange: setFilterDate
           }
         ]}
-        onClear={clearFilters}
-      />
+          onClear={clearFilters}
+        />
+      </div>
 
       <PaymentTable
         payments={payments}

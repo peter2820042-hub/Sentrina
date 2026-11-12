@@ -57,7 +57,7 @@ router.get('/stats', requireAdminOrStaff, async (req, res) => {
 // Single endpoint for all dashboard chart/KPI data to reduce API calls
 router.get('/data', requireAdminOrStaff, async (req, res) => {
   try {
-    const [stats, bills, payments, violations, residents, payerRankings, residentsByBlockRes, residentAgeGroupsRes] = await Promise.all([
+    const [stats, bills, payments, violations, residents, payerRankings, residentsByBlockRes, residentAgeGroupsRes, occupiedHomeownersRes, occupiedSignedRes] = await Promise.all([
       getDashboardStats(),
       pool.query('SELECT id, billing_period, date_issued, amount, status FROM bills WHERE deleted_at IS NULL'),
       pool.query('SELECT COALESCE(paymongo_net_amount, amount) as amount, payment_date, status, payment_method FROM payments WHERE status = $1', ['paid']),
@@ -95,7 +95,9 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
           COUNT(CASE WHEN is_pwd = true THEN 1 END) as pwds
         FROM household_members
         WHERE deleted_at IS NULL
-      `)
+      `),
+      pool.query("SELECT DISTINCT block, lot_number FROM homeowners WHERE status = 'active' AND block IS NOT NULL AND lot_number IS NOT NULL"),
+      pool.query("SELECT DISTINCT block, lot_number FROM signed_accounts WHERE status != 'rejected' AND block IS NOT NULL AND lot_number IS NOT NULL")
     ]);
 
     const monthlyData = {};

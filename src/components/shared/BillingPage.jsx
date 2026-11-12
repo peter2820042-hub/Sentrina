@@ -655,7 +655,7 @@ function BillingPage({ user, role }) {
   return (
     <div className="adm-reports-container">
       {/* Minimalist Financial Summary Strip */}
-      <div style={{
+      <div className="mobile-kpi-grid" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
         gap: '12px',

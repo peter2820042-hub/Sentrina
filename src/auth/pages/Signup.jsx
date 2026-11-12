@@ -4,7 +4,7 @@ import { Loader2, Upload, FileCheck2, X } from 'lucide-react';
 import './Signup.css';
 import { useToast } from '../../contexts/ToastContext';
 import AuthWrapper from './AuthWrapper';
-import { SENTRINA_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
+import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
 
 function Signup() {
   const navigate = useNavigate();
@@ -21,10 +21,14 @@ function Signup() {
   const [blockLotError, setBlockLotError] = useState('');
   const [isLotAvailable, setIsLotAvailable] = useState(false);
   const [checkingAvailability, setCheckingAvailability] = useState(false);
+  const [occupiedLots, setOccupiedLots] = useState(new Set());
+  const [loadingOccupiedLots, setLoadingOccupiedLots] = useState(false);
+  const [occupiedLotsError, setOccupiedLotsError] = useState('');
 
   const availableLotsForSelectedBlock = useMemo(() => {
-    return getLotsForBlock(block);
-  }, [block]);
+    const allLots = getLotsForBlock(block);
+    return allLots.filter((lot) => !occupiedLots.has(lot));
+  }, [block, occupiedLots]);
 
   const handleProofFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -55,6 +59,13 @@ function Signup() {
 
     if (blockLotError) {
       showToast('error', blockLotError, { key: 'signin-error' });
+      return;
+    }
+
+    if (occupiedLotsError || loadingOccupiedLots || checkingAvailability || !isLotAvailable) {
+      showToast('error', 'Please wait until the selected Block and Lot availability is confirmed.', {
+        key: 'signin-error',
+      });
       return;
     }
 
@@ -129,10 +140,69 @@ function Signup() {
   }, [blockLotError, showToast, dismissToast]);
 
   useEffect(() => {
+    if (!block) {
+      setOccupiedLots(new Set());
+      setLoadingOccupiedLots(false);
+      setOccupiedLotsError('');
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoadingOccupiedLots(true);
+    setOccupiedLots(new Set());
+    setOccupiedLotsError('');
+
+    const fetchOccupiedLots = async () => {
+      try {
+        const res = await fetch(
+          `/api/check-block-lot/occupied?block=${encodeURIComponent(block)}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) {
+          const error = new Error('Unable to load occupied lots.');
+          error.status = res.status;
+          throw error;
+        }
+
+        const data = await res.json();
+        if (!Array.isArray(data.occupied)) {
+          throw new Error('Invalid occupied lots response.');
+        }
+        setOccupiedLots(new Set(data.occupied.map(String)));
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          console.error('Could not load occupied lots:', error);
+          setOccupiedLotsError(
+            error.status === 401
+              ? 'The lot lookup API needs a backend restart. Restart the server, then select this block again.'
+              : 'Unable to load available lots. Select a different block, then select this block to retry.'
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingOccupiedLots(false);
+        }
+      }
+    };
+
+    fetchOccupiedLots();
+    return () => controller.abort();
+  }, [block]);
+
+  useEffect(() => {
+    if (lotNumber && occupiedLots.has(lotNumber)) {
+      setLotNumber('');
+      setBlockLotError(`Block ${block}, Lot ${lotNumber} is already registered`);
+    }
+  }, [occupiedLots, block, lotNumber]);
+
+  useEffect(() => {
+    let active = true;
     const checkAvailability = async () => {
       if (!block || !lotNumber) {
         setBlockLotError('');
         setIsLotAvailable(false);
+        setCheckingAvailability(false);
         return;
       }
 
@@ -143,40 +213,70 @@ function Signup() {
             block
           )}&lot_number=${encodeURIComponent(lotNumber)}`
         );
+        if (!response.ok) {
+          throw new Error('Unable to verify this Block and Lot.');
+        }
         const data = await response.json();
+        if (!active) return;
         if (!data.available) {
-          setBlockLotError(data.message);
+          setBlockLotError(data.message || 'This Block and Lot is unavailable.');
           setIsLotAvailable(false);
         } else {
           setBlockLotError('');
           setIsLotAvailable(true);
-          showToast(
-            'success',
-            `Block ${block}, Lot ${lotNumber} is available`,
-            { key: 'block-lot-available', duration: 3000 }
-          );
+        showToast(
+          'success',
+          `Block ${block}, Lot ${lotNumber} is available`,
+          { key: 'block-lot-available', title: 'Available', duration: 3000 }
+        );
         }
-      } catch {
-        setBlockLotError('');
-        setIsLotAvailable(false);
+      } catch (error) {
+        if (active) {
+          console.error('Could not verify block and lot:', error);
+          setBlockLotError('Unable to verify this Block and Lot right now. Please try again.');
+          setIsLotAvailable(false);
+        }
       } finally {
-        setCheckingAvailability(false);
+        if (active) setCheckingAvailability(false);
       }
     };
 
     const timer = setTimeout(checkAvailability, 500);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [block, lotNumber]);
+
+  const displayedBlockLotError = occupiedLotsError || blockLotError;
 
   return (
     <AuthWrapper className="signup-page">
       <div className="auth-card">
         <div className="auth-header">
-          <h2>Resident Sign Up</h2>
+          <h2>SIGNUP</h2>
           <p className="auth-subtitle">Apply as a resident. The admin will verify your Block and Lot.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="auth-form">
+          <div className="auth-field-group">
+            <label htmlFor="email">Email</label>
+            <p style={{ color: '#64748b', fontSize: '0.75rem', margin: 0 }}>Your login details will be sent here once approved.</p>
+            <div className="auth-input-wrapper">
+              <input
+                type="email"
+                id="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                }}
+                placeholder="name@example.com"
+                required
+                disabled={loading}
+              />
+            </div>
+          </div>
+
           <div className="signin-form-row">
             <div className="auth-field-group">
               <label htmlFor="firstName">First Name</label>
@@ -216,7 +316,7 @@ function Signup() {
           <div className="signin-form-row">
             <div className="auth-field-group">
               <label htmlFor="block">Block</label>
-              <div className="auth-input-wrapper">
+              <div className="auth-input-wrapper select-wrapper">
                 <select
                   id="block"
                   value={block}
@@ -224,61 +324,77 @@ function Signup() {
                     setBlock(e.target.value);
                     setLotNumber('');
                     setBlockLotError('');
+                    setIsLotAvailable(false);
                   }}
                   required
                   disabled={loading}
+                  className={displayedBlockLotError && block ? 'error-select' : ''}
                 >
-                  <option value="">Select Block (1–16)</option>
-                  {SENTRINA_BLOCKS.map((b) => (
-                    <option key={b.block} value={b.block} disabled={b.isAmenity}>
-                      {b.isAmenity ? `Block ${b.block} — Amenities Area` : `Block ${b.block} (1–${b.maxLots} Lots)`}
+                  <option value="" disabled>
+                    Select Block
+                  </option>
+                  {RESIDENTIAL_BLOCKS.map((b) => (
+                    <option key={b.block} value={b.block}>
+                      Block {b.block}
                     </option>
                   ))}
                 </select>
+                <span className="select-arrow">▾</span>
               </div>
             </div>
 
             <div className="auth-field-group">
               <label htmlFor="lotNumber">Lot</label>
-              <div className="auth-input-wrapper">
+              <div className="auth-input-wrapper select-wrapper">
                 <select
                   id="lotNumber"
                   value={lotNumber}
                   onChange={(e) => {
                     setLotNumber(e.target.value);
                     setBlockLotError('');
+                    setIsLotAvailable(false);
                   }}
                   required
-                  disabled={loading || !block || availableLotsForSelectedBlock.length === 0}
+                  disabled={loading || !block || loadingOccupiedLots || !!occupiedLotsError || availableLotsForSelectedBlock.length === 0}
                 >
-                  <option value="">{block ? 'Select Lot Number' : 'Select Block first'}</option>
+                  <option value="" disabled>
+                    {!block
+                      ? 'Select Block first'
+                      : loadingOccupiedLots
+                        ? 'Loading lots...'
+                        : occupiedLotsError
+                          ? 'Lots unavailable'
+                          : 'Select Lot'}
+                  </option>
                   {availableLotsForSelectedBlock.map((lot) => (
                     <option key={lot} value={lot}>
                       Lot {lot}
                     </option>
                   ))}
                 </select>
+                <span className="select-arrow">▾</span>
               </div>
             </div>
           </div>
 
-          {blockLotError && <p role="alert" style={{ color: '#b91c1c', fontSize: '0.8125rem', margin: '-4px 0 0' }}>{blockLotError}</p>}
+          {displayedBlockLotError && <p role="alert" style={{ color: '#b91c1c', fontSize: '0.8125rem', margin: '-4px 0 0' }}>{displayedBlockLotError}</p>}
 
           <div className="signin-form-row">
             <div className="auth-field-group">
               <label htmlFor="propertyOwnershipType">Residency Type</label>
-              <div className="auth-input-wrapper">
+              <div className="auth-input-wrapper select-wrapper">
                 <select
                   id="propertyOwnershipType"
                   value={propertyOwnershipType}
                   onChange={(e) => setPropertyOwnershipType(e.target.value)}
                   disabled={loading}
                 >
-                  <option value="Homeowner">Homeowner (Property Owner)</option>
-                  <option value="Tenant">Tenant / Lessee</option>
-                  <option value="Family Member">Authorized Family Member</option>
-                  <option value="Caretaker">Designated Caretaker</option>
+                  <option value="Homeowner">Homeowner</option>
+                  <option value="Tenant">Tenant</option>
+                  <option value="Family Member">Family Member</option>
+                  <option value="Caretaker">Caretaker</option>
                 </select>
+                <span className="select-arrow">▾</span>
               </div>
             </div>
 
@@ -346,28 +462,10 @@ function Signup() {
             </div>
           </div>
 
-          <div className="auth-field-group">
-            <label htmlFor="email">Email</label>
-            <p style={{ color: '#64748b', fontSize: '0.75rem', margin: 0 }}>Your login details will be sent here once approved.</p>
-            <div className="auth-input-wrapper">
-              <input
-                type="email"
-                id="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                }}
-                placeholder="name@example.com"
-                required
-                disabled={loading}
-              />
-            </div>
-          </div>
-
           <button
             type="submit"
             className="auth-submit-btn"
-            disabled={loading || !!blockLotError || checkingAvailability}
+            disabled={loading || !!displayedBlockLotError || checkingAvailability || !isLotAvailable}
           >
             {loading ? (
               <>

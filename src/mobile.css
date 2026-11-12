@@ -190,39 +190,51 @@
     margin-bottom: 14px !important;
   }
 
-  .sf-filter-row {
-    flex-direction: column !important;
+  .sf-container .sf-filter-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     align-items: stretch !important;
     gap: 8px !important;
   }
 
-  .sf-search-item {
+  .sf-container .sf-search-item {
     width: 100% !important;
     min-width: 0 !important;
     flex: none !important;
+    grid-column: 1 / -1;
   }
 
-  .sf-filters-group {
-    display: flex !important;
-    flex-direction: column !important;
+  .sf-container .sf-filters-group {
+    display: contents !important;
+  }
+
+  .sf-container .sf-filter-item,
+  .sf-container .sf-select,
+  .sf-container .sf-date-input,
+  .sf-container .sf-clear-btn {
     width: 100% !important;
-    gap: 8px !important;
+    min-width: 0 !important;
   }
 
-  .sf-filter-item,
-  .sf-select,
-  .sf-date-input,
-  .sf-clear-btn {
-    width: 100% !important;
-  }
-
-  .sf-clear-item {
+  .sf-container .sf-clear-item {
     margin-left: 0 !important;
     width: 100% !important;
   }
 
-  .sf-clear-btn {
-    width: 100% !important;
+  .sf-container .sf-select,
+  .sf-container .sf-date-input,
+  .sf-container .sf-clear-btn {
+    padding-right: 26px !important;
+    font-size: 12px !important;
+  }
+
+  .sf-container .sf-search-input {
+    min-width: 0 !important;
+    padding-right: 8px !important;
+    font-size: 12px !important;
+  }
+
+  .sf-container .sf-clear-btn {
     justify-content: center !important;
   }
 }
@@ -639,5 +651,54 @@
     font-size: 11.5px !important;
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.15) !important;
     border: 1px solid #e2e8f0 !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .mobile-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .mobile-kpi-grid > div {
+    min-width: 0;
+    padding: 10px 11px !important;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-kpi-grid > div > div:nth-child(2) {
+    font-size: clamp(16px, 5vw, 20px) !important;
+    overflow-wrap: anywhere;
+  }
+
+  .payment-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .payment-kpi-grid > div {
+    min-width: 0;
+    padding: 10px 11px !important;
+  }
+
+  .payment-kpi-grid > div > div:nth-child(2) {
+    font-size: clamp(16px, 5vw, 20px) !important;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 768px) {
+  .household-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .household-stat-card:last-child {
+    grid-column: auto !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }

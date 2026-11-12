@@ -12,6 +12,36 @@ import DataEmptyState from '../../components/shared/DataEmptyState';
 import '../../components/table/Table.css';
 import './Reports.css';
 
+const PHILIPPINES_TIMEZONE = 'Asia/Manila';
+
+const getPhilippineDateParts = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: PHILIPPINES_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(date);
+
+  return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+};
+
+const getPhilippineDateValue = (date = new Date()) => {
+  const { year, month } = getPhilippineDateParts(date);
+  return `${year}-${month}`;
+};
+
+const getPhilippineWeekValue = (date = new Date()) => {
+  const { year, month, day } = getPhilippineDateParts(date);
+  const thursday = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const weekday = thursday.getUTCDay() || 7;
+  thursday.setUTCDate(thursday.getUTCDate() + 4 - weekday);
+
+  const weekYear = thursday.getUTCFullYear();
+  const firstDayOfYear = new Date(Date.UTC(weekYear, 0, 1));
+  const week = Math.ceil(((thursday - firstDayOfYear) / 86400000 + 1) / 7);
+  return `${weekYear}-W${String(week).padStart(2, '0')}`;
+};
+
 export default function ReportsPage({ role = 'admin', user = null }) {
   // Current user info (fallback to localStorage if not directly passed)
   const currentUser = useMemo(() => {
@@ -30,12 +60,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
 
   // Filters State
   const [timeframe, setTimeframe] = useState('monthly'); // 'daily' | 'weekly' | 'monthly' | 'yearly'
-  const [dateValue, setDateValue] = useState(() => {
-    const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    return `${y}-${m}`;
-  });
+  const [dateValue, setDateValue] = useState(() => getPhilippineDateValue());
   const [statusFilter, setStatusFilter] = useState('all');
   const [blockFilter, setBlockFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -64,22 +89,17 @@ export default function ReportsPage({ role = 'admin', user = null }) {
   const handleTimeframeChange = (newTf) => {
     setTimeframe(newTf);
     const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
+    const { year, month, day } = getPhilippineDateParts(now);
 
     if (newTf === 'daily') {
-      setDateValue(`${y}-${m}-${d}`);
+      setDateValue(`${year}-${month}-${day}`);
     } else if (newTf === 'weekly') {
-      const oneJan = new Date(y, 0, 1);
-      const numberOfDays = Math.floor((now - oneJan) / (24 * 60 * 60 * 1000));
-      const weekNumber = Math.ceil((now.getDay() + 1 + numberOfDays) / 7);
-      setDateValue(`${y}-W${String(weekNumber).padStart(2, '0')}`);
+      setDateValue(getPhilippineWeekValue(now));
     } else if (newTf === 'yearly') {
-      setDateValue(String(y));
+      setDateValue(year);
     } else {
       // monthly
-      setDateValue(`${y}-${m}`);
+      setDateValue(`${year}-${month}`);
     }
     setPages({ payments: 1, billing: 1, violations: 1, residents: 1 });
   };
@@ -142,9 +162,11 @@ export default function ReportsPage({ role = 'admin', user = null }) {
 
   const formatDateTime = (dateStr) => {
     if (!dateStr) return '-';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr))) return formatDateOnly(dateStr);
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return dateStr;
     return d.toLocaleDateString('en-PH', {
+      timeZone: PHILIPPINES_TIMEZONE,
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -155,9 +177,22 @@ export default function ReportsPage({ role = 'admin', user = null }) {
 
   const formatDateOnly = (dateStr) => {
     if (!dateStr) return '-';
+    const dateOnly = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dateOnly) {
+      const [, year, month, day] = dateOnly;
+      return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
+        .toLocaleDateString('en-PH', {
+          timeZone: 'UTC',
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        });
+    }
+
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return dateStr;
     return d.toLocaleDateString('en-PH', {
+      timeZone: PHILIPPINES_TIMEZONE,
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -201,7 +236,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
           <div class="sub">Official Payment Receipt & Audit Ledger</div>
         </div>
         <div class="row"><span>Receipt No:</span><strong>${payment.receiptNo}</strong></div>
-        <div class="row"><span>Date / Time:</span><span>${formatDateTime(payment.paymentDate)}</span></div>
+        <div class="row"><span>Date / Time:</span><span>${formatDateTime(payment.paymentTimestamp || payment.paymentDate)}</span></div>
         <div class="row"><span>Resident Name:</span><strong>${payment.residentName}</strong></div>
         <div class="row"><span>Block / Lot:</span><span>${payment.unit}</span></div>
         <div class="row"><span>Payment Method:</span><span>${payment.paymentMethod}</span></div>
@@ -373,7 +408,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
         `"${p.paymentMethod}"`,
         `"${p.processedBy}"`,
         p.amountPaid.toFixed(2),
-        `"${formatDateTime(p.paymentDate)}"`,
+        `"${formatDateTime(p.paymentTimestamp || p.paymentDate)}"`,
         `"${p.status}"`
       ]);
       rows.push(['"GRAND TOTAL"', '""', '""', '""', '""', paymentsGrandTotal.toFixed(2), '""', '""']);
@@ -495,7 +530,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
     <div className="adm-reports-container">
       {/* 1. TOP STAT CARDS (Per Active Tab) */}
       {activeTab === 'payments' && (
-        <div style={{
+        <div className="mobile-kpi-grid" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: '12px',
@@ -525,7 +560,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
       )}
 
       {activeTab === 'billing' && (
-        <div style={{
+        <div className="mobile-kpi-grid" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: '12px',
@@ -555,7 +590,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
       )}
 
       {activeTab === 'violations' && (
-        <div style={{
+        <div className="mobile-kpi-grid" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: '12px',
@@ -589,7 +624,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
       )}
 
       {activeTab === 'residents' && (
-        <div style={{
+        <div className="mobile-kpi-grid" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: '12px',
@@ -827,7 +862,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
                         <td className="vt-amount" style={{ color: '#059669' }}>
                           {formatCurrency(p.amountPaid)}
                         </td>
-                        <td>{formatDateTime(p.paymentDate)}</td>
+                        <td>{formatDateTime(p.paymentTimestamp || p.paymentDate)}</td>
                         <td>
                           <button
                             type="button"

@@ -33,6 +33,22 @@
   font-size: 0.925rem;
   font-family: inherit;
   transition: all 0.2s ease;
+  appearance: none;
+  cursor: pointer;
+}
+
+.signup-page .auth-input-wrapper select option {
+  font-size: 0.925rem;
+  color: #0f172a;
+  background-color: #ffffff;
+  padding: 10px 12px;
+}
+
+.signup-page .auth-input-wrapper select option:disabled,
+.signup-page .auth-input-wrapper select option[value=""] {
+  color: #94a3b8;
+  font-style: italic;
+  background-color: #f8fafc;
 }
 
 .signup-page .auth-input-wrapper select:focus {
@@ -45,6 +61,36 @@
 .signup-page .auth-input-wrapper select:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.signup-page .auth-input-wrapper select.error-select {
+  border-color: #b91c1c;
+  background-color: #fef2f2;
+}
+
+.signup-page .auth-input-wrapper select.error-select:focus {
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12);
+}
+
+/* Custom select arrow indicator */
+.signup-page .select-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.signup-page .select-wrapper .select-arrow {
+  position: absolute;
+  right: 12px;
+  color: #64748b;
+  font-size: 0.85rem;
+  pointer-events: none;
+  user-select: none;
+}
+
+.signup-page .auth-input-wrapper select {
+  padding-right: 34px;
 }
 
 @media (max-width: 640px) {
