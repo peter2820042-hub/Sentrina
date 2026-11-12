@@ -297,24 +297,7 @@ export function SignedAccountsCardGrid({
   selectedId = null,
   showActions = true
 }) {
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'pending' | 'approved' | 'rejected'
-
-  const statusCounts = useMemo(() => {
-    const counts = { all: accounts.length, pending: 0, approved: 0, rejected: 0 };
-    accounts.forEach((acc) => {
-      const s = (acc.status || 'pending').toLowerCase();
-      if (s === 'approved') counts.approved += 1;
-      else if (s === 'rejected') counts.rejected += 1;
-      else counts.pending += 1;
-    });
-    return counts;
-  }, [accounts]);
-
-  const filteredByStatus = useMemo(() => {
-    if (statusFilter === 'all') return accounts;
-    return accounts.filter((acc) => (acc.status || 'pending').toLowerCase() === statusFilter);
-  }, [accounts, statusFilter]);
-
+  const filteredByStatus = useMemo(() => accounts, [accounts]);
   const getStatusBadge = (status) => {
     const s = (status || 'pending').toLowerCase();
     switch (s) {
@@ -356,38 +339,6 @@ export function SignedAccountsCardGrid({
         }}
       >
         <h3 className="vt-section-title">Registrations &amp; Approvals ({filteredByStatus.length})</h3>
-
-        {/* #8 Status Filter Pills inside SignedAccountsCardGrid */}
-        <div className="acc-status-filter-pills">
-          <button
-            type="button"
-            className={`acc-filter-pill-btn ${statusFilter === 'all' ? 'active' : ''}`}
-            onClick={() => setStatusFilter('all')}
-          >
-            All <span className="acc-filter-pill-count">{statusCounts.all}</span>
-          </button>
-          <button
-            type="button"
-            className={`acc-filter-pill-btn ${statusFilter === 'pending' ? 'active' : ''}`}
-            onClick={() => setStatusFilter('pending')}
-          >
-            Pending <span className="acc-filter-pill-count">{statusCounts.pending}</span>
-          </button>
-          <button
-            type="button"
-            className={`acc-filter-pill-btn ${statusFilter === 'approved' ? 'active' : ''}`}
-            onClick={() => setStatusFilter('approved')}
-          >
-            Approved <span className="acc-filter-pill-count">{statusCounts.approved}</span>
-          </button>
-          <button
-            type="button"
-            className={`acc-filter-pill-btn ${statusFilter === 'rejected' ? 'active' : ''}`}
-            onClick={() => setStatusFilter('rejected')}
-          >
-            Rejected <span className="acc-filter-pill-count">{statusCounts.rejected}</span>
-          </button>
-        </div>
       </div>
 
       {loading || filteredByStatus.length === 0 ? (

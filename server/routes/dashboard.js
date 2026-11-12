@@ -297,6 +297,24 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
     const topPayers = sortedByPaidDesc.slice(0, 5);
     const leastPayers = sortedByPaidAsc.slice(0, 5);
 
+    const TOTAL_RESIDENTIAL_LOTS = 307;
+
+    const occupiedLotKeys = new Set();
+    occupiedHomeownersRes.rows.forEach((r) => {
+      if (r.block && r.lot_number) occupiedLotKeys.add(`${r.block}-${r.lot_number}`);
+    });
+    occupiedSignedRes.rows.forEach((r) => {
+      if (r.block && r.lot_number) occupiedLotKeys.add(`${r.block}-${r.lot_number}`);
+    });
+    const totalOccupiedLots = occupiedLotKeys.size;
+    const occupancyPercent = TOTAL_RESIDENTIAL_LOTS > 0
+      ? Math.round((totalOccupiedLots / TOTAL_RESIDENTIAL_LOTS) * 100)
+      : 0;
+
+    const ageStats = residentAgeGroupsRes?.rows[0] || {};
+    const seniorCount = parseInt(ageStats.seniors, 10) || 0;
+    const pwdCount = parseInt(ageStats.pwds, 10) || 0;
+
     res.json({
       kpis: stats,
       revenueTrend,
@@ -312,7 +330,15 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
       residentStatus,
       topPayers,
       leastPayers,
-      totals: { residents: stats.totalResidents }
+      totals: { residents: stats.totalResidents },
+      lotOccupancy: {
+        occupied: totalOccupiedLots,
+        total: TOTAL_RESIDENTIAL_LOTS,
+        percent: occupancyPercent
+      },
+      registeredPopulation: stats.totalResidents,
+      seniorCount,
+      pwdCount
     });
   } catch (error) {
     console.error('Error fetching dashboard data:', error);

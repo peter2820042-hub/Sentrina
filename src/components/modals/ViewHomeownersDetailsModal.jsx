@@ -741,7 +741,7 @@ function ViewHomeownersDetailsModal({
               showEdit={true}
               showDelete={!isInactive}
               showRestore={isInactive}
-              editLabel="Edit House & Census"
+              editLabel="Edit Census"
               deleteLabel={togglingStatus ? 'Updating...' : 'Mark Moved Out'}
               restoreLabel={togglingStatus ? 'Updating...' : 'Reactivate Account'}
               onEdit={() => setShowEditHouseModal(true)}
@@ -750,91 +750,91 @@ function ViewHomeownersDetailsModal({
             />
           </div>
         </div>
-      </div>
 
-      <ViewBillsModal
-        show={showViewBillModal}
-        bill={selectedBill}
-        variant="admin"
-        formatDate={formatDate}
-        onClose={() => {
-          setShowViewBillModal(false);
-          setSelectedBill(null);
-        }}
-        onMarkAsPaid={(bill) => {
-          setSelectedBill(bill);
-          setShowViewBillModal(false);
-          setShowPayBillModal(true);
-        }}
-        onSendNotice={async (bill) => {
-          await sendNotice(bill);
-        }}
-      />
+        <ViewBillsModal
+          show={showViewBillModal}
+          bill={selectedBill}
+          variant="admin"
+          formatDate={formatDate}
+          onClose={() => {
+            setShowViewBillModal(false);
+            setSelectedBill(null);
+          }}
+          onMarkAsPaid={(bill) => {
+            setSelectedBill(bill);
+            setShowViewBillModal(false);
+            setShowPayBillModal(true);
+          }}
+          onSendNotice={async (bill) => {
+            await sendNotice(bill);
+          }}
+        />
 
-      <PayBillModal
-        show={showPayBillModal}
-        bill={selectedBill}
-        onClose={() => {
-          setShowPayBillModal(false);
-          setSelectedBill(null);
-        }}
-        onSubmit={async (bill, cashTendered, change) => {
-          const result = await payCash(bill.id, cashTendered, change);
-          if (result.success) {
+        <PayBillModal
+          show={showPayBillModal}
+          bill={selectedBill}
+          onClose={() => {
             setShowPayBillModal(false);
-            if (onRefresh) onRefresh();
-            window.dispatchEvent(new CustomEvent('dashboard_update'));
+            setSelectedBill(null);
+          }}
+          onSubmit={async (bill, cashTendered, change) => {
+            const result = await payCash(bill.id, cashTendered, change);
+            if (result.success) {
+              setShowPayBillModal(false);
+              if (onRefresh) onRefresh();
+              window.dispatchEvent(new CustomEvent('dashboard_update'));
+            }
+          }}
+        />
+
+        <ViewPaymentModal
+          show={showReceiptModal}
+          payment={selectedReceipt}
+          formatCurrency={formatCurrency}
+          formatDate={formatDate}
+          onClose={() => {
+            setShowReceiptModal(false);
+            setSelectedReceipt(null);
+          }}
+        />
+
+        <ChangeHouseModal
+          show={showEditHouseModal}
+          houseInfo={{
+            totalMembers: totalOccupants,
+            seniorCount,
+            pwdCount,
+            emergency_contact: emergencyContactVal,
+            emergency_relationship: emergencyRelationshipVal,
+            emergency_phone: emergencyPhoneVal,
+            emergency_address: emergencyAddressVal,
+            property_ownership_type: ownershipType
+          }}
+          user={{
+            block: blockNum,
+            lotNumber: lotNum
+          }}
+          saving={savingHouseInfo}
+          onClose={() => setShowEditHouseModal(false)}
+          onSave={handleSaveHouseInfo}
+        />
+
+        <ConfirmDialog
+          show={showStatusConfirm}
+          title={isInactive ? 'Reactivate Homeowner Account' : 'Mark Resident as Moved Out'}
+          message={
+            isInactive
+              ? `Are you sure you want to reactivate ${resident.fullName || resident.username} (Block ${blockNum}, Lot ${lotNum})?`
+              : `Are you sure you want to mark ${resident.fullName || resident.username} (Block ${blockNum}, Lot ${lotNum}) as Moved Out / Inactive?${activeBills.length > 0 ? ` Note: This resident still has ${activeBills.length} unpaid bill(s) (${formatCurrency(totalActiveBillsAmt)}).` : ''}`
           }
-        }}
-      />
-
-      <ViewPaymentModal
-        show={showReceiptModal}
-        payment={selectedReceipt}
-        formatCurrency={formatCurrency}
-        formatDate={formatDate}
-        onClose={() => {
-          setShowReceiptModal(false);
-          setSelectedReceipt(null);
-        }}
-      />
-
-      <ChangeHouseModal
-        show={showEditHouseModal}
-        houseInfo={{
-          totalMembers: totalOccupants,
-          seniorCount,
-          pwdCount,
-          emergency_contact: emergencyContactVal,
-          emergency_relationship: emergencyRelationshipVal,
-          emergency_phone: emergencyPhoneVal,
-          emergency_address: emergencyAddressVal,
-          property_ownership_type: ownershipType
-        }}
-        user={{
-          block: blockNum,
-          lotNumber: lotNum
-        }}
-        saving={savingHouseInfo}
-        onClose={() => setShowEditHouseModal(false)}
-        onSave={handleSaveHouseInfo}
-      />
-
-      <ConfirmDialog
-        show={showStatusConfirm}
-        title={isInactive ? 'Reactivate Homeowner Account' : 'Mark Resident as Moved Out'}
-        message={
-          isInactive
-            ? `Are you sure you want to reactivate ${resident.fullName || resident.username} (Block ${blockNum}, Lot ${lotNum})?`
-            : `Are you sure you want to mark ${resident.fullName || resident.username} (Block ${blockNum}, Lot ${lotNum}) as Moved Out / Inactive?${activeBills.length > 0 ? ` Note: This resident still has ${activeBills.length} unpaid bill(s) (${formatCurrency(totalActiveBillsAmt)}).` : ''}`
-        }
-        confirmText={isInactive ? 'Reactivate Account' : 'Mark Moved Out'}
-        cancelText="Cancel"
-        confirmVariant={isInactive ? 'primary' : 'danger'}
-        loading={togglingStatus}
-        onConfirm={handleToggleAccountStatus}
-        onCancel={() => setShowStatusConfirm(false)}
-      />
+          confirmText={isInactive ? 'Reactivate Account' : 'Mark Moved Out'}
+          cancelText="Cancel"
+          confirmVariant={isInactive ? 'primary' : 'danger'}
+          loading={togglingStatus}
+          onConfirm={handleToggleAccountStatus}
+          onCancel={() => setShowStatusConfirm(false)}
+        />
+      </div>
     </div>
   );
 }

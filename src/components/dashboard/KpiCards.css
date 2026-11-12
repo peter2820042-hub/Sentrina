@@ -230,6 +230,26 @@
   color: #dc2626;
 }
 
+.kpi-icon.lots {
+  background: #f0fdf4;
+  color: #16a34a;
+}
+
+.kpi-icon.people {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.kpi-icon.seniors {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.kpi-icon.pwd {
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+
 .kpi-content {
   display: flex;
   flex-direction: column;

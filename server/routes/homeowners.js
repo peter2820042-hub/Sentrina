@@ -93,16 +93,21 @@ router.post('/', requireAdminOrStaff, async (req, res) => {
       return res.status(400).json({ error: 'Full name is required' });
     }
 
+    let normalizedBlock = block;
+    let normalizedLotNumber = lot_number;
+
     // #10 Master Block & Lot validation
     if (block || lot_number) {
       const lotValidation = validateSentrinaBlockLot(block, lot_number);
       if (!lotValidation.valid) {
         return res.status(400).json({ error: lotValidation.error });
       }
+      normalizedBlock = lotValidation.block;
+      normalizedLotNumber = lotValidation.lot;
     }
 
     const baseUsername = username || generateUsername(full_name);
-    const finalUsername = await resolveUniqueHomeownerUsername(baseUsername, block, lot_number);
+    const finalUsername = await resolveUniqueHomeownerUsername(baseUsername, normalizedBlock, normalizedLotNumber);
     const finalPassword = password || generateRandomString(8);
 
     const nameParts = (full_name || '').trim().split(/\s+/);
@@ -136,116 +141,128 @@ router.post('/', requireAdminOrStaff, async (req, res) => {
       return res.status(400).json({ error: 'Phone must be 11 digits starting with 09 (e.g., 09123456789)' });
     }
 
-    // Check for duplicate block + lot combination (only active homeowners)
-    if (block && lot_number) {
-      const checkDup = await pool.query(
-        'SELECT id FROM homeowners WHERE block = $1 AND lot_number = $2 AND status = $3',
-        [block, lot_number, 'active']
-      );
-      if (checkDup.rows.length > 0) {
-        return res.status(400).json({ error: `Block ${block}, Lot ${lot_number} already has an active homeowner` });
-      }
-    }
-
-    // Send credentials email before hashing password
-    if (email) {
-      try {
-        const nodemailer = await import('nodemailer');
-
-        const transporter = nodemailer.createTransport({
-          host: process.env.EMAIL_HOST,
-          port: parseInt(process.env.EMAIL_PORT) || 587,
-          secure: process.env.EMAIL_SECURE === 'true',
-          auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS,
-          },
-        });
-
-        const mailOptions = {
-          from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-          to: email,
-          subject: 'Your Sentrina Homeowner Account Credentials',
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #16a34a;">Homeowner Account Created</h2>
-              <p>Hello ${full_name},</p>
-              <p>Your <strong>HOMEOWNER</strong> account for <strong>Block ${block || '-'}, Lot ${lot_number || '-'}</strong> (${ownershipType}) has been successfully created. Below are your login credentials:</p>
-              <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                <p style="margin: 8px 0;"><strong>Role:</strong> <span style="background-color: #16a34a; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px;">HOMEOWNER</span></p>
-                <p style="margin: 8px 0;"><strong>Username:</strong> ${finalUsername}</p>
-                <p style="margin: 8px 0;"><strong>Email Login:</strong> ${email}</p>
-                <p style="margin: 8px 0;"><strong>Temporary Password:</strong> ${finalPassword}</p>
-              </div>
-              <p>Please login at: <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}" style="color: #2563eb;">${process.env.FRONTEND_URL || 'http://localhost:5173'}</a></p>
-              <p style="color: #666; font-size: 14px;">For security reasons, you will be prompted to change your temporary password on your first login.</p>
-              <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;" />
-              <p style="color: #999; font-size: 12px;">Sentrina Management System</p>
-            </div>
-          `,
-        };
-
-        await transporter.sendMail(mailOptions);
-      } catch (emailError) {
-        console.error('Email sending error:', emailError);
-      }
-    }
-
     const hashedPassword = await bcrypt.hash(finalPassword, 10);
+    const client = await pool.connect();
+    let result;
+    try {
+      await client.query('BEGIN');
+      if (normalizedBlock && normalizedLotNumber) {
+        await client.query(
+          'SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))',
+          [normalizedBlock, normalizedLotNumber]
+        );
+        const checkDup = await client.query(
+          'SELECT id FROM homeowners WHERE block = $1 AND lot_number = $2 AND status = $3',
+          [normalizedBlock, normalizedLotNumber, 'active']
+        );
+        if (checkDup.rows.length > 0) {
+          await client.query('ROLLBACK');
+          return res.status(409).json({
+            error: `Block ${normalizedBlock}, Lot ${normalizedLotNumber} already has an active homeowner`
+          });
+        }
+      }
 
-    const result = await pool.query(
-      `INSERT INTO homeowners (username, password_hash, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, must_change_password, role, status, date_registered, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE, 'homeowner', 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       RETURNING id, username, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, status`,
-      [finalUsername.trim(), hashedPassword, finalFirstName, finalLastName, finalFullName, lot_number || null, block || null, email || null, cleanPhone || null, ownershipType]
-    );
+      result = await client.query(
+        `INSERT INTO homeowners (username, password_hash, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, must_change_password, role, status, date_registered, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE, 'homeowner', 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+         RETURNING id, username, first_name, last_name, full_name, lot_number, block, email, phone, property_ownership_type, status`,
+        [finalUsername.trim(), hashedPassword, finalFirstName, finalLastName, finalFullName, normalizedLotNumber || null, normalizedBlock || null, email || null, cleanPhone || null, ownershipType]
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch((rollbackError) => {
+        console.error('Failed to roll back homeowner creation:', rollbackError);
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
 
     const newResident = result.rows[0];
     const mappedResident = mapHomeowner(newResident);
 
-    const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
-    await logAudit({
-      userName: req.jwtUser?.username || 'admin',
-      userRole: req.jwtUser?.role || 'admin',
-      action: 'Create Homeowner',
-      module: 'Accounts',
-      description: `Created homeowner account @${finalUsername} for ${finalFullName} (Block ${block}, Lot ${lot_number})`,
-      ipAddress: clientIp,
-    }).catch(() => {});
-    
-    // Create welcome notification for the new homeowner
-    try {
-      await createNotification(pool, {
-        userId: mappedResident.id,
-        type: 'announcement',
-        title: 'Welcome!',
-        message: `Welcome to the community, ${full_name}! Your account has been successfully registered for Lot ${mappedResident.block || 'N/A'}-${mappedResident.lotNumber || 'N/A'}.`,
-        relatedId: mappedResident.id,
-        relatedType: 'homeowner'
-      });
-    } catch (notifError) {
-      console.error('Failed to create welcome notification:', notifError.message);
-      // Don't fail the registration if notification fails
-    }
-
-    // Notify admins and staffs about new homeowner registration
-    try {
-      await broadcastToAdminsAndStaff(pool, {
-        type: 'new_homeowner',
-        title: 'New Homeowner Registered',
-        message: `${full_name} has been registered for Lot ${mappedResident.block || 'N/A'}-${mappedResident.lotNumber || 'N/A'}.`,
-        relatedId: mappedResident.id,
-        relatedType: 'homeowner',
-        actorName: full_name
-      });
-    } catch (notifError) {
-      console.error('Failed to create admin/staff notification:', notifError.message);
-    }
-    
     res.status(201).json({
       success: true,
       message: 'Resident registered successfully!',
       user: mappedResident
+    });
+
+    setImmediate(async () => {
+      const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+      await logAudit({
+        userName: req.jwtUser?.username || 'admin',
+        userRole: req.jwtUser?.role || 'admin',
+        action: 'Create Homeowner',
+        module: 'Accounts',
+        description: `Created homeowner account @${finalUsername} for ${finalFullName} (Block ${normalizedBlock}, Lot ${normalizedLotNumber})`,
+        ipAddress: clientIp,
+      }).catch((error) => console.error('Failed to audit homeowner creation:', error));
+
+      try {
+        await createNotification(pool, {
+          userId: mappedResident.id,
+          type: 'announcement',
+          title: 'Welcome!',
+          message: `Welcome to the community, ${full_name}! Your account has been successfully registered for Lot ${mappedResident.block || 'N/A'}-${mappedResident.lotNumber || 'N/A'}.`,
+          relatedId: mappedResident.id,
+          relatedType: 'homeowner'
+        });
+      } catch (notifError) {
+        console.error('Failed to create welcome notification:', notifError.message);
+      }
+
+      try {
+        await broadcastToAdminsAndStaff(pool, {
+          type: 'new_homeowner',
+          title: 'New Homeowner Registered',
+          message: `${full_name} has been registered for Lot ${mappedResident.block || 'N/A'}-${mappedResident.lotNumber || 'N/A'}.`,
+          relatedId: mappedResident.id,
+          relatedType: 'homeowner',
+          actorName: full_name
+        });
+      } catch (notifError) {
+        console.error('Failed to create admin/staff notification:', notifError.message);
+      }
+
+      if (email) {
+        try {
+          const nodemailer = await import('nodemailer');
+          const transporter = nodemailer.createTransport({
+            host: process.env.EMAIL_HOST,
+            port: parseInt(process.env.EMAIL_PORT) || 587,
+            secure: process.env.EMAIL_SECURE === 'true',
+            auth: {
+              user: process.env.EMAIL_USER,
+              pass: process.env.EMAIL_PASS,
+            },
+          });
+          await transporter.sendMail({
+            from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+            to: email,
+            subject: 'Your Sentrina Homeowner Account Credentials',
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <h2 style="color: #16a34a;">Homeowner Account Created</h2>
+                <p>Hello ${full_name},</p>
+                <p>Your <strong>HOMEOWNER</strong> account for <strong>Block ${normalizedBlock || '-'}, Lot ${normalizedLotNumber || '-'}</strong> (${ownershipType}) has been successfully created. Below are your login credentials:</p>
+                <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                  <p style="margin: 8px 0;"><strong>Role:</strong> <span style="background-color: #16a34a; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px;">HOMEOWNER</span></p>
+                  <p style="margin: 8px 0;"><strong>Username:</strong> ${finalUsername}</p>
+                  <p style="margin: 8px 0;"><strong>Email Login:</strong> ${email}</p>
+                  <p style="margin: 8px 0;"><strong>Temporary Password:</strong> ${finalPassword}</p>
+                </div>
+                <p>Please login at: <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}" style="color: #2563eb;">${process.env.FRONTEND_URL || 'http://localhost:5173'}</a></p>
+                <p style="color: #666; font-size: 14px;">For security reasons, you will be prompted to change your temporary password on your first login.</p>
+                <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;" />
+                <p style="color: #999; font-size: 12px;">Sentrina Management System</p>
+              </div>
+            `,
+          });
+        } catch (emailError) {
+          console.error('Email sending error:', emailError);
+        }
+      }
     });
   } catch (error) {
     console.error('Register error:', error);

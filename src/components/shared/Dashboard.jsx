@@ -589,8 +589,6 @@ const Dashboard = ({ user }) => {
           onInputChange={(e) => setHomeownerFormData({ ...homeownerFormData, [e.target.name]: e.target.value })}
           onSubmit={handleHomeownerSubmit}
           loading={modalLoading}
-          onUsernameGenerated={(u) => setHomeownerFormData(prev => ({ ...prev, username: u }))}
-          onPasswordGenerated={(p) => setHomeownerFormData(prev => ({ ...prev, password: p }))}
         />
       )}
 

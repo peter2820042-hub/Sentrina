@@ -344,10 +344,11 @@ router.post('/register', validate(registerSchema), async (req, res) => {
         return res.status(400).json({ error: 'First name and last name are required for staff accounts' });
       }
 
+      const staffUsername = await resolveUniqueUsername(username, null, null, 'signed_accounts');
       result = await pool.query(
         `INSERT INTO staffs (username, password_hash, first_name, last_name, email, phone, position, status) 
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, username, first_name, last_name, position`,
-        [username, hashedPassword, first_name.trim(), last_name.trim(), email || null, phone || null, position || 'Staff', 'active']
+        [staffUsername, hashedPassword, first_name.trim(), last_name.trim(), email || null, phone || null, position || 'Staff', 'active']
       );
 
       if (email) {
@@ -374,7 +375,7 @@ router.post('/register', validate(registerSchema), async (req, res) => {
                 <p>Your <strong>STAFF</strong> account has been successfully created. Below are your login credentials:</p>
                 <div style="background-color: #eff6ff; border-left: 4px solid #2563eb; padding: 20px; border-radius: 8px; margin: 20px 0;">
                   <p style="margin: 8px 0;"><strong>Role:</strong> <span style="background-color: #2563eb; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px;">STAFF</span></p>
-                  <p style="margin: 8px 0;"><strong>Username:</strong> ${username}</p>
+                  <p style="margin: 8px 0;"><strong>Username:</strong> ${staffUsername}</p>
                   <p style="margin: 8px 0;"><strong>Password:</strong> ${password}</p>
                 </div>
                 <p>Please login at: <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}" style="color: #2563eb;">${process.env.FRONTEND_URL || 'http://localhost:5173'}</a></p>

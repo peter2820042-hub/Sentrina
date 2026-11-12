@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 
 import './Accounts.css';
 import CreateHomeownerModal from '../../components/modals/CreateHomeownerModal';
@@ -14,6 +14,7 @@ import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import { HomeownerCardGrid, StaffCardGrid, SignedAccountsCardGrid } from '../../components/cards/AccountsCards';
+import CensusKpiCards from '../../components/dashboard/CensusKpiCards';
 
 import { useHomeowners } from '../../hooks/useHomeowners';
 import { useAccounts } from '../../hooks/useAccounts';
@@ -68,6 +69,7 @@ function Accounts() {
     username: '', password: '', first_name: '', last_name: '', email: '', phone: '', block: '', lot_number: ''
   });
   const [submittingHomeowner, setSubmittingHomeowner] = useState(false);
+  const homeownerSubmissionInFlight = useRef(false);
 
   // Staff Modal State
   const [showAccountModal, setShowAccountModal] = useState(false);
@@ -93,6 +95,13 @@ function Accounts() {
   const [filterOwnership, setFilterOwnership] = useState('');
   const [filterPriority, setFilterPriority] = useState('');
   const [viewMode, setViewMode] = useState('grid'); // 'grid' (cards) or 'table'
+
+  // Approve/Reject Confirmation State
+  const [confirmApprove, setConfirmApprove] = useState({
+    show: false,
+    item: null,
+    loading: false
+  });
 
   const clearFilters = () => {
     setSearchQuery('');
@@ -152,19 +161,21 @@ function Accounts() {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleUsernameGenerated = (username) => setFormData(prev => ({ ...prev, username }));
-  const handlePasswordGenerated = (password) => setFormData(prev => ({ ...prev, password }));
-
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (submittingHomeowner) return;
+    if (homeownerSubmissionInFlight.current) return;
+    homeownerSubmissionInFlight.current = true;
     setSubmittingHomeowner(true);
-    const result = await addHomeowner(formData);
-    if (result.success) {
-      setFormData({ username: '', password: '', first_name: '', last_name: '', email: '', phone: '', block: '', lot_number: '' });
-      setTimeout(() => setShowModal(false), 1500);
+    try {
+      const result = await addHomeowner(formData);
+      if (result.success) {
+        setFormData({ username: '', password: '', first_name: '', last_name: '', email: '', phone: '', block: '', lot_number: '' });
+        setTimeout(() => setShowModal(false), 1500);
+      }
+    } finally {
+      homeownerSubmissionInFlight.current = false;
+      setSubmittingHomeowner(false);
     }
-    setSubmittingHomeowner(false);
   };
 
   const handleView = async (homeowner) => {
@@ -247,7 +258,21 @@ function Accounts() {
       setAccountsSubmitting(false);
       return;
     }
-    const result = await registerAccount(accountsFormData);
+    const phoneDigits = accountsFormData.phone.replace(/\D/g, '');
+    const normalizedPhone =
+      phoneDigits.startsWith('63') && phoneDigits.length === 12
+        ? `0${phoneDigits.slice(2)}`
+        : phoneDigits;
+    if (!/^09\d{9}$/.test(normalizedPhone)) {
+      showToast('error', 'Phone must be 11 digits starting with 09.');
+      setAccountsSubmitting(false);
+      return;
+    }
+
+    const result = await registerAccount({
+      ...accountsFormData,
+      phone: normalizedPhone,
+    });
     if (result.success) setTimeout(() => setShowAccountModal(false), 1500);
     setAccountsSubmitting(false);
   };
@@ -321,8 +346,27 @@ function Accounts() {
   const approvedCount = signedAccounts.filter(acc => acc.status === 'approved').length;
   const rejectedCount = signedAccounts.filter(acc => acc.status === 'rejected').length;
 
-  const handleApprove = async (account) => {
-    await approveAccount(account);
+  const handleApprove = (account) => {
+    setConfirmApprove({
+      show: true,
+      item: account,
+      loading: false
+    });
+  };
+
+  const handleConfirmApprove = async () => {
+    if (!confirmApprove.item) return;
+    setConfirmApprove(prev => ({ ...prev, loading: true }));
+    try {
+      await approveAccount(confirmApprove.item);
+      setConfirmApprove({ show: false, item: null, loading: false });
+      fetchSignedAccounts();
+      fetchResidents();
+    } catch (error) {
+      console.error('Error approving account:', error);
+      setConfirmApprove(prev => ({ ...prev, loading: false }));
+      showToast('error', 'Failed to approve account. Please try again.');
+    }
   };
 
   const handleReject = (account) => {
@@ -422,68 +466,14 @@ function Accounts() {
   return (
       <div className="adm-reports-container">
         {/* #15 Subdivision Occupancy, Population & Vulnerability Census Summary */}
-        <div
-          className="mobile-kpi-grid"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '12px',
-            marginBottom: '16px'
-          }}
-        >
-            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Subdivision Lot Occupancy
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '4px' }}>
-                <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0B2239' }}>
-                  {subdivisionCensus.occupiedLots} / {subdivisionCensus.totalLots}
-                </span>
-                <span style={{ fontSize: '12px', fontWeight: 600, color: '#16a34a' }}>
-                  ({subdivisionCensus.occupancyRate}% Occupied)
-                </span>
-              </div>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
-                Blocks 1–16 (Block 5 Amenities Excluded)
-              </div>
-            </div>
-
-            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Registered Population
-              </div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0B2239', marginTop: '4px' }}>
-                {subdivisionCensus.totalPopulation} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Occupants</span>
-              </div>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
-                Total headcount across active households
-              </div>
-            </div>
-
-            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Senior Citizens (60+)
-              </div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#d97706', marginTop: '4px' }}>
-                {subdivisionCensus.totalSeniors} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Seniors</span>
-              </div>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
-                Priority emergency &amp; disaster assistance
-              </div>
-            </div>
-
-            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                PWD Occupants
-              </div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
-                {subdivisionCensus.totalPwds} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>Persons w/ Disability</span>
-              </div>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
-                Specialized evacuation &amp; response registry
-              </div>
-           </div>
-         </div>
+        <CensusKpiCards
+          occupiedLots={subdivisionCensus.occupiedLots}
+          totalLots={subdivisionCensus.totalLots}
+          occupancyRate={subdivisionCensus.occupancyRate}
+          totalPopulation={subdivisionCensus.totalPopulation}
+          totalSeniors={subdivisionCensus.totalSeniors}
+          totalPwds={subdivisionCensus.totalPwds}
+        />
 
         <div className="account-tabs-row">
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
@@ -512,30 +502,6 @@ function Accounts() {
             Registrations & Approvals
           </Button>
         </div>
-
-        {accountTab === 'approvals' && selectedSignedAccount && (
-          <div className="account-actions">
-            <button
-              className="account-action-btn approve"
-              onClick={() => { handleApprove(selectedSignedAccount); setSelectedSignedAccount(null); }}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              Approve Selected
-            </button>
-            <button
-              className="account-action-btn reject"
-              onClick={() => { handleReject(selectedSignedAccount); setSelectedSignedAccount(null); }}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-              Reject Selected
-            </button>
-          </div>
-        )}
 
         <ViewModeToggle
           className="accounts-view-mode-toggle"
@@ -725,8 +691,6 @@ function Accounts() {
         onSubmit={handleSubmit}
         onClose={() => setShowModal(false)}
         loading={submittingHomeowner}
-        onUsernameGenerated={handleUsernameGenerated}
-        onPasswordGenerated={handlePasswordGenerated}
       />
 
       <ViewHomeownersDetailsModal
@@ -825,6 +789,19 @@ function Accounts() {
           </div>
         )}
       </ConfirmDialog>
+
+      {/* Approve Confirmation Dialog */}
+      <ConfirmDialog
+        show={confirmApprove.show}
+        title="Approve Registration Application"
+        message={`Are you sure you want to approve the registration for ${confirmApprove.item?.fullName || 'this resident'}?`}
+        confirmText="Approve Application"
+        cancelText="Cancel"
+        confirmVariant="primary"
+        loading={confirmApprove.loading}
+        onConfirm={handleConfirmApprove}
+        onCancel={() => setConfirmApprove({ show: false, item: null, loading: false })}
+      />
     </div>
   );
 }
