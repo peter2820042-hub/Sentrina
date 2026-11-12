@@ -9,6 +9,7 @@ import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
 import Button from '../../components/buttons/Button';
 import DataEmptyState from '../../components/shared/DataEmptyState';
+import KpiCards from '../../components/dashboard/KpiCards';
 import '../../components/table/Table.css';
 import './Reports.css';
 
@@ -526,137 +527,36 @@ export default function ReportsPage({ role = 'admin', user = null }) {
     );
   };
 
+  const reportKpiCards = {
+    payments: [
+      { label: 'Total Collections', value: formatCurrency(paymentsStats.totalCollections), desc: 'Verified page receipts', iconClass: 'active-homeowners', icon: 'payments' },
+      { label: 'Cash Payments (OTC)', value: formatCurrency(paymentsStats.totalCash), desc: 'Over-the-counter settlements', iconClass: 'cash-payments', icon: 'cash' },
+      { label: 'Online / GCash (PayMongo)', value: formatCurrency(paymentsStats.totalOnline), desc: 'Digital gateway transactions', iconClass: 'gcash-payments', icon: 'gcash' },
+      { label: 'Total Transactions', value: paymentsStats.totalTransactions, desc: 'Recorded payment entries', iconClass: 'total-payments', icon: 'bills' }
+    ],
+    billing: [
+      { label: 'Total Billed Receivables', value: formatCurrency(billingGrandTotals.total), desc: 'Assessed billings & dues', iconClass: 'total-payments', icon: 'payments' },
+      { label: 'Base Assessments', value: formatCurrency(billingGrandTotals.base), desc: 'Standard dues before penalty', iconClass: 'active-homeowners', icon: 'dues' },
+      { label: 'Accumulated Penalties', value: formatCurrency(billingGrandTotals.penalty), desc: 'Overdue charge surcharges', iconClass: 'violations', icon: 'violations' },
+      { label: 'Total Invoices', value: filteredData.billing.length, desc: 'Issued bill statements', iconClass: 'pending-review', icon: 'bills' }
+    ],
+    violations: [
+      { label: 'Total Assessed Fines', value: formatCurrency(violationsFinesTotal), desc: 'Recorded violation citations', iconClass: 'violations', icon: 'violations' },
+      { label: 'Active Incidents', value: filteredData.violations.filter(v => ['unpaid', 'pending', 'overdue'].includes(String(v.status || '').toLowerCase())).length, desc: 'Pending compliance / settlement', iconClass: 'pending', icon: 'pending' },
+      { label: 'Resolved Citations', value: filteredData.violations.filter(v => ['paid', 'resolved', 'approved'].includes(String(v.status || '').toLowerCase())).length, desc: 'Settled or dismissed cases', iconClass: 'active-homeowners', icon: 'homeowners' },
+      { label: 'Total Citations', value: filteredData.violations.length, desc: 'Recorded ticket entries', iconClass: 'total-payments', icon: 'bills' }
+    ],
+    residents: [
+      { label: 'Total Advance Credit', value: formatCurrency(residentsWalletTotal), desc: 'Homeowner prepaid wallets', iconClass: 'active-homeowners', icon: 'payments' },
+      { label: 'Registered Accounts', value: filteredData.residents.length, desc: 'Verified resident profiles', iconClass: 'total-payments', icon: 'residents' },
+      { label: 'Owner Occupied', value: filteredData.residents.filter(r => String(r.propertyStatus || '').toLowerCase().includes('homeowner') || String(r.propertyStatus || '').toLowerCase().includes('owner')).length, desc: 'Direct homeowner accounts', iconClass: 'gcash-payments', icon: 'homeowners' },
+      { label: 'With Prepaid Balance', value: filteredData.residents.filter(r => (Number(r.advanceCreditBalance) || 0) > 0).length, desc: 'Accounts with active credits', iconClass: 'pending-review', icon: 'amount' }
+    ]
+  }[activeTab];
+
   return (
     <div className="adm-reports-container">
-      {/* 1. TOP STAT CARDS (Per Active Tab) */}
-      {activeTab === 'payments' && (
-        <div className="mobile-kpi-grid" style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '12px',
-          marginBottom: '16px'
-        }}>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Collections</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>{formatCurrency(paymentsStats.totalCollections)}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Verified page receipts</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Cash Payments (OTC)</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(paymentsStats.totalCash)}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Over-the-counter settlements</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Online / GCash (PayMongo)</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>{formatCurrency(paymentsStats.totalOnline)}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Digital gateway transactions</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Transactions</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{paymentsStats.totalTransactions}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Recorded payment entries</div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'billing' && (
-        <div className="mobile-kpi-grid" style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '12px',
-          marginBottom: '16px'
-        }}>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Billed Receivables</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>{formatCurrency(billingGrandTotals.total)}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Assessed billings &amp; dues</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Base Assessments</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(billingGrandTotals.base)}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Standard dues before penalty</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Accumulated Penalties</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#dc2626', marginTop: '4px' }}>{formatCurrency(billingGrandTotals.penalty)}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Overdue charge surcharges</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Invoices</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{filteredData.billing.length}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Issued bill statements</div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'violations' && (
-        <div className="mobile-kpi-grid" style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '12px',
-          marginBottom: '16px'
-        }}>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Assessed Fines</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#dc2626', marginTop: '4px' }}>{formatCurrency(violationsFinesTotal)}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Recorded violation citations</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Active Incidents</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#d97706', marginTop: '4px' }}>
-              {filteredData.violations.filter(v => ['unpaid', 'pending', 'overdue'].includes(String(v.status || '').toLowerCase())).length}
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Pending compliance / settlement</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Resolved Citations</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>
-              {filteredData.violations.filter(v => ['paid', 'resolved', 'approved'].includes(String(v.status || '').toLowerCase())).length}
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Settled or dismissed cases</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Citations</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{filteredData.violations.length}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Recorded ticket entries</div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'residents' && (
-        <div className="mobile-kpi-grid" style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '12px',
-          marginBottom: '16px'
-        }}>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Advance Credit</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>{formatCurrency(residentsWalletTotal)}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Homeowner prepaid wallets</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Registered Accounts</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{filteredData.residents.length}</div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Verified resident profiles</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Owner Occupied</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
-              {filteredData.residents.filter(r => String(r.propertyStatus || '').toLowerCase().includes('homeowner') || String(r.propertyStatus || '').toLowerCase().includes('owner')).length}
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Direct homeowner accounts</div>
-          </div>
-          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>With Prepaid Balance</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#7c3aed', marginTop: '4px' }}>
-              {filteredData.residents.filter(r => (Number(r.advanceCreditBalance) || 0) > 0).length}
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Accounts with active credits</div>
-          </div>
-        </div>
-      )}
-
+      {reportKpiCards && <KpiCards customCards={reportKpiCards} />}
       {/* 2. TAB BUTTONS */}
       <div className="rp-tabs-row">
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>

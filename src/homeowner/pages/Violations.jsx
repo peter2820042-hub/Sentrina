@@ -112,11 +112,14 @@ function Violations({ user }) {
         setShowReportModal(false);
         fetchViolations();
         fetchMyReports();
+        return true;
       } else {
         showToast('error', data.error || 'Failed to submit report');
+        return false;
       }
     } catch {
       showToast('error', 'Failed to connect to server');
+      return false;
     }
   };
 

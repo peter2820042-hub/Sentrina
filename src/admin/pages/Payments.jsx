@@ -179,34 +179,7 @@ function AdminPayments() {
 
   return (
     <div className="adm-reports-container">
-      {/* Financial Collections KPI Strip */}
-      <div className="mobile-kpi-grid payment-kpi-grid" style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '12px',
-        marginBottom: '16px'
-      }}>
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Collections</div>
-          <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>{formatCurrency(stats.totalCollections)}</div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Verified page receipts</div>
-        </div>
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Cash Payments (OTC)</div>
-          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(stats.totalCash)}</div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Over-the-counter settlements</div>
-        </div>
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Online / GCash (PayMongo)</div>
-          <div style={{ fontSize: '20px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>{formatCurrency(stats.totalGCash)}</div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Digital gateway transactions</div>
-        </div>
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Transactions</div>
-          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{stats.totalTransactions}</div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Recorded payment entries</div>
-        </div>
-      </div>
+      <KpiCards kpis={{ ...stats, formatCurrency }} type="payments" />
 
        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px', gap: '8px' }}>
          <Button variant="secondary" onClick={exportToCSV} disabled={exporting || payments.length === 0}>

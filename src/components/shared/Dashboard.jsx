@@ -10,9 +10,40 @@ import AdvancePaymentModal from '../modals/AdvancePaymentModal';
 import SendNoticeModal from '../modals/SendNoticeModal';
 import ConfirmDialog from './ConfirmDialog';
 import { useToast } from '../../contexts/ToastContext';
+import { useBilling } from '../../hooks/useBilling';
+import {
+  getRegisteredBlocks,
+  getRegisteredResidents,
+  getRegisteredResidentsForBlock,
+  getResidentLot
+} from '../../utils/registeredResidences';
+
+const getEndOfMonthDate = (dateIssued) => {
+  if (!dateIssued) return '';
+  const date = new Date(dateIssued);
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+};
+
+const getDefaultBillFormData = () => {
+  const now = new Date();
+  const today = now.toISOString().split('T')[0];
+  return {
+    block: '',
+    lotNumber: '',
+    residentName: '',
+    billType: 'Monthly Dues',
+    amount: '1000',
+    dateIssued: today,
+    dueDate: getEndOfMonthDate(today),
+    billingPeriod: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
+    status: 'pending'
+  };
+};
 
 const Dashboard = ({ user }) => {
   const { showToast } = useToast();
+  const { saveBill } = useBilling();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [kpis, setKpis] = useState({
     totalResidents: 0,
@@ -46,22 +77,7 @@ const Dashboard = ({ user }) => {
   const [duplicateExists, setDuplicateExists] = useState(false);
   const [duplicateBill, setDuplicateBill] = useState(null);
 
-  // Bill Form Data
-  const [billFormData, setBillFormData] = useState(() => {
-    const today = new Date().toISOString().split('T')[0];
-    const nextMonth = new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0];
-    return {
-      block: '',
-      lotNumber: '',
-      residentName: '',
-      billType: 'Monthly Dues',
-      amount: '1000',
-      dateIssued: today,
-      dueDate: nextMonth,
-      billingPeriod: today.slice(0, 7),
-      status: 'pending'
-    };
-  });
+  const [billFormData, setBillFormData] = useState(getDefaultBillFormData);
 
   // Violation Form Data
   const [violationFormData, setViolationFormData] = useState({
@@ -147,8 +163,7 @@ const Dashboard = ({ user }) => {
         const data = await res.json();
         const list = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
         setResidents(list);
-        const blocks = Array.from(new Set(list.map(r => String(r.block)).filter(Boolean))).sort((a,b) => a-b);
-        setUniqueBlocks(blocks);
+        setUniqueBlocks(getRegisteredBlocks(list));
       }
     } catch (e) {
       console.warn('Failed to load residents for quick actions', e);
@@ -175,6 +190,7 @@ const Dashboard = ({ user }) => {
       setDuplicateBill(null);
       return;
     }
+
     let cancelled = false;
     const checkDup = async () => {
       try {
@@ -221,62 +237,80 @@ const Dashboard = ({ user }) => {
   const role = user?.role || 'admin';
   const displayName = user?.fullName?.split(' ')[0] || user?.username || (role.charAt(0).toUpperCase() + role.slice(1));
 
-  // Handle Bill Submission
+  const openBillModal = () => {
+    setBillFormData(getDefaultBillFormData());
+    setDuplicateExists(false);
+    setDuplicateBill(null);
+    setShowBillModal(true);
+  };
+
+  const handleBillBlockChange = (event) => {
+    setBillFormData((prev) => ({
+      ...prev,
+      block: event.target.value,
+      lotNumber: '',
+      residentName: ''
+    }));
+  };
+
+  const handleBillInputChange = (event) => {
+    const { name, value } = event.target;
+    const nextFormData = { [name]: value };
+
+    if (name === 'billType') {
+      const standardRates = {
+        'Monthly Dues': 1000,
+        'Association Fee': 1000,
+        'Security Fee': 500,
+        'Maintenance Fee': 450
+      };
+      nextFormData.amount = String(standardRates[value] || 1000);
+    } else if (name === 'dateIssued' && value) {
+      const issuedDate = new Date(value);
+      nextFormData.dueDate = getEndOfMonthDate(value);
+      nextFormData.billingPeriod = `${issuedDate.getFullYear()}-${String(issuedDate.getMonth() + 1).padStart(2, '0')}`;
+    } else if (name === 'lotNumber') {
+      const selectedResident = filteredResidentsForBill.find(
+        (resident) => getResidentLot(resident) === String(value)
+      );
+      nextFormData.residentName = selectedResident
+        ? selectedResident.fullName || selectedResident.name || `${selectedResident.firstName || ''} ${selectedResident.lastName || ''}`.trim()
+        : '';
+    }
+
+    setBillFormData((prev) => ({ ...prev, ...nextFormData }));
+  };
+
   const handleBillSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!billFormData.block || !billFormData.lotNumber) {
-      showToast('Please select block and lot for the bill.', 'warning');
+      showToast('warning', 'Please select block and lot for the bill.');
       return;
     }
     const numAmount = parseFloat(billFormData.amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      showToast('Please enter a valid bill amount.', 'warning');
+      showToast('warning', 'Please enter a valid bill amount.');
       return;
     }
 
     try {
       setModalLoading(true);
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-      const payload = {
-        block: String(billFormData.block),
-        lotNumber: String(billFormData.lotNumber),
+      const result = await saveBill({
+        lotNumber: billFormData.lotNumber,
+        block: billFormData.block,
         residentName: billFormData.residentName,
-        billType: billFormData.billType || 'Monthly Dues',
+        billType: billFormData.billType,
         amount: numAmount,
-        billingPeriod: billFormData.billingPeriod || new Date().toISOString().slice(0, 7),
-        dateIssued: billFormData.dateIssued || new Date().toISOString().split('T')[0],
-        dueDate: billFormData.dueDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        status: billFormData.status || 'pending'
-      };
+        dateIssued: billFormData.dateIssued,
+        dueDate: billFormData.dueDate,
+        status: billFormData.status,
+        billingPeriod: billFormData.billingPeriod
+      });
+      if (!result.success) return;
 
-      const res = await fetch('/api/bills', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to create bill');
-      showToast('Bill issued successfully!', 'success');
-      setShowBillModal(false);
-      const today = new Date().toISOString().split('T')[0];
-      const nextMonth = new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0];
-      setBillFormData({
-        block: '',
-        lotNumber: '',
-        residentName: '',
-        billType: 'Monthly Dues',
-        amount: '1000',
-        dateIssued: today,
-        dueDate: nextMonth,
-        billingPeriod: today.slice(0, 7),
-        status: 'pending'
-      });
+      setBillFormData(getDefaultBillFormData());
+      setTimeout(() => setShowBillModal(false), 1500);
       fetchDashboardData();
-    } catch (err) {
-      showToast(err.message, 'error');
     } finally {
       setModalLoading(false);
     }
@@ -382,8 +416,13 @@ const Dashboard = ({ user }) => {
     }
   };
 
-  const filteredResidentsForBill = residents.filter(r => !billFormData.block || String(r.block) === String(billFormData.block));
-  const filteredResidentsForViolation = residents.filter(r => !violationFormData.block || String(r.block) === String(violationFormData.block));
+  const registeredResidents = getRegisteredResidents(residents);
+  const filteredResidentsForBill = billFormData.block
+    ? getRegisteredResidentsForBlock(registeredResidents, billFormData.block)
+    : registeredResidents;
+  const filteredResidentsForViolation = violationFormData.block
+    ? getRegisteredResidentsForBlock(registeredResidents, violationFormData.block)
+    : [];
 
   return (
     <div className="adm-dashboard-container">
@@ -438,7 +477,7 @@ const Dashboard = ({ user }) => {
                   <button
                     type="button"
                     className="adm-quick-pill-btn"
-                    onClick={() => setShowBillModal(true)}
+                    onClick={openBillModal}
                     title="Issue new monthly dues or assessment bill"
                   >
                     <span>Issue Bill</span>
@@ -504,35 +543,8 @@ const Dashboard = ({ user }) => {
           show={showBillModal}
           onClose={() => setShowBillModal(false)}
           formData={billFormData}
-          onInputChange={(e) => {
-            const { name, value } = e.target;
-            if (name === 'lotNumber') {
-              const res = filteredResidentsForBill.find(r => String(r.lotNumber || r.lot_number) === String(value));
-              setBillFormData(prev => ({
-                ...prev,
-                lotNumber: value,
-                residentName: res ? (res.residentName || res.fullName || `${res.firstName || ''} ${res.lastName || ''}`.trim()) : ''
-              }));
-            } else if (name === 'billType') {
-              const standardRates = {
-                'Monthly Dues': '1000',
-                'Association Fee': '1000',
-                'Security Fee': '500',
-                'Maintenance Fee': '450'
-              };
-              setBillFormData(prev => ({
-                ...prev,
-                billType: value,
-                amount: standardRates[value] || prev.amount
-              }));
-            } else {
-              setBillFormData(prev => ({ ...prev, [name]: value }));
-            }
-          }}
-          onBlockChange={(e) => {
-            const val = e?.target ? e.target.value : e;
-            setBillFormData(prev => ({ ...prev, block: val, lotNumber: '', residentName: '' }));
-          }}
+          onInputChange={handleBillInputChange}
+          onBlockChange={handleBillBlockChange}
           onSubmit={handleBillSubmit}
           loading={modalLoading}
           uniqueBlocks={uniqueBlocks}
@@ -557,8 +569,8 @@ const Dashboard = ({ user }) => {
             setViolationFormData(prev => ({ ...prev, block: val, lotNumber: '', residentName: '' }));
           }}
           onLotChange={(e) => {
-            const lotVal = e?.target ? e.target.value : e;
-            const resident = filteredResidentsForViolation.find(r => String(r.lotNumber || r.lot_number) === String(lotVal));
+            const lotVal = String(e?.target ? e.target.value : e);
+            const resident = filteredResidentsForViolation.find(r => getResidentLot(r) === lotVal);
             setViolationFormData(prev => ({
               ...prev,
               lotNumber: lotVal,

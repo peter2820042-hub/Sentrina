@@ -101,8 +101,8 @@
 
 /* Broadcast Banner Checkbox */
 .sn-broadcast-box {
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  border: none;
   border-radius: 8px;
   padding: 12px 14px;
   display: flex;
@@ -113,8 +113,7 @@
 }
 
 .sn-broadcast-box:hover {
-  border-color: #CBD5E1;
-  background: #F1F5F9;
+  background: #F8FAFC;
 }
 
 .sn-broadcast-label {

@@ -1,4 +1,4 @@
-import React, {  } from 'react';
+import React from 'react';
 import './CreateBillModal.css';
 
 function CreateBillModal({
@@ -308,22 +308,21 @@ function CreateBillModal({
                       className="cbm-input ez-readonly"
                     />
                   </div>
-                </div>
-               )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
 
-            </>
-              )}
-            </div>
-
-            {/* Action Footer */}
+          {/* Action Footer */}
           <div className="cbm-modal-actions">
             <button type="button" className="cbm-cancel-btn" onClick={onClose} disabled={loading}>
               Cancel
             </button>
             <button type="submit" className="cbm-submit-btn" disabled={loading}>
               {loading ? (
-                <span className="cbm-spinner-container">
-                  <span className="cbm-spinner"></span>
+                <span className="cbm-btn-spinner-wrap">
+                  <span className="cbm-btn-spinner"></span>
                   Saving...
                 </span>
               ) : (

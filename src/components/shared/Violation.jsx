@@ -13,6 +13,7 @@ import ReviewViolationReportModal from '../modals/ReviewViolationReportModal';
 import ViewReportedViolationModal from '../modals/ViewReportedViolationModal';
 import { ViolationsCardGrid } from '../cards/OperationsCards';
 import '../cards/AccountsCards.css';
+import KpiCards from '../dashboard/KpiCards';
 import { RESIDENTIAL_BLOCKS, getLotsForBlock } from '../../constants/subdivisionLots';
 import { getRegisteredBlocks, getRegisteredResidents, getRegisteredResidentsForBlock, getResidentLot } from '../../utils/registeredResidences';
 
@@ -29,6 +30,12 @@ const violationTypes = [
   'Unauthorized Construction',
   'Other'
 ];
+
+const normalizeBlockValue = (value) => {
+  const block = String(value || '').trim().replace(/^block\s*/i, '');
+  const number = parseInt(block, 10);
+  return Number.isNaN(number) ? block.toLowerCase() : String(number);
+};
 
 function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArchive = null }) {
   const { showToast } = useToast();
@@ -222,7 +229,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
   const uniqueBlocks = useMemo(() => RESIDENTIAL_BLOCKS.map((block) => block.block), []);
   const modalBlocks = showEditModal ? uniqueBlocks : registeredBlocks;
   const filteredResidents = showEditModal
-    ? residents.filter((resident) => String(resident.block || '').trim() === String(formData.block || '').trim())
+    ? residents.filter((resident) => normalizeBlockValue(resident.block) === normalizeBlockValue(formData.block))
     : getRegisteredResidentsForBlock(residents, formData.block);
 
   const lotsForSelectedFilterBlock = useMemo(() => {
@@ -345,7 +352,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
   const handleEditViolation = (violation) => {
     setSelectedViolation(violation);
     setFormData({
-      lotNumber: violation.lotNumber || '', block: violation.block || '', residentName: violation.residentName || '',
+      lotNumber: violation.lotNumber || '', block: normalizeBlockValue(violation.block), residentName: violation.residentName || '',
       violationType: violation.violationType || '', description: violation.description || '',
       status: (violation.status === 'pending_warning' ? 'warning' : violation.status) || 'warning',
       dateIssued: violation.dateIssued ? violation.dateIssued.split('T')[0] : new Date().toISOString().split('T')[0],
@@ -480,45 +487,36 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
 
   return (
     <div className={`adm-reports-container ${isEmbedded ? 'vr-embedded' : ''}`}>
-      {/* Module 3: Executive Violation Governance KPI Banner */}
-      <div className="mobile-kpi-grid" style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '12px',
-        marginBottom: '16px'
-      }}>
-        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Pending Citizen Reports</span>
-          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: violationMetrics.pendingReports > 0 ? '#d97706' : '#1e293b', marginTop: '4px' }}>
-            {violationMetrics.pendingReports}
-          </span>
-          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Awaiting patrol verification</span>
-        </div>
-
-        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Active Appeals &amp; Summons</span>
-          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: violationMetrics.activeAppeals > 0 ? '#dc2626' : '#1e293b', marginTop: '4px' }}>
-            {violationMetrics.activeAppeals}
-          </span>
-          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Under 3-day board hearing review</span>
-        </div>
-
-        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Citations &amp; Warnings</span>
-          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
-            {violationMetrics.unpaidCount} <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#64748b' }}>({violationMetrics.warningsCount} warnings)</span>
-          </span>
-          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Active notices outstanding</span>
-        </div>
-
-        <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Fines Collected</span>
-          <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#059669', marginTop: '4px' }}>
-            ₱{violationMetrics.collectedFines.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </span>
-          <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Paid citations &amp; settlements</span>
-        </div>
-      </div>
+      <KpiCards customCards={[
+        {
+          label: 'Pending Citizen Reports',
+          value: violationMetrics.pendingReports,
+          desc: 'Awaiting patrol verification',
+          iconClass: 'pending',
+          icon: 'pending'
+        },
+        {
+          label: 'Active Appeals & Summons',
+          value: violationMetrics.activeAppeals,
+          desc: 'Under 3-day board hearing review',
+          iconClass: 'violations',
+          icon: 'alerts'
+        },
+        {
+          label: 'Citations & Warnings',
+          value: `${violationMetrics.unpaidCount} (${violationMetrics.warningsCount} warnings)`,
+          desc: 'Active notices outstanding',
+          iconClass: 'total-payments',
+          icon: 'bills'
+        },
+        {
+          label: 'Fines Collected',
+          value: `₱${violationMetrics.collectedFines.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          desc: 'Paid citations & settlements',
+          iconClass: 'active-homeowners',
+          icon: 'payments'
+        }
+      ]} />
 
       {/* Navigation Tabs Bar */}
       <div className="account-tabs-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '12px' }}>

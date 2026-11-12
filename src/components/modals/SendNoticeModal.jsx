@@ -75,7 +75,6 @@ export default function SendNoticeModal({
       <div className="sn-modal-card" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="sn-modal-header">
-          <span className="sn-header-eyebrow">Community Advisory</span>
           <h2 className="sn-modal-title">Broadcast / Send Notice</h2>
           <p className="sn-modal-subtitle">Dispatch announcements, urgent alerts, or direct memos to homeowners.</p>
           <button type="button" className="sn-close-btn" onClick={onClose} aria-label="Close">

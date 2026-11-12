@@ -26,6 +26,18 @@ const SvgDues = () => (
   </svg>
 );
 
+const SvgGCash = () => (
+  <svg viewBox="0 0 24 24">
+    <text x="12" y="17" textAnchor="middle" fill="currentColor" fontSize="18" fontWeight="700" fontFamily="Arial, sans-serif">G</text>
+  </svg>
+);
+
+const SvgCash = () => (
+  <svg viewBox="0 0 24 24">
+    <text x="12" y="17" textAnchor="middle" fill="currentColor" fontSize="18" fontWeight="700" fontFamily="Arial, sans-serif">C</text>
+  </svg>
+);
+
 const SvgViolations = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
@@ -34,11 +46,12 @@ const SvgViolations = () => (
   </svg>
 );
 
-const SvgTotalPayments = () => (
+const SvgWallet = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M7 21V4h6a5 5 0 0 1 0 10H7" />
-    <line x1="5" y1="8" x2="16" y2="8" />
-    <line x1="5" y1="12" x2="16" y2="12" />
+    <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H20v14H6.5A2.5 2.5 0 0 1 4 16.5z" />
+    <path d="M4 8h14a2 2 0 0 1 2 2" />
+    <path d="M20 12h-4a2 2 0 0 0 0 4h4" />
+    <circle cx="16" cy="14" r=".5" fill="currentColor" />
   </svg>
 );
 
@@ -119,8 +132,29 @@ const SvgActiveViolations = () => (
   </svg>
 );
 
-const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
+const customCardIcons = {
+  residents: <SvgResidents />,
+  pending: <SvgPending />,
+  dues: <SvgDues />,
+  gcash: <SvgGCash />,
+  cash: <SvgCash />,
+  violations: <SvgViolations />,
+  payments: <SvgWallet />,
+  bills: <SvgTotalBills />,
+  homeowners: <SvgActiveHomeowners />,
+  amount: <SvgAmountDue />,
+  alerts: <SvgUnreadAlerts />
+};
+
+const KpiCards = React.memo(({ kpis, type = 'dashboard', customCards }) => {
   const cards = useMemo(() => {
+    if (customCards) {
+      return customCards.map((card) => ({
+        ...card,
+        svg: card.svg || customCardIcons[card.icon] || <SvgPending />
+      }));
+    }
+
     const baseCards = [];
 
     if (type === 'dashboard') {
@@ -147,7 +181,7 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
           desc: `${collectionsCount} validated payment remittances`,
           iconClass: 'total-payments',
           href: '/payments',
-          svg: <SvgTotalPayments />,
+          svg: <SvgWallet />,
         },
         {
           label: 'Total Invoiced Dues',
@@ -182,7 +216,7 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
           value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalCollected || 0) : (kpis.totalCollected || 0),
           desc: `${kpis.paidCount || 0} accounts settled`,
           iconClass: 'active-homeowners',
-          svg: <SvgTotalPayments />,
+          svg: <SvgWallet />,
         },
         {
           label: 'Unpaid Assessments',
@@ -206,26 +240,30 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
         {
           label: 'Total Collections',
           value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalCollections || 0) : (kpis.totalCollections || 0),
+          desc: 'Verified payment receipts',
           iconClass: 'active-homeowners',
-          svg: <SvgTotalPayments />,
+          svg: <SvgWallet />,
         },
         {
           label: 'Total Transactions',
           value: kpis.totalTransactions || 0,
+          desc: 'Recorded payment entries',
           iconClass: 'total-payments',
           svg: <SvgTotalBills />,
         },
         {
           label: 'Total GCash',
           value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalGCash || 0) : (kpis.totalGCash || 0),
+          desc: 'Digital gateway transactions',
           iconClass: 'gcash-payments',
-          svg: <SvgDues />,
+          svg: <SvgGCash />,
         },
         {
           label: 'Total Cash',
           value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalCash || 0) : (kpis.totalCash || 0),
+          desc: 'Over-the-counter settlements',
           iconClass: 'cash-payments',
-          svg: <SvgAmountDue />,
+          svg: <SvgCash />,
         }
       );
     }
@@ -282,7 +320,7 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
           label: 'Total Collection',
           value: kpis.formatCurrency ? kpis.formatCurrency(kpis.totalPayments || 0) : (kpis.totalPayments || 0),
           iconClass: 'total-payments',
-          svg: <SvgTotalPayments />,
+          svg: <SvgWallet />,
         },
         {
           label: 'Total Violations',
@@ -323,7 +361,7 @@ const KpiCards = React.memo(({ kpis, type = 'dashboard' }) => {
     }
 
     return baseCards;
-  }, [kpis, type]);
+  }, [kpis, type, customCards]);
 
   return (
     <div className="kpi-grid">

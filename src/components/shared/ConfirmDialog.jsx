@@ -11,7 +11,7 @@ function ConfirmDialog({ show, title, message, confirmText, cancelText, onConfir
 
   if (!show) return null;
 
-  const confirmBg = confirmVariant === 'success' ? '#0B2239' : confirmVariant === 'primary' ? '#0B2239' : '#dc2626';
+  const confirmBg = confirmVariant === 'success' ? '#3b82f6' : confirmVariant === 'primary' ? '#3b82f6' : '#dc2626';
 
   return (
     <div

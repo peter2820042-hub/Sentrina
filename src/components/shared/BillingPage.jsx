@@ -654,36 +654,36 @@ function BillingPage({ user, role }) {
 
   return (
     <div className="adm-reports-container">
-      {/* Minimalist Financial Summary Strip */}
-      <div className="mobile-kpi-grid" style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '12px',
-        marginBottom: '16px'
-      }}>
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Collected</div>
-          <div style={{ fontSize: '20px', fontWeight: 800, color: '#15803d', marginTop: '4px' }}>{formatCurrency(billingStats.collectedTotal)}</div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>{billingStats.paidCount} settled statement(s)</div>
-        </div>
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Outstanding Collectible</div>
-          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{formatCurrency(billingStats.outstandingTotal)}</div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>{billingStats.unpaidCount} unpaid / overdue statement(s)</div>
-        </div>
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Overdue Accounts</div>
-          <div style={{ fontSize: '20px', fontWeight: 800, color: billingStats.overdueCount > 0 ? '#dc2626' : '#0f172a', marginTop: '4px' }}>
-            {billingStats.overdueCount} <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>({formatCurrency(billingStats.overdueTotal)})</span>
-          </div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Includes late penalties</div>
-        </div>
-        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Collection Efficiency</div>
-          <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{billingStats.collectionRate}%</div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>Of {totalCount} total filtered statements</div>
-        </div>
-      </div>
+      <KpiCards customCards={[
+        {
+          label: 'Total Collected',
+          value: formatCurrency(billingStats.collectedTotal),
+          desc: `${billingStats.paidCount} settled statement(s)`,
+          iconClass: 'active-homeowners',
+          icon: 'payments'
+        },
+        {
+          label: 'Outstanding Collectible',
+          value: formatCurrency(billingStats.outstandingTotal),
+          desc: `${billingStats.unpaidCount} unpaid / overdue statement(s)`,
+          iconClass: 'unpaid',
+          icon: 'bills'
+        },
+        {
+          label: 'Overdue Accounts',
+          value: billingStats.overdueCount,
+          desc: `Includes late penalties: ${formatCurrency(billingStats.overdueTotal)}`,
+          iconClass: 'violations',
+          icon: 'violations'
+        },
+        {
+          label: 'Collection Efficiency',
+          value: `${billingStats.collectionRate}%`,
+          desc: `Of ${totalCount} total filtered statements`,
+          iconClass: 'total-payments',
+          icon: 'bills'
+        }
+      ]} />
 
       {/* Toggle View: Visual Cards vs Table */}
       <ViewModeToggle

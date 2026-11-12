@@ -17,6 +17,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
   const [imagePreview, setImagePreview] = useState(null);
   const [registeredResidents, setRegisteredResidents] = useState([]);
   const [residentsLoading, setResidentsLoading] = useState(false);
+  const [residentsError, setResidentsError] = useState('');
 
   const violationTypes = [
     'Illegal Parking',
@@ -48,19 +49,22 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
     let cancelled = false;
     const loadResidents = async () => {
       setResidentsLoading(true);
+      setResidentsError('');
       try {
         const token = sessionStorage.getItem('jwt_token') || localStorage.getItem('token') || sessionStorage.getItem('token');
         const headers = token ? { Authorization: `Bearer ${token}` } : {};
         const response = await fetch('/api/homeowners/blocks-lots', { headers });
-        if (response.ok) {
-          const data = await response.json();
-          const residents = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
-          if (!cancelled) {
-            setRegisteredResidents(residents);
-          }
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.error || 'Failed to load registered residences.');
         }
+
+        const residents = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : null);
+        if (!residents) throw new Error('Registered residences returned an invalid response.');
+        if (!cancelled) setRegisteredResidents(residents);
       } catch (error) {
         console.error('Error loading registered residences from database:', error);
+        if (!cancelled) setResidentsError(error.message || 'Failed to load registered residences.');
       } finally {
         if (!cancelled) setResidentsLoading(false);
       }
@@ -141,7 +145,9 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
 
     setSubmitting(true);
     try {
-      await onSubmit(formData);
+      const submitted = await onSubmit(formData);
+      if (!submitted) return;
+
       setFormData({
         block: '',
         lotNumber: '',
@@ -188,7 +194,7 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   value={formData.block}
                   onChange={handleChange}
                   required
-                  disabled={residentsLoading}
+                  disabled={residentsLoading || Boolean(residentsError)}
                 >
                   <option value="">{residentsLoading ? 'Loading blocks...' : 'Select Block'}</option>
                   {registeredBlocks.map((registeredBlock) => (
@@ -207,9 +213,19 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                   value={formData.lotNumber}
                   onChange={handleChange}
                   required
-                  disabled={!formData.block || residentsLoading}
+                  disabled={!formData.block || residentsLoading || Boolean(residentsError) || availableLots.length === 0}
                 >
-                  <option value="">{formData.block ? 'Select Lot' : 'Select Block first'}</option>
+                  <option value="">
+                    {!formData.block
+                      ? 'Select Block first'
+                      : residentsLoading
+                      ? 'Loading lots...'
+                      : residentsError
+                      ? 'Unable to load lots'
+                      : availableLots.length === 0
+                      ? 'No registered lots available'
+                      : 'Select Lot'}
+                  </option>
                   {availableLots.map((lot) => (
                     <option key={lot} value={lot}>
                       Lot {lot}
@@ -218,6 +234,15 @@ function CreateReportViolationModal({ show, user, onClose, onSubmit }) {
                 </select>
               </div>
             </div>
+            {residentsError && (
+              <div
+                className="crvm-residents-error"
+                role="alert"
+                style={{ color: '#b91c1c', fontSize: '12px', padding: '8px 10px', background: '#fef2f2', borderRadius: '4px' }}
+              >
+                {residentsError}
+              </div>
+            )}
 
             {/* Violation Details */}
             <div className="crvm-form-row">

@@ -365,7 +365,6 @@ function Accounts() {
     } catch (error) {
       console.error('Error approving account:', error);
       setConfirmApprove(prev => ({ ...prev, loading: false }));
-      showToast('error', 'Failed to approve account. Please try again.');
     }
   };
 

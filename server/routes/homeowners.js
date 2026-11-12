@@ -280,8 +280,8 @@ router.get('/blocks-lots', async (req, res) => {
       `SELECT DISTINCT 
          TRIM(block) as raw_block,
          TRIM(lot_number) as raw_lot,
-         CAST(REGEXP_REPLACE(block, '[^0-9]', '', 'g') AS INTEGER) as num_block,
-         CAST(REGEXP_REPLACE(lot_number, '[^0-9]', '', 'g') AS INTEGER) as num_lot
+         CAST(NULLIF(REGEXP_REPLACE(block, '[^0-9]', '', 'g'), '') AS INTEGER) as num_block,
+         CAST(NULLIF(REGEXP_REPLACE(lot_number, '[^0-9]', '', 'g'), '') AS INTEGER) as num_lot
        FROM homeowners 
        WHERE status = 'active' AND block IS NOT NULL AND lot_number IS NOT NULL
        ORDER BY num_block ASC, num_lot ASC`

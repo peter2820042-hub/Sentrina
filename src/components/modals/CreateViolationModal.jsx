@@ -17,7 +17,8 @@ function CreateViolationModal({
   violationsHistory = [],
   submitText = 'Create'
 }) {
-  if (!show) return null;
+  const noBlockSelected = !formData?.block;
+  const noLotsAvailable = filteredResidents.length === 0;
 
   // Calculate existing history for this specific unit & violation type
   const priorRecords = useMemo(() => {
@@ -29,6 +30,8 @@ function CreateViolationModal({
       (!editingViolation || String(v.id) !== String(editingViolation.id))
     );
   }, [formData.block, formData.lotNumber, formData.violationType, violationsHistory, editingViolation]);
+
+  if (!show) return null;
 
   const priorCount = priorRecords.length;
   const suggestedTier = priorCount === 0 ? 1 : priorCount === 1 ? 2 : 3;
@@ -114,7 +117,7 @@ function CreateViolationModal({
                 >
                   <option value="">Select Block</option>
                   {uniqueBlocks.map((block) => (
-                    <option key={block} value={block}>Block {block}</option>
+                    <option key={block} value={block}>{block}</option>
                   ))}
                 </select>
               </div>
@@ -125,11 +128,13 @@ function CreateViolationModal({
                   id="lotNumber"
                   name="lotNumber"
                   value={formData.lotNumber || ''}
-                  onChange={onLotChange || onInputChange}
+                  onChange={onLotChange}
                   required
-                  disabled={!formData.block}
+                  disabled={noBlockSelected || noLotsAvailable}
                 >
-                  <option value="">Select Lot</option>
+                  <option value="">
+                    {noBlockSelected ? 'Select Block first' : noLotsAvailable ? 'No registered lots available' : 'Select Lot'}
+                  </option>
                   {filteredResidents.map((resident) => (
                     <option key={resident.id || resident.lotNumber || resident.lot_number} value={resident.lotNumber || resident.lot_number}>
                       Lot {resident.lotNumber || resident.lot_number}
@@ -158,25 +163,12 @@ function CreateViolationModal({
 
             {/* Offense History Banner & Offense Selection */}
             {formData.block && formData.lotNumber && formData.violationType && (
-              <div style={{
-                background: priorCount === 0 ? '#f0fdf4' : priorCount === 1 ? '#fefce8' : '#fef2f2',
-                border: `1px solid ${priorCount === 0 ? '#bbf7d0' : priorCount === 1 ? '#fef08a' : '#fecaca'}`,
-                borderRadius: '8px',
-                padding: '10px 12px',
-                marginBottom: '12px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: priorCount === 0 ? '#166534' : priorCount === 1 ? '#854d0e' : '#991b1b' }}>
-                    Unit Offense History: Blk {formData.block}, Lot {formData.lotNumber}
-                  </span>
-                  <span style={{ fontSize: '11px', fontWeight: 600, padding: '2px 6px', borderRadius: '4px', background: '#fff' }}>
-                    {priorCount} prior {formData.violationType} citation{priorCount === 1 ? '' : 's'}
-                  </span>
+              <div className={`cbm-history-banner prior-${priorCount >= 2 ? 2 : priorCount}`}>
+                <div className="cbm-history-row">
+                  <span className="cbm-history-label">Unit Offense History: Blk {formData.block}, Lot {formData.lotNumber}</span>
+                  <span className="cbm-history-count">{priorCount} prior {formData.violationType} citation{priorCount === 1 ? '' : 's'}</span>
                 </div>
-                <div style={{ fontSize: '11.5px', color: '#475569' }}>
+                <div className="cbm-history-hint">
                   {priorCount === 0
                     ? 'No previous offense found for this unit. Suggested tier: 1st Offense (Warning).'
                     : priorCount === 1
@@ -192,97 +184,41 @@ function CreateViolationModal({
                 <span>Manual Offense Tier <span className="required">*</span></span>
                 <span style={{ fontSize: '11px', color: '#64748b' }}>Click to select tier & penalty</span>
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px', marginTop: '4px' }}>
+              <div className="cbm-offense-grid">
                 <button
                   type="button"
+                  className={`cbm-offense-btn ${currentTier === 1 ? 'active tier-1' : ''}`}
                   onClick={() => handleSelectOffenseTier(1)}
-                  style={{
-                    padding: '8px 4px',
-                    borderRadius: '6px',
-                    border: currentTier === 1 ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                    background: currentTier === 1 ? '#eff6ff' : '#ffffff',
-                    color: currentTier === 1 ? '#1d4ed8' : '#334155',
-                    fontWeight: currentTier === 1 ? 700 : 500,
-                    fontSize: '11px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '2px',
-                    transition: 'all 0.15s ease'
-                  }}
                 >
                   <span>1st Offense</span>
-                  <span style={{ fontSize: '10px', color: currentTier === 1 ? '#2563eb' : '#64748b' }}>Warning (₱0)</span>
+                  <span className="cbm-offense-penalty">Warning (₱0)</span>
                 </button>
 
                 <button
                   type="button"
+                  className={`cbm-offense-btn ${currentTier === 2 ? 'active tier-2' : ''}`}
                   onClick={() => handleSelectOffenseTier(2)}
-                  style={{
-                    padding: '8px 4px',
-                    borderRadius: '6px',
-                    border: currentTier === 2 ? '2px solid #d97706' : '1px solid #cbd5e1',
-                    background: currentTier === 2 ? '#fefce8' : '#ffffff',
-                    color: currentTier === 2 ? '#b45309' : '#334155',
-                    fontWeight: currentTier === 2 ? 700 : 500,
-                    fontSize: '11px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '2px',
-                    transition: 'all 0.15s ease'
-                  }}
                 >
                   <span>2nd Offense</span>
-                  <span style={{ fontSize: '10px', color: currentTier === 2 ? '#d97706' : '#64748b' }}>₱500</span>
+                  <span className="cbm-offense-penalty">₱500</span>
                 </button>
 
                 <button
                   type="button"
+                  className={`cbm-offense-btn ${currentTier === 3 ? 'active tier-3' : ''}`}
                   onClick={() => handleSelectOffenseTier(3)}
-                  style={{
-                    padding: '8px 4px',
-                    borderRadius: '6px',
-                    border: currentTier === 3 ? '2px solid #dc2626' : '1px solid #cbd5e1',
-                    background: currentTier === 3 ? '#fef2f2' : '#ffffff',
-                    color: currentTier === 3 ? '#b91c1c' : '#334155',
-                    fontWeight: currentTier === 3 ? 700 : 500,
-                    fontSize: '11px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '2px',
-                    transition: 'all 0.15s ease'
-                  }}
                 >
                   <span>3rd Offense</span>
-                  <span style={{ fontSize: '10px', color: currentTier === 3 ? '#dc2626' : '#64748b' }}>₱1,000</span>
+                  <span className="cbm-offense-penalty">₱1,000</span>
                 </button>
 
                 <button
                   type="button"
+                  className={`cbm-offense-btn ${currentTier >= 4 ? 'active tier-4' : ''}`}
                   onClick={() => handleSelectOffenseTier(4)}
-                  style={{
-                    padding: '8px 4px',
-                    borderRadius: '6px',
-                    border: currentTier >= 4 ? '2px solid #7c3aed' : '1px solid #cbd5e1',
-                    background: currentTier >= 4 ? '#f5f3ff' : '#ffffff',
-                    color: currentTier >= 4 ? '#6d28d9' : '#334155',
-                    fontWeight: currentTier >= 4 ? 700 : 500,
-                    fontSize: '11px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '2px',
-                    transition: 'all 0.15s ease'
-                  }}
                 >
                   <span>Custom / Major</span>
-                  <span style={{ fontSize: '10px', color: currentTier >= 4 ? '#7c3aed' : '#64748b' }}>Custom ₱</span>
+                  <span className="cbm-offense-penalty">Custom ₱</span>
                 </button>
               </div>
             </div>
@@ -360,21 +296,12 @@ function CreateViolationModal({
 
           </div>
 
-          {/* Modal Footer */}
-          <div className="cbm-modal-footer">
-            <button
-              type="button"
-              className="cbm-cancel-btn"
-              onClick={onClose}
-              disabled={loading}
-            >
+          {/* Action Footer */}
+          <div className="cbm-modal-actions">
+            <button type="button" className="cbm-cancel-btn" onClick={onClose} disabled={loading}>
               Cancel
             </button>
-            <button
-              type="submit"
-              className="cbm-submit-btn"
-              disabled={loading}
-            >
+            <button type="submit" className="cbm-submit-btn" disabled={loading}>
               {loading ? (
                 <span className="cbm-btn-spinner-wrap">
                   <span className="cbm-btn-spinner"></span>
