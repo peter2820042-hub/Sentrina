@@ -1,8 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import './ReviewViolationReportModal.css';
 import './SolidFormModal.css';
 
-function ReviewViolationContent({ report, loading, onClose, onSubmit, showToast, violationsHistory = [] }) {
+function ReviewViolationContent({ report, loading, onClose, onSubmit, showToast }) {
   const [reviewNotes, setReviewNotes] = useState('');
   const [action, setAction] = useState('approve'); // 'approve' | 'reject'
   const [submitting, setSubmitting] = useState(false);
@@ -22,18 +22,6 @@ function ReviewViolationContent({ report, loading, onClose, onSubmit, showToast,
       return dateStr;
     }
   };
-
-  // Check history for reported unit & violation type
-  const priorRecords = useMemo(() => {
-    if (!report?.block || !report?.lot_number || !report?.violation_type) return [];
-    return (violationsHistory || []).filter(v =>
-      String(v.block) === String(report.block) &&
-      String(v.lotNumber) === String(report.lot_number) &&
-      String(v.violationType || '').toLowerCase() === String(report.violation_type || '').toLowerCase()
-    );
-  }, [report, violationsHistory]);
-
-  const priorCount = priorRecords.length;
 
   const handleSelectTier = (tier) => {
     setOffenseTier(tier);
@@ -123,36 +111,6 @@ function ReviewViolationContent({ report, loading, onClose, onSubmit, showToast,
             </div>
           )}
         </div>
-
-        {/* Offense History Banner */}
-        {action === 'approve' && (
-          <div style={{
-            background: priorCount === 0 ? '#f0fdf4' : priorCount === 1 ? '#fefce8' : '#fef2f2',
-            border: `1px solid ${priorCount === 0 ? '#bbf7d0' : priorCount === 1 ? '#fef08a' : '#fecaca'}`,
-            borderRadius: '8px',
-            padding: '10px 12px',
-            marginTop: '14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '4px'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: priorCount === 0 ? '#166534' : priorCount === 1 ? '#854d0e' : '#991b1b' }}>
-                Unit Infraction History: Block {report.block}, Lot {report.lot_number}
-              </span>
-              <span style={{ fontSize: '11px', fontWeight: 600, padding: '2px 6px', borderRadius: '4px', background: '#fff' }}>
-                {priorCount} prior {report.violation_type} offense{priorCount === 1 ? '' : 's'}
-              </span>
-            </div>
-            <span style={{ fontSize: '11.5px', color: '#475569' }}>
-              {priorCount === 0
-                ? 'No previous offense recorded. Recommended tier: 1st Offense (Warning).'
-                : priorCount === 1
-                ? 'Unit has 1 previous offense. Recommended tier: 2nd Offense (₱500).'
-                : `Unit has ${priorCount} previous offenses. Recommended tier: 3rd Offense (₱1,000 + Hearing Notice).`}
-            </span>
-          </div>
-        )}
 
         {/* Review Action Controls */}
         <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>

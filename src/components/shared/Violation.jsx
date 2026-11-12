@@ -763,7 +763,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         show={showReviewModal}
         report={selectedReport}
         loading={reviewLoading}
-        violationsHistory={violations}
         onClose={() => {
           setShowReviewModal(false);
           setSelectedReport(null);
@@ -823,7 +822,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         filteredResidents={filteredResidents}
         violationTypes={violationTypes}
         editingViolation={showEditModal ? selectedViolation : null}
-        violationsHistory={violations}
         submitText={showEditModal ? "Save Changes" : "Create"}
       />
 

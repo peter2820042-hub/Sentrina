@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import './CreateViolationModal.css';
 
 function CreateViolationModal({
@@ -14,27 +14,12 @@ function CreateViolationModal({
   filteredResidents = [],
   violationTypes = [],
   editingViolation,
-  violationsHistory = [],
   submitText = 'Create'
 }) {
   const noBlockSelected = !formData?.block;
   const noLotsAvailable = filteredResidents.length === 0;
 
-  // Calculate existing history for this specific unit & violation type
-  const priorRecords = useMemo(() => {
-    if (!formData.block || !formData.lotNumber || !formData.violationType) return [];
-    return (violationsHistory || []).filter(v =>
-      String(v.block) === String(formData.block) &&
-      String(v.lotNumber) === String(formData.lotNumber) &&
-      String(v.violationType || '').toLowerCase() === String(formData.violationType || '').toLowerCase() &&
-      (!editingViolation || String(v.id) !== String(editingViolation.id))
-    );
-  }, [formData.block, formData.lotNumber, formData.violationType, violationsHistory, editingViolation]);
-
   if (!show) return null;
-
-  const priorCount = priorRecords.length;
-  const suggestedTier = priorCount === 0 ? 1 : priorCount === 1 ? 2 : 3;
 
   // Handle Offense Tier selection
   const handleSelectOffenseTier = (tier) => {
@@ -160,23 +145,6 @@ function CreateViolationModal({
                 ))}
               </select>
             </div>
-
-            {/* Offense History Banner & Offense Selection */}
-            {formData.block && formData.lotNumber && formData.violationType && (
-              <div className={`cbm-history-banner prior-${priorCount >= 2 ? 2 : priorCount}`}>
-                <div className="cbm-history-row">
-                  <span className="cbm-history-label">Unit Offense History: Blk {formData.block}, Lot {formData.lotNumber}</span>
-                  <span className="cbm-history-count">{priorCount} prior {formData.violationType} citation{priorCount === 1 ? '' : 's'}</span>
-                </div>
-                <div className="cbm-history-hint">
-                  {priorCount === 0
-                    ? 'No previous offense found for this unit. Suggested tier: 1st Offense (Warning).'
-                    : priorCount === 1
-                    ? 'Unit has 1 previous offense on file. Suggested tier: 2nd Offense (₱500).'
-                    : `Unit has ${priorCount} previous offenses on file. Suggested tier: 3rd+ Offense (₱1,000 + Hearing).`}
-                </div>
-              </div>
-            )}
 
             {/* Manual Offense Tier Selector Buttons */}
             <div className="cbm-form-group">
