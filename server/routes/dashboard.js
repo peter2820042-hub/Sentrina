@@ -311,7 +311,6 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
       ? Math.round((totalOccupiedLots / TOTAL_RESIDENTIAL_LOTS) * 100)
       : 0;
 
-    const ageStats = residentAgeGroupsRes?.rows[0] || {};
     const seniorCount = parseInt(ageStats.seniors, 10) || 0;
     const pwdCount = parseInt(ageStats.pwds, 10) || 0;
 
