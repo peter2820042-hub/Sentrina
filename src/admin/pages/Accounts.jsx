@@ -503,8 +503,7 @@ function Accounts() {
         </div>
 
         <ViewModeToggle
-          className="accounts-view-mode-toggle"
-          style={{ flex: 1, marginBottom: 0 }}
+          style={{ marginBottom: 0 }}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
           showArchive={false}
@@ -756,7 +755,7 @@ function Accounts() {
             ? `Are you sure you want to delete staff account @${confirmDelete.item?.username || ''}? This action cannot be undone.`
             : `Are you sure you want to reject the registration application for ${confirmDelete.item?.fullName || 'this resident'}?`
         }
-        confirmText={confirmDelete.type === 'signedAccount' ? 'Reject Application' : 'Delete Account'}
+        confirmText={confirmDelete.type === 'signedAccount' ? 'Delete' : 'Delete'}
         cancelText="Cancel"
         confirmVariant="danger"
         loading={confirmDelete.loading}
@@ -794,7 +793,7 @@ function Accounts() {
         show={confirmApprove.show}
         title="Approve Registration Application"
         message={`Are you sure you want to approve the registration for ${confirmApprove.item?.fullName || 'this resident'}?`}
-        confirmText="Approve Application"
+        confirmText="Confirm"
         cancelText="Cancel"
         confirmVariant="primary"
         loading={confirmApprove.loading}

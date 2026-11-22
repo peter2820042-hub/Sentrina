@@ -42,7 +42,7 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
     <>
       <div id="sentrina-bill-modal" style={{ background: '#ffffff', borderRadius: '0px', padding: '24px 26px', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', color: '#1e293b' }}>
         {/* Simple Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: '16px', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: '16px' }}>
           <div>
             <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
               Sentrina HOA • {isPaid ? 'Official Payment Receipt' : 'Statement of Account'}
@@ -58,7 +58,7 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
         </div>
 
         {/* Amount & Status Center Box */}
-        <div style={{ textAlign: 'center', padding: '18px 0', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ textAlign: 'center', padding: '18px 0' }}>
           <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
             {isPaid ? 'Total Amount Paid' : 'Grand Total Due'}
           </div>
@@ -69,7 +69,7 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
         </div>
 
         {/* Clean Key-Value List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', padding: '16px 0', fontSize: '13px', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', padding: '16px 0', fontSize: '13px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span style={{ color: '#64748b' }}>Homeowner</span>
             <span style={{ fontWeight: 700, color: '#0f172a' }}>{displayName}</span>
@@ -139,9 +139,10 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
           <div className="no-print" style={{ marginTop: '18px', padding: '12px 14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Statement Actions</span>
-              <span style={{ fontSize: '11px', color: '#64748b' }}>{isPaid ? 'Print official receipt' : 'Settle or print SOA'}</span>
+              <span style={{ fontSize: '11px', color: '#64748b' }}>{isPaid ? 'Print official receipt' : 'Settle bill'}</span>
             </div>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            {isPaid && (
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -156,8 +157,9 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
                   cursor: 'pointer'
                 }}
               >
-                Print {isPaid ? 'Receipt' : 'SOA'}
+                Print Receipt
               </button>
+            )}
               {isUnpaid && onMarkAsPaid && (
                 <button
                   type="button"

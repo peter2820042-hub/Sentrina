@@ -149,6 +149,7 @@ app.use('/api', (req, res, next) => {
     'POST /register',
     'GET /check-block-lot',
     'GET /check-block-lot/occupied',
+    'GET /check-email',
     'POST /password-reset/forgot-password',
     'POST /password-reset/reset-password',
     'POST /payments/paymongo/webhook',

@@ -8,7 +8,7 @@ function CreateHomeownerModal({
   onInputChange, 
   onSubmit, 
   onClose, 
-  loading = false 
+  loading = false
 }) {
   const [occupiedLots, setOccupiedLots] = useState(new Set());
   const [loadingOccupiedLots, setLoadingOccupiedLots] = useState(false);
@@ -246,7 +246,7 @@ function CreateHomeownerModal({
 
           </div>
 
-          {/* Action Buttons */}
+{/* Action Buttons */}
           <div className="ah-modal-actions">
             <button type="button" className="ah-cancel-btn" onClick={onClose} disabled={loading}>
               Cancel

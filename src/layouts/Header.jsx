@@ -450,7 +450,7 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
             onClick={(event) => event.stopPropagation()}
             style={{ maxWidth: '540px' }}
           >
-            <div className="sn-modal-header" style={{ borderBottom: 'none', background: '#FFFFFF' }}>
+            <div className="sn-modal-header notification-modal-header" style={{ borderBottom: 'none', background: '#FFFFFF' }}>
               <h2 className="sn-modal-title" id="notification-modal-title">
                 {selectedNotification.title || 'Notification'}
               </h2>
@@ -483,8 +483,8 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
                 {selectedNotification.message || 'No additional details.'}
               </div>
             </div>
-            {destination && (
-              <div className="sn-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', borderTop: 'none', background: '#FFFFFF' }}>
+            <div className="sn-modal-footer notification-modal-footer">
+              {destination && (
                 <button
                   type="button"
                   className="sn-btn-submit"
@@ -495,8 +495,8 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
                 >
                   {destination.label}
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       );

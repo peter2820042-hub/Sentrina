@@ -169,6 +169,18 @@
 }
 
 /* ==================== MODERN NOTIFICATION POPUP ==================== */
+.notification-modal-header,
+.notification-modal-footer {
+  min-height: 84px;
+  box-sizing: border-box;
+}
+
+.sn-modal-footer.notification-modal-footer {
+  padding: 20px 24px;
+  border-top: none;
+  background: #FFFFFF;
+}
+
 .notification-dropdown-menu {
   position: absolute;
   top: calc(100% + 12px);

@@ -122,7 +122,7 @@ export default function AdvancePaymentModal({
                     </div>
                   </div>
                   <span className="apm-resident-pill">
-                    ACTIVE RESIDENT
+                    Active Resident
                   </span>
                 </div>
 

@@ -293,6 +293,21 @@ router.post('/register', validate(registerSchema), async (req, res) => {
     let result;
 
     if (normalizedRole === 'admin') {
+      // Check if email already exists
+      if (email) {
+        const emailCheck = await pool.query(
+          `SELECT 1 FROM admins WHERE LOWER(email) = LOWER($1)
+           UNION SELECT 1 FROM staffs WHERE LOWER(email) = LOWER($1)
+           UNION SELECT 1 FROM homeowners WHERE LOWER(email) = LOWER($1)
+           UNION SELECT 1 FROM signed_accounts WHERE LOWER(email) = LOWER($1) AND status != $2
+           LIMIT 1`,
+          [email, 'rejected']
+        );
+        if (emailCheck.rows.length > 0) {
+          return res.status(400).json({ error: 'Email is already registered' });
+        }
+      }
+
       result = await pool.query(
         `INSERT INTO admins (username, password_hash, email, phone, position, status) 
          VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, username, position`,
@@ -342,6 +357,21 @@ router.post('/register', validate(registerSchema), async (req, res) => {
     } else if (normalizedRole === 'staff') {
       if (!first_name?.trim() || !last_name?.trim()) {
         return res.status(400).json({ error: 'First name and last name are required for staff accounts' });
+      }
+
+      // Check if email already exists
+      if (email) {
+        const emailCheck = await pool.query(
+          `SELECT 1 FROM staffs WHERE LOWER(email) = LOWER($1)
+           UNION SELECT 1 FROM admins WHERE LOWER(email) = LOWER($1)
+           UNION SELECT 1 FROM homeowners WHERE LOWER(email) = LOWER($1)
+           UNION SELECT 1 FROM signed_accounts WHERE LOWER(email) = LOWER($1) AND status != $2
+           LIMIT 1`,
+          [email, 'rejected']
+        );
+        if (emailCheck.rows.length > 0) {
+          return res.status(400).json({ error: 'Email is already registered' });
+        }
       }
 
       const staffUsername = await resolveUniqueUsername(username, null, null, 'signed_accounts');
@@ -415,6 +445,21 @@ router.post('/register', validate(registerSchema), async (req, res) => {
         );
         if (checkDupHomeowner.rows.length > 0) {
           return res.status(400).json({ error: `Block ${block}, Lot ${lot_number} already has an active homeowner account` });
+        }
+      }
+
+      // Check if email already exists across all account types
+      if (email) {
+        const emailCheck = await pool.query(
+          `SELECT 1 FROM signed_accounts WHERE LOWER(email) = LOWER($1) AND status != $2
+           UNION SELECT 1 FROM homeowners WHERE LOWER(email) = LOWER($1)
+           UNION SELECT 1 FROM admins WHERE LOWER(email) = LOWER($1)
+           UNION SELECT 1 FROM staffs WHERE LOWER(email) = LOWER($1)
+           LIMIT 1`,
+          [email, 'rejected']
+        );
+        if (emailCheck.rows.length > 0) {
+          return res.status(400).json({ error: 'Email is already registered' });
         }
       }
 
@@ -855,6 +900,30 @@ router.get('/check-block-lot/occupied', async (req, res) => {
     res.json({ occupied: Array.from(occupied) });
   } catch (error) {
     console.error('Get occupied lots error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ CHECK EMAIL AVAILABILITY ============
+router.get('/check-email', async (req, res) => {
+  const { email } = req.query;
+
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ error: 'Valid email is required' });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT 1 FROM signed_accounts WHERE LOWER(email) = LOWER($1) AND status != $2
+       UNION SELECT 1 FROM homeowners WHERE LOWER(email) = LOWER($1)
+       UNION SELECT 1 FROM admins WHERE LOWER(email) = LOWER($1)
+       UNION SELECT 1 FROM staffs WHERE LOWER(email) = LOWER($1)
+       LIMIT 1`,
+      [email, 'rejected']
+    );
+    res.json({ taken: result.rows.length > 0 });
+  } catch (error) {
+    console.error('Check email error:', error);
     res.status(500).json({ error: error.message });
   }
 });

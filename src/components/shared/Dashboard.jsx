@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import './Dashboard.css';
 import '../dashboard/QuickActions.css';
 import KpiCards from '../dashboard/KpiCards';
@@ -42,7 +42,7 @@ const getDefaultBillFormData = () => {
 };
 
 const Dashboard = ({ user }) => {
-  const { showToast } = useToast();
+  const { showToast, dismissToast } = useToast();
   const { saveBill } = useBilling();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [kpis, setKpis] = useState({
@@ -99,9 +99,10 @@ const Dashboard = ({ user }) => {
     phone: '',
     block: '',
     lot_number: '',
-    username: '',
-    password: ''
+    property_ownership_type: 'Homeowner'
   });
+  const [emailError, setEmailError] = useState('');
+  const [checkingEmail, setCheckingEmail] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentDate(new Date()), 60000);
@@ -114,6 +115,36 @@ const Dashboard = ({ user }) => {
       currency: 'PHP'
     }).format(amount || 0);
   };
+
+  const checkEmailAvailability = useCallback(async (emailToCheck) => {
+    if (!emailToCheck || !emailToCheck.includes('@')) {
+      setEmailError('');
+      return;
+    }
+    setCheckingEmail(true);
+    setEmailError('');
+    try {
+      const response = await fetch(`/api/check-email?email=${encodeURIComponent(emailToCheck)}`);
+      const data = await response.json();
+      if (!response.ok || data.taken) {
+        setEmailError('Email is already registered');
+        showToast('error', 'Email is already registered', { key: 'email-taken' });
+      } else {
+        dismissToast('email-taken');
+      }
+    } catch {
+      // Ignore network errors for async check
+    } finally {
+      setCheckingEmail(false);
+    }
+  }, [showToast, dismissToast]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      checkEmailAvailability(homeownerFormData.email);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [homeownerFormData.email, checkEmailAvailability]);
 
   const fetchDashboardData = async () => {
     try {
@@ -368,21 +399,46 @@ const Dashboard = ({ user }) => {
   // Handle Homeowner Registration
   const handleHomeownerSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    
+    if (emailError || checkingEmail) {
+      showToast('error', emailError || 'Please wait for email verification.', { key: 'signin-error' });
+      return;
+    }
+
     try {
       setModalLoading(true);
       const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const fullName = `${homeownerFormData.first_name.trim()} ${homeownerFormData.last_name.trim()}`.trim();
       const res = await fetch('/api/homeowners', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
-        body: JSON.stringify(homeownerFormData)
+        body: JSON.stringify({
+          first_name: homeownerFormData.first_name,
+          last_name: homeownerFormData.last_name,
+          full_name: fullName,
+          email: homeownerFormData.email,
+          phone: homeownerFormData.phone,
+          block: homeownerFormData.block,
+          lot_number: homeownerFormData.lot_number,
+          property_ownership_type: homeownerFormData.property_ownership_type
+        })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to register homeowner');
       showToast('Homeowner registered successfully!', 'success');
       setShowHomeownerModal(false);
+      setHomeownerFormData({
+        first_name: '',
+        last_name: '',
+        email: '',
+        phone: '',
+        block: '',
+        lot_number: '',
+        property_ownership_type: 'Homeowner'
+      });
       fetchDashboardData();
       fetchResidents();
     } catch (err) {
@@ -633,7 +689,7 @@ const Dashboard = ({ user }) => {
           show={showNotifyConfirm}
           title="Broadcast Payment Reminders"
           message="Are you sure you want to notify all homeowners with pending/unpaid dues?"
-          confirmText="Send Notifications"
+          confirmText="Confirm"
           cancelText="Cancel"
           confirmVariant="primary"
           loading={isNotifyingUnpaid}

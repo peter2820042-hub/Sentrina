@@ -191,7 +191,7 @@ function ViolationTable({
                         viewLabel={isReport && (violation.status || '').toLowerCase() === 'pending' ? 'Review' : 'View'}
                         showEdit={false}
                         showDelete={showDelete && !!onDelete}
-                        deleteLabel={showRestore ? 'Delete' : 'Remove'}
+deleteLabel="Delete"
                         showRestore={showRestore && !!onRestore}
                         variant="violation"
                       />

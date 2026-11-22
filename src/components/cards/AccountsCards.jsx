@@ -81,19 +81,19 @@ export function HomeownerCardGrid({
                       initials
                     )}
                   </div>
-                  <div className="acc-card-identity">
-                    <div className="acc-name-row" style={{ justifyContent: 'space-between' }}>
-                      <h4 className="acc-card-name" title={resident.fullName}>
-                        {resident.fullName || 'Unnamed Homeowner'}
-                      </h4>
-                      <span className={`acc-status-pill ${isInactive ? 'inactive' : 'active'}`}>
-                        {isInactive ? 'Moved Out' : 'Active'}
-                      </span>
+<div className="acc-card-identity">
+                      <div className="acc-name-row" style={{ justifyContent: 'space-between' }}>
+                        <h4 className="acc-card-name" title={resident.fullName}>
+                          {resident.fullName || 'Unnamed Homeowner'}
+                        </h4>
+                        <span className={`acc-status-pill ${isInactive ? 'inactive' : 'active'}`}>
+                          {isInactive ? 'Moved Out' : 'Active'}
+                        </span>
+                      </div>
+                      <p className="acc-card-sub">
+                        @{resident.username || 'homeowner'}
+                      </p>
                     </div>
-                    <p className="acc-card-sub">
-                      @{resident.username || 'homeowner'}
-                    </p>
-                  </div>
                 </div>
 
                 {/* Module 1.2 #6: Household Census, Vulnerability & Emergency Contact Pills */}
@@ -125,20 +125,11 @@ export function HomeownerCardGrid({
                 <div className="acc-card-details">
                   <div className="acc-detail-item">
                     <span className="acc-detail-label">Property Unit:</span>
-                    <span className="acc-lot-tag">{lotDisplay}</span>
+                    <span className="acc-detail-val">{lotDisplay}</span>
                   </div>
                   <div className="acc-detail-item">
                     <span className="acc-detail-label">Ownership:</span>
-                    <span
-                      className="acc-ownership-pill"
-                      style={{
-                        background: ownershipStyle.bg,
-                        color: ownershipStyle.color,
-                        border: ownershipStyle.border
-                      }}
-                    >
-                      {ownershipLabel}
-                    </span>
+                    <span className="acc-detail-val">{ownershipLabel}</span>
                   </div>
                   {resident.phone && (
                     <div className="acc-detail-item">
@@ -150,6 +141,12 @@ export function HomeownerCardGrid({
                     <span className="acc-detail-label">Registered:</span>
                     <span className="acc-detail-val" style={{ fontSize: '11px', color: '#64748b' }}>
                       {formatFullTimestamp(resident.createdAt || resident.created_at || resident.dateRegistered)}
+                    </span>
+                  </div>
+                  <div className="acc-detail-item">
+                    <span className="acc-detail-label">Username:</span>
+                    <span className="acc-detail-val" style={{ fontSize: '11px', color: '#64748b' }}>
+                      @{resident.username || 'homeowner'}
                     </span>
                   </div>
                 </div>

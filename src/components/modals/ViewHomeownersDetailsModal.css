@@ -282,9 +282,8 @@
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background: #e0f2fe;
-  border: 2px solid rgba(255, 255, 255, 0.65);
-  color: #075985;
+  background: linear-gradient(135deg, #0B2239 0%, #1e3a5f 100%);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -316,6 +315,13 @@
   letter-spacing: -0.025em;
   line-height: 1.15;
   overflow-wrap: anywhere;
+}
+
+.vhm-username {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
+  margin: 0;
 }
 
 .vhm-badges-row {

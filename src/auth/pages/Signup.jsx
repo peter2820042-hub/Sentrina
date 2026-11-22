@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Loader2, Upload, FileCheck2, X } from 'lucide-react';
 import './Signup.css';
@@ -24,11 +24,43 @@ function Signup() {
   const [occupiedLots, setOccupiedLots] = useState(new Set());
   const [loadingOccupiedLots, setLoadingOccupiedLots] = useState(false);
   const [occupiedLotsError, setOccupiedLotsError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [checkingEmail, setCheckingEmail] = useState(false);
 
   const availableLotsForSelectedBlock = useMemo(() => {
     const allLots = getLotsForBlock(block);
     return allLots.filter((lot) => !occupiedLots.has(lot));
   }, [block, occupiedLots]);
+
+  const checkEmailAvailability = useCallback(async (emailToCheck) => {
+    if (!emailToCheck || !emailToCheck.includes('@')) {
+      setEmailError('');
+      return;
+    }
+    setCheckingEmail(true);
+    setEmailError('');
+    try {
+      const response = await fetch(`/api/check-email?email=${encodeURIComponent(emailToCheck)}`);
+      const data = await response.json();
+      if (!response.ok || data.taken) {
+        setEmailError('Email is already registered');
+        showToast('error', 'Email is already registered', { key: 'email-taken' });
+      } else {
+        dismissToast('email-taken');
+      }
+    } catch {
+      // Ignore network errors for async check
+    } finally {
+      setCheckingEmail(false);
+    }
+  }, [showToast, dismissToast]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      checkEmailAvailability(email);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [email, checkEmailAvailability]);
 
   const handleProofFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -59,6 +91,11 @@ function Signup() {
 
     if (blockLotError) {
       showToast('error', blockLotError, { key: 'signin-error' });
+      return;
+    }
+
+    if (emailError || checkingEmail) {
+      showToast('error', emailError || 'Please wait for email verification.', { key: 'signin-error' });
       return;
     }
 
@@ -133,7 +170,6 @@ function Signup() {
   useEffect(() => {
     if (blockLotError) {
       showToast('error', blockLotError, { key: 'block-lot' });
-      dismissToast('block-lot-available');
     } else {
       dismissToast('block-lot');
     }
@@ -221,14 +257,9 @@ function Signup() {
         if (!data.available) {
           setBlockLotError(data.message || 'This Block and Lot is unavailable.');
           setIsLotAvailable(false);
-        } else {
+} else {
           setBlockLotError('');
           setIsLotAvailable(true);
-        showToast(
-          'success',
-          `Block ${block}, Lot ${lotNumber} is available`,
-          { key: 'block-lot-available', title: 'Available', duration: 3000 }
-        );
         }
       } catch (error) {
         if (active) {

@@ -206,7 +206,8 @@ function CreateViolationModal({
                 value={formData.penalty !== undefined && formData.penalty !== null ? formData.penalty : '0'}
                 onChange={onInputChange}
                 placeholder="0.00 (Enter 0 for Warning notice)"
-                className="cbm-input"
+                readOnly={currentTier < 4}
+                className={`cbm-input ${currentTier < 4 ? 'ez-readonly' : ''}`}
                 required
               />
             </div>

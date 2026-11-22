@@ -137,7 +137,7 @@ function ViewHomeownersDetailsModal({
   const ownershipType = hi.property_ownership_type || resident.propertyOwnershipType || resident.property_ownership_type || resident.ownership || 'Homeowner';
   const currentStatus = (localStatus || resident.status || 'active').toLowerCase();
   const isInactive = currentStatus === 'inactive';
-  const statusStr = isInactive ? 'MOVED OUT (INACTIVE)' : 'ACTIVE';
+  const statusStr = isInactive ? 'MOVED OUT (INACTIVE)' : 'Active';
   const lotNum = resident.lotNumber || resident.lot_number || resident.lot || '-';
   const blockNum = resident.block || '-';
   const creditBalance = Number(resident.creditBalance ?? resident.credit_balance ?? 0);
@@ -234,25 +234,19 @@ function ViewHomeownersDetailsModal({
               {resident.profileImage || resident.profile_image ? (
                 <img src={resident.profileImage || resident.profile_image} alt="Profile" />
               ) : (
-                <span>{(resident.fullName || resident.name || 'H').charAt(0).toUpperCase()}</span>
+                <span>
+                  {(resident.fullName || resident.name || 'H')
+                    .split(' ')
+                    .map(w => w[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase()}
+                </span>
               )}
             </div>
             <div className="vhm-user-info">
               <h2 className="vhm-title">{resident.fullName || resident.name || 'Resident Details'}</h2>
-              <div className="vhm-badges-row">
-                <span className="vhm-tag role">{ownershipType}</span>
-                <span className="vhm-tag location">Blk {blockNum}, Lot {lotNum}</span>
-                <span
-                  className="vhm-tag"
-                  style={{
-                    background: isInactive ? '#f1f5f9' : '#ecfdf5',
-                    color: isInactive ? '#64748b' : '#059669',
-                    border: `1px solid ${isInactive ? '#cbd5e1' : '#a7f3d0'}`
-                  }}
-                >
-                  {isInactive ? 'Moved Out' : 'Active'}
-                </span>
-              </div>
+              <p className="vhm-username">@{resident.username || 'homeowner'}</p>
             </div>
           </div>
 
@@ -742,7 +736,7 @@ function ViewHomeownersDetailsModal({
               showDelete={!isInactive}
               showRestore={isInactive}
               editLabel="Edit Census"
-              deleteLabel={togglingStatus ? 'Updating...' : 'Mark Moved Out'}
+              deleteLabel={togglingStatus ? 'Updating...' : 'Delete'}
               restoreLabel={togglingStatus ? 'Updating...' : 'Reactivate Account'}
               onEdit={() => setShowEditHouseModal(true)}
               onDelete={() => !togglingStatus && setShowStatusConfirm(true)}
@@ -827,7 +821,7 @@ function ViewHomeownersDetailsModal({
               ? `Are you sure you want to reactivate ${resident.fullName || resident.username} (Block ${blockNum}, Lot ${lotNum})?`
               : `Are you sure you want to mark ${resident.fullName || resident.username} (Block ${blockNum}, Lot ${lotNum}) as Moved Out / Inactive?${activeBills.length > 0 ? ` Note: This resident still has ${activeBills.length} unpaid bill(s) (${formatCurrency(totalActiveBillsAmt)}).` : ''}`
           }
-          confirmText={isInactive ? 'Reactivate Account' : 'Mark Moved Out'}
+          confirmText="Confirm"
           cancelText="Cancel"
           confirmVariant={isInactive ? 'primary' : 'danger'}
           loading={togglingStatus}

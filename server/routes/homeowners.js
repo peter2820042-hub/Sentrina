@@ -651,6 +651,13 @@ router.delete('/:id', requireAdmin, async (req, res) => {
     const result = await pool.query('DELETE FROM homeowners WHERE id = $1 RETURNING *', [req.params.id]);
     const deleted = result.rows[0];
 
+    // Also delete corresponding signed_accounts record
+    if (deleted.email) {
+      await pool.query('DELETE FROM signed_accounts WHERE LOWER(email) = LOWER($1)', [deleted.email]);
+    } else {
+      await pool.query('DELETE FROM signed_accounts WHERE LOWER(username) = LOWER($1)', [deleted.username]);
+    }
+
     const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
     await logAudit({
       userName: req.jwtUser?.username || 'admin',

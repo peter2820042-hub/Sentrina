@@ -101,13 +101,9 @@ export function BillsCardGrid({
                       <span
                         className="bv-detail-val"
                         style={{
-                          backgroundColor: getBillTypeColor(bill.billType).bg,
                           color: getBillTypeColor(bill.billType).text,
-                          padding: '2px 8px',
-                          borderRadius: '6px',
                           fontWeight: '700',
-                          fontSize: '11.5px',
-                          display: 'inline-block'
+                          fontSize: '11.5px'
                         }}
                       >
                         {bill.billType || 'Monthly Dues'}
@@ -162,7 +158,7 @@ export function BillsCardGrid({
                         showDelete={!isPaid && !!onDelete}
                         showRestore={showRestore && !!onRestore}
                         viewLabel={isPaid ? "View Receipt" : "View"}
-                        deleteLabel={showRestore ? "Delete" : "Remove"}
+deleteLabel="Delete"
                         restoreLabel="Restore"
                       />
                     );
@@ -319,7 +315,7 @@ export function ViolationsCardGrid({
                     showDelete={!!onDelete}
                     showRestore={showRestore && !!onRestore}
                     viewLabel={isReport && (v.status || '').toLowerCase() === 'pending' ? "Review" : "View"}
-                    deleteLabel={showRestore ? "Delete" : "Remove"}
+                    deleteLabel="Delete"
                     restoreLabel="Restore"
                   />
                 </div>
