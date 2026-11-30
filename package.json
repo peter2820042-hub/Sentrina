@@ -427,7 +427,7 @@
     "server": "node server/server.js",
     "client": "vite",
     "db:setup": "node server/setup_db.js",
-    "migrate": "node scripts/run-migrations.mjs",
+    "migrate": "npm run db:setup && node scripts/run-migrations.mjs",
     "test": "node --test"
   },
   "repository": {

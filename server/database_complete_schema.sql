@@ -7,6 +7,34 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+DO $$
+BEGIN
+    CREATE TYPE public.bill_type AS ENUM (
+        'Monthly Dues',
+        'Maintenance Fee',
+        'Security Fee',
+        'Association Fee'
+    );
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END
+$$;
+
+CREATE SEQUENCE IF NOT EXISTS public.admins_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.audit_logs_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.bills_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.homeowners_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.household_members_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.notifications_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.password_reset_tokens_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.payment_items_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.payments_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.schema_migrations_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.signed_accounts_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.staffs_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.violation_reports_id_seq AS integer;
+CREATE SEQUENCE IF NOT EXISTS public.violations_id_seq AS integer;
+
 -- --------------------------------------------------------------------------
 -- Table: admins
 -- --------------------------------------------------------------------------
