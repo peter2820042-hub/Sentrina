@@ -12,6 +12,7 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import cron from 'node-cron';
 import db from './config/db.js';
+import { runMigrations } from './config/app-migrations.mjs';
 import { requireAdminOrStaff } from './middlewares/auth.js';
 import { initSocket } from './socket.js';
 import { startBillingReminderCron } from './cron/billingReminderCron.js';
@@ -217,57 +218,6 @@ app.get('/api/dashboard-stats', requireAdminOrStaff, (req, res) => {
 });
 
 // ============ Run migrations on startup ===========
-const runMigrations = async () => {
-  try {
-    await db.query(`
-      CREATE TABLE IF NOT EXISTS password_reset_tokens (
-        id SERIAL PRIMARY KEY,
-        user_id INTEGER NOT NULL,
-        user_role VARCHAR(50) NOT NULL,
-        token VARCHAR(255) UNIQUE NOT NULL,
-        expires_at TIMESTAMP NOT NULL,
-        used BOOLEAN DEFAULT FALSE,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await db.query(`
-      CREATE TABLE IF NOT EXISTS signed_accounts (
-        id SERIAL PRIMARY KEY,
-        username VARCHAR(255) UNIQUE NOT NULL,
-        password_hash VARCHAR(255) NOT NULL,
-        full_name VARCHAR(255) NOT NULL,
-        lot_number VARCHAR(50),
-        block VARCHAR(50),
-        property_ownership_type VARCHAR(50) DEFAULT 'Homeowner',
-        proof_document TEXT,
-        rejection_reason TEXT,
-        email VARCHAR(255),
-        phone VARCHAR(20),
-        status VARCHAR(20) DEFAULT 'pending',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await db.query(`
-      ALTER TABLE bills ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-      ALTER TABLE bills ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-      ALTER TABLE homeowners ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-      ALTER TABLE homeowners ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-      ALTER TABLE staffs ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-      ALTER TABLE staffs ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-      ALTER TABLE violations ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-      ALTER TABLE violations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-    `);
-    const { runMigrationFiles } = await import('./config/migrate-runner.mjs');
-    await runMigrationFiles();
-  } catch (e) {
-    console.error('Migration error:', e.message);
-    throw e;
-  }
-};
-
 const startServer = async () => {
   try {
     if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
