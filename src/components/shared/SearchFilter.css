@@ -152,6 +152,30 @@
   color-scheme: light;
 }
 
+.sf-month-filter {
+  position: relative;
+}
+
+.sf-month-filter.is-empty:not(:focus-within) .sf-date-input,
+.sf-month-filter.is-empty:not(:focus-within) .sf-date-input::-webkit-datetime-edit {
+  color: transparent;
+}
+
+.sf-month-placeholder {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.sf-month-filter:focus-within .sf-month-placeholder {
+  display: none;
+}
+
 .sf-clear-item {
   display: flex;
   align-items: center;

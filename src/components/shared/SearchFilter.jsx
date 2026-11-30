@@ -33,8 +33,14 @@ function SearchFilter({ searchQuery, onSearchChange, searchPlaceholder = 'Search
         {/* Dynamic Filters */}
         {filters.length > 0 && (
           <div className="sf-filters-group">
-            {filters.map((filter, index) => (
-              <div key={index} className="sf-filter-item">
+            {filters.map((filter, index) => {
+              const hasMonthPlaceholder = filter.type === 'month' && filter.placeholder;
+              const monthFilterClass = hasMonthPlaceholder
+                ? ` sf-month-filter ${filter.value ? 'has-value' : 'is-empty'}`
+                : '';
+
+              return (
+              <div key={index} className={`sf-filter-item${monthFilterClass}`}>
                 {filter.type === 'select' && (
                   <select
                     className="sf-select"
@@ -56,11 +62,18 @@ function SearchFilter({ searchQuery, onSearchChange, searchPlaceholder = 'Search
                     className="sf-date-input"
                     value={filter.value}
                     onChange={(e) => filter.onChange(e.target.value)}
+                    aria-label={filter.label || filter.placeholder || 'Select date'}
                     title={filter.label || 'Select date'}
                   />
                 )}
+                {hasMonthPlaceholder && !filter.value && (
+                  <span className="sf-month-placeholder" aria-hidden="true">
+                    {filter.placeholder}
+                  </span>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

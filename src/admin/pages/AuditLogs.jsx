@@ -210,6 +210,7 @@ function AuditLogs() {
           {
             label: 'Month & Year',
             type: 'month',
+            placeholder: 'Month/Year',
             value: filterDate,
             onChange: setFilterDate
           }
