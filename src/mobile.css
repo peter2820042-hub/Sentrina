@@ -294,34 +294,59 @@
 
 /* --------------------------------------------------------------------------
    5. Card Grids Stacking (Operations, Accounts, Bills, Violations)
+   2x2 grid layout on mobile viewports
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
   .bv-cards-grid,
-  .acc-cards-grid {
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
+  .acc-cards-grid,
+  .ho-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
     margin-bottom: 16px !important;
   }
 
   .bv-card,
-  .acc-profile-card {
-    padding: 14px 14px 12px 14px !important;
+  .acc-profile-card,
+  .ho-bill-card {
+    padding: 12px 10px !important;
     border-radius: 12px !important;
+  }
+
+  .acc-card-name {
+    font-size: 13px !important;
+  }
+
+  .acc-card-username {
+    font-size: 11px !important;
+  }
+
+  .acc-detail-item {
+    font-size: 11px !important;
+    gap: 4px !important;
   }
 
   .bv-card-footer,
   .acc-card-footer {
-    padding-top: 10px !important;
-    gap: 6px !important;
+    padding-top: 8px !important;
+    gap: 4px !important;
     flex-wrap: wrap !important;
   }
 
   .bv-card-footer button,
   .acc-card-footer button {
-    flex: 1 1 calc(50% - 6px) !important;
+    flex: 1 1 100% !important;
     justify-content: center !important;
-    padding: 8px 10px !important;
-    font-size: 12px !important;
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+    height: 32px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .bv-cards-grid,
+  .acc-cards-grid,
+  .ho-cards-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 
