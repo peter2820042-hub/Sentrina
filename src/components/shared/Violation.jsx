@@ -5,6 +5,7 @@ import './Violations.css';
 import CreateViolationModal from '../../components/modals/CreateViolationModal';
 import ViolationTable from '../../components/table/ViolationTable';
 import SearchFilter from '../../components/shared/SearchFilter';
+import PageControlsSection from './PageControlsSection';
 import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
 import PayViolationModal from '../../components/modals/PayViolationModal';
 import PageHeader from '../../layouts/PageHeader';
@@ -518,47 +519,59 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         }
       ]} />
 
-      {/* Navigation Tabs Bar */}
-      <div className="account-tabs-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '12px' }}>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <Button
-            active={activeTab === 'citations'}
-            variant={activeTab === 'citations' ? 'primary' : 'secondary'}
-            count={(violations || []).length}
-            onClick={() => {
-              setActiveTab('citations');
-              setFilterRecordStatus('');
-              setCurrentPage(1);
-            }}
-          >
-            Official Citations
-          </Button>
-          <Button
-            active={activeTab === 'reports'}
-            variant={activeTab === 'reports' ? 'primary' : 'secondary'}
-            count={(reports || []).length}
-            alert={violationMetrics.pendingReports > 0}
-            onClick={() => {
-              setActiveTab('reports');
-              setFilterRecordStatus('');
-              setCurrentPage(1);
-            }}
-          >
-            Reported Violations
-          </Button>
-        </div>
-
-        <ViewModeToggle
-          className="violation-header-view-toggle"
-          style={{ flex: 1, marginBottom: 0 }}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          showArchive={false}
-          rightActions={!isEmbedded && (
-            <Button onClick={() => setShowAddModal(true)}>Create Violation</Button>
-          )}
-        />
-      </div>
+      <div className="page-toolbar-layout">
+      <PageControlsSection
+        tabs={
+          <div className="page-control-buttons" role="group" aria-label="Violation records">
+            <button
+              type="button"
+              className={`page-control-button ${activeTab === 'citations' ? 'active' : ''}`}
+              onClick={() => {
+                setActiveTab('citations');
+                setFilterRecordStatus('');
+                setCurrentPage(1);
+              }}
+            >
+              Official Citations <span className="btn-tab-count">{(violations || []).length}</span>
+            </button>
+            <button
+              type="button"
+              className={`page-control-button ${activeTab === 'reports' ? 'active' : ''}`}
+              onClick={() => {
+                setActiveTab('reports');
+                setFilterRecordStatus('');
+                setCurrentPage(1);
+              }}
+            >
+              Reported Violations
+              <span className={`btn-tab-count ${violationMetrics.pendingReports > 0 ? 'alert' : ''}`}>
+                {(reports || []).length}
+              </span>
+            </button>
+          </div>
+        }
+        actions={
+          <>
+            <ViewModeToggle
+              className="violation-header-view-toggle"
+              style={{ marginBottom: 0 }}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              showArchive={false}
+            />
+            {!isEmbedded && (
+              <Button onClick={() => setShowAddModal(true)}>Create Violation</Button>
+            )}
+            <Button
+              active={activeArchiveMode}
+              variant={activeArchiveMode ? 'primary' : 'secondary'}
+              onClick={handleToggleArchive}
+            >
+              {activeArchiveMode ? 'Back' : 'Archive'}
+            </Button>
+          </>
+        }
+      />
 
       <SearchFilter
         searchQuery={searchQuery}
@@ -632,6 +645,7 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
         ]}
         onClear={clearFilters}
       />
+      </div>
 
 {viewMode === 'grid' ? (
         <ViolationsCardGrid
@@ -655,16 +669,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
             activeArchiveMode
               ? (activeTab === 'reports' ? "There are no archived reports." : "There are no archived citations.")
               : (activeTab === 'reports' ? "There are no homeowner reported violations matching your filters." : "There are no violations or citations matching your filters.")
-          }
-          headerRight={
-            <Button
-              size="sm"
-              active={activeArchiveMode}
-              variant={activeArchiveMode ? 'primary' : 'secondary'}
-              onClick={handleToggleArchive}
-            >
-              {activeArchiveMode ? 'Back' : 'Archive'}
-            </Button>
           }
         />
       ) : (
@@ -693,16 +697,6 @@ function Violation({ role, isEmbedded = false, isArchiveMode = null, onToggleArc
           activeArchiveMode
             ? (activeTab === 'reports' ? "There are no archived reports." : "There are no archived citations.")
             : (activeTab === 'reports' ? "There are no homeowner reported violations matching your filters." : "There are no violations or citations matching your filters.")
-        }
-        headerRight={
-          <Button
-            size="sm"
-            active={activeArchiveMode}
-            variant={activeArchiveMode ? 'primary' : 'secondary'}
-            onClick={handleToggleArchive}
-          >
-            {activeArchiveMode ? 'Back' : 'Archive'}
-          </Button>
         }
       />
 

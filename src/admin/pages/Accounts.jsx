@@ -12,6 +12,7 @@ import CreateStaffModal from '../../components/modals/CreateStaffModal';
 import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
+import PageControlsSection from '../../components/shared/PageControlsSection';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import { HomeownerCardGrid, StaffCardGrid, SignedAccountsCardGrid } from '../../components/cards/AccountsCards';
 import CensusKpiCards from '../../components/dashboard/CensusKpiCards';
@@ -474,51 +475,50 @@ function Accounts() {
           totalPwds={subdivisionCensus.totalPwds}
         />
 
-        <div className="account-tabs-row">
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <Button
-            active={accountTab === 'homeowners'}
-            variant={accountTab === 'homeowners' ? 'primary' : 'secondary'}
-            count={homeowners.length}
-            onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            Homeowners
-          </Button>
-          <Button
-            active={accountTab === 'staff'}
-            variant={accountTab === 'staff' ? 'primary' : 'secondary'}
-            count={accounts.length}
-            onClick={() => { setAccountTab('staff'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            Staff Personnel
-          </Button>
-          <Button
-            active={accountTab === 'approvals'}
-            variant={accountTab === 'approvals' ? 'primary' : 'secondary'}
-            count={signedAccounts.length}
-            onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); clearFilters(); }}
-          >
-            Registrations & Approvals
-          </Button>
-        </div>
-
-        <ViewModeToggle
-          style={{ marginBottom: 0 }}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          showArchive={false}
-          rightActions={
-            <>
-              <Button onClick={() => setShowModal(true)}>
-                Create Homeowner
-              </Button>
-              <Button onClick={handleAddStaffClick} variant="secondary">
-                Create Staff Member
-              </Button>
-            </>
-          }
-        />
-      </div>
+      <div className="page-toolbar-layout">
+      <PageControlsSection
+        tabs={
+          <div className="page-control-buttons" role="group" aria-label="Account category">
+            <button
+              type="button"
+              className={`page-control-button ${accountTab === 'homeowners' ? 'active' : ''}`}
+              onClick={() => { setAccountTab('homeowners'); setSelectedSignedAccount(null); clearFilters(); }}
+            >
+              Homeowners <span className="btn-tab-count">{homeowners.length}</span>
+            </button>
+            <button
+              type="button"
+              className={`page-control-button ${accountTab === 'staff' ? 'active' : ''}`}
+              onClick={() => { setAccountTab('staff'); setSelectedSignedAccount(null); clearFilters(); }}
+            >
+              Staff Personnel <span className="btn-tab-count">{accounts.length}</span>
+            </button>
+            <button
+              type="button"
+              className={`page-control-button ${accountTab === 'approvals' ? 'active' : ''}`}
+              onClick={() => { setAccountTab('approvals'); setSelectedSignedAccount(null); clearFilters(); }}
+            >
+              Registrations &amp; Approvals <span className="btn-tab-count">{signedAccounts.length}</span>
+            </button>
+          </div>
+        }
+        actions={
+          <>
+            <ViewModeToggle
+              style={{ marginBottom: 0 }}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              showArchive={false}
+            />
+            <Button onClick={() => setShowModal(true)}>
+              Create Homeowner
+            </Button>
+            <Button onClick={handleAddStaffClick} variant="secondary">
+              Create Staff Member
+            </Button>
+          </>
+        }
+      />
 
       {/* Unified Search Filter with Dynamic Blocks & Lots */}
       <SearchFilter
@@ -609,6 +609,7 @@ function Accounts() {
         }
         onClear={clearFilters}
       />
+      </div>
 
       {accountTab === 'homeowners' && (
         viewMode === 'grid' ? (

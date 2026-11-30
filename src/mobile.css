@@ -204,6 +204,11 @@
     grid-column: 1 / -1;
   }
 
+  .sf-container .sf-view-toggle {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+
   .sf-container .sf-filters-group {
     display: contents !important;
   }

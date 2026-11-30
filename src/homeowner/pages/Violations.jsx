@@ -4,6 +4,7 @@ import './Violations.css';
 import { useToast } from '../../contexts/ToastContext';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
+import PageControlsSection from '../../components/shared/PageControlsSection';
 import { ViolationsIcon } from '../../assets/Icons';
 import CreateReportViolationModal from '../../components/modals/CreateReportViolationModal';
 import ViewViolationsModal from '../../components/modals/ViewViolationsModal';
@@ -224,35 +225,34 @@ function Violations({ user }) {
   return (
     <div className="adm-reports-container">
 
-      {/* Search and Filters */}
-      {/* Top Navigation Tabs: My Citations vs My Submitted Reports (Accounts Page Design) */}
-      <div className="account-tabs-row">
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <Button
-            active={activeTab === 'citations'}
-            variant={activeTab === 'citations' ? 'primary' : 'secondary'}
-            count={violations.length}
-            onClick={() => { setActiveTab('citations'); setCurrentPage(1); }}
-          >
-            My Unit Citations
-          </Button>
-
-          <Button
-            active={activeTab === 'myReports'}
-            variant={activeTab === 'myReports' ? 'primary' : 'secondary'}
-            count={myReports.length}
-            onClick={() => { setActiveTab('myReports'); setCurrentPage(1); }}
-          >
-            My Submitted Reports
-          </Button>
-        </div>
-        <div className="account-top-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+      <div className="page-toolbar-layout">
+      <PageControlsSection
+        tabs={
+          <div className="page-control-buttons" role="group" aria-label="My violation records">
+            <button
+              type="button"
+              className={`page-control-button ${activeTab === 'citations' ? 'active' : ''}`}
+              onClick={() => { setActiveTab('citations'); setCurrentPage(1); }}
+            >
+              My Unit Citations <span className="btn-tab-count">{violations.length}</span>
+            </button>
+            <button
+              type="button"
+              className={`page-control-button ${activeTab === 'myReports' ? 'active' : ''}`}
+              onClick={() => { setActiveTab('myReports'); setCurrentPage(1); }}
+            >
+              My Submitted Reports <span className="btn-tab-count">{myReports.length}</span>
+            </button>
+          </div>
+        }
+        actions={
           <Button variant="primary" onClick={() => setShowReportModal(true)}>
             Report a Violation
           </Button>
-        </div>
-      </div>
+        }
+      />
 
+      {/* Search and filters */}
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={(val) => { setSearchQuery(val); setCurrentPage(1); }}
@@ -291,6 +291,7 @@ function Violations({ user }) {
           setCurrentPage(1);
         }}
       />
+      </div>
 
 {/* Main Content Area for Citations */}
       {activeTab === 'citations' && (

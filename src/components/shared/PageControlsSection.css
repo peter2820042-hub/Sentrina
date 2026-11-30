@@ -1,0 +1,212 @@
+.page-controls-section {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 16px;
+  width: 100%;
+  max-width: 1360px;
+  align-self: stretch;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 1px solid #dbe4ee;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(11, 34, 57, 0.05);
+  box-sizing: border-box;
+}
+
+.page-controls-section-tabs,
+.page-controls-section-actions {
+  display: flex;
+  flex: 0 1 320px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.page-control-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.page-control-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.page-control-button:hover {
+  background: #e2e8f0;
+  color: #0b2239;
+}
+
+.page-control-button.active {
+  background: #0b2239;
+  color: #ffffff;
+}
+
+.page-control-button:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.page-control-button .btn-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.page-control-button.active .btn-tab-count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.page-control-button .btn-tab-count.alert,
+.page-control-button.active .btn-tab-count.alert {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.page-controls-section-actions .acc-view-toggle-bar {
+  width: 100%;
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+
+.page-controls-section-actions .acc-view-mode-tabs {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 0;
+  width: 100%;
+  padding: 4px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.page-controls-section-actions .acc-view-mode-tab {
+  flex: 1;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.page-controls-section-actions > .btn-primary,
+.page-controls-section-actions > .btn-secondary,
+.page-controls-section-actions > .btn-danger,
+.page-controls-section-actions > .btn-warning,
+.page-controls-section-actions > .btn-success,
+.page-controls-section-actions > .btn-ghost,
+.page-controls-section-actions > .action-btn,
+.page-controls-section-actions > .exp-btn {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .page-controls-section {
+    flex-direction: column;
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .page-controls-section-tabs,
+  .page-controls-section-actions {
+    flex-basis: auto;
+    width: 100%;
+    max-width: none;
+  }
+
+  .page-controls-section-actions .acc-view-mode-tabs {
+    width: 100%;
+  }
+}
+
+.page-toolbar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  grid-template-areas: "filters controls";
+  align-items: start;
+  gap: 16px;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.page-toolbar-layout > .sf-container,
+.page-toolbar-layout > .admin-payment-filters,
+.page-toolbar-layout > .staff-payment-filters {
+  grid-area: filters;
+  align-self: start;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin-bottom: 0;
+}
+
+.page-toolbar-layout > .page-controls-section {
+  grid-area: controls;
+  align-self: start;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  padding: 10px;
+}
+
+.page-toolbar-layout .page-controls-section-tabs,
+.page-toolbar-layout .page-controls-section-actions {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.page-toolbar-layout > .admin-payment-filters .sf-container,
+.page-toolbar-layout > .staff-payment-filters .sf-container {
+  width: 100%;
+  max-width: none;
+  margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .page-toolbar-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "filters"
+      "controls";
+  }
+}

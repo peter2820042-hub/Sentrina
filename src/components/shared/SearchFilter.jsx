@@ -1,11 +1,10 @@
 import React from 'react';
 import './SearchFilter.css';
 
-function SearchFilter({ searchQuery, onSearchChange, searchPlaceholder = 'Search...', filters = [], onClear }) {
+function SearchFilter({ searchQuery, onSearchChange, searchPlaceholder = 'Search...', filters = [], onClear, viewToggle }) {
   return (
     <div className="sf-container">
       <div className="sf-filter-row">
-        
         {/* Search Input Box */}
         <div className="sf-filter-item sf-search-item">
           <div className="sf-search-wrapper">
@@ -71,6 +70,12 @@ function SearchFilter({ searchQuery, onSearchChange, searchPlaceholder = 'Search
             <button className="sf-clear-btn" onClick={onClear} type="button" title="Clear all filters">
               Clear
             </button>
+          </div>
+        )}
+
+        {viewToggle && (
+          <div className="sf-view-toggle">
+            {viewToggle}
           </div>
         )}
 

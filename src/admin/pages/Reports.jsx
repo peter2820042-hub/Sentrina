@@ -7,6 +7,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import PageHeader from '../../layouts/PageHeader';
 import SearchFilter from '../../components/shared/SearchFilter';
+import PageControlsSection from '../../components/shared/PageControlsSection';
 import Button from '../../components/buttons/Button';
 import DataEmptyState from '../../components/shared/DataEmptyState';
 import KpiCards from '../../components/dashboard/KpiCards';
@@ -549,46 +550,41 @@ export default function ReportsPage({ role = 'admin', user = null }) {
   return (
     <div className="adm-reports-container">
       {reportKpiCards && <KpiCards customCards={reportKpiCards} />}
-      {/* 2. TAB BUTTONS */}
-      <div className="rp-tabs-row">
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <Button
-            active={activeTab === 'payments'}
-            variant={activeTab === 'payments' ? 'primary' : 'secondary'}
-            count={filteredData.payments.length}
-            onClick={() => setActiveTab('payments')}
-          >
-            Payments Ledger
-          </Button>
-
-          <Button
-            active={activeTab === 'billing'}
-            variant={activeTab === 'billing' ? 'primary' : 'secondary'}
-            count={filteredData.billing.length}
-            onClick={() => setActiveTab('billing')}
-          >
-            Billing Audit
-          </Button>
-
-          <Button
-            active={activeTab === 'violations'}
-            variant={activeTab === 'violations' ? 'primary' : 'secondary'}
-            count={filteredData.violations.length}
-            onClick={() => setActiveTab('violations')}
-          >
-            Violations Record
-          </Button>
-
-          <Button
-            active={activeTab === 'residents'}
-            variant={activeTab === 'residents' ? 'primary' : 'secondary'}
-            count={filteredData.residents.length}
-            onClick={() => setActiveTab('residents')}
-          >
-            Residents Registry
-          </Button>
-        </div>
-        <div className="rp-tabs-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+      <div className="page-toolbar-layout">
+      <PageControlsSection
+        tabs={
+          <div className="page-control-buttons" role="group" aria-label="Report category">
+            <button
+              type="button"
+              className={`page-control-button ${activeTab === 'payments' ? 'active' : ''}`}
+              onClick={() => setActiveTab('payments')}
+            >
+              Payments Ledger <span className="btn-tab-count">{filteredData.payments.length}</span>
+            </button>
+            <button
+              type="button"
+              className={`page-control-button ${activeTab === 'billing' ? 'active' : ''}`}
+              onClick={() => setActiveTab('billing')}
+            >
+              Billing Audit <span className="btn-tab-count">{filteredData.billing.length}</span>
+            </button>
+            <button
+              type="button"
+              className={`page-control-button ${activeTab === 'violations' ? 'active' : ''}`}
+              onClick={() => setActiveTab('violations')}
+            >
+              Violations Record <span className="btn-tab-count">{filteredData.violations.length}</span>
+            </button>
+            <button
+              type="button"
+              className={`page-control-button ${activeTab === 'residents' ? 'active' : ''}`}
+              onClick={() => setActiveTab('residents')}
+            >
+              Residents Registry <span className="btn-tab-count">{filteredData.residents.length}</span>
+            </button>
+          </div>
+        }
+        actions={
           <Button
             variant="csv"
             onClick={handleExportCSV}
@@ -596,8 +592,8 @@ export default function ReportsPage({ role = 'admin', user = null }) {
           >
             Export CSV
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* 2. Top SearchFilter Bar (Standard Sentrina SearchFilter component) */}
       <SearchFilter
@@ -682,6 +678,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
           handleTimeframeChange('monthly');
         }}
       />
+      </div>
 
       {/* 3. Tab Navigation (Unified Tabs Design) */}
       {/* 4. Tabbed Data Grids (UNIFIED TABLES DESIGN) */}

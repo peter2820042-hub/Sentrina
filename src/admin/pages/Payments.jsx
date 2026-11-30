@@ -6,6 +6,7 @@ import PageHeader from '../../layouts/PageHeader';
 import PaymentTable from '../../components/table/PaymentTable';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
+import PageControlsSection from '../../components/shared/PageControlsSection';
 import { usePayments } from '../../hooks/usePayments';
 import KpiCards from '../../components/dashboard/KpiCards';
 
@@ -173,11 +174,14 @@ function AdminPayments() {
     <div className="adm-reports-container">
       <KpiCards kpis={{ ...stats, formatCurrency }} type="payments" />
 
-       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px', gap: '8px' }}>
-         <Button variant="secondary" onClick={exportToCSV} disabled={exporting || payments.length === 0}>
-           {exporting ? 'Exporting...' : 'Export CSV'}
-         </Button>
-       </div>
+      <div className="page-toolbar-layout">
+      <PageControlsSection
+        actions={
+          <Button variant="secondary" onClick={exportToCSV} disabled={exporting || payments.length === 0}>
+            {exporting ? 'Exporting...' : 'Export CSV'}
+          </Button>
+        }
+      />
 
       <div className="admin-payment-filters">
         <SearchFilter
@@ -241,6 +245,7 @@ function AdminPayments() {
         ]}
           onClear={clearFilters}
         />
+      </div>
       </div>
 
       <PaymentTable

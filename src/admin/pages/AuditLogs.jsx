@@ -3,10 +3,7 @@ import { format, parseISO } from 'date-fns';
 import './AuditLogs.css';
 import AuditLogTable from '../../components/table/AuditLogTable';
 import ViewAuditLogsModal from '../../components/modals/ViewAuditLogsModal';
-import PageHeader from '../../layouts/PageHeader';
-import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
-import { useToast } from '../../contexts/ToastContext';
 import { useAuditLogs } from '../../hooks/useAuditLogs';
 
 // ============================================================================
@@ -25,26 +22,12 @@ const formatTimestamp = (timestamp) => {
   }
 };
 
-const formatDateForExport = (timestamp) => {
-  if (!timestamp) return 'N/A';
-  try {
-    const date = timestamp.includes(' ')
-      ? parseISO(timestamp.replace(' ', 'T'))
-      : parseISO(timestamp);
-    return format(date, 'yyyy-MM-dd HH:mm:ss');
-  } catch {
-    return timestamp;
-  }
-};
-
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
 
 function AuditLogs() {
-  const { showToast } = useToast();
   const [selectedLog, setSelectedLog] = useState(null);
-  const [isExportingCSV, setIsExportingCSV] = useState(false);
   
   const {
     logs,
@@ -158,49 +141,6 @@ function AuditLogs() {
     return filteredLogs.slice(start, start + rowsPerPage);
   }, [filteredLogs, currentPage, rowsPerPage]);
 
-  // ============================================================================
-  // RFC-COMPLIANT CSV EXPORT WITH PROPER QUOTE-ESCAPING
-  // ============================================================================
-  const exportToCSV = async () => {
-    if (filteredLogs.length === 0) {
-      showToast('error', 'No audit logs available for export');
-      return;
-    }
-    setIsExportingCSV(true);
-    
-    try {
-      const headers = ['Audit ID', 'Timestamp', 'User / Actor', 'Role', 'Action', 'Module', 'Status', 'Description'];
-      const csvRows = [
-        headers.join(','),
-        ...filteredLogs.map(log => [
-          log.id,
-          `"${formatDateForExport(log.timestamp)}"`,
-          `"${(log.user || 'System').replace(/"/g, '""')}"`,
-          `"${(log.userRole || 'N/A').toUpperCase()}"`,
-          `"${(log.action || '').replace(/"/g, '""')}"`,
-          `"${(log.module || '').replace(/"/g, '""')}"`,
-          `"${(log.status || 'success').toUpperCase()}"`,
-          `"${(log.description || '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`
-        ].join(','))
-      ];
-
-      const csvContent = csvRows.join('\r\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `sentrina-audit-ledger-${new Date().toISOString().split('T')[0]}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      showToast('success', 'Audit ledger exported to CSV successfully!');
-    } catch (err) {
-      console.error('CSV Export Error:', err);
-      showToast('error', 'Failed to export CSV file');
-    } finally {
-      setIsExportingCSV(false);
-    }
-  };
-
   const viewLogDetails = (log) => {
     setSelectedLog(log);
   };
@@ -211,7 +151,6 @@ function AuditLogs() {
 
   return (
     <div className="adm-reports-container">
-      {/* Unified Search and Filter Bar */}
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -285,16 +224,6 @@ function AuditLogs() {
         error={error}
         onView={viewLogDetails}
         title="Audit Logs Ledger"
-        headerRight={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={exportToCSV}
-            disabled={isExportingCSV || filteredLogs.length === 0}
-          >
-            {isExportingCSV ? 'Exporting...' : 'Export CSV'}
-          </Button>
-        }
         currentPage={currentPage}
         totalPages={totalPages}
         rowsPerPage={rowsPerPage}

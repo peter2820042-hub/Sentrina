@@ -4,6 +4,7 @@ import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import CreateBillModal from '../../components/modals/CreateBillModal';
 import BillingTable from '../../components/table/BillingTable';
 import SearchFilter from '../../components/shared/SearchFilter';
+import PageControlsSection from './PageControlsSection';
 import ViewBillsModal from '../../components/modals/ViewBillsModal';
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PayBillModal from '../../components/modals/PayBillModal';
@@ -692,28 +693,38 @@ function BillingPage({ user, role }) {
         }
       ]} />
 
-      {/* Toggle View: Visual Cards vs Table */}
-      <ViewModeToggle
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        showArchive={false}
-         rightActions={
-           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', background: 'transparent', padding: '8px 12px', borderRadius: '8px' }}>
-             <Button variant="secondary" onClick={handleExportCsv}>
-               Export CSV
-             </Button>
-             {(isAdmin || role === 'staff') && (
-               <>
-                 <Button variant="secondary" onClick={openAddBillModal}>
-                   Create Bill
-                 </Button>
-                 <Button onClick={openGenerateModal}>
-                   Generate Bills
-                 </Button>
-               </>
-             )}
-           </div>
-         }
+      <div className="page-toolbar-layout">
+      <PageControlsSection
+        actions={
+          <>
+            <ViewModeToggle
+              style={{ marginBottom: 0 }}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              showArchive={false}
+            />
+            <Button variant="secondary" onClick={handleExportCsv}>
+              Export CSV
+            </Button>
+            {(isAdmin || role === 'staff') && (
+              <>
+                <Button variant="secondary" onClick={openAddBillModal}>
+                  Create Bill
+                </Button>
+                <Button onClick={openGenerateModal}>
+                  Generate Bills
+                </Button>
+              </>
+            )}
+            <Button
+              active={activeTab === 'archive'}
+              variant={activeTab === 'archive' ? 'primary' : 'secondary'}
+              onClick={() => setActiveTab(activeTab === 'bills' ? 'archive' : 'bills')}
+            >
+              {activeTab === 'archive' ? 'Back' : 'Archive'}
+            </Button>
+          </>
+        }
       />
 
       <SearchFilter
@@ -781,6 +792,7 @@ function BillingPage({ user, role }) {
           clearFilters();
         }}
       />
+      </div>
 
             {viewMode === 'grid' ? (
         <BillsCardGrid
@@ -792,16 +804,6 @@ function BillingPage({ user, role }) {
           onDelete={handleDeleteBill}
           onRestore={handleRestoreBill}
           showRestore={activeTab === 'archive'}
-          headerRight={
-            <Button
-              size="sm"
-              active={activeTab === 'archive'}
-              variant={activeTab === 'archive' ? 'primary' : 'secondary'}
-              onClick={() => setActiveTab(activeTab === 'bills' ? 'archive' : 'bills')}
-            >
-              {activeTab === 'archive' ? 'Back' : 'Archive'}
-            </Button>
-          }
         />
       ) : (
         <BillingTable
@@ -819,16 +821,6 @@ function BillingPage({ user, role }) {
         title={activeTab === 'archive' ? 'Archived Bills' : 'Bills'}
         emptyTitle={activeTab === 'archive' ? 'No Archived Bills' : 'No Bills Found'}
         emptyMessage={activeTab === 'archive' ? 'There are no archived bills.' : 'There are no bills matching your filters.'}
-        headerRight={
-          <Button
-            size="sm"
-            active={activeTab === 'archive'}
-            variant={activeTab === 'archive' ? 'primary' : 'secondary'}
-            onClick={() => setActiveTab(activeTab === 'bills' ? 'archive' : 'bills')}
-          >
-            {activeTab === 'archive' ? 'Back' : 'Archive'}
-          </Button>
-        }
       />
 
       )}
