@@ -292,7 +292,6 @@ function Signup() {
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="auth-field-group">
             <label htmlFor="email">Email</label>
-            <p style={{ color: '#64748b', fontSize: '0.75rem', margin: 0 }}>Your login details will be sent here once approved.</p>
             <div className="auth-input-wrapper">
               <input
                 type="email"

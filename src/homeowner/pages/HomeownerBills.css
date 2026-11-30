@@ -216,18 +216,3 @@
   color: #0F172A;
 }
 
-.ho-card-btn-credit {
-  width: 100%;
-  background: #EFF6FF;
-  color: #1D4ED8;
-  border: 1px solid #BFDBFE;
-  font-weight: 700;
-  font-size: 0.82rem;
-  padding: 8px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.ho-card-btn-credit:hover {
-  background: #DBEAFE;
-}

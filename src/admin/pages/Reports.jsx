@@ -359,10 +359,6 @@ export default function ReportsPage({ role = 'admin', user = null }) {
     );
   }, [filteredData.billing]);
 
-  const residentsWalletTotal = useMemo(() => {
-    return filteredData.residents.reduce((sum, item) => sum + (Number(item.advanceCreditBalance) || 0), 0);
-  }, [filteredData.residents]);
-
   const violationsFinesTotal = useMemo(() => {
     return filteredData.violations.reduce((sum, item) => sum + (Number(item.fineAmount) || 0), 0);
   }, [filteredData.violations]);
@@ -442,7 +438,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
       ]);
       rows.push(['"GRAND TOTAL"', '""', '""', '""', violationsFinesTotal.toFixed(2), '""', '""', '""']);
     } else if (activeTab === 'residents') {
-      headers = ['ID', 'Resident Name', 'Block/Lot', 'Property Status', 'Contact', 'Move-in Date', 'Advance Credit Balance', 'Status'];
+      headers = ['ID', 'Resident Name', 'Block/Lot', 'Property Status', 'Contact', 'Move-in Date', 'Status'];
       rows = filteredData.residents.map((r) => [
         `"${r.residentCode}"`,
         `"${r.name}"`,
@@ -450,10 +446,8 @@ export default function ReportsPage({ role = 'admin', user = null }) {
         `"${r.propertyStatus}"`,
         `"${r.contact}"`,
         `"${formatDateOnly(r.moveInDate)}"`,
-        r.advanceCreditBalance.toFixed(2),
         `"${r.status}"`
       ]);
-      rows.push(['"GRAND TOTAL"', '""', '""', '""', '""', '""', residentsWalletTotal.toFixed(2), '""']);
     }
 
     const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\r\n');
@@ -547,10 +541,8 @@ export default function ReportsPage({ role = 'admin', user = null }) {
       { label: 'Total Citations', value: filteredData.violations.length, desc: 'Recorded ticket entries', iconClass: 'total-payments', icon: 'bills' }
     ],
     residents: [
-      { label: 'Total Advance Credit', value: formatCurrency(residentsWalletTotal), desc: 'Homeowner prepaid wallets', iconClass: 'active-homeowners', icon: 'payments' },
       { label: 'Registered Accounts', value: filteredData.residents.length, desc: 'Verified resident profiles', iconClass: 'total-payments', icon: 'residents' },
-      { label: 'Owner Occupied', value: filteredData.residents.filter(r => String(r.propertyStatus || '').toLowerCase().includes('homeowner') || String(r.propertyStatus || '').toLowerCase().includes('owner')).length, desc: 'Direct homeowner accounts', iconClass: 'gcash-payments', icon: 'homeowners' },
-      { label: 'With Prepaid Balance', value: filteredData.residents.filter(r => (Number(r.advanceCreditBalance) || 0) > 0).length, desc: 'Accounts with active credits', iconClass: 'pending-review', icon: 'amount' }
+      { label: 'Owner Occupied', value: filteredData.residents.filter(r => String(r.propertyStatus || '').toLowerCase().includes('homeowner') || String(r.propertyStatus || '').toLowerCase().includes('owner')).length, desc: 'Direct homeowner accounts', iconClass: 'gcash-payments', icon: 'homeowners' }
     ]
   }[activeTab];
 
@@ -593,7 +585,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
             count={filteredData.residents.length}
             onClick={() => setActiveTab('residents')}
           >
-            Residents Registry &amp; Wallet Audit
+            Residents Registry
           </Button>
         </div>
         <div className="rp-tabs-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
@@ -915,7 +907,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
                 </>
               )}
 
-              {/* TAB 4: RESIDENTS REGISTRY & WALLET AUDIT */}
+              {/* TAB 4: RESIDENTS REGISTRY */}
               {activeTab === 'residents' && (
                 <>
                   <thead>
@@ -926,7 +918,6 @@ export default function ReportsPage({ role = 'admin', user = null }) {
                       <th style={{ textAlign: 'center' }}>Property Status</th>
                       <th style={{ textAlign: 'center' }}>Contact</th>
                       <th style={{ textAlign: 'center' }}>Move-in Date</th>
-                      <th style={{ textAlign: 'center' }}>Advance Credit Balance</th>
                       <th style={{ textAlign: 'center' }}>Account Status</th>
                     </tr>
                   </thead>
@@ -939,9 +930,6 @@ export default function ReportsPage({ role = 'admin', user = null }) {
                         <td>{r.propertyStatus}</td>
                         <td>{r.contact}</td>
                         <td>{formatDateOnly(r.moveInDate)}</td>
-                        <td className="vt-amount" style={{ color: r.advanceCreditBalance > 0 ? '#059669' : '#64748b' }}>
-                          {formatCurrency(r.advanceCreditBalance)}
-                        </td>
                         <td>
                           <span className={getStatusBadgeClass(r.status)}>
                             {r.status}
@@ -950,17 +938,6 @@ export default function ReportsPage({ role = 'admin', user = null }) {
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot>
-                    <tr style={{ background: '#f8fafc', borderTop: '2px solid #cbd5e1' }}>
-                      <td colSpan={6} style={{ textAlign: 'right', fontWeight: 800, color: '#0f172a' }}>
-                        TOTAL ADVANCE BALANCES IN CUSTODY:
-                      </td>
-                      <td style={{ textAlign: 'center', fontWeight: 800, color: '#059669', fontSize: '14px' }}>
-                        {formatCurrency(residentsWalletTotal)}
-                      </td>
-                      <td></td>
-                    </tr>
-                  </tfoot>
                 </>
               )}
             </table>

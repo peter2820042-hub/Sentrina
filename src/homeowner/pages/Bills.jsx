@@ -91,13 +91,6 @@ function Bills({ user }) {
     return () => window.removeEventListener('dashboard_update', fetchData);
   }, [fetchData]);
 
-  const creditBalance = useMemo(() => {
-    if (bills.length > 0 && bills[0].creditBalance !== undefined) {
-      return parseFloat(bills[0].creditBalance || 0);
-    }
-    return parseFloat(user?.creditBalance || 0);
-  }, [bills, user]);
-
   const totalUnpaidAmount = useMemo(() => {
     return bills.reduce((sum, b) => sum + getBillTotal(b), 0);
   }, [bills]);
@@ -144,7 +137,6 @@ function Bills({ user }) {
 
   const [payingBillId, setPayingBillId] = useState(null);
   const [payingAll, setPayingAll] = useState(false);
-  const [settlingAdvanceId, setSettlingAdvanceId] = useState(null);
 
   // Reset the "connecting" state when the user comes back from the gateway via Back button (bfcache)
   useEffect(() => {
@@ -273,41 +265,9 @@ function Bills({ user }) {
     }
   };
 
-  const handleSettleWithAdvance = async (bill) => {
-    if (settlingAdvanceId) return;
-    const total = getBillTotal(bill);
-    if (creditBalance < total) {
-      showToast('warning', `Insufficient Advance Credit. Required: ${formatCurrency(total)}`);
-      return;
-    }
-
-    try {
-      setSettlingAdvanceId(bill.id);
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-      const res = await fetch(`/api/bills/${bill.id}/pay-advance`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        }
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to settle bill with Advance Credit');
-      }
-      showToast('success', 'Bill settled immediately using your Advance Credit Wallet!');
-      await fetchData();
-    } catch (err) {
-      console.error('Advance credit settle error:', err);
-      showToast('error', err.message || 'Could not settle bill via Advance Credit');
-    } finally {
-      setSettlingAdvanceId(null);
-    }
-  };
-
   return (
     <div className="adm-reports-container">
-      {/* Summary & Advance Credit Banner */}
+      {/* Outstanding balance summary */}
       {!loading && (
         <div className="ho-bills-summary-grid">
           <div className="ho-summary-card">
@@ -317,15 +277,6 @@ function Bills({ user }) {
             </div>
             <div className="ho-summary-sub">
               {bills.length === 0 ? 'No pending statements to pay' : `${bills.length} pending statement(s) to pay`}
-            </div>
-          </div>
-          <div className="ho-summary-card">
-            <div className="ho-summary-label">Advance Credit Wallet</div>
-            <div className="ho-summary-amount" style={{ color: creditBalance > 0 ? '#059669' : '#0F172A' }}>
-              {formatCurrency(creditBalance)}
-            </div>
-            <div className="ho-summary-sub">
-              {creditBalance > 0 ? 'Can be used to pay your bills directly' : 'Top up at HOA Clubhouse office anytime'}
             </div>
           </div>
         </div>
@@ -429,9 +380,7 @@ function Bills({ user }) {
                   ? `Blk ${user.block}, Lot ${lotNumber}`
                   : `Lot ${lotNumber || '-'}`;
                 const isCurrentPaying = payingBillId === bill.id;
-                const isCurrentSettlingAdvance = settlingAdvanceId === bill.id;
                 const billTotal = getBillTotal(bill);
-                const canUseAdvance = creditBalance >= billTotal;
                 const penalty = getBillPenalty(bill);
 
                 return (
@@ -538,16 +487,6 @@ function Bills({ user }) {
                         </button>
                       </div>
 
-                      {canUseAdvance && (
-                        <button
-                          type="button"
-                          disabled={isCurrentSettlingAdvance}
-                          onClick={() => handleSettleWithAdvance(bill)}
-                          className="ho-card-btn-credit"
-                        >
-                          {isCurrentSettlingAdvance ? 'Paying with Credit...' : 'Use Advance Credit Wallet'}
-                        </button>
-                      )}
                     </div>
                   </div>
                 );

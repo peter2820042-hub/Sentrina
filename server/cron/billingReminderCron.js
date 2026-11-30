@@ -11,7 +11,7 @@ const FIXED_OVERDUE_PENALTY = 100.00; // Standard late fee penalty
  * Runs every day at 11:59 PM (59 23 * * *)
  * 
  * Performs 3 Automated Sweeps:
- * 1. Generation Sweep: Auto-creates next month's dues at month-end & Auto-deducts from credit_balance if sufficient.
+ * 1. Generation Sweep: Auto-creates next month's unpaid dues at month-end.
  * 2. Overdue Sweep: If CURRENT_DATE > due_date and unpaid, marks as 'overdue' and applies late penalty_amount.
  * 3. Reminder Sweep: Emits real-time Socket.IO alerts for bills 15, 7, 3, and 0 days before due_date.
  */
@@ -28,14 +28,13 @@ export function startBillingReminderCron() {
 export async function runDailyTripleSweep() {
   const sweepResults = {
     generatedCount: 0,
-    autoDeductedCount: 0,
     overdueCount: 0,
     remindersCount: 0
   };
 
   try {
     // =========================================================================
-    // SWEEP 1: GENERATION SWEEP & AUTO-DEDUCT VIA ADVANCE CREDIT
+    // SWEEP 1: GENERATION SWEEP
     // =========================================================================
     // Check if tomorrow is the 1st of a new month (i.e. tonight is month-end)
     const now = new Date();
@@ -54,7 +53,7 @@ export async function runDailyTripleSweep() {
       console.log(`[SWEEP 1: GENERATION] Month-end detected. Generating dues for ${nextBillingPeriod}...`);
 
       const activeHomeownersQuery = `
-        SELECT id, block, lot_number, full_name, credit_balance
+        SELECT id
         FROM homeowners
         WHERE LOWER(status) = 'active'
         ORDER BY id ASC
@@ -69,73 +68,18 @@ export async function runDailyTripleSweep() {
         );
 
         if (dupCheck.rows.length === 0) {
-          const credit = parseFloat(ho.credit_balance || 0);
+          await db.query(`
+            INSERT INTO bills (
+              homeowner_id, bill_type, billing_period, amount, penalty_amount,
+              date_issued, due_date, status
+            ) VALUES ($1, 'Monthly Dues', $2, $3, 0.00, $4, $5, 'unpaid')
+          `, [ho.id, nextBillingPeriod, FIXED_MONTHLY_DUES, dateIssued, dueDate]);
 
-          if (credit >= FIXED_MONTHLY_DUES) {
-            // Transactional Auto-deduct advance payment (ACID)
-            const client = await db.getClient ? await db.getClient() : null;
-            if (client) {
-              try {
-                await client.query('BEGIN');
-                const newCredit = credit - FIXED_MONTHLY_DUES;
-                await client.query(`UPDATE homeowners SET credit_balance = $1 WHERE id = $2`, [newCredit, ho.id]);
-
-                const billRes = await client.query(`
-                  INSERT INTO bills (
-                    homeowner_id, bill_type, billing_period, amount, penalty_amount,
-                    date_issued, due_date, status, payment_method, amount_paid, date_paid
-                  ) VALUES ($1, 'Monthly Dues', $2, $3, 0.00, $4, $5, 'paid', 'Advance Credit', $3, NOW())
-                  RETURNING id, bill_reference
-                `, [ho.id, nextBillingPeriod, FIXED_MONTHLY_DUES, dateIssued, dueDate]);
-
-                await client.query(`
-                  INSERT INTO payments (
-                    homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date
-                  ) VALUES ($1, $2, NOW(), 'Advance Credit', 'paid', 'advance_credit_auto_deduct', NOW())
-                `, [ho.id, FIXED_MONTHLY_DUES]);
-
-                await client.query('COMMIT');
-                sweepResults.autoDeductedCount++;
-                sweepResults.generatedCount++;
-              } catch (txErr) {
-                await client.query('ROLLBACK');
-                console.error(`[SWEEP 1 TRANSACTION ERROR for homeowner ${ho.id}]:`, txErr.message);
-              } finally {
-                client.release();
-              }
-            } else {
-              // Fallback query execution
-              const newCredit = credit - FIXED_MONTHLY_DUES;
-              await db.query(`UPDATE homeowners SET credit_balance = $1 WHERE id = $2`, [newCredit, ho.id]);
-              await db.query(`
-                INSERT INTO bills (
-                  homeowner_id, bill_type, billing_period, amount, penalty_amount,
-                  date_issued, due_date, status, payment_method, amount_paid, date_paid
-                ) VALUES ($1, 'Monthly Dues', $2, $3, 0.00, $4, $5, 'paid', 'Advance Credit', $3, NOW())
-              `, [ho.id, nextBillingPeriod, FIXED_MONTHLY_DUES, dateIssued, dueDate]);
-              await db.query(`
-                INSERT INTO payments (
-                  homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date
-                ) VALUES ($1, $2, NOW(), 'Advance Credit', 'paid', 'advance_credit_auto_deduct', NOW())
-              `, [ho.id, FIXED_MONTHLY_DUES]);
-              sweepResults.autoDeductedCount++;
-              sweepResults.generatedCount++;
-            }
-          } else {
-            // Generate standard unpaid bill
-            await db.query(`
-              INSERT INTO bills (
-                homeowner_id, bill_type, billing_period, amount, penalty_amount,
-                date_issued, due_date, status
-              ) VALUES ($1, 'Monthly Dues', $2, $3, 0.00, $4, $5, 'unpaid')
-            `, [ho.id, nextBillingPeriod, FIXED_MONTHLY_DUES, dateIssued, dueDate]);
-
-            sweepResults.generatedCount++;
-          }
+          sweepResults.generatedCount++;
         }
       }
 
-      console.log(`[SWEEP 1] Generated: ${sweepResults.generatedCount}, Auto-Deducted via Credit: ${sweepResults.autoDeductedCount}`);
+      console.log(`[SWEEP 1] Generated: ${sweepResults.generatedCount}`);
     }
 
     // =========================================================================

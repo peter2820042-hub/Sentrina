@@ -8,7 +8,6 @@ const getMethodDisplayName = (method) => {
   if (m.includes('qrph') || m.includes('qr')) return 'QR Ph';
   if (m.includes('card')) return 'Credit / Debit Card';
   if (m.includes('cash')) return 'Cash Payment';
-  if (m.includes('advance')) return 'Advance Credit Wallet';
   return method;
 };
 
@@ -29,7 +28,7 @@ function PaymentViewContent({ data: payment, peso, formatDateFn, onClose, varian
   const change = payment.changeAmount != null ? parseFloat(payment.changeAmount) : null;
   const method = getMethodDisplayName(payment.paymentMethod);
   const billRef = payment.billReference || payment.itemReference;
-  const billType = payment.billType || (payment.itemType === 'violation' ? 'Violation Fine' : payment.paymentType === 'advance_credit_topup' ? 'Advance Credit Top-Up' : 'Association Dues');
+  const billType = payment.billType || (payment.itemType === 'violation' ? 'Violation Fine' : 'Association Dues');
   const blockLot = payment.block && payment.lotNumber
     ? `Block ${payment.block}, Lot ${payment.lotNumber}`
     : (payment.lotNumber ? `Lot ${payment.lotNumber}` : '—');
@@ -153,31 +152,6 @@ function PaymentViewContent({ data: payment, peso, formatDateFn, onClose, varian
           )}
         </div>
 
-        {/* Simple Footer / Actions */}
-        <div className="no-print" style={{ marginTop: '18px', padding: '12px 14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Receipt Actions</span>
-            <span style={{ fontSize: '11px', color: '#64748b' }}>Print or save official copy</span>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              style={{
-                padding: '7px 14px',
-                background: '#ffffff',
-                color: '#0f172a',
-                border: '1px solid #cbd5e1',
-                borderRadius: '6px',
-                fontWeight: 600,
-                fontSize: '12px',
-                cursor: 'pointer'
-              }}
-            >
-              Print Receipt
-            </button>
-          </div>
-        </div>
       </div>
 
       <style>{`@media print { body * { visibility: hidden; } #sentrina-receipt, #sentrina-receipt * { visibility: visible; } #sentrina-receipt { position: absolute; left: 0; top: 0; width: 100%; border: none !important; padding: 0 !important; } .no-print { display: none !important; } }`}</style>

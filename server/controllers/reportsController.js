@@ -217,7 +217,7 @@ export const getReportsTables = async (req, res) => {
     `;
 
     // ==========================================
-    // 4. RESIDENTS REGISTRY & WALLET AUDIT QUERY
+    // 4. RESIDENTS REGISTRY QUERY
     // ==========================================
     const resParams = [];
     let resIdx = 1;
@@ -242,7 +242,6 @@ export const getReportsTables = async (req, res) => {
         COALESCE(h.property_ownership_type, 'Homeowner') AS property_status,
         COALESCE(h.phone, h.email, '-') AS contact,
         COALESCE(h.date_registered, h.created_at::date) AS move_in_date,
-        COALESCE(h.credit_balance, 0.00) AS advance_credit_balance,
         h.status
       FROM homeowners h
       WHERE ${resConditions.join(' AND ')}
@@ -316,7 +315,6 @@ export const getReportsTables = async (req, res) => {
       propertyStatus: r.property_status,
       contact: r.contact,
       moveInDate: r.move_in_date,
-      advanceCreditBalance: parseFloat(r.advance_credit_balance) || 0,
       status: r.status
     }));
 

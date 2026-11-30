@@ -8,7 +8,6 @@ const getMethodDisplayName = (method) => {
   if (m.includes('qrph') || m.includes('qr')) return 'QR Ph';
   if (m.includes('card')) return 'Credit / Debit Card';
   if (m.includes('cash')) return 'Cash Payment';
-  if (m.includes('advance')) return 'Advance Credit Wallet';
   return method;
 };
 
@@ -31,8 +30,7 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const statusBg = isPaid ? '#dcfce7' : isOverdue ? '#fee2e2' : '#fef3c7';
-  const statusColor = isPaid ? '#15803d' : isOverdue ? '#b91c1c' : '#b45309';
+  const statusClass = isPaid ? 'paid' : isOverdue ? 'overdue' : 'unpaid';
 
   const blockLot = bill.block && bill.lotNumber
     ? `Block ${bill.block}, Lot ${bill.lotNumber}`
@@ -40,146 +38,126 @@ function BillViewContent({ data: bill, payment, formatDateFn, peso, onClose, onM
 
   return (
     <>
-      <div id="sentrina-bill-modal" style={{ background: '#ffffff', borderRadius: '0px', padding: '24px 26px', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', color: '#1e293b' }}>
-        {/* Simple Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: '16px' }}>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-              Sentrina HOA • {isPaid ? 'Official Payment Receipt' : 'Statement of Account'}
-            </div>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>{bill.billType || 'Monthly Dues'}</div>
-            <div onClick={() => handleCopyRef(bill.billReference || bill.billNumber)} title="Click to copy" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#2563eb', fontWeight: 600, cursor: 'pointer', marginTop: '4px', fontFamily: 'monospace' }}>
-              Ref: {bill.billReference || bill.billNumber || 'N/A'} {copied && <span style={{ fontSize: '10px', color: '#16a34a' }}>(Copied!)</span>}
-            </div>
+      <div id="sentrina-bill-modal" className="soa-document">
+        <header className="soa-header">
+          <div className="soa-brand">
+            <span className="soa-brand-mark" aria-hidden="true">S</span>
+            <span>Sentrina HOA</span>
           </div>
           {onClose && (
-            <button onClick={onClose} type="button" aria-label="Close" className="no-print" style={{ background: 'none', border: 'none', fontSize: '20px', color: '#94a3b8', cursor: 'pointer', padding: '0 4px', lineHeight: 1 }}>✕</button>
+            <button onClick={onClose} type="button" aria-label="Close" className="soa-close no-print">✕</button>
           )}
+        </header>
+
+        <div className="soa-title-row">
+          <div className="soa-title-copy">
+            <span className="soa-eyebrow">{isPaid ? 'Official payment receipt' : 'Statement of account'}</span>
+            <h2 className="soa-title">{bill.billType || 'Monthly Dues'}</h2>
+          </div>
+          <button
+            type="button"
+            className="soa-reference no-print"
+            onClick={() => handleCopyRef(bill.billReference || bill.billNumber)}
+            title="Copy reference"
+            aria-label={`Copy bill reference ${bill.billReference || bill.billNumber || 'N/A'}`}
+          >
+            <span>REF</span>
+            <strong>{bill.billReference || bill.billNumber || 'N/A'}</strong>
+            <span className="soa-copy-feedback">{copied ? 'Copied' : 'Copy'}</span>
+          </button>
         </div>
 
-        {/* Amount & Status Center Box */}
-        <div style={{ textAlign: 'center', padding: '18px 0' }}>
-          <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            {isPaid ? 'Total Amount Paid' : 'Grand Total Due'}
+        <section className={`soa-amount-card soa-amount-${statusClass}`}>
+          <div className="soa-amount-heading">
+            <span>{isPaid ? 'Total amount paid' : 'Grand total due'}</span>
+            <span className={`soa-status soa-status-${statusClass}`}>
+              <span className="soa-status-dot" />
+              {isPaid ? 'Paid' : isOverdue ? 'Overdue' : 'Unpaid'}
+            </span>
           </div>
-          <div style={{ fontSize: '30px', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>{peso(grandTotal)}</div>
-          <div style={{ display: 'inline-block', background: statusBg, color: statusColor, fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '4px' }}>
-            {isPaid ? 'PAID' : isOverdue ? 'OVERDUE' : 'UNPAID'}
-          </div>
-        </div>
-
-        {/* Clean Key-Value List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', padding: '16px 0', fontSize: '13px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Homeowner</span>
-            <span style={{ fontWeight: 700, color: '#0f172a' }}>{displayName}</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Property</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{blockLot}</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Billing Period</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{bill.billingPeriod || bill.period || '—'}</span>
-          </div>
-
-          {penaltyAmount > 0 && (
-            <>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>Base Assessment</span>
-                <span style={{ fontWeight: 600, color: '#0f172a' }}>{peso(baseAmount)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#dc2626' }}>Late Overdue Penalty</span>
-                <span style={{ fontWeight: 700, color: '#dc2626' }}>+{peso(penaltyAmount)}</span>
-              </div>
-            </>
+          <div className="soa-amount">{peso(grandTotal)}</div>
+          {!isPaid && bill.dueDate && (
+            <div className="soa-due-caption">Due {formatDateFn(bill.dueDate)}</div>
           )}
+        </section>
 
+        {penaltyAmount > 0 && (
+          <section className="soa-breakdown" aria-label="Amount breakdown">
+            <div className="soa-breakdown-row">
+              <span>Base assessment</span>
+              <strong>{peso(baseAmount)}</strong>
+            </div>
+            <div className="soa-breakdown-row soa-penalty-row">
+              <span>Late payment penalty</span>
+              <strong>+{peso(penaltyAmount)}</strong>
+            </div>
+          </section>
+        )}
+
+        <section className="soa-details" aria-label="Bill details">
+          <div className="soa-detail-card soa-detail-homeowner">
+            <span className="soa-detail-label">Homeowner</span>
+            <strong className="soa-detail-value">{displayName}</strong>
+          </div>
+          <div className="soa-detail-card">
+            <span className="soa-detail-label">Property</span>
+            <strong className="soa-detail-value">{blockLot}</strong>
+          </div>
+          <div className="soa-detail-card">
+            <span className="soa-detail-label">Billing period</span>
+            <strong className="soa-detail-value">{bill.billingPeriod || bill.period || '—'}</strong>
+          </div>
           {bill.dateIssued && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748b' }}>Issued Date</span>
-              <span style={{ fontWeight: 600, color: '#0f172a' }}>{formatDateFn(bill.dateIssued)}</span>
+            <div className="soa-detail-card">
+              <span className="soa-detail-label">Issued date</span>
+              <strong className="soa-detail-value">{formatDateFn(bill.dateIssued)}</strong>
             </div>
           )}
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Due Date</span>
-            <span style={{ fontWeight: 700, color: isOverdue ? '#dc2626' : '#0f172a' }}>{formatDateFn(bill.dueDate)}</span>
+          <div className="soa-detail-card">
+            <span className="soa-detail-label">Due date</span>
+            <strong className={`soa-detail-value ${isOverdue ? 'soa-text-overdue' : ''}`}>{formatDateFn(bill.dueDate)}</strong>
           </div>
-
           {(bill.paymentMethod || payment?.paymentMethod) && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748b' }}>Payment Channel</span>
-              <span style={{ fontWeight: 600, color: '#0f172a' }}>{getMethodDisplayName(bill.paymentMethod || payment?.paymentMethod)}</span>
+            <div className="soa-detail-card">
+              <span className="soa-detail-label">Payment channel</span>
+              <strong className="soa-detail-value">{getMethodDisplayName(bill.paymentMethod || payment?.paymentMethod)}</strong>
             </div>
           )}
-
           {(payment?.paymongoReferenceNumber || payment?.paymongoPaymentId) && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748b' }}>Transaction Ref</span>
-              <span style={{ fontWeight: 600, color: '#0f172a', fontFamily: 'monospace' }}>
-                {payment.paymongoReferenceNumber || payment.paymongoPaymentId}
-              </span>
+            <div className="soa-detail-card">
+              <span className="soa-detail-label">Transaction reference</span>
+              <strong className="soa-detail-value soa-monospace">{payment.paymongoReferenceNumber || payment.paymongoPaymentId}</strong>
             </div>
           )}
-
           {(bill.datePaid || bill.paidDate || payment?.paymentDate) && (
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#64748b' }}>Date Settled</span>
-              <span style={{ fontWeight: 600, color: '#16a34a' }}>{formatDateFn(bill.datePaid || bill.paidDate || payment?.paymentDate)}</span>
+            <div className="soa-detail-card">
+              <span className="soa-detail-label">Date settled</span>
+              <strong className="soa-detail-value soa-text-paid">{formatDateFn(bill.datePaid || bill.paidDate || payment?.paymentDate)}</strong>
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Footer / Actions - Available for Admin and Staff, hidden for Homeowners */}
         {!hideActions && (
-          <div className="no-print" style={{ marginTop: '18px', padding: '12px 14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Statement Actions</span>
-              <span style={{ fontSize: '11px', color: '#64748b' }}>{isPaid ? 'Print official receipt' : 'Settle bill'}</span>
-            </div>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            {isPaid && (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                style={{
-                  padding: '7px 14px',
-                  background: '#ffffff',
-                  color: '#0f172a',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '6px',
-                  fontWeight: 600,
-                  fontSize: '12px',
-                  cursor: 'pointer'
-                }}
-              >
-                Print Receipt
-              </button>
-            )}
+          <footer className="soa-footer no-print">
+            <span className="soa-footer-note">{isPaid ? 'This bill has been settled.' : 'Record the payment once it has been received.'}</span>
+            <div className="soa-footer-actions">
+              {onClose && (
+                <button type="button" className="soa-button soa-button-secondary" onClick={onClose}>
+                  Close
+                </button>
+              )}
+              {isPaid && (
+                <button type="button" className="soa-button soa-button-secondary" onClick={() => window.print()}>
+                  Print receipt
+                </button>
+              )}
               {isUnpaid && onMarkAsPaid && (
-                <button
-                  type="button"
-                  style={{
-                    padding: '7px 16px',
-                    background: '#166534',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
-                  onClick={() => onMarkAsPaid(bill)}
-                >
-                  Settle Bill
+                <button type="button" className="soa-button soa-button-primary" onClick={() => onMarkAsPaid(bill)}>
+                  Settle bill
                 </button>
               )}
             </div>
-          </div>
+          </footer>
         )}
       </div>
 
@@ -198,7 +176,7 @@ export default function ViewBillsModal(props) {
 
   return (
     <div className="vbm-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="vbm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '580px' }}>
+      <div className="vbm-modal soa-modal" onClick={(e) => e.stopPropagation()}>
         <BillViewContent
           data={targetData}
           payment={props.payment}

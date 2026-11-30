@@ -22,8 +22,7 @@ function CreateBillModal({
   genBlock = 'ALL',
   onGenBlockChange,
   previewCount = null,
-  previewExisting = null,
-  previewAutoSettle = 0
+  previewExisting = null
 }) {
   if (!show) return null;
 

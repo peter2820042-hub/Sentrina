@@ -24,7 +24,6 @@ const mapBill = (b) => ({
   amount: parseFloat(b.amount),
   penaltyAmount: parseFloat(b.penalty_amount || 0),
   grandTotal: parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0),
-  creditBalance: parseFloat(b.credit_balance || 0),
   dateIssued: b.date_issued,
   dueDate: b.due_date,
   status: String(b.status || '').toLowerCase() === 'pending' ? 'unpaid' : (b.status || 'unpaid'),
@@ -56,188 +55,6 @@ const mapBillSummary = (b) => ({
 });
 
 // ============ GET ALL BILLS (admin/staff) ============
-
-// ============ OVER-THE-COUNTER CASH ADVANCE CREDIT TOP-UP ============
-router.post('/advance-credit', requireAdminOrStaff, async (req, res) => {
-  const { homeowner_id, amount } = req.body;
-  const numAmount = parseFloat(amount);
-
-  if (!homeowner_id || isNaN(numAmount) || numAmount <= 0) {
-    return res.status(400).json({ error: 'Valid homeowner_id and positive cash amount are required.' });
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-
-    const hoRes = await client.query('SELECT id, full_name, credit_balance FROM homeowners WHERE id = $1', [homeowner_id]);
-    if (hoRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Homeowner not found.' });
-    }
-
-    const currentCredit = parseFloat(hoRes.rows[0].credit_balance || 0);
-    const newCredit = currentCredit + numAmount;
-
-    await client.query('UPDATE homeowners SET credit_balance = $1 WHERE id = $2', [newCredit, homeowner_id]);
-
-    await client.query(`
-      INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date)
-      VALUES ($1, $2, NOW(), 'Cash', 'paid', 'advance_credit_topup', NOW())
-    `, [homeowner_id, numAmount]);
-
-    await client.query(`
-      INSERT INTO audit_logs (user_id, user_role, user_name, action, module, status, description, created_at)
-      VALUES ($1, $2, $3, 'Advance Credit Cash Top-up', 'Billing', 'success', $4, NOW())
-    `, [
-      req.authUser?.id || null,
-      req.authUser?.role || 'staff',
-      req.authUser?.username || 'Staff',
-      `Received ₱${numAmount.toFixed(2)} cash advance credit top-up for ${hoRes.rows[0].full_name}. New Credit Balance: ₱${newCredit.toFixed(2)}.`
-    ]);
-
-    await client.query('COMMIT');
-    if (io) io.emit('dashboard_update');
-
-    res.json({
-      success: true,
-      homeownerId: homeowner_id,
-      previousCredit: currentCredit,
-      amountAdded: numAmount,
-      newCreditBalance: newCredit,
-      message: `Successfully credited ₱${numAmount.toFixed(2)} cash advance payment.`
-    });
-  } catch (err) {
-    await client.query('ROLLBACK');
-    console.error('Error adding advance credit:', err);
-    res.status(500).json({ error: err.message });
-  } finally {
-    client.release();
-  }
-});
-
-// ============ SETTLE BILL VIA ADVANCE CREDIT ============
-router.post('/:id/pay-advance', async (req, res) => {
-  const billId = req.params.id;
-  const authUser = req.jwtUser || req.authUser;
-  if (!authUser) {
-    return res.status(401).json({ error: 'Authentication required.' });
-  }
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-
-    const billRes = await client.query(
-      `SELECT b.*, h.id as homeowner_id, h.full_name, h.credit_balance
-       FROM bills b
-       JOIN homeowners h ON b.homeowner_id = h.id
-       WHERE b.id = $1 AND b.deleted_at IS NULL FOR UPDATE`,
-      [billId]
-    );
-
-    if (billRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Bill not found.' });
-    }
-
-    const bill = billRes.rows[0];
-    const isAdminOrStaff = ['admin', 'staff'].includes(authUser.role);
-    const isOwner = authUser.role === 'homeowner' && String(authUser.id) === String(bill.homeowner_id);
-    if (!isAdminOrStaff && !isOwner) {
-      await client.query('ROLLBACK');
-      return res.status(403).json({ error: 'Forbidden: You can only settle your own bills.' });
-    }
-
-    if (bill.status === 'paid') {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'This bill is already paid.' });
-    }
-
-    const baseAmount = parseFloat(bill.amount || 0);
-    const penaltyAmount = parseFloat(bill.penalty_amount || 0);
-    const grandTotal = baseAmount + penaltyAmount;
-    const currentCredit = parseFloat(bill.credit_balance || 0);
-
-    if (currentCredit < grandTotal) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({
-        error: `Insufficient Advance Credit balance. Required: ₱${grandTotal.toFixed(2)}, Available: ₱${currentCredit.toFixed(2)}.`
-      });
-    }
-
-    const newCredit = currentCredit - grandTotal;
-
-    // Deduct from homeowner's credit balance
-    await client.query('UPDATE homeowners SET credit_balance = $1 WHERE id = $2', [newCredit, bill.homeowner_id]);
-
-    // Mark bill as paid via Advance Credit
-    await client.query(
-      `UPDATE bills
-       SET status = 'paid',
-           payment_method = 'Advance Credit',
-           amount_paid = $1,
-           date_paid = NOW(),
-           updated_at = NOW()
-       WHERE id = $2`,
-      [grandTotal, billId]
-    );
-
-    // Record in payments table
-    const payRes = await client.query(
-      `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date)
-       VALUES ($1, $2, NOW(), 'Advance Credit', 'paid', 'advance_credit_settlement', NOW())
-       RETURNING id`,
-      [bill.homeowner_id, grandTotal]
-    );
-    const paymentId = payRes.rows[0].id;
-
-    // Record in payment items
-    await client.query(
-      `INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied)
-       VALUES ($1, 'bill', $2, $3)`,
-      [paymentId, billId, grandTotal]
-    );
-
-    // Audit log
-    await client.query(
-      `INSERT INTO audit_logs (user_id, user_role, user_name, action, module, status, description, created_at)
-       VALUES ($1, $2, $3, 'Advance Credit Bill Settlement', 'Billing', 'success', $4, NOW())`,
-      [
-        req.authUser?.id || null,
-        req.authUser?.role || 'staff',
-        req.authUser?.username || 'Staff',
-        `Settled bill ${bill.bill_reference || billId} (₱${grandTotal.toFixed(2)}) using Advance Credit for ${bill.full_name}. Remaining balance: ₱${newCredit.toFixed(2)}.`
-      ]
-    );
-
-    // Notify homeowner
-    await client.query(
-      `INSERT INTO notifications (user_id, title, message, type, related_id, related_type, status, created_at, user_type)
-       VALUES ($1, 'Bill Settled via Advance Credit', $2, 'BILL_PAID', $3, 'bill', 'unread', NOW(), 'homeowner')`,
-      [
-        bill.homeowner_id,
-        `Your bill ${bill.bill_reference || billId} amounting to ₱${grandTotal.toFixed(2)} has been successfully settled using your Advance Credit balance. Remaining credit: ₱${newCredit.toFixed(2)}.`,
-        billId
-      ]
-    );
-
-    await client.query('COMMIT');
-    if (io) io.emit('dashboard_update');
-
-    res.json({
-      success: true,
-      message: `Bill successfully settled using Advance Credit.`,
-      grandTotal,
-      remainingCredit: newCredit
-    });
-  } catch (err) {
-    await client.query('ROLLBACK');
-    console.error('Error settling bill via advance credit:', err);
-    res.status(500).json({ error: err.message });
-  } finally {
-    client.release();
-  }
-});
 
 router.get('/', async (req, res) => {
   try {
@@ -329,7 +146,7 @@ router.get('/', async (req, res) => {
     const collectionRate = total > 0 ? Math.round((paidCount / total) * 100) : 0;
 
     const dataSql = `
-      SELECT b.*, h.lot_number, h.block, h.full_name, h.credit_balance
+      SELECT b.*, h.lot_number, h.block, h.full_name
       FROM bills b
       JOIN homeowners h ON b.homeowner_id = h.id
       ${whereClause}
@@ -380,7 +197,7 @@ router.get('/user/:lotNumber', async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT b.*, h.lot_number, h.block, h.full_name, h.credit_balance,
+      `SELECT b.*, h.lot_number, h.block, h.full_name,
               p.id as payment_id, p.amount as payment_amount, p.payment_method as p_payment_method, p.payment_date,
               p.status as payment_status, p.approved_date as payment_approved_date,
               p.cash_tendered as p_cash_tendered, p.change_amount as p_change_amount,
@@ -414,7 +231,6 @@ router.get('/user/:lotNumber', async (req, res) => {
       amount: parseFloat(b.amount),
       penaltyAmount: parseFloat(b.penalty_amount || 0),
       grandTotal: parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0),
-      creditBalance: parseFloat(b.credit_balance || 0),
       dueDate: b.due_date,
       dateIssued: b.date_issued,
       status: String(b.status || '').toLowerCase() === 'pending' ? 'unpaid' : (b.status || 'unpaid'),
@@ -467,7 +283,7 @@ router.get('/user/:lotNumber/unpaid', async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT b.*, h.lot_number, h.block, h.full_name, h.credit_balance
+      `SELECT b.*, h.lot_number, h.block, h.full_name
        FROM bills b
        JOIN homeowners h ON b.homeowner_id = h.id
        WHERE ${queryWhere} AND LOWER(b.status) IN ('unpaid', 'overdue', 'pending') AND b.deleted_at IS NULL
@@ -488,7 +304,6 @@ router.get('/user/:lotNumber/unpaid', async (req, res) => {
       amount: parseFloat(b.amount),
       penaltyAmount: parseFloat(b.penalty_amount || 0),
       grandTotal: parseFloat(b.amount || 0) + parseFloat(b.penalty_amount || 0),
-      creditBalance: parseFloat(b.credit_balance || 0),
       dueDate: b.due_date,
       status: String(b.status || '').toLowerCase() === 'pending' ? 'unpaid' : (b.status || 'unpaid'),
       paidDate: b.date_paid || null,
@@ -668,7 +483,7 @@ router.post('/generate-dues', requireAdminOrStaff, validate(generateDuesSchema),
     const generationKey = idempotencyKey || `${billingPeriod}:${billType || 'Monthly Dues'}:${block && block !== 'ALL' ? block : 'ALL'}`;
     const actor = req.authUser?.username || 'System';
 
-    let homeownersQuery = `SELECT id, lot_number, block, full_name, COALESCE(credit_balance, 0) as credit_balance FROM homeowners WHERE status = 'active'`;
+    let homeownersQuery = `SELECT id, lot_number, block, full_name FROM homeowners WHERE status = 'active'`;
     const queryParams = [];
     let paramIdx = 1;
 
@@ -688,7 +503,6 @@ router.post('/generate-dues', requireAdminOrStaff, validate(generateDuesSchema),
     const finalBillType = billType || 'Monthly Dues';
     const inserted = [];
     const skipped = [];
-    let autoSettledCount = 0;
 
     if (homeowners.rows.length > 0) {
       const existingBills = await client.query(
@@ -728,53 +542,17 @@ router.post('/generate-dues', requireAdminOrStaff, validate(generateDuesSchema),
         `;
         const batchResult = await client.query(batchSql, args);
         
-        // Update references and auto-offset Advance Credit Wallet if homeowner has sufficient credit_balance
         for (const row of batchResult.rows) {
           const billRef = `B - ${String(row.id).padStart(2, '0')}`;
           const h = toInsert.find(th => th.id === row.homeowner_id);
-          const currentCredit = parseFloat(h?.credit_balance || 0);
-          let wasAutoSettled = false;
-
-          if (currentCredit >= numericAmount) {
-            const newCredit = currentCredit - numericAmount;
-            h.credit_balance = newCredit;
-            await client.query(`UPDATE homeowners SET credit_balance = $1 WHERE id = $2`, [newCredit, h.id]);
-            await client.query(
-              `UPDATE bills
-               SET bill_reference = $1,
-                   status = 'paid',
-                   payment_method = 'Advance Credit',
-                   amount_paid = $2,
-                   date_paid = NOW(),
-                   updated_at = NOW()
-               WHERE id = $3`,
-              [billRef, numericAmount, row.id]
-            );
-            const payRes = await client.query(
-              `INSERT INTO payments (homeowner_id, amount, payment_date, payment_method, status, payment_type, approved_date)
-               VALUES ($1, $2, NOW(), 'Advance Credit', 'paid', 'advance_credit_settlement', NOW())
-               RETURNING id`,
-              [h.id, numericAmount]
-            );
-            await client.query(
-              `INSERT INTO payment_items (payment_id, item_type, item_id, amount_applied)
-               VALUES ($1, 'bill', $2, $3)`,
-              [payRes.rows[0].id, row.id, numericAmount]
-            );
-            wasAutoSettled = true;
-            autoSettledCount++;
-          } else {
-            await client.query(`UPDATE bills SET bill_reference = $1 WHERE id = $2`, [billRef, row.id]);
-          }
+          await client.query(`UPDATE bills SET bill_reference = $1 WHERE id = $2`, [billRef, row.id]);
 
           row.bill_reference = billRef;
           inserted.push({
             ...row,
             lot_number: h.lot_number,
             block: h.block,
-            full_name: h.full_name,
-            autoSettled: wasAutoSettled,
-            remainingCredit: parseFloat(h.credit_balance || 0)
+            full_name: h.full_name
           });
         }
       }
@@ -787,7 +565,7 @@ router.post('/generate-dues', requireAdminOrStaff, validate(generateDuesSchema),
         await broadcastToAdminsAndStaff(pool, {
           type: 'new_bill',
           title: 'Monthly Dues Generated',
-          message: `${inserted.length} ${finalBillType} bill(s) generated for ${billingPeriod}${block && block !== 'ALL' ? ` Block ${block}` : ''}${autoSettledCount > 0 ? ` (${autoSettledCount} auto-settled via Advance Credit)` : ''}. (by ${actor})`,
+          message: `${inserted.length} ${finalBillType} bill(s) generated for ${billingPeriod}${block && block !== 'ALL' ? ` Block ${block}` : ''}. (by ${actor})`,
           relatedId: null,
           relatedType: 'bill',
           actorName: actor,
@@ -806,11 +584,9 @@ router.post('/generate-dues', requireAdminOrStaff, validate(generateDuesSchema),
               if (resident) {
                 await createNotification(pool, {
                   userId: resident.id,
-                  type: bill.autoSettled ? 'BILL_PAID' : 'bill',
-                  title: bill.autoSettled ? `Bill Auto-Settled: ${bill.bill_type}` : `New Bill: ${bill.bill_type}`,
-                  message: bill.autoSettled
-                    ? `Your ${bill.bill_type} (${bill.bill_reference}) of ₱${numericAmount.toFixed(2)} for ${billingPeriod} was automatically settled using your Advance Credit Wallet. Remaining credit: ₱${bill.remainingCredit.toFixed(2)}.`
-                    : `A new ${bill.bill_type} of ₱${numericAmount.toFixed(2)} has been issued for ${billingPeriod}. Due: ${dueDate}. Ref: ${bill.bill_reference}`,
+                  type: 'bill',
+                  title: `New Bill: ${bill.bill_type}`,
+                  message: `A new ${bill.bill_type} of ₱${numericAmount.toFixed(2)} has been issued for ${billingPeriod}. Due: ${dueDate}. Ref: ${bill.bill_reference}`,
                   relatedId: bill.id,
                   relatedType: 'bill',
                 });
@@ -829,7 +605,7 @@ router.post('/generate-dues', requireAdminOrStaff, validate(generateDuesSchema),
         userRole: req.authUser?.role || 'system',
         action: 'Generate Monthly Dues',
         module: 'Billing',
-        description: `Generated ${inserted.length} bills for ${billingPeriod}${block && block !== 'ALL' ? ` Block ${block}` : ''} (${autoSettledCount} auto-settled via Advance Credit). Skipped ${skipped.length}.`,
+        description: `Generated ${inserted.length} bills for ${billingPeriod}${block && block !== 'ALL' ? ` Block ${block}` : ''}. Skipped ${skipped.length}.`,
       });
     } catch (auditError) {
       console.error('Audit log error:', auditError.message);
@@ -840,10 +616,9 @@ router.post('/generate-dues', requireAdminOrStaff, validate(generateDuesSchema),
     res.json({
       success: true,
       generated: inserted.length,
-      autoSettled: autoSettledCount,
       skipped: skipped.length,
       skippedLots: skipped,
-      message: `Generated ${inserted.length} bill(s) for ${billingPeriod}${block && block !== 'ALL' ? ` in Block ${block}` : ''}${autoSettledCount > 0 ? ` (${autoSettledCount} auto-settled via Advance Credit)` : ''}.`,
+      message: `Generated ${inserted.length} bill(s) for ${billingPeriod}${block && block !== 'ALL' ? ` in Block ${block}` : ''}.`,
     });
   } catch (error) {
     await client.query('ROLLBACK');

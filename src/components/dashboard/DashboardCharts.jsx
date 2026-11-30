@@ -30,8 +30,7 @@ const BRAND_COLORS = {
 
 const BILL_STATUS_CONFIG = [
   { name: 'Paid', color: '#10b981' }, // Emerald green
-  { name: 'Pending', color: '#f59e0b' }, // Amber / Yellow
-  { name: 'Unpaid', color: '#ea580c' }, // Orange / Amber
+  { name: 'Unpaid', color: '#f59e0b' }, // Amber / Yellow
   { name: 'Overdue', color: '#ef4444' }, // Red
 ];
 

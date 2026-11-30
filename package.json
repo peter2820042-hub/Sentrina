@@ -423,6 +423,7 @@
   "scripts": {
     "start": "node server/server.js",
     "dev": "vite",
+    "build": "vite build",
     "server": "node server/server.js",
     "client": "vite",
     "db:setup": "node server/setup_db.js",

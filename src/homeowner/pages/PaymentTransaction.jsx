@@ -148,8 +148,6 @@ function PaymentTransaction({ user }) {
         !filterMethod ||
         (filterMethod === 'online'
           ? method.includes('paymongo') || method.includes('gcash') || method.includes('qr') || method.includes('card')
-          : filterMethod === 'advance'
-          ? method.includes('advance')
           : method.includes(filterMethod.toLowerCase()));
 
       const matchStatus =
@@ -257,7 +255,6 @@ function PaymentTransaction({ user }) {
                 { label: 'All Methods', value: '' },
                 { label: 'PayMongo / GCash / QR', value: 'online' },
                 { label: 'Cash', value: 'cash' },
-                { label: 'Advance Credit', value: 'advance' },
               ]
             },
             {

@@ -51,7 +51,6 @@ export function BillsCardGrid({
             const baseAmount = Number(bill.amount || 0);
             const penaltyAmount = Number(bill.penaltyAmount || bill.penalty_amount || 0);
             const grandTotal = bill.grandTotal !== undefined ? Number(bill.grandTotal) : (baseAmount + penaltyAmount);
-            const creditBalance = Number(bill.creditBalance || bill.credit_balance || 0);
             const lotInfo = bill.block && bill.lotNumber
               ? `Blk ${bill.block}, Lot ${bill.lotNumber}`
               : bill.block
@@ -82,11 +81,6 @@ export function BillsCardGrid({
                       {penaltyAmount > 0 && !isPaid && (
                         <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#dc2626' }}>
                           Incl. +{formatCurrency ? formatCurrency(penaltyAmount) : `₱${penaltyAmount.toLocaleString()}`} penalty
-                        </span>
-                      )}
-                      {creditBalance >= grandTotal && !isPaid && (
-                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#059669' }}>
-                          Advance Credit Available
                         </span>
                       )}
                     </div>

@@ -6,7 +6,6 @@ import DashboardCharts from '../dashboard/DashboardCharts';
 import CreateBillModal from '../modals/CreateBillModal';
 import CreateViolationModal from '../modals/CreateViolationModal';
 import CreateHomeownerModal from '../modals/CreateHomeownerModal';
-import AdvancePaymentModal from '../modals/AdvancePaymentModal';
 import SendNoticeModal from '../modals/SendNoticeModal';
 import ConfirmDialog from './ConfirmDialog';
 import { useToast } from '../../contexts/ToastContext';
@@ -64,7 +63,6 @@ const Dashboard = ({ user }) => {
   const [showBillModal, setShowBillModal] = useState(false);
   const [showViolationModal, setShowViolationModal] = useState(false);
   const [showHomeownerModal, setShowHomeownerModal] = useState(false);
-  const [showAdvanceModal, setShowAdvanceModal] = useState(false);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
   const [showNotifyConfirm, setShowNotifyConfirm] = useState(false);
   const [isNotifyingUnpaid, setIsNotifyingUnpaid] = useState(false);
@@ -527,7 +525,6 @@ const Dashboard = ({ user }) => {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>Quick Actions</h3>
-                  <span style={{ fontSize: '11px', color: '#64748b', fontWeight: '500' }}>Direct Operations</span>
                 </div>
                 <div className="adm-quick-pills-list">
                   <button
@@ -537,15 +534,6 @@ const Dashboard = ({ user }) => {
                     title="Issue new monthly dues or assessment bill"
                   >
                     <span>Issue Bill</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="adm-quick-pill-btn"
-                    onClick={() => setShowAdvanceModal(true)}
-                    title="Record advance payment or OTC cash"
-                  >
-                    <span>Advance Payment</span>
                   </button>
 
                   <button
@@ -585,11 +573,8 @@ const Dashboard = ({ user }) => {
                   </button>
                 </div>
               </div>
-              <div style={{ marginTop: '16px', paddingTop: '10px', borderTop: '1px solid #f1f5f9', fontSize: '11px', color: '#94a3b8', textAlign: 'center' }}>
-                Instant pop-up entry • No page reload
               </div>
-            </div>
-          }
+            }
         />
       )}
 
@@ -657,18 +642,6 @@ const Dashboard = ({ user }) => {
           onInputChange={(e) => setHomeownerFormData({ ...homeownerFormData, [e.target.name]: e.target.value })}
           onSubmit={handleHomeownerSubmit}
           loading={modalLoading}
-        />
-      )}
-
-      {showAdvanceModal && (
-        <AdvancePaymentModal
-          show={showAdvanceModal}
-          onClose={() => setShowAdvanceModal(false)}
-          residents={residents}
-          onSuccess={() => {
-            fetchDashboardData();
-            fetchResidents();
-          }}
         />
       )}
 

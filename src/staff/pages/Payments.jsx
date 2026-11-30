@@ -2,13 +2,11 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import './Payment.css';
 
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
-import AdvancePaymentModal from '../../components/modals/AdvancePaymentModal';
 import PageHeader from '../../layouts/PageHeader';
 import PaymentTable from '../../components/table/PaymentTable';
 import Button from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { usePayments } from '../../hooks/usePayments';
-import { useBilling } from '../../hooks/useBilling';
 import KpiCards from '../../components/dashboard/KpiCards';
 
 import { PaymentsIcon } from '../../assets/Icons';
@@ -33,13 +31,11 @@ const formatDate = (dateString) => {
 
 function StaffPayment() {
   const { payments, loading, error, totalPages, totalCount, fetchPayments } = usePayments();
-  const { residents, fetchResidents } = useBilling();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [viewMode, setViewMode] = useState('grid');
   const [exporting, setExporting] = useState(false);
-  const [showAdvanceModal, setShowAdvanceModal] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMethod, setFilterMethod] = useState('');
@@ -50,10 +46,6 @@ function StaffPayment() {
 
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
-
-  useEffect(() => {
-    fetchResidents();
-  }, [fetchResidents]);
 
   useEffect(() => {
     const loadPayments = () => fetchPayments({
@@ -192,9 +184,6 @@ function StaffPayment() {
         <Button variant="secondary" onClick={exportToCSV} disabled={exporting || payments.length === 0}>
           {exporting ? 'Exporting...' : 'Export CSV'}
         </Button>
-        <Button variant="success" onClick={() => setShowAdvanceModal(true)}>
-          Advance Payment
-        </Button>
       </div>
 
       <div className="staff-payment-filters">
@@ -212,7 +201,6 @@ function StaffPayment() {
               { label: 'All Methods', value: '' },
               { label: 'Cash', value: 'cash' },
               { label: 'GCash', value: 'gcash' },
-              { label: 'Advance Credit', value: 'advance credit' },
             ]
           },
           {
@@ -327,15 +315,6 @@ function StaffPayment() {
         formatCurrency={formatCurrency}
         formatDate={formatDate}
         onClose={() => setShowViewModal(false)}
-      />
-      <AdvancePaymentModal
-        show={showAdvanceModal}
-        onClose={() => setShowAdvanceModal(false)}
-        residents={residents}
-        onSuccess={() => {
-          fetchResidents();
-          window.dispatchEvent(new Event('dashboard_update'));
-        }}
       />
     </div>
   );

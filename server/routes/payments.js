@@ -217,7 +217,7 @@ router.get('/', async (req, res) => {
       const hasItems = items.length > 0;
 
       if (!hasItems) {
-        const isTopup = payment.payment_type === 'advance_credit_topup';
+        const isLegacyTopup = payment.payment_type === 'advance_credit_topup';
         expandedItems.push({
           paymentId: payment.id,
           id: `${payment.id}-unknown`,
@@ -230,15 +230,15 @@ router.get('/', async (req, res) => {
           paymentType: payment.payment_type,
           status: payment.status,
           approvedDate: payment.approved_date,
-          itemType: isTopup ? 'advance_credit' : 'unknown',
-          itemReference: isTopup ? `ADV-${String(payment.id).padStart(2, '0')}` : null,
+          itemType: isLegacyTopup ? 'advance_credit' : 'unknown',
+          itemReference: isLegacyTopup ? `ADV-${String(payment.id).padStart(2, '0')}` : null,
           itemId: null,
-          billType: isTopup ? 'Advance Credit Top-Up' : null,
+          billType: isLegacyTopup ? 'Advance Credit Top-Up' : null,
           amount: (payment.status.toLowerCase() === 'paid' && payment.paymongo_net_amount) ? parseFloat(payment.paymongo_net_amount) : parseFloat(payment.amount),
           grossAmount: parseFloat(payment.amount),
           feeAmount: (payment.status.toLowerCase() === 'paid' && payment.paymongo_fee_amount) ? parseFloat(payment.paymongo_fee_amount) : 0,
           netAmount: (payment.status.toLowerCase() === 'paid' && payment.paymongo_net_amount) ? parseFloat(payment.paymongo_net_amount) : parseFloat(payment.amount),
-          description: isTopup ? 'Advance Credit Top-Up' : null,
+          description: isLegacyTopup ? 'Advance Credit Top-Up' : null,
           dueDate: null,
           cashTendered: payment.cash_tendered ? parseFloat(payment.cash_tendered) : null,
           changeAmount: payment.change_amount ? parseFloat(payment.change_amount) : null,

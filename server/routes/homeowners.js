@@ -313,7 +313,7 @@ router.get('/', requireAdminOrStaff, async (req, res) => {
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const result = await pool.query(
       `SELECT h.id, h.username, h.first_name, h.last_name, h.full_name, h.lot_number, h.block,
-              h.property_ownership_type, h.email, h.phone, h.role, h.status, h.date_registered, h.credit_balance,
+              h.property_ownership_type, h.email, h.phone, h.role, h.status, h.date_registered,
               h.profile_image, h.emergency_contact, h.emergency_phone, h.emergency_relationship, h.emergency_address,
               h.total_members, h.senior_count, h.pwd_count,
               COALESCE(hm_stats.member_count, 0) AS hm_total,
@@ -350,7 +350,6 @@ router.get('/', requireAdminOrStaff, async (req, res) => {
         role: r.role,
         status: r.status || 'active',
         dateRegistered: r.date_registered,
-        creditBalance: parseFloat(r.credit_balance || 0),
         profileImage: r.profile_image || null,
         emergencyContact: r.emergency_contact || '',
         emergencyPhone: r.emergency_phone || '',

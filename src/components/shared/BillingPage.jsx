@@ -7,7 +7,6 @@ import SearchFilter from '../../components/shared/SearchFilter';
 import ViewBillsModal from '../../components/modals/ViewBillsModal';
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PayBillModal from '../../components/modals/PayBillModal';
-import AdvancePaymentModal from '../../components/modals/AdvancePaymentModal';
 import { BillsCardGrid } from '../cards/OperationsCards';
 import { BillingIcon } from '../../assets/Icons';
 import '../cards/AccountsCards.css';
@@ -73,7 +72,8 @@ function BillingPage({ user, role }) {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [showPayBillModal, setShowPayBillModal] = useState(false);
-  const [showAdvanceModal, setShowAdvanceModal] = useState(false);
+  const [showSaveConfirm, setShowSaveConfirm] = useState(false);
+  const [pendingPayment, setPendingPayment] = useState(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [selectedBill, setSelectedBill] = useState(null);
@@ -89,7 +89,6 @@ function BillingPage({ user, role }) {
   const [generating, setGenerating] = useState(false);
   const [previewCount, setPreviewCount] = useState(null);
   const [previewExisting, setPreviewExisting] = useState(null);
-  const [previewAutoSettle, setPreviewAutoSettle] = useState(0);
   const [genReferenceDay, setGenReferenceDay] = useState(null);
 
   const [confirmDelete, setConfirmDelete] = useState({ show: false, bill: null, loading: false });
@@ -304,6 +303,7 @@ function BillingPage({ user, role }) {
     const today = new Date().toISOString().split('T')[0];
     setShowCreateModal(false); setShowEditModal(false); setShowViewModal(false);
     setShowReceiptModal(false); setSelectedReceipt(null);
+    setShowSaveConfirm(false); setPendingPayment(null);
     setSelectedBill(null); setEditingBill(null); setDuplicateExists(false);
     setDuplicateBill(null); setPreviewCount(null); setPreviewExisting(null);
     setFormData({
@@ -315,7 +315,7 @@ function BillingPage({ user, role }) {
 
   useEffect(() => {
     if (!showCreateModal || billMode !== 'batch' || !formData.billingPeriod || !formData.amount) {
-      setPreviewCount(null); setPreviewExisting(null); setPreviewAutoSettle(0); return;
+      setPreviewCount(null); setPreviewExisting(null); return;
     }
     let cancelled = false;
     const fetchPreview = async () => {
@@ -328,9 +328,6 @@ function BillingPage({ user, role }) {
             ? allActive.filter(r => String(r.block) === String(genBlock))
             : allActive;
           setPreviewCount(targetList.length);
-          const dueAmt = parseFloat(formData.amount || 0);
-          const withEnoughCredit = targetList.filter(r => parseFloat(r.creditBalance || 0) >= dueAmt).length;
-          setPreviewAutoSettle(withEnoughCredit);
 
           if (formData.billType && formData.billingPeriod) {
             const dupParams = new URLSearchParams();
@@ -350,7 +347,7 @@ function BillingPage({ user, role }) {
         }
       } catch {
         if (!cancelled) {
-          setPreviewCount(null); setPreviewExisting(null); setPreviewAutoSettle(0);
+          setPreviewCount(null); setPreviewExisting(null);
         }
       }
     };
@@ -552,10 +549,20 @@ function BillingPage({ user, role }) {
   };
 
   const handleConfirmCashPayment = async (bill, cashTendered, changeAmount) => {
+    setPendingPayment({ bill, cashTendered, changeAmount });
+    setShowSaveConfirm(true);
+  };
+
+  const handleSaveConfirmed = async () => {
+    if (!pendingPayment) return;
+    const { bill, cashTendered, changeAmount } = pendingPayment;
+    setShowSaveConfirm(false);
     const result = await payCash(bill.id, cashTendered, changeAmount);
     if (result.success) {
-      fetchBills({ currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery });
+      showToast('success', 'Cash payment recorded successfully!');
       setShowPayBillModal(false);
+      setPendingPayment(null);
+      fetchBills({ currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery });
     }
   };
 
@@ -909,7 +916,6 @@ function BillingPage({ user, role }) {
         onGenBlockChange={setGenBlock}
         previewCount={previewCount}
         previewExisting={previewExisting}
-        previewAutoSettle={previewAutoSettle}
       />
       <ConfirmDialog
         show={confirmDelete.show}
@@ -938,16 +944,6 @@ function BillingPage({ user, role }) {
         onCancel={() => setConfirmRestore({ show: false, bill: null, loading: false })}
       />
 
-      <AdvancePaymentModal
-        show={showAdvanceModal}
-        onClose={() => setShowAdvanceModal(false)}
-        residents={residents}
-        onSuccess={() => {
-          fetchResidents();
-          fetchBills();
-        }}
-      />
-
       <PayBillModal
         show={showPayBillModal}
         bill={selectedBill}
@@ -955,10 +951,6 @@ function BillingPage({ user, role }) {
         onSubmit={handleConfirmCashPayment}
         isAdmin={isAdmin}
         onWaivePenalty={handleWaivePenalty}
-        onSettledWithAdvance={() => {
-          fetchResidents();
-          fetchBills({ currentPage, itemsPerPage, filterBlock, filterLot, filterType, filterStatus, filterDate, searchQuery });
-        }}
       />
 
       <ViewPaymentModal
@@ -969,6 +961,27 @@ function BillingPage({ user, role }) {
         formatDate={formatDate}
         onClose={closeModal}
       />
+
+      {showSaveConfirm && pendingPayment && (
+        <ConfirmDialog
+          show={showSaveConfirm}
+          title="Confirm Cash Payment"
+          message={
+            `Record cash payment of ${formatCurrency(parseFloat(pendingPayment.bill.amount || 0) + parseFloat(pendingPayment.bill.penaltyAmount || pendingPayment.bill.penalty_amount || 0))} for ` +
+            `${pendingPayment.bill.residentName || pendingPayment.bill.recipientName || 'N/A'} ` +
+            `(Blk ${pendingPayment.bill.block} • Lot ${pendingPayment.bill.lotNumber})?` +
+            (pendingPayment.changeAmount > 0
+              ? ` Change due: ${formatCurrency(pendingPayment.changeAmount)}.`
+              : ' Exact amount received.')
+          }
+          confirmText="Save"
+          cancelText="Cancel"
+          onConfirm={handleSaveConfirmed}
+          onCancel={() => setShowSaveConfirm(false)}
+          confirmVariant="success"
+        />
+      )}
+
     </div>
   );
 }

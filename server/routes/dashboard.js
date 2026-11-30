@@ -140,14 +140,15 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
     }
     const revenueTrend = filledKeys.map(key => ({ ...monthlyData[key], label: formatMonthLabel(key) }));
 
-      const billStatusCounts = { paid: 0, pending: 0, unpaid: 0, overdue: 0 };
-      const billStatusAmounts = { paid: 0, pending: 0, unpaid: 0, overdue: 0 };
+      const billStatusCounts = { paid: 0, unpaid: 0, overdue: 0 };
+      const billStatusAmounts = { paid: 0, unpaid: 0, overdue: 0 };
       bills.rows.forEach(bill => {
         const status = bill.status?.toLowerCase();
-        if (['paid', 'pending', 'unpaid', 'overdue'].includes(status)) {
-          billStatusCounts[status] += 1;
-          if (status !== 'paid') {
-            billStatusAmounts[status] += parseFloat(bill.amount) || 0;
+        const chartStatus = status === 'pending' ? 'unpaid' : status;
+        if (['paid', 'unpaid', 'overdue'].includes(chartStatus)) {
+          billStatusCounts[chartStatus] += 1;
+          if (chartStatus !== 'paid') {
+            billStatusAmounts[chartStatus] += parseFloat(bill.amount) || 0;
           }
         }
       });
@@ -158,8 +159,7 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
       const billStatusDistribution = [
         { name: 'Paid', value: billStatusCounts.paid, amount: billStatusAmounts.paid, color: '#10b981' },
         { name: 'Unpaid', value: billStatusCounts.unpaid, amount: billStatusAmounts.unpaid, color: '#f59e0b' },
-        { name: 'Overdue', value: billStatusCounts.overdue, amount: billStatusAmounts.overdue, color: '#ef4444' },
-        { name: 'Pending', value: billStatusCounts.pending, amount: billStatusAmounts.pending, color: '#f59e0b' }
+        { name: 'Overdue', value: billStatusCounts.overdue, amount: billStatusAmounts.overdue, color: '#ef4444' }
       ];
 
     const residentsByBlock = (residentsByBlockRes?.rows || []).map(r => ({

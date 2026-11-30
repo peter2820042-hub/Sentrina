@@ -140,7 +140,6 @@ function ViewHomeownersDetailsModal({
   const statusStr = isInactive ? 'MOVED OUT (INACTIVE)' : 'Active';
   const lotNum = resident.lotNumber || resident.lot_number || resident.lot || '-';
   const blockNum = resident.block || '-';
-  const creditBalance = Number(resident.creditBalance ?? resident.credit_balance ?? 0);
 
   const emergencyContactVal = hi.emergency_contact || resident.emergencyContact || '';
   const emergencyRelationshipVal = hi.emergency_relationship || resident.emergencyRelationship || '';
@@ -390,14 +389,6 @@ function ViewHomeownersDetailsModal({
                         </span>
                       </span>
                     </div>
-                    {creditBalance > 0 && (
-                      <div className="vhm-kv-cell full">
-                        <span className="vhm-kv-label">Advance / Credit Balance</span>
-                        <span className="vhm-kv-val" style={{ color: '#059669' }}>
-                          {formatCurrency(creditBalance)}
-                        </span>
-                      </div>
-                    )}
                   </div>
                 </div>
 
