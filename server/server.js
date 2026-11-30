@@ -299,4 +299,25 @@ app.post('/api/run-overdue', requireAdminOrStaff, async (req, res) => {
   }
 });
 
+const distDirectory = join(__dirname, '..', 'dist');
+
+// Vite's GitHub Pages asset base is /Sentrina/, so serve assets from both paths.
+app.use('/Sentrina', express.static(distDirectory));
+app.use(express.static(distDirectory));
+app.get('*', (req, res, next) => {
+  if (
+    req.path === '/api' ||
+    req.path.startsWith('/api/') ||
+    req.path === '/socket.io' ||
+    req.path.startsWith('/socket.io/') ||
+    !req.accepts('html')
+  ) {
+    return next();
+  }
+
+  res.sendFile(join(distDirectory, 'index.html'), (error) => {
+    if (error) next(error);
+  });
+});
+
 startServer();
