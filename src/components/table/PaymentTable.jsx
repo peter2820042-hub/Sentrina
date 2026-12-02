@@ -26,7 +26,8 @@ function PaymentTable({
   onReject,
   title = 'Payments',
   showHeader = true,
-  variant = 'admin'
+  variant = 'admin',
+  viewMode = 'table'
 }) {
   const [localPage, setLocalPage] = React.useState(1);
   const [localRowsPerPage, setLocalRowsPerPage] = React.useState(10);
@@ -90,7 +91,7 @@ function PaymentTable({
 
   if (error) {
     return (
-      <section className="vt-table-section">
+      <section className={`vt-table-section payment-table-view payment-table-view-${viewMode}`}>
       {showHeader && (
         <div className="vt-section-header">
           <h3 className="vt-section-title">{title}</h3>
@@ -108,8 +109,24 @@ function PaymentTable({
     );
   }
 
+  if (!loading && paginatedData.length === 0) {
+    return (
+      <section className={`vt-table-section payment-table-view payment-table-view-${viewMode}`}>
+        {showHeader && (
+          <div className="vt-section-header">
+            <h3 className="vt-section-title">{title}</h3>
+          </div>
+        )}
+        <DataEmptyState
+          title="No Payments Found"
+          message="There are no payments matching your filters."
+        />
+      </section>
+    );
+  }
+
   return (
-    <section className="vt-table-section">
+    <section className={`vt-table-section payment-table-view payment-table-view-${viewMode}`}>
       {showHeader && (
         <div className="vt-section-header">
           <h3 className="vt-section-title">{title}</h3>
@@ -210,7 +227,7 @@ function PaymentTable({
       </div>
 
       {/* Mobile Stackable Cards View */}
-      <div className="vt-mobile-cards">
+      <div className="vt-mobile-cards vt-payment-cards">
         {loading ? (
           <div className="vt-mobile-card">
             <DataEmptyState loading loadingLabel="Loading payments..." />

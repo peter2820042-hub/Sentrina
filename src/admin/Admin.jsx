@@ -33,7 +33,7 @@ function Admin({ user, onLogout }) {
 
   const getPageMeta = () => {
     const path = location.pathname.toLowerCase().replace(/\/$/, '') || '/';
-    return pageMetaMap[path] || { title: 'Admin Portal', subtitle: 'Sentrina Subdivision Management System' };
+    return pageMetaMap[path] || pageMetaMap['/dashboard'];
   };
 
   const { title, subtitle } = getPageMeta();
@@ -72,6 +72,7 @@ function Admin({ user, onLogout }) {
               <Route path="/audit-logs" element={<AuditLogs />} />
               <Route path="/emergency" element={<Navigate to="/dashboard" replace />} />
               <Route path="/profile" element={<Profile user={user} />} />
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </PageTransition>
         </main>

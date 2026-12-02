@@ -31,7 +31,7 @@ function User({ user, onLogout }) {
   const getPageMeta = () => {
     const path = location.pathname.toLowerCase().replace(/\/$/, '') || '/';
     if (path.includes('/verify/')) return { title: 'Payment Verification', subtitle: 'Upload payment proof and transaction reference' };
-    return pageMetaMap[path] || { title: 'Homeowner Portal', subtitle: 'Sentrina Subdivision Resident Access' };
+    return pageMetaMap[path] || pageMetaMap['/dashboard'];
   };
 
   const { title, subtitle } = getPageMeta();
@@ -71,6 +71,7 @@ function User({ user, onLogout }) {
               <Route path="/violations" element={<Violations user={user} />} />
               <Route path="/emergency" element={<Navigate to="/dashboard" replace />} />
               <Route path="/profile" element={<Profile user={user} />} />
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </PageTransition>
         </main>

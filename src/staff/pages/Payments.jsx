@@ -4,7 +4,7 @@ import './Payment.css';
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PageHeader from '../../layouts/PageHeader';
 import PaymentTable from '../../components/table/PaymentTable';
-import Button from '../../components/buttons/Button';
+import Button, { ViewModeToggle } from '../../components/buttons/Button';
 import SearchFilter from '../../components/shared/SearchFilter';
 import PageControlsSection from '../../components/shared/PageControlsSection';
 import { usePayments } from '../../hooks/usePayments';
@@ -35,7 +35,7 @@ function StaffPayment() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewMode] = useState('table');
   const [exporting, setExporting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -184,9 +184,16 @@ function StaffPayment() {
       <div className="page-toolbar-layout">
       <PageControlsSection
         actions={
-          <Button variant="secondary" onClick={exportToCSV} disabled={exporting || payments.length === 0}>
-            {exporting ? 'Exporting...' : 'Export CSV'}
-          </Button>
+          <>
+            <ViewModeToggle
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              style={{ marginBottom: 0 }}
+            />
+            <Button variant="secondary" onClick={exportToCSV} disabled={exporting || payments.length === 0}>
+              {exporting ? 'Exporting...' : 'Export CSV'}
+            </Button>
+          </>
         }
       />
 
@@ -261,6 +268,7 @@ function StaffPayment() {
         formatCurrency={formatCurrency}
         formatDate={formatDate}
         onView={handleView}
+        viewMode={viewMode}
       />
 
       {totalPages > 1 && (

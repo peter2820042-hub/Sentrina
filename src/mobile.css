@@ -732,3 +732,211 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   10. Complete Android Modal / Bottom-Sheet Coverage
+   Keeps every modal viewport-safe and adds consistent touch ergonomics.
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .chm-modal-overlay,
+  .ahm-modal-overlay,
+  .cpm-modal-overlay,
+  .ccm-modal-overlay,
+  .cpw-modal-overlay,
+  .csm-modal-overlay,
+  .cvm-modal-overlay,
+  .cpay-modal-overlay,
+  .cc-modal-overlay,
+  .ap-modal-overlay,
+  .apm-modal-overlay,
+  .pbm-modal-overlay,
+  .pvm-modal-overlay,
+  .sn-modal-overlay,
+  .vhm-overlay,
+  .vbm-overlay,
+  .vvm-overlay,
+  .vpm-overlay,
+  .valm-overlay,
+  .vsam-overlay,
+  .cd-overlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .chm-modal,
+  .ahm-modal,
+  .cpm-modal,
+  .ccm-modal,
+  .cpw-modal,
+  .csm-modal,
+  .cvm-modal,
+  .cpay-modal,
+  .cc-modal,
+  .ap-modal,
+  .apm-modal,
+  .pbm-modal,
+  .pvm-modal,
+  .sn-modal-card,
+  .vhm-modal,
+  .vbm-modal,
+  .vvm-modal,
+  .vpm-modal,
+  .valm-modal,
+  .vsam-modal,
+  .cd-dialog {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: calc(94dvh - env(safe-area-inset-top, 0px)) !important;
+    margin: 0 !important;
+    border-radius: 18px 18px 0 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    overflow: hidden !important;
+  }
+
+  .chm-modal-header,
+  .ahm-modal-header,
+  .cpm-modal-header,
+  .ccm-modal-header,
+  .cpw-modal-header,
+  .csm-modal-header,
+  .cvm-modal-header,
+  .cpay-modal-header,
+  .cc-modal-header,
+  .ap-modal-header,
+  .apm-modal-header,
+  .pbm-modal-header,
+  .pvm-modal-header,
+  .sn-modal-header,
+  .vhm-header,
+  .vbm-header {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .chm-modal-form,
+  .ahm-modal-form,
+  .cpm-modal-form,
+  .ccm-modal-form,
+  .cpw-modal-form,
+  .csm-modal-form,
+  .cvm-modal-form,
+  .cpay-modal-form,
+  .cc-modal-form,
+  .ap-modal-form,
+  .apm-modal-form,
+  .pbm-modal-form,
+  .pvm-modal-form,
+  .sn-modal-form,
+  .vhm-body,
+  .vbm-body,
+  .solid-form-container {
+    min-height: 0;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .chm-modal-actions,
+  .ahm-modal-actions,
+  .cpm-modal-actions,
+  .ccm-modal-actions,
+  .cpw-modal-actions,
+  .csm-modal-actions,
+  .cvm-modal-actions,
+  .cpay-modal-actions,
+  .cc-modal-actions,
+  .ap-modal-actions,
+  .apm-modal-actions,
+  .pbm-modal-actions,
+  .pvm-modal-actions,
+  .sn-modal-footer,
+  .cd-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex-shrink: 0;
+    background: #ffffff;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 8px)) 16px !important;
+  }
+
+  .chm-modal-actions,
+  .ahm-modal-actions,
+  .cpm-modal-actions,
+  .ccm-modal-actions,
+  .cpw-modal-actions,
+  .csm-modal-actions,
+  .cvm-modal-actions,
+  .cpay-modal-actions,
+  .cc-modal-actions,
+  .ap-modal-actions,
+  .apm-modal-actions,
+  .pbm-modal-actions,
+  .pvm-modal-actions,
+  .sn-modal-footer,
+  .cd-actions {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    gap: 8px !important;
+  }
+
+  .chm-modal-actions button,
+  .ahm-modal-actions button,
+  .cpm-modal-actions button,
+  .ccm-modal-actions button,
+  .cpw-modal-actions button,
+  .csm-modal-actions button,
+  .cvm-modal-actions button,
+  .cpay-modal-actions button,
+  .cc-modal-actions button,
+  .ap-modal-actions button,
+  .apm-modal-actions button,
+  .pbm-modal-actions button,
+  .pvm-modal-actions button,
+  .sn-modal-footer button,
+  .cd-btn {
+    width: 100% !important;
+    min-height: 44px !important;
+  }
+
+  .chm-form-grid,
+  .cpm-form-grid,
+  .ccm-form-grid,
+  .cpw-form-grid,
+  .csm-form-grid,
+  .cvm-form-grid,
+  .cpay-form-grid,
+  .cc-form-grid,
+  .ap-form-grid,
+  .apm-form-grid,
+  .ahm-form-grid,
+  .pbm-form-grid,
+  .pvm-details-grid,
+  .sn-form-grid,
+  .vhm-overview-grid,
+  .vhm-census-strip,
+  .vhm-items-grid,
+  .solid-form-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .sn-modal-form,
+  .vbm-body,
+  .vhm-body {
+    max-height: calc(94dvh - 150px) !important;
+  }
+
+  .vhm-overlay {
+    padding: 0 !important;
+  }
+
+  .vhm-modal {
+    border-radius: 18px 18px 0 0 !important;
+  }
+
+  .cd-dialog {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 8px)) 16px !important;
+  }
+}

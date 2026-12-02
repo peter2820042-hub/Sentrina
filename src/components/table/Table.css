@@ -1101,6 +1101,104 @@ td.vt-resident-tbl-actions {
   .vt-pagination-controls { flex-wrap: wrap; justify-content: center; gap: 6px; }
 }
 
+.payment-table-view-grid .vt-desktop-only {
+  display: none !important;
+}
+
+.payment-table-view-grid .vt-payment-cards {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.payment-table-view-grid .vt-payment-cards .vt-mobile-card {
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.payment-table-view-grid .vt-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 8px;
+}
+
+.payment-table-view-grid .vt-card-date {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.payment-table-view-grid .vt-card-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.payment-table-view-grid .vt-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.payment-table-view-grid .vt-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  background: #f8fafc;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.payment-table-view-grid .vt-card-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.payment-table-view-grid .vt-card-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #94a3b8;
+  letter-spacing: 0.3px;
+}
+
+.payment-table-view-grid .vt-card-val {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  word-break: break-word;
+}
+
+.payment-table-view-grid .vt-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .payment-table-view-grid .vt-payment-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .vt-table-container.vt-no-scroll {
   overflow: visible;
   max-height: none;

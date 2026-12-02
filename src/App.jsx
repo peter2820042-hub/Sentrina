@@ -54,43 +54,6 @@ function App() {
   const location = useLocation()
 
   useEffect(() => {
-    if (currentUser) {
-      const returningFromPayMongo = sessionStorage.getItem('paymongoReturn');
-      const hasPaymentQuery = location.search.includes('payment_success') || location.search.includes('payment_cancelled') || location.search.includes('payment_error');
-      if (returningFromPayMongo || hasPaymentQuery) {
-        sessionStorage.removeItem('paymongoReturn');
-        sessionStorage.setItem('lastPath', location.pathname);
-        return;
-      }
-      const lastPath = sessionStorage.getItem('lastPath');
-      if (
-        lastPath &&
-        lastPath !== location.pathname &&
-        lastPath !== '/login' &&
-        lastPath !== '/' &&
-        !lastPath.includes('/verify/')
-      ) {
-        if (location.pathname.includes('/verify/')) {
-          return;
-        }
-        navigate(lastPath, { replace: true });
-      }
-    }
-  }, [currentUser]);
-
-  useEffect(() => {
-    if (currentUser) {
-      const returningFromPayMongo = sessionStorage.getItem('paymongoReturn');
-      if (
-        !returningFromPayMongo &&
-        !location.pathname.includes('/verify/')
-      ) {
-        sessionStorage.setItem('lastPath', location.pathname);
-      }
-    }
-  }, [location.pathname, currentUser]);
-
-  useEffect(() => {
     if (currentUser && location.pathname.includes('/verify/')) {
       const timer = setTimeout(() => {
         sessionStorage.removeItem('paymongoReturn');
@@ -127,18 +90,8 @@ function App() {
     }
     
     sessionStorage.setItem('lastFullName', user.username || '');
-    
-    const lastPath = sessionStorage.getItem('lastPath');
-    if (lastPath && lastPath !== '/login' && lastPath !== '/') {
-      sessionStorage.removeItem('lastPath');
-      navigate(lastPath, { replace: true });
-    } else if (user.role === 'admin') {
-      navigate('/dashboard', { replace: true })
-    } else if (user.role === 'staff') {
-      navigate('/dashboard', { replace: true })
-    } else {
-      navigate('/', { replace: true })
-    }
+    sessionStorage.removeItem('lastPath');
+    navigate('/dashboard', { replace: true });
   }
 
   const handleLogout = async () => {

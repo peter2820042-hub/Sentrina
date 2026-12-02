@@ -5,6 +5,7 @@ import AuditLogTable from '../../components/table/AuditLogTable';
 import ViewAuditLogsModal from '../../components/modals/ViewAuditLogsModal';
 import SearchFilter from '../../components/shared/SearchFilter';
 import { useAuditLogs } from '../../hooks/useAuditLogs';
+import KpiCards from '../../components/dashboard/KpiCards';
 
 // ============================================================================
 // HELPER FUNCTIONS
@@ -141,6 +142,70 @@ function AuditLogs() {
     return filteredLogs.slice(start, start + rowsPerPage);
   }, [filteredLogs, currentPage, rowsPerPage]);
 
+  const auditKpiCards = useMemo(() => {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const isGovernanceAction = (log) => {
+      const action = (log.action || '').toUpperCase();
+      const description = (log.description || '').toUpperCase();
+      return (
+        action.includes('WAIVE') ||
+        action.includes('APPEAL') ||
+        action.includes('PROMISSORY') ||
+        action.includes('COMMUNITY_SERVICE') ||
+        action.includes('OTC') ||
+        action.includes('DELETE') ||
+        action.includes('DEACTIVATE') ||
+        action.includes('STATUS') ||
+        description.includes('WAIVE') ||
+        description.includes('APPEAL')
+      );
+    };
+    const eventsToday = filteredLogs.filter((log) => {
+      if (!log.timestamp) return false;
+      const timestamp = log.timestamp.includes(' ')
+        ? log.timestamp.replace(' ', 'T')
+        : log.timestamp;
+      const date = parseISO(timestamp);
+      return !Number.isNaN(date.getTime()) && format(date, 'yyyy-MM-dd') === today;
+    }).length;
+    const governanceActions = filteredLogs.filter(isGovernanceAction).length;
+    const failedActions = filteredLogs.filter(
+      (log) => (log.status || '').toLowerCase() === 'failed'
+    ).length;
+    const valueOrLoading = (value) => loading || error ? '—' : value;
+
+    return [
+      {
+        label: 'Total Audit Logs',
+        value: valueOrLoading(filteredLogs.length),
+        desc: 'Records matching current filters',
+        iconClass: 'total-payments',
+        icon: 'bills'
+      },
+      {
+        label: 'Activity Today',
+        value: valueOrLoading(eventsToday),
+        desc: 'Audit events recorded today',
+        iconClass: 'active-homeowners',
+        icon: 'payments'
+      },
+      {
+        label: 'Governance Actions',
+        value: valueOrLoading(governanceActions),
+        desc: 'High-risk or policy-impacting events',
+        iconClass: 'violations',
+        icon: 'violations'
+      },
+      {
+        label: 'Failed Actions',
+        value: valueOrLoading(failedActions),
+        desc: 'Events recorded with failed status',
+        iconClass: 'pending-review',
+        icon: 'pending'
+      }
+    ];
+  }, [filteredLogs, loading, error]);
+
   const viewLogDetails = (log) => {
     setSelectedLog(log);
   };
@@ -151,6 +216,7 @@ function AuditLogs() {
 
   return (
     <div className="adm-reports-container">
+      <KpiCards customCards={auditKpiCards} />
       <SearchFilter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}

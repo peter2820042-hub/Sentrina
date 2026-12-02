@@ -550,7 +550,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
   return (
     <div className="adm-reports-container">
       {reportKpiCards && <KpiCards customCards={reportKpiCards} />}
-      <div className="page-toolbar-layout">
+      <div className="reports-toolbar-layout">
       <PageControlsSection
         tabs={
           <div className="page-control-buttons" role="group" aria-label="Report category">

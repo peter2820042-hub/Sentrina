@@ -4,6 +4,7 @@ import { useToast } from '../../contexts/ToastContext';
 import SearchFilter from '../../components/shared/SearchFilter';
 import ViewPaymentModal from '../../components/modals/ViewPaymentModal';
 import PaymentTable from '../../components/table/PaymentTable';
+import { ViewModeToggle } from '../../components/buttons/Button';
 import '../../components/table/Table.css';
 import '../../components/cards/OperationsCards.css';
 import '../../components/cards/AccountsCards.css';
@@ -52,6 +53,7 @@ function PaymentTransaction({ user }) {
   const [filterMethod, setFilterMethod] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [filterDate, setFilterDate] = useState('');
+  const [viewMode, setViewMode] = useState('table');
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -233,6 +235,14 @@ function PaymentTransaction({ user }) {
         </div>
       </div>
 
+      <div className="homeowner-payment-view-controls">
+        <ViewModeToggle
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          style={{ marginBottom: 0 }}
+        />
+      </div>
+
       {/* Filter / Search Bar */}
       <div className="homeowner-payment-filters">
         <SearchFilter
@@ -300,6 +310,7 @@ function PaymentTransaction({ user }) {
         onView={handleView}
         title="Payment"
         variant="homeowner"
+        viewMode={viewMode}
       />
 
       {/* Pagination */}
