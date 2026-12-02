@@ -53,6 +53,24 @@
   text-decoration: none;
 }
 
+.adm-monthly-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+
+.adm-monthly-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .adm-donut-body {
   display: flex;
   align-items: center;
@@ -205,6 +223,8 @@
 @media (max-width: 768px) {
   .adm-charts-section {
     grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+    min-width: 0;
   }
 
   .adm-charts-section > .adm-chart-card {
@@ -212,6 +232,15 @@
     flex-direction: column;
     width: 100%;
     min-width: 0;
+  }
+
+  .adm-monthly-chart-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .adm-monthly-chart-legend {
+    gap: 6px 12px;
   }
 
   .adm-chart-card > .adm-pie-chart-container,
@@ -223,6 +252,11 @@
     min-height: 210px;
     flex: 0 0 210px;
     position: relative;
+  }
+
+  .adm-chart-card .recharts-responsive-container {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .adm-donut-body.adm-bill-status-donut-body {

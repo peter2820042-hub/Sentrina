@@ -149,9 +149,9 @@ const MonthlyCollectionBar = ({ data }) => {
 
   return (
     <div className="adm-chart-card">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+      <div className="adm-monthly-chart-header">
         <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#000000' }}>Monthly Dues Collection</h3>
-        <div style={{ display: 'flex', gap: '14px', fontSize: '12px', fontWeight: '500' }}>
+        <div className="adm-monthly-chart-legend">
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#059669' }}></span>
             <span style={{ color: '#475569' }}>Collected</span>
