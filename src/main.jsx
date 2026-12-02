@@ -6,10 +6,18 @@ import './mobile.css'
 import './fetchInterceptor.js'
 import App from './App.jsx'
 
+const configuredBasePath = import.meta.env.BASE_URL.replace(/\/$/, '')
+const routerBasename =
+  configuredBasePath &&
+  (window.location.pathname === configuredBasePath ||
+    window.location.pathname.startsWith(`${configuredBasePath}/`))
+    ? configuredBasePath
+    : '/'
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter
-      basename={import.meta.env.BASE_URL === '/' ? '/' : import.meta.env.BASE_URL.replace(/\/$/, '')}
+      basename={routerBasename}
       future={{
         v7_startTransition: true,
         v7_relativeSplatPath: true
