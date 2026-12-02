@@ -1,9 +1,15 @@
 /* Dashboard Charts Section */
 .adm-charts-section {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin-top: 24px;
+}
+
+.adm-charts-section > .adm-chart-card {
+  min-width: 0;
+  min-height: 300px;
+  box-sizing: border-box;
 }
 
 .adm-chart-card {
@@ -53,6 +59,7 @@
   justify-content: space-between;
   gap: 16px;
   margin-top: 8px;
+  min-width: 0;
 }
 
 .adm-donut-legend-right,
@@ -69,6 +76,7 @@
   flex: 1;
   min-width: 0;
   height: 210px;
+  min-height: 210px;
   padding: 0;
 }
 
@@ -78,7 +86,8 @@
   align-items: center;
   position: relative;
   padding: 12px;
-  height: 200px;
+  height: 210px;
+  min-height: 210px;
 }
 
 .adm-donut-center {
@@ -106,7 +115,8 @@
 
 .adm-line-chart-container,
 .adm-bar-chart-container {
-  height: 200px;
+  height: 210px;
+  min-height: 210px;
   padding: 4px;
 }
 
@@ -190,6 +200,75 @@
 
 .adm-charts-section .recharts-legend-wrapper {
   padding-top: 8px;
+}
+
+@media (max-width: 768px) {
+  .adm-charts-section {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .adm-charts-section > .adm-chart-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .adm-chart-card > .adm-pie-chart-container,
+  .adm-chart-card .adm-line-chart-container,
+  .adm-chart-card .adm-bar-chart-container {
+    width: 100%;
+    min-width: 0;
+    height: 210px;
+    min-height: 210px;
+    flex: 0 0 210px;
+    position: relative;
+  }
+
+  .adm-donut-body.adm-bill-status-donut-body {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    overflow: visible;
+  }
+
+  .adm-donut-body.adm-bill-status-donut-body .adm-pie-chart-container {
+    flex: 1 1 60% !important;
+    width: 60% !important;
+    min-width: 0 !important;
+    height: 210px !important;
+    min-height: 210px !important;
+    margin: 0 !important;
+  }
+
+  .adm-bill-status-donut-body .adm-donut-legend-right {
+    order: 1;
+    display: flex !important;
+    flex: 0 1 40% !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 40% !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+
+  .adm-bill-status-donut-body .adm-legend-item {
+    min-width: 0;
+    align-items: flex-start;
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .adm-bill-status-donut-body .adm-legend-text {
+    min-width: 0;
+    font-size: 10px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 .adm-chart-card.dark-theme {

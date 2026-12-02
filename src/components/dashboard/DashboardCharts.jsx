@@ -67,7 +67,7 @@ const BillStatusDonut = ({ billStatusData, billAmounts }) => {
       <div className="adm-chart-header">
         <h3>Bill Collection Status</h3>
       </div>
-      <div className="adm-donut-body">
+      <div className="adm-donut-body adm-bill-status-donut-body">
         <div className="adm-pie-chart-container">
           <ResponsiveContainer width="100%" height={210}>
             <PieChart>
@@ -75,8 +75,8 @@ const BillStatusDonut = ({ billStatusData, billAmounts }) => {
                 data={displayBillChartData}
                 cx="50%"
                 cy="50%"
-                innerRadius={65}
-                outerRadius={88}
+                innerRadius="62%"
+                outerRadius="84%"
                 paddingAngle={totalAmount > 0 ? 3 : 0}
                 dataKey="value"
                 nameKey="name"
