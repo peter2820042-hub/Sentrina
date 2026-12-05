@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Header.css';
 import '../components/modals/SendNoticeModal.css';
+import ConfirmDialog from '../components/shared/ConfirmDialog';
 import { ProfileIcon, MenuIcon, NotificationIcon, ChatIcon } from '../assets/Icons';
 import apiClient from '../apiClient';
 
@@ -16,14 +17,21 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
   const [notificationTotalPages, setNotificationTotalPages] = useState(1);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatConversations, setChatConversations] = useState([]);
+  const [chatSearch, setChatSearch] = useState('');
   const [activeHomeownerId, setActiveHomeownerId] = useState(null);
   const [chatMessages, setChatMessages] = useState([]);
   const [chatDraft, setChatDraft] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const [chatSending, setChatSending] = useState(false);
+  const [chatActionMessageId, setChatActionMessageId] = useState(null);
+  const [editingChatMessageId, setEditingChatMessageId] = useState(null);
+  const [chatEditDraft, setChatEditDraft] = useState('');
+  const [chatConfirmation, setChatConfirmation] = useState(null);
+  const [chatError, setChatError] = useState('');
   const dropdownRef = useRef(null);
   const notificationRef = useRef(null);
-  const chatRef = useRef(null);
+  const activeHomeownerIdRef = useRef(activeHomeownerId);
+  activeHomeownerIdRef.current = activeHomeownerId;
 
   const toggleProfileDropdown = () => {
     setIsProfileOpen(!isProfileOpen);
@@ -196,6 +204,91 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
     }
   };
 
+  const handleEditChatMessage = (message) => {
+    setEditingChatMessageId(message.id);
+    setChatEditDraft(message.body);
+    setChatActionMessageId(null);
+  };
+
+  const handleSaveChatEdit = async (event, message) => {
+    event.preventDefault();
+    const body = chatEditDraft.trim();
+    if (!body || !activeHomeownerId) return;
+
+    try {
+      setChatError('');
+      const response = await apiClient.put(
+        `/api/chat/threads/${activeHomeownerId}/messages/${message.id}`,
+        { body }
+      );
+      setChatMessages((prev) => prev.map(
+        (item) => String(item.id) === String(message.id) ? response.data : item
+      ));
+      setEditingChatMessageId(null);
+      setChatEditDraft('');
+    } catch (error) {
+      console.error('Error editing chat message:', error);
+      setChatError(error.message || 'Unable to edit this message.');
+    }
+  };
+
+  const handleRemoveChatMessage = (message) => {
+    if (!activeHomeownerId) return;
+    setChatActionMessageId(null);
+    setChatConfirmation({
+      action: 'remove',
+      message,
+      homeownerId: activeHomeownerId,
+      loading: false
+    });
+  };
+
+  const handleUnsendChatMessage = (message) => {
+    if (!activeHomeownerId) return;
+    setChatActionMessageId(null);
+    setChatConfirmation({
+      action: 'unsend',
+      message,
+      homeownerId: activeHomeownerId,
+      loading: false
+    });
+  };
+
+  const confirmChatAction = async () => {
+    if (!chatConfirmation || chatConfirmation.loading) return;
+    const pending = chatConfirmation;
+    setChatConfirmation({ ...pending, loading: true });
+
+    try {
+      setChatError('');
+      if (pending.action === 'remove') {
+        await apiClient.post(
+          `/api/chat/threads/${pending.homeownerId}/messages/${pending.message.id}/remove`,
+          {}
+        );
+        setChatMessages((prev) => prev.filter(
+          (item) => String(item.id) !== String(pending.message.id)
+        ));
+      } else {
+        const response = await apiClient.delete(
+          `/api/chat/threads/${pending.homeownerId}/messages/${pending.message.id}`
+        );
+        setChatMessages((prev) => prev.map(
+          (item) => String(item.id) === String(pending.message.id) ? response.data : item
+        ));
+        await fetchChatConversations();
+      }
+      setChatConfirmation(null);
+    } catch (error) {
+      console.error(`Error ${pending.action === 'remove' ? 'removing' : 'unsending'} chat message:`, error);
+      setChatConfirmation({
+        ...pending,
+        loading: false,
+        error: error.message || 'The chat action could not be completed.'
+      });
+    }
+  };
+
   useEffect(() => {
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 30000);
@@ -262,10 +355,47 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
               : item
           )));
           setChatMessages((prev) => (
-            String(payload.homeowner_id) === String(activeHomeownerId)
+            String(payload.homeowner_id) === String(activeHomeownerIdRef.current)
               ? (prev.some((message) => String(message.id) === String(payload.id)) ? prev : [...prev, payload])
               : prev
           ));
+        });
+
+        socket.on('chat_message_updated', (payload) => {
+          if (!mounted) return;
+          if (String(payload.homeowner_id) === String(activeHomeownerIdRef.current)) {
+            setChatMessages((prev) => prev.map(
+              (message) => String(message.id) === String(payload.id) ? payload : message
+            ));
+          }
+        });
+
+        socket.on('chat_message_unsent', (payload) => {
+          if (!mounted) return;
+          if (String(payload.homeowner_id) === String(activeHomeownerIdRef.current)) {
+            setChatMessages((prev) => prev.map(
+              (message) => String(message.id) === String(payload.id) ? payload : message
+            ));
+          }
+        });
+
+        socket.on('chat_message_removed', (payload) => {
+          if (!mounted) return;
+          if (String(payload.homeowner_id) === String(activeHomeownerIdRef.current)) {
+            setChatMessages((prev) => prev.filter(
+              (message) => String(message.id) !== String(payload.message_id)
+            ));
+          }
+        });
+
+        socket.on('chat_read_receipt', (payload) => {
+          if (!mounted || String(payload.homeowner_id) !== String(activeHomeownerIdRef.current)) return;
+          const messageIds = new Set((payload.message_ids || []).map(String));
+          setChatMessages((prev) => prev.map((message) => (
+            messageIds.has(String(message.id))
+              ? { ...message, read_at: payload.read_at }
+              : message
+          )));
         });
       })
       .catch((err) => {
@@ -287,9 +417,6 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
       }
       if (notificationRef.current && !notificationRef.current.contains(event.target)) {
         setIsNotificationOpen(false);
-      }
-      if (chatRef.current && !chatRef.current.contains(event.target)) {
-        setIsChatOpen(false);
       }
     };
 
@@ -390,7 +517,7 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
           )}
         </div>
         <div className="header-icon-actions">
-          <div className="chat-dropdown" ref={chatRef}>
+          <div className="chat-dropdown">
             <button
               className="header-icon-btn chat-toggle"
               onClick={toggleChat}
@@ -426,7 +553,25 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
                 <div className="chat-body">
                   {user?.role !== 'homeowner' && (
                     <div className="chat-conversation-list">
-                      {chatConversations.map((conversation) => (
+                      <input
+                        className="chat-search"
+                        type="search"
+                        value={chatSearch}
+                        onChange={(event) => setChatSearch(event.target.value)}
+                        placeholder="Search homeowners..."
+                        aria-label="Search homeowners"
+                      />
+                      {chatConversations
+                        .filter((conversation) => {
+                          const query = chatSearch.trim().toLowerCase();
+                          if (!query) return true;
+                          return [
+                            conversation.full_name,
+                            conversation.block,
+                            conversation.lot_number
+                          ].some((value) => String(value || '').toLowerCase().includes(query));
+                        })
+                        .map((conversation) => (
                         <button
                           type="button"
                           key={conversation.id}
@@ -449,9 +594,19 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
                           )}
                         </button>
                       ))}
+                      {chatConversations.length > 0 && !chatConversations.some((conversation) => (
+                        [
+                          conversation.full_name,
+                          conversation.block,
+                          conversation.lot_number
+                        ].some((value) => String(value || '').toLowerCase().includes(chatSearch.trim().toLowerCase()))
+                      )) && (
+                        <div className="chat-search-empty">No homeowners found.</div>
+                      )}
                     </div>
                   )}
                   <div className="chat-thread">
+                    {chatError && <div className="chat-error" role="alert">{chatError}</div>}
                     <div className="chat-messages">
                       {chatLoading && chatMessages.length === 0 ? (
                         <div className="chat-empty">Loading messages...</div>
@@ -469,15 +624,96 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
                               key={message.id}
                               className={`chat-message ${isOwn ? 'own' : ''}`}
                             >
-                              <div className="chat-message-bubble">{message.body}</div>
-                              <span>
-                                {message.created_at
-                                  ? new Date(message.created_at).toLocaleTimeString('en-PH', {
-                                      hour: '2-digit',
-                                      minute: '2-digit'
-                                    })
-                                  : ''}
-                              </span>
+                              {String(editingChatMessageId) === String(message.id) ? (
+                                <form
+                                  className="chat-edit-form"
+                                  onSubmit={(event) => handleSaveChatEdit(event, message)}
+                                >
+                                  <input
+                                    value={chatEditDraft}
+                                    onChange={(event) => setChatEditDraft(event.target.value)}
+                                    maxLength={2000}
+                                    aria-label="Edit message"
+                                    autoFocus
+                                  />
+                                  <div className="chat-edit-actions">
+                                    <button type="submit" disabled={!chatEditDraft.trim()}>
+                                      Save
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingChatMessageId(null);
+                                        setChatEditDraft('');
+                                      }}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </form>
+                              ) : (
+                                <>
+                                  <div className={`chat-message-bubble ${message.unsent_at ? 'unsent' : ''}`}>
+                                    {message.unsent_at
+                                      ? (isOwn ? 'You unsent a message' : 'This message was unsent')
+                                      : message.body}
+                                  </div>
+                                  <div className="chat-message-meta">
+                                    <span>
+                                      {message.created_at
+                                        ? new Date(message.created_at).toLocaleTimeString('en-PH', {
+                                            hour: '2-digit',
+                                            minute: '2-digit'
+                                          })
+                                        : ''}
+                                    </span>
+                                    {message.edited_at && !message.unsent_at && <span>(edited)</span>}
+                                    {isOwn && !message.unsent_at && (
+                                      <span className="chat-delivery-status">
+                                        {message.read_at
+                                          ? 'Seen'
+                                          : message.delivered_at
+                                            ? 'Delivered'
+                                            : 'Sent'}
+                                      </span>
+                                    )}
+                                    <div className="chat-message-actions">
+                                      <button
+                                        type="button"
+                                        className="chat-message-actions-trigger"
+                                        onClick={() => setChatActionMessageId(
+                                          String(chatActionMessageId) === String(message.id) ? null : message.id
+                                        )}
+                                        aria-label="Message actions"
+                                        aria-expanded={String(chatActionMessageId) === String(message.id)}
+                                      >
+                                        ···
+                                      </button>
+                                      {String(chatActionMessageId) === String(message.id) && (
+                                        <div className="chat-message-actions-menu">
+                                          {isOwn && !message.unsent_at && (
+                                            <button type="button" onClick={() => handleEditChatMessage(message)}>
+                                              Edit
+                                            </button>
+                                          )}
+                                          <button type="button" onClick={() => handleRemoveChatMessage(message)}>
+                                            Remove for me
+                                          </button>
+                                          {isOwn && !message.unsent_at && (
+                                            <button
+                                              type="button"
+                                              className="unsend"
+                                              onClick={() => handleUnsendChatMessage(message)}
+                                            >
+                                              Unsend for everyone
+                                            </button>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           );
                         })
@@ -504,6 +740,21 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
                 </div>
               </div>
             )}
+            <ConfirmDialog
+              show={Boolean(chatConfirmation)}
+              title={chatConfirmation?.action === 'unsend' ? 'Unsend Message' : 'Remove Message'}
+              message={chatConfirmation?.error || (chatConfirmation?.action === 'unsend'
+                ? 'This message will be unsent for everyone. The chat will show that it was unsent.'
+                : 'This message will be removed only from your chat.')}
+              confirmText={chatConfirmation?.action === 'unsend' ? 'Unsend' : 'Remove'}
+              cancelText="Cancel"
+              confirmVariant="danger"
+              loading={Boolean(chatConfirmation?.loading)}
+              onConfirm={confirmChatAction}
+              onCancel={() => {
+                if (!chatConfirmation?.loading) setChatConfirmation(null);
+              }}
+            />
           </div>
           <div className="notification-dropdown" ref={notificationRef}>
             <button
