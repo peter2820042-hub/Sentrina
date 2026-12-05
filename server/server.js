@@ -32,6 +32,7 @@ import dashboardRoutes from './routes/dashboard.js';
 import passwordResetRoutes from './routes/password-reset.js';
 import reportsRoutes from './routes/reports.js';
 import householdRoutes from './routes/household.js';
+import chatRoutes from './routes/chat.js';
 
 
 // ============ MIDDLEWARE ===
@@ -203,6 +204,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/chat', chatRoutes);
 // Compatibility alias for send-notice
 app.post('/api/send-notice', requireAdminOrStaff, (req, res, next) => {
   req.url = '/send-notice';

@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Header.css';
 import '../components/modals/SendNoticeModal.css';
-import { ProfileIcon, MenuIcon, NotificationIcon } from '../assets/Icons';
+import { ProfileIcon, MenuIcon, NotificationIcon, ChatIcon } from '../assets/Icons';
+import apiClient from '../apiClient';
 
 const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => {
   const navigate = useNavigate();
@@ -13,8 +14,16 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationPage, setNotificationPage] = useState(1);
   const [notificationTotalPages, setNotificationTotalPages] = useState(1);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [chatConversations, setChatConversations] = useState([]);
+  const [activeHomeownerId, setActiveHomeownerId] = useState(null);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatDraft, setChatDraft] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatSending, setChatSending] = useState(false);
   const dropdownRef = useRef(null);
   const notificationRef = useRef(null);
+  const chatRef = useRef(null);
 
   const toggleProfileDropdown = () => {
     setIsProfileOpen(!isProfileOpen);
@@ -24,6 +33,13 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
   const toggleNotificationDropdown = () => {
     setIsNotificationOpen(!isNotificationOpen);
     setIsProfileOpen(false);
+    setIsChatOpen(false);
+  };
+
+  const toggleChat = () => {
+    setIsChatOpen((open) => !open);
+    setIsProfileOpen(false);
+    setIsNotificationOpen(false);
   };
 
   const handleProfileClick = () => {
@@ -130,11 +146,75 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
     }
   };
 
+  const fetchChatConversations = async () => {
+    try {
+      const response = await apiClient.get('/api/chat/conversations');
+      const list = Array.isArray(response?.data) ? response.data : [];
+      setChatConversations(list);
+
+      if (list.length > 0) {
+        setActiveHomeownerId((current) => (
+          current && list.some((item) => String(item.id) === String(current))
+            ? current
+            : list[0].id
+        ));
+      }
+    } catch (error) {
+      console.error('Error fetching chat conversations:', error);
+    }
+  };
+
+  const fetchChatMessages = async (homeownerId) => {
+    if (!homeownerId) return;
+    setChatLoading(true);
+    try {
+      const response = await apiClient.get(`/api/chat/threads/${homeownerId}/messages`);
+      setChatMessages(Array.isArray(response?.data) ? response.data : []);
+      await apiClient.put(`/api/chat/threads/${homeownerId}/read`);
+    } catch (error) {
+      console.error('Error fetching chat messages:', error);
+    } finally {
+      setChatLoading(false);
+    }
+  };
+
+  const handleSendChatMessage = async (event) => {
+    event.preventDefault();
+    const body = chatDraft.trim();
+    if (!body || !activeHomeownerId || chatSending) return;
+
+    setChatSending(true);
+    try {
+      await apiClient.post(`/api/chat/threads/${activeHomeownerId}/messages`, { body });
+      setChatDraft('');
+      await fetchChatMessages(activeHomeownerId);
+      await fetchChatConversations();
+    } catch (error) {
+      console.error('Error sending chat message:', error);
+    } finally {
+      setChatSending(false);
+    }
+  };
+
   useEffect(() => {
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, [user, notificationPage]);
+
+  useEffect(() => {
+    if (!isChatOpen) return;
+    fetchChatConversations();
+    const interval = setInterval(fetchChatConversations, 15000);
+    return () => clearInterval(interval);
+  }, [isChatOpen, user]);
+
+  useEffect(() => {
+    if (!isChatOpen || !activeHomeownerId) return;
+    fetchChatMessages(activeHomeownerId);
+    const interval = setInterval(() => fetchChatMessages(activeHomeownerId), 5000);
+    return () => clearInterval(interval);
+  }, [isChatOpen, activeHomeownerId]);
 
   useEffect(() => {
     if (!user?.id || !user?.role) return;
@@ -173,6 +253,20 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
             return next;
           });
         });
+
+        socket.on('chat_message', (payload) => {
+          if (!mounted) return;
+          setChatConversations((prev) => prev.map((item) => (
+            String(item.id) === String(payload.homeowner_id)
+              ? { ...item, last_message: payload.body, last_message_at: payload.created_at }
+              : item
+          )));
+          setChatMessages((prev) => (
+            String(payload.homeowner_id) === String(activeHomeownerId)
+              ? (prev.some((message) => String(message.id) === String(payload.id)) ? prev : [...prev, payload])
+              : prev
+          ));
+        });
       })
       .catch((err) => {
         console.warn('Socket.io connection bypassed or unavailable:', err);
@@ -193,6 +287,9 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
       }
       if (notificationRef.current && !notificationRef.current.contains(event.target)) {
         setIsNotificationOpen(false);
+      }
+      if (chatRef.current && !chatRef.current.contains(event.target)) {
+        setIsChatOpen(false);
       }
     };
 
@@ -293,6 +390,121 @@ const Header = ({ pageName, pageSubtitle, onLogout, user, onToggleSidebar }) => 
           )}
         </div>
         <div className="header-icon-actions">
+          <div className="chat-dropdown" ref={chatRef}>
+            <button
+              className="header-icon-btn chat-toggle"
+              onClick={toggleChat}
+              title="Chat"
+              aria-label="Open chat"
+              aria-expanded={isChatOpen}
+              aria-haspopup="true"
+              type="button"
+            >
+              <span className="icon-wrapper">
+                <ChatIcon width={22} height={22} />
+              </span>
+              {chatConversations.some((conversation) => (conversation.unread_count || 0) > 0) && (
+                <span className="notification-badge chat-badge">!</span>
+              )}
+            </button>
+            {isChatOpen && (
+              <div className="chat-dropdown-menu open">
+                <div className="chat-header">
+                  <div>
+                    <h3>{user?.role === 'homeowner' ? 'Support Chat' : 'Resident Chats'}</h3>
+                    <p>{user?.role === 'homeowner' ? 'Admin and staff' : 'Homeowners'}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="chat-close-btn"
+                    onClick={() => setIsChatOpen(false)}
+                    aria-label="Close chat"
+                  >
+                    ×
+                  </button>
+                </div>
+                <div className="chat-body">
+                  {user?.role !== 'homeowner' && (
+                    <div className="chat-conversation-list">
+                      {chatConversations.map((conversation) => (
+                        <button
+                          type="button"
+                          key={conversation.id}
+                          className={`chat-conversation ${String(activeHomeownerId) === String(conversation.id) ? 'active' : ''}`}
+                          onClick={() => setActiveHomeownerId(conversation.id)}
+                        >
+                          <div className="chat-avatar">
+                            {(conversation.full_name || 'H').charAt(0).toUpperCase()}
+                          </div>
+                          <div className="chat-conversation-info">
+                            <strong>{conversation.full_name || 'Homeowner'}</strong>
+                            <span>
+                              {conversation.block || conversation.lot_number
+                                ? `Block ${conversation.block || '-'} · Lot ${conversation.lot_number || '-'}`
+                                : 'Homeowner'}
+                            </span>
+                          </div>
+                          {(conversation.unread_count || 0) > 0 && (
+                            <span className="chat-unread">{conversation.unread_count}</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="chat-thread">
+                    <div className="chat-messages">
+                      {chatLoading && chatMessages.length === 0 ? (
+                        <div className="chat-empty">Loading messages...</div>
+                      ) : chatMessages.length === 0 ? (
+                        <div className="chat-empty">
+                          <strong>No messages yet</strong>
+                          <p>Send a message to start the conversation.</p>
+                        </div>
+                      ) : (
+                        chatMessages.map((message) => {
+                          const isOwn = String(message.sender_id) === String(user?.id)
+                            && String(message.sender_role) === String(user?.role);
+                          return (
+                            <div
+                              key={message.id}
+                              className={`chat-message ${isOwn ? 'own' : ''}`}
+                            >
+                              <div className="chat-message-bubble">{message.body}</div>
+                              <span>
+                                {message.created_at
+                                  ? new Date(message.created_at).toLocaleTimeString('en-PH', {
+                                      hour: '2-digit',
+                                      minute: '2-digit'
+                                    })
+                                  : ''}
+                              </span>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                    <form className="chat-compose" onSubmit={handleSendChatMessage}>
+                      <input
+                        value={chatDraft}
+                        onChange={(event) => setChatDraft(event.target.value)}
+                        placeholder="Type a message..."
+                        maxLength={2000}
+                        disabled={!activeHomeownerId || chatSending}
+                        aria-label="Chat message"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!chatDraft.trim() || !activeHomeownerId || chatSending}
+                        aria-label="Send message"
+                      >
+                        Send
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
           <div className="notification-dropdown" ref={notificationRef}>
             <button
               className="header-icon-btn notification-toggle"

@@ -83,6 +83,13 @@ export const NotificationIcon = (props) => (
   </svg>
 );
 
+export const ChatIcon = (props) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <path d="M21 15a4 4 0 0 1-4 4H8l-5 3v-7a4 4 0 0 1-1-2.63V7a4 4 0 0 1 4-4h11a4 4 0 0 1 4 4z" />
+    <path d="M8 10h.01M12 10h.01M16 10h.01" />
+  </svg>
+);
+
 export const ClipboardListIcon = (props) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
     <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
@@ -123,6 +130,7 @@ export const icons = {
   auditLogs: AuditLogsIcon,
   profile: ProfileIcon,
   notification: NotificationIcon,
+  chat: ChatIcon,
   home: HomeIcon,
   menu: MenuIcon,
   settings: SettingsIcon,
