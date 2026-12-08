@@ -639,3 +639,27 @@
     min-height: 64px;
   }
 }
+
+.profile-role-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 0.15rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #bae6fd;
+  border-radius: 999px;
+  background: #f0f9ff;
+  color: #075985;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.profile-card-header-actions button {
+  min-height: 44px;
+  border-radius: 11px;
+}
+
+.info-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+}

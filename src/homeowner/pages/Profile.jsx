@@ -244,6 +244,11 @@ const Profile = ({ user }) => {
   const pwdCount = houseInfo.pwdCount !== undefined 
     ? houseInfo.pwdCount 
     : members.filter(m => m.is_pwd === true || m.is_pwd === 'yes' || m.is_pwd === 1 || m.is_pwd === 'true').length;
+  const avatarFallback = [profileData.firstName, profileData.lastName]
+    .filter(Boolean)
+    .map((name) => name.trim().charAt(0))
+    .join('')
+    .toUpperCase() || 'H';
 
   return (
     <div className="adm-reports-container">
@@ -264,9 +269,7 @@ const Profile = ({ user }) => {
             <div className="profile-avatar-wrapper">
               <div className="profile-avatar-container">
                 <div className="profile-avatar">
-                  {profileData.firstName || profileData.lastName 
-                    ? (profileData.firstName || profileData.lastName).charAt(0).toUpperCase() 
-                    : 'H'}
+                  {avatarFallback}
                 </div>
               </div>
             </div>
@@ -282,19 +285,20 @@ const Profile = ({ user }) => {
                           : (user?.fullName || 'Homeowner')}
                       </h3>
                       <p className="sh-subtitle">{profileData.email || "No email provided"}</p>
+                      <span className="profile-role-badge">Verified Homeowner</span>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div className="profile-card-header-actions">
-                <Button onClick={() => setIsEditingProfile(true)} variant="primary" icon="edit">
+                <Button onClick={() => setIsEditingProfile(true)} variant="primary">
                   Edit Personal Info
                 </Button>
-                <Button onClick={() => setIsEditingHouse(true)} variant="secondary" icon="home">
+                <Button onClick={() => setIsEditingHouse(true)} variant="secondary">
                   Edit Property &amp; Household
                 </Button>
-                <Button onClick={() => setIsChangingPassword(true)} variant="ghost" icon="key">
+                <Button onClick={() => setIsChangingPassword(true)} variant="ghost">
                   Change Password
                 </Button>
               </div>

@@ -360,18 +360,6 @@
   gap: 0.6rem;
 }
 
-.profile-card-header-actions button {
-  background: #0b3554 !important;
-  border-color: #0b3554 !important;
-  box-shadow: 0 3px 9px rgba(11, 53, 84, 0.16) !important;
-}
-
-.profile-card-header-actions button:hover {
-  background: #154a70 !important;
-  border-color: #154a70 !important;
-  box-shadow: 0 6px 14px rgba(11, 53, 84, 0.2) !important;
-}
-
 .profile-details-section {
   border-radius: 18px;
   border-color: #e0e8ef;
@@ -423,6 +411,30 @@
   overflow-wrap: anywhere;
   font-size: 0.92rem;
   line-height: 1.4;
+}
+
+.profile-role-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 0.15rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #bae6fd;
+  border-radius: 999px;
+  background: #f0f9ff;
+  color: #075985;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.profile-card-header-actions button {
+  min-height: 44px;
+  border-radius: 11px;
+}
+
+.info-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
 }
 
 /* Responsive Styles */

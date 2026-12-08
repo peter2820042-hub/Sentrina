@@ -162,7 +162,11 @@ const Profile = ({ user }) => {
   const dbFirstName = formData.firstName || user?.first_name || '';
   const dbLastName = formData.lastName || user?.last_name || '';
   const fullName = (dbFirstName && dbLastName) ? `${dbFirstName} ${dbLastName}` : (user?.username || roleTitle);
-  const avatarFallback = (formData.firstName || formData.lastName || user?.username || 'U').charAt(0).toUpperCase();
+  const avatarFallback = [formData.firstName, formData.lastName]
+    .filter(Boolean)
+    .map((name) => name.charAt(0))
+    .join('')
+    .toUpperCase() || (user?.username || 'U').charAt(0).toUpperCase();
 
   return (
     <div className="adm-reports-container">
@@ -199,16 +203,17 @@ const Profile = ({ user }) => {
                       <p className="sh-subtitle">
                         {formData.email || 'No email provided'}
                       </p>
+                      <span className="profile-role-badge">{roleTitle}</span>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div className="profile-card-header-actions">
-                <Button onClick={() => setIsEditing(true)} variant="primary" icon="edit">
+                <Button onClick={() => setIsEditing(true)} variant="primary">
                   Edit Personal Info
                 </Button>
-                <Button onClick={() => setIsChangingPassword(true)} variant="secondary" icon="key">
+                <Button onClick={() => setIsChangingPassword(true)} variant="secondary">
                   Change Password
                 </Button>
               </div>

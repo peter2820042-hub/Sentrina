@@ -550,7 +550,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
   return (
     <div className="adm-reports-container">
       {reportKpiCards && <KpiCards customCards={reportKpiCards} />}
-      <div className="reports-toolbar-layout">
+      <div className="page-toolbar-layout">
       <PageControlsSection
         tabs={
           <div className="page-control-buttons" role="group" aria-label="Report category">
@@ -586,7 +586,7 @@ export default function ReportsPage({ role = 'admin', user = null }) {
         }
         actions={
           <Button
-            variant="csv"
+            variant="secondary"
             onClick={handleExportCSV}
             title="Export Current Tab Data to CSV / Excel"
           >

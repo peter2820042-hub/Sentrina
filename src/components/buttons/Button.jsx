@@ -149,8 +149,8 @@ function Button({ type,
     ),
     key: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M12 2C8.13 2 5 5.13 5 9c0 5 6 10.5 7 11.5C19 14.5 20 10 20 9c0-3.87-3.13-7-8-7z" />
-        <circle cx="12" cy="9" r="2.5" />
+        <circle cx="8" cy="8" r="4" />
+        <path d="m11 11 10 10m-5-5 2-2m-5-1 2-2" />
       </svg>
     ),
     download: (
