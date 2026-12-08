@@ -7,7 +7,6 @@ import './Login.css';
 export default function AuthWrapper({ children, className }) {
   return (
     <div className={`auth-container${className ? ` ${className}` : ''}`}>
-      {/* Reusing Landing Page Navbar */}
       <nav className="navbar">
         <div className="navbar-inner">
           <Link to="/" style={{ textDecoration: 'none' }}>
@@ -18,12 +17,6 @@ export default function AuthWrapper({ children, className }) {
               </div>
             </div>
           </Link>
-          <div className="nav-links">
-            <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-              <Link to="/signup" className="nav-link">SIGNUP</Link>
-              <Link to="/login" className="nav-link">LOGIN</Link>
-            </div>
-          </div>
         </div>
       </nav>
 

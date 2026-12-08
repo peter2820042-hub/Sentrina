@@ -357,3 +357,67 @@
   color: #0f172a;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
+
+.adm-violation-chart-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.adm-violation-chart-header h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.adm-violation-chart-header p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.adm-violation-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.adm-violation-chart {
+  width: 100%;
+  height: 300px;
+  min-width: 0;
+}
+
+.adm-violation-chart-empty {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.adm-violation-chart-note {
+  margin: 8px 0 0;
+  color: #94a3b8;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .adm-violation-chart-header {
+    flex-direction: column;
+  }
+
+  .adm-violation-chart-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .adm-violation-chart {
+    height: 320px;
+  }
+}

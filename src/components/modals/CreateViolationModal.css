@@ -491,6 +491,11 @@
   box-sizing: border-box;
 }
 
+.cbm-form-group .av-file-upload-box {
+  justify-content: center;
+  text-align: center;
+}
+
 .av-file-upload-box:hover,
 .crvm-file-upload-box:hover {
   background: #f1f5f9;

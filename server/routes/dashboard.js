@@ -61,7 +61,7 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
       getDashboardStats(),
       pool.query('SELECT id, billing_period, date_issued, amount, status FROM bills WHERE deleted_at IS NULL'),
       pool.query('SELECT COALESCE(paymongo_net_amount, amount) as amount, payment_date, status, payment_method FROM payments WHERE status = $1', ['paid']),
-      pool.query('SELECT v.id, v.violation_type, h.block, v.date_issued, v.status, v.penalty FROM violations v JOIN homeowners h ON v.homeowner_id = h.id WHERE v.deleted_at IS NULL'),
+      pool.query('SELECT v.id, v.violation_type, h.block, h.lot_number, v.date_issued, v.status, v.penalty FROM violations v JOIN homeowners h ON v.homeowner_id = h.id WHERE v.deleted_at IS NULL'),
       pool.query('SELECT COUNT(*) as total FROM homeowners'),
       pool.query(`
         SELECT 
@@ -212,11 +212,15 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
     const monthlyCounts = {};
     const allTimeCounts = {};
     const violationBlockCounts = {};
+    const periodViolationCounts = {
+      weekly: { types: {}, blocks: {}, lots: {} },
+      monthly: { types: {}, blocks: {}, lots: {} }
+    };
 
     violations.rows.forEach(v => {
-      const type = (v.violation_type || 'Other').trim();
-      const block = (v.block || '1').trim();
-      if (!type) return;
+      const type = String(v.violation_type || '').trim() || 'Other';
+      const block = String(v.block || '').trim() || 'Unknown';
+      const lot = String(v.lot_number || '').trim() || 'Unknown';
 
       const dateIssued = v.date_issued ? new Date(v.date_issued) : null;
 
@@ -230,9 +234,17 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
         }
         if (dateIssued >= weekStart) {
           weeklyCounts[type] = (weeklyCounts[type] || 0) + 1;
+          periodViolationCounts.weekly.types[type] = (periodViolationCounts.weekly.types[type] || 0) + 1;
+          periodViolationCounts.weekly.blocks[block] = (periodViolationCounts.weekly.blocks[block] || 0) + 1;
+          const lotName = `Block ${block} · Lot ${lot}`;
+          periodViolationCounts.weekly.lots[lotName] = (periodViolationCounts.weekly.lots[lotName] || 0) + 1;
         }
         if (dateIssued >= monthStart) {
           monthlyCounts[type] = (monthlyCounts[type] || 0) + 1;
+          periodViolationCounts.monthly.types[type] = (periodViolationCounts.monthly.types[type] || 0) + 1;
+          periodViolationCounts.monthly.blocks[block] = (periodViolationCounts.monthly.blocks[block] || 0) + 1;
+          const lotName = `Block ${block} · Lot ${lot}`;
+          periodViolationCounts.monthly.lots[lotName] = (periodViolationCounts.monthly.lots[lotName] || 0) + 1;
         }
       }
     });
@@ -249,6 +261,16 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
       monthly: formatRankedList(monthlyCounts),
       allTime: formatRankedList(allTimeCounts)
     };
+    const violationChartData = Object.fromEntries(
+      Object.entries(periodViolationCounts).map(([period, groups]) => [
+        period,
+        {
+          types: formatRankedList(groups.types),
+          blocks: formatRankedList(groups.blocks).map(item => ({ ...item, name: `Block ${item.name}` })),
+          lots: formatRankedList(groups.lots)
+        }
+      ])
+    );
 
     const violationsByType = formatRankedList(allTimeCounts);
     const violationsByBlock = Object.entries(violationBlockCounts)
@@ -325,6 +347,7 @@ router.get('/data', requireAdminOrStaff, async (req, res) => {
       violationsByType,
       violationsByBlock,
       topViolationsPeriod,
+      violationChartData,
       paymentsByMethod,
       residentStatus,
       topPayers,

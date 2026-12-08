@@ -193,10 +193,7 @@ function CreateViolationModal({
 
             {/* Manual Penalty Amount Input */}
             <div className="cbm-form-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label htmlFor="penalty">Manual Penalty Amount (₱) <span className="required">*</span></label>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>0 = Warning Notice | &gt; 0 = Fine</span>
-              </div>
+              <label htmlFor="penalty">Manual Penalty Amount (₱) <span className="required">*</span></label>
               <input
                 id="penalty"
                 name="penalty"

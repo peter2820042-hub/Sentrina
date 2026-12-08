@@ -17,12 +17,6 @@ const Landing = () => {
               </div>
             </div>
           </Link>
-          <div className="nav-links">
-            <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-              <Link to="/signup" className="nav-link">SIGNUP</Link>
-              <Link to="/login" className="nav-link">LOGIN</Link>
-            </div>
-          </div>
         </div>
       </nav>
 
